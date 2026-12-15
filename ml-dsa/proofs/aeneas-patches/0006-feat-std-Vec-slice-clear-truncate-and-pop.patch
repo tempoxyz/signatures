@@ -1,0 +1,122 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:06 +0000
+Subject: [PATCH] feat(std): Vec slice, clear, truncate, and pop
+
+Add Lean stdlib models, @[step] specs, and OCaml builtin registrations for
+alloc::vec::Vec::{as_slice, as_mut_slice, clear, truncate, pop}.
+---
+ backends/lean/Aeneas/Std/Alloc/Vec.lean | 78 +++++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml       | 10 ++++
+ 2 files changed, 88 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Alloc/Vec.lean b/backends/lean/Aeneas/Std/Alloc/Vec.lean
+index 3d6b053c..f16011e0 100644
+--- a/backends/lean/Aeneas/Std/Alloc/Vec.lean
++++ b/backends/lean/Aeneas/Std/Alloc/Vec.lean
+@@ -658,6 +658,84 @@ def core.fmt.DebugVec {T : Type _} (DebugInst : core.fmt.Debug
+   fmt := alloc.vec.DebugVec.fmt DebugInst
+ }
+ 
++@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice" (keepParams := [true, false])]
++def alloc.vec.Vec.as_slice {T : Type _} (v : alloc.vec.Vec T) : Result (Slice T) :=
++  .ok v.slice
++
++@[step]
++theorem alloc.vec.Vec.as_slice.spec {T : Type _} (v : alloc.vec.Vec T) :
++    alloc.vec.Vec.as_slice v ⦃ s => s.val = v.val ⦄ := by
++  simp [alloc.vec.Vec.as_slice, alloc.vec.Vec.val]
++
++@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_mut_slice" (keepParams := [true, false])]
++def alloc.vec.Vec.as_mut_slice {T : Type _} (v : alloc.vec.Vec T) :
++    Result (Slice T × (Slice T → alloc.vec.Vec T)) :=
++  .ok (v.slice, fun s => ⟨ s ⟩)
++
++@[step]
++theorem alloc.vec.Vec.as_mut_slice.spec {T : Type _} (v : alloc.vec.Vec T) :
++    alloc.vec.Vec.as_mut_slice v ⦃ res =>
++      res.1.val = v.val ∧ ∀ s, (res.2 s).val = s.val ⦄ := by
++  simp [alloc.vec.Vec.as_mut_slice, alloc.vec.Vec.val]
++
++@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear" (keepParams := [true, false])]
++def alloc.vec.Vec.clear {T : Type _} (_v : alloc.vec.Vec T) : Result (alloc.vec.Vec T) :=
++  .ok (alloc.vec.Vec.new T)
++
++@[step]
++theorem alloc.vec.Vec.clear.spec {T : Type _} (v : alloc.vec.Vec T) :
++    alloc.vec.Vec.clear v ⦃ v' => v'.val = [] ⦄ := by
++  simp [alloc.vec.Vec.clear, alloc.vec.Vec.new]
++
++@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate" (keepParams := [true, false])]
++def alloc.vec.Vec.truncate {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
++    Result (alloc.vec.Vec T) :=
++  .ok (.from (v.val.take len.val) (by have := v.property; simp only [List.length_take]; omega))
++
++@[step]
++theorem alloc.vec.Vec.truncate.spec {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
++    alloc.vec.Vec.truncate v len ⦃ v' => v'.val = v.val.take len.val ⦄ := by
++  simp [alloc.vec.Vec.truncate]
++
++@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::pop" (keepParams := [true, false])]
++def alloc.vec.Vec.pop {T : Type _} (v : alloc.vec.Vec T) :
++    Result (Option T × alloc.vec.Vec T) :=
++  match h : v.val.reverse with
++  | [] => .ok (none, v)
++  | x :: rest =>
++    .ok (some x, .from rest.reverse (by
++      have hv := v.property
++      have hlen : v.val.length = rest.length + 1 := by
++        have := congrArg List.length h
++        simp at this
++        omega
++      simp; omega))
++
++@[step]
++theorem alloc.vec.Vec.pop.spec {T : Type _} (v : alloc.vec.Vec T) :
++    alloc.vec.Vec.pop v ⦃ res =>
++      (v.val = [] → res.1 = none ∧ res.2 = v) ∧
++      (∀ (init : List T) (x : T), v.val = init ++ [x] →
++        res.1 = some x ∧ res.2.val = init) ⦄ := by
++  unfold alloc.vec.Vec.pop
++  split
++  · next h =>
++    simp only [spec_ok]
++    refine ⟨fun _ => ⟨trivial, trivial⟩, fun init x hEq => ?_⟩
++    have := congrArg List.reverse hEq
++    simp [h] at this
++  · next y rest h =>
++    simp only [spec_ok, alloc.vec.Vec.from_val]
++    refine ⟨fun hnil => ?_, fun init x hEq => ?_⟩
++    · simp [hnil] at h
++    · have hrev := congrArg List.reverse hEq
++      simp [h] at hrev
++      rcases hrev with ⟨rfl, hrest⟩
++      refine ⟨rfl, ?_⟩
++      have := congrArg List.reverse hrest
++      simp at this
++      exact this
++
+ namespace Tests
+   example
+     (α : Type _)
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 6aa441b6..a462704d 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1560,6 +1560,16 @@ let lean_builtin_funs =
+     mk_fun "core::array::{[@T; @N]}::each_ref" "core.array.Array.each_ref";
+     (* file: "Aeneas/Std/Array/FromFn.lean", line: 147 *)
+     mk_fun "core::array::{[@T; @N]}::each_mut" "core.array.Array.each_mut";
++    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 661 *)
++    mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice" "alloc.vec.Vec.as_slice" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 670 *)
++    mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_mut_slice" "alloc.vec.Vec.as_mut_slice" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 681 *)
++    mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear" "alloc.vec.Vec.clear" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 690 *)
++    mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate" "alloc.vec.Vec.truncate" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 700 *)
++    mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::pop" "alloc.vec.Vec.pop" ~keep_params:(Some [ true; false ]);
+   ]
+ 
+ let lean_builtin_trait_decls =
