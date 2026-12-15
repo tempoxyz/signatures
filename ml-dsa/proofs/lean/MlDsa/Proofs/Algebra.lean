@@ -33,14 +33,15 @@ def divRemRust (m x : Nat) : Nat × Nat :=
 
 /-- Exactness of `divRemRust` for EVERY nonzero public modulus `m` and canonical `x < 2^23`
     (covering all `x < Q = 8380417` and all ML-DSA moduli `2^13`, `190464`, `523776`, `Q`). -/
-theorem divRemRust_eq (m x : Nat) (hm : 0 < m) (hx : x < 2 ^ DIV_SHIFT) :
-    divRemRust m x = (x / m, x % m) := by
-  unfold divRemRust
+private theorem divRemGen_eq (S m x : Nat) (hS : 0 < S) (hm : 0 < m) (hx : x < S) :
+    (let recip := S / m
+     let quotient := (x * recip) / S
+     let remainder := x - quotient * m
+     if remainder < m then (quotient, remainder)
+     else (quotient + 1, remainder - m)) = (x / m, x % m) := by
   dsimp only
-  set S : Nat := 2 ^ DIV_SHIFT
   set recip : Nat := S / m
   set q : Nat := (x * recip) / S
-  have hS : 0 < S := by positivity
   have hrec_le : recip * m ≤ S := Nat.div_mul_le_self S m
   have hrec_gt : S < (recip + 1) * m := by
     have hdm : m * recip + S % m = S := Nat.div_add_mod S m
@@ -60,7 +61,7 @@ theorem divRemRust_eq (m x : Nat) (hm : 0 < m) (hx : x < 2 ^ DIV_SHIFT) :
       have hmod : (x * recip) % S < S := Nat.mod_lt (x * recip) hS
       nlinarith
     have hxm : x * m < S * m := Nat.mul_lt_mul_of_pos_right hx hm
-    have h3 : x * S < x * (recip * m) + x * m := by nlinarith
+    have h3 : x * S ≤ x * (recip * m) + x * m := by nlinarith
     have h4 : x * (recip * m) < (q + 1) * m * S := by
       calc x * (recip * m) = (x * recip) * m := by ring
         _ < ((q + 1) * S) * m := Nat.mul_lt_mul_of_pos_right h1 hm
@@ -69,23 +70,37 @@ theorem divRemRust_eq (m x : Nat) (hm : 0 < m) (hx : x < 2 ^ DIV_SHIFT) :
     have h5 : x < (q + 2) * m := Nat.lt_of_mul_lt_mul_right h2
     have h6 : (q + 2) * m = q * m + 2 * m := by ring
     omega
+  clear_value recip q
   split_ifs with hlt
   · have hdiv : x / m = q := by
-      have hx_eq : x = m * q + (x - q * m) := by omega
-      rw [hx_eq, Nat.mul_add_div hm, Nat.div_eq_of_lt hlt, Nat.add_zero]
+      have hx_eq : x = m * q + (x - q * m) := by
+        rw [Nat.mul_comm]; exact (Nat.add_sub_of_le hqm_le).symm
+      conv_lhs => rw [hx_eq]
+      rw [Nat.mul_add_div hm, Nat.div_eq_of_lt hlt, Nat.add_zero]
     have hmod : x % m = x - q * m := by
-      have hx_eq : x = m * q + (x - q * m) := by omega
-      rw [hx_eq, Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
+      have hx_eq : x = m * q + (x - q * m) := by
+        rw [Nat.mul_comm]; exact (Nat.add_sub_of_le hqm_le).symm
+      conv_lhs => rw [hx_eq]
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hlt]
     exact Prod.ext hdiv.symm hmod.symm
   · have hge : m ≤ x - q * m := Nat.le_of_not_lt hlt
     have hrem2 : x - q * m - m < m := by omega
+    have hx_eq : x = m * (q + 1) + (x - q * m - m) := by
+      have hqm1 : q * m + m ≤ x := by omega
+      have h1 : m * (q + 1) = q * m + m := by ring
+      rw [h1]
+      omega
     have hdiv : x / m = q + 1 := by
-      have hx_eq : x = m * (q + 1) + (x - q * m - m) := by omega
-      rw [hx_eq, Nat.mul_add_div hm, Nat.div_eq_of_lt hrem2, Nat.add_zero]
+      conv_lhs => rw [hx_eq]
+      rw [Nat.mul_add_div hm, Nat.div_eq_of_lt hrem2, Nat.add_zero]
     have hmod : x % m = x - q * m - m := by
-      have hx_eq : x = m * (q + 1) + (x - q * m - m) := by omega
-      rw [hx_eq, Nat.mul_add_mod, Nat.mod_eq_of_lt hrem2]
+      conv_lhs => rw [hx_eq]
+      rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hrem2]
     exact Prod.ext hdiv.symm hmod.symm
+
+theorem divRemRust_eq (m x : Nat) (hm : 0 < m) (hx : x < 2 ^ DIV_SHIFT) :
+    divRemRust m x = (x / m, x % m) :=
+  divRemGen_eq (2 ^ DIV_SHIFT) m x (by positivity) hm hx
 
 /-- Corollary: `divRemRust` is exact for all canonical `x < Q`. -/
 theorem divRemRust_eq_of_lt_q (m x : Nat) (hm : 0 < m) (hx : x < Q) :
@@ -126,10 +141,31 @@ theorem highBitsArray44Rust_eq_spec (x : Coeff) :
     highBitsArray44Rust x.val = highBitsCoeff x MLDSA.mldsa44.gamma2 := by
   unfold highBitsArray44Rust highBitsCoeff decomposeCoeff
   have hlt : x.val < 8380417 := ZMod.val_lt x
+  generalize x.val = v at hlt ⊢
   have hγ : MLDSA.mldsa44.gamma2 = 95232 := rfl
   rw [hγ]
   dsimp only [MLDSA.modulus]
-  split_ifs <;> omega
+  simp only [Nat.reduceMul, Nat.reduceDiv, Nat.reduceSub, Nat.reducePow]
+  set a1 := (v + 127) / 128
+  have ha1_lo : 128 * a1 ≤ v + 127 := Nat.mul_div_le (v + 127) 128
+  have ha1_hi : v + 127 < 128 * (a1 + 1) := by
+    have h1 := Nat.div_add_mod (v + 127) 128
+    have h2 := Nat.mod_lt (v + 127) (by decide : 0 < 128)
+    omega
+  set q := v / 190464
+  set t := v % 190464
+  have hqt : 190464 * q + t = v := Nat.div_add_mod v 190464
+  have ht_lt : t < 190464 := Nat.mod_lt v (by decide)
+  clear_value a1 q t
+  by_cases hle : t ≤ 95232
+  · have hr1 : (a1 * 11275 + 8388608) / 16777216 = q :=
+      Nat.div_eq_of_lt_le (by omega) (by omega)
+    simp only [hr1, hle, ↓reduceDIte]
+    by_cases hq : 190464 * q = 8380416 <;> simp only [hq, ↓reduceIte] <;> split_ifs <;> omega
+  · have hr1 : (a1 * 11275 + 8388608) / 16777216 = q + 1 :=
+      Nat.div_eq_of_lt_le (by omega) (by omega)
+    simp only [hr1, hle, ↓reduceDIte]
+    by_cases hq : 190464 * (q + 1) = 8380416 <;> simp only [hq, ↓reduceIte] <;> split_ifs <;> omega
 
 /-- Exact equivalence of Rust's 32-bit multiply-shift `high_bits_array_inline` (ML-DSA-65/87)
     with VCVio's FIPS 204 `MLDSA.Concrete.highBitsCoeff`. -/
@@ -137,10 +173,31 @@ theorem highBitsArray6587Rust_eq_spec (x : Coeff) :
     highBitsArray6587Rust x.val = highBitsCoeff x MLDSA.mldsa65.gamma2 := by
   unfold highBitsArray6587Rust highBitsCoeff decomposeCoeff
   have hlt : x.val < 8380417 := ZMod.val_lt x
+  generalize x.val = v at hlt ⊢
   have hγ : MLDSA.mldsa65.gamma2 = 261888 := rfl
   rw [hγ]
   dsimp only [MLDSA.modulus]
-  split_ifs <;> omega
+  simp only [Nat.reduceMul, Nat.reduceDiv, Nat.reduceSub, Nat.reducePow]
+  set a1 := (v + 127) / 128
+  have ha1_lo : 128 * a1 ≤ v + 127 := Nat.mul_div_le (v + 127) 128
+  have ha1_hi : v + 127 < 128 * (a1 + 1) := by
+    have h1 := Nat.div_add_mod (v + 127) 128
+    have h2 := Nat.mod_lt (v + 127) (by decide : 0 < 128)
+    omega
+  set q := v / 523776
+  set t := v % 523776
+  have hqt : 523776 * q + t = v := Nat.div_add_mod v 523776
+  have ht_lt : t < 523776 := Nat.mod_lt v (by decide)
+  clear_value a1 q t
+  by_cases hle : t ≤ 261888
+  · have hr1 : (a1 * 1025 + 2097152) / 4194304 = q :=
+      Nat.div_eq_of_lt_le (by omega) (by omega)
+    simp only [hr1, hle, ↓reduceDIte]
+    by_cases hq : 523776 * q = 8380416 <;> simp only [hq, ↓reduceIte] <;> omega
+  · have hr1 : (a1 * 1025 + 2097152) / 4194304 = q + 1 :=
+      Nat.div_eq_of_lt_le (by omega) (by omega)
+    simp only [hr1, hle, ↓reduceDIte]
+    by_cases hq : 523776 * (q + 1) = 8380416 <;> simp only [hq, ↓reduceIte] <;> omega
 
 theorem highBitsArray6587Rust_eq_spec87 (x : Coeff) :
     highBitsArray6587Rust x.val = highBitsCoeff x MLDSA.mldsa87.gamma2 :=
@@ -189,9 +246,11 @@ theorem decomposeArrayRust_eq_spec (p : Params) (hp : p.isApproved) (x : Coeff) 
       have h := fips_highBits_lt_m p hp (Vector.ofFn (fun _ : Fin N => x)) ⟨0, by decide⟩
       simp only [highBits, Vector.get_ofFn] at h
       have hlt_q : highBitsCoeff x p.gamma2 < Q := by
-        rcases hp with rfl | rfl | rfl <;> unfold highBitsCoeff decomposeCoeff <;>
-          (have := ZMod.val_lt x; dsimp only [MLDSA.mldsa44, MLDSA.mldsa65, MLDSA.mldsa87,
-            MLDSA.ParameterSet.params, MLDSA.modulus, Q] at *; split_ifs <;> omega)
+        have hq : Q = 8380417 := rfl
+        rcases hp with rfl | rfl | rfl
+        · rw [← highBitsArray44Rust_eq_spec, hq]; unfold highBitsArray44Rust; dsimp only; split_ifs <;> omega
+        · rw [← highBitsArray6587Rust_eq_spec, hq]; unfold highBitsArray6587Rust; dsimp only; omega
+        · rw [← highBitsArray6587Rust_eq_spec87, hq]; unfold highBitsArray6587Rust; dsimp only; omega
       rw [ZMod.val_natCast_of_lt hlt_q] at h
       exact h
     rcases hp with rfl | rfl | rfl <;>
@@ -229,19 +288,21 @@ theorem power2RoundRust_eq_spec (x : Coeff) :
   dsimp only
   split_ifs with hle
   · constructor
-    · have hsub : (x - ((x.val % 8192 : Nat) : Coeff)) = ((x.val - x.val % 8192 : Nat) : Coeff) := by
+    · simp only [Int.cast_natCast]
+      have hsub : (x - ((x.val % 8192 : Nat) : Coeff)) = ((x.val - x.val % 8192 : Nat) : Coeff) := by
         rw [Nat.cast_sub (Nat.mod_le _ _), ZMod.natCast_zmod_val]
-      rw [hsub, ZMod.val_natCast_of_lt (by omega)]
+      have hlt1 : x.val - x.val % 8192 < MLDSA.modulus := by change _ < 8380417; omega
+      rw [hsub, ZMod.val_natCast_of_lt hlt1]
       omega
     · simp
   · constructor
-    · have hsub : (x - (((x.val % 8192 : Nat) : ℤ) - (8192 : ℤ) : Coeff)) =
+    · simp only [Int.cast_sub, Int.cast_natCast]
+      have hsub : (x - (((x.val % 8192 : Nat) : Coeff) - ((8192 : Nat) : Coeff))) =
           ((x.val + 8192 - x.val % 8192 : Nat) : Coeff) := by
         have hle2 : x.val % 8192 ≤ x.val + 8192 := by omega
         rw [Nat.cast_sub hle2, Nat.cast_add, ZMod.natCast_zmod_val]
-        push_cast
         ring
-      have hlt2 : x.val + 8192 - x.val % 8192 < 8380417 := by omega
+      have hlt2 : x.val + 8192 - x.val % 8192 < MLDSA.modulus := by change _ < 8380417; omega
       rw [hsub, ZMod.val_natCast_of_lt hlt2]
       omega
     · push_cast; rfl
@@ -261,8 +322,11 @@ theorem t1ShiftRust_eq_spec (r : Rq) (i : Fin N) :
   · rw [h1]
     exact t1_shift_lt_q (r.get i)
   · unfold t1ShiftRust power2RoundShift power2Scale
-    simp only [Vector.get_eq_getElem, Vector.getElem_map, Nat.cast_mul, ZMod.natCast_zmod_val]
-    ring
+    have hmap : (Vector.map (fun x : Coeff => ((2 ^ droppedBits : Nat) : Coeff) * x) (power2RoundHigh r)).get i =
+        ((2 ^ droppedBits : Nat) : Coeff) * (power2RoundHigh r).get i :=
+      Vector.get_map (f := fun x : Coeff => ((2 ^ droppedBits : Nat) : Coeff) * x) (v := power2RoundHigh r) (i := i)
+    rw [hmap, Nat.cast_mul, ZMod.natCast_zmod_val]
+    exact mul_comm _ _
 
 /-! ## 5. `infinity_norm` and `infinity_norm_array` (`algebra.rs` lines 170–193) -/
 

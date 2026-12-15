@@ -382,7 +382,6 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_add, hSPmod]
       simp only [BitVec.toNat_ofNat]
-      rw [Nat.mod_eq_of_lt (by omega)]
     have hSPacc2 : m2.accessible SP 8 false = true := by
       unfold m2 m1; rw [accessible_writeLE, accessible_writeLE]; exact hSPacc
     have hreadSP : m2.readLE SP 8 = 0 := by

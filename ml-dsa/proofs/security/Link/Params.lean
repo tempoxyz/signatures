@@ -16,22 +16,22 @@ open MLDSA MLDSA.Concrete
 @[expose] def approvedParams : List Params := [mldsa44, mldsa65, mldsa87]
 
 /-- Concrete FIPS 204 primitives for ML-DSA-44. -/
-@[expose] abbrev prims44 : Primitives mldsa44 := mldsa44Primitives
+abbrev prims44 : Primitives mldsa44 := concretePrimitives mldsa44
 
 /-- Concrete FIPS 204 primitives for ML-DSA-65. -/
-@[expose] abbrev prims65 : Primitives mldsa65 := mldsa65Primitives
+abbrev prims65 : Primitives mldsa65 := concretePrimitives mldsa65
 
 /-- Concrete FIPS 204 primitives for ML-DSA-87. -/
-@[expose] abbrev prims87 : Primitives mldsa87 := mldsa87Primitives
+abbrev prims87 : Primitives mldsa87 := concretePrimitives mldsa87
 
 /-- Concrete FIPS 204 byte encoding for ML-DSA-44. -/
-@[expose] abbrev enc44 : Encoding mldsa44 prims44 := mldsa44Encoding
+abbrev enc44 : Encoding mldsa44 prims44 := mldsa44Encoding
 
 /-- Concrete FIPS 204 byte encoding for ML-DSA-65. -/
-@[expose] abbrev enc65 : Encoding mldsa65 prims65 := mldsa65Encoding
+abbrev enc65 : Encoding mldsa65 prims65 := mldsa65Encoding
 
 /-- Concrete FIPS 204 byte encoding for ML-DSA-87. -/
-@[expose] abbrev enc87 : Encoding mldsa87 prims87 := mldsa87Encoding
+abbrev enc87 : Encoding mldsa87 prims87 := mldsa87Encoding
 
 /-- FIPS 204 pure ML-DSA message-with-context encoding:
 `M' = 0x00 || len(ctx) || ctx || msg`, rejecting contexts longer than 255 bytes
@@ -52,19 +52,18 @@ theorem fips204EncodeMessage_injective :
       x = y := by
   rintro ⟨c1, m1⟩ ⟨c2, m2⟩ m h1 h2
   simp only [fips204EncodeMessage] at h1 h2
-  split_ifs at h1 with hc1 <;> split_ifs at h2 with hc2
+  split_ifs at h1 with hc1
+  split_ifs at h2 with hc2
   · cases h1
     injection h2 with hlist
-    have hlen : UInt8.ofNat c1.length = UInt8.ofNat c2.length := by
-      injection hlist with _ htail
-      injection htail
+    injection hlist with _ htail
+    injection htail with hlen_symm happ_symm
+    have hlen : UInt8.ofNat c1.length = UInt8.ofNat c2.length := hlen_symm.symm
+    have happ : c1 ++ m1 = c2 ++ m2 := happ_symm.symm
     have hc_eq : c1.length = c2.length := by
       have h := congrArg UInt8.toNat hlen
-      simp only [UInt8.toNat_ofNat] at h
-      rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h
-    have happ : c1 ++ m1 = c2 ++ m2 := by
-      injection hlist with _ htail
-      injection htail
+      simp only [UInt8.toNat_ofNat'] at h
+      omega
     have hsplit := List.append_inj happ hc_eq
     exact Prod.ext hsplit.1 hsplit.2
 

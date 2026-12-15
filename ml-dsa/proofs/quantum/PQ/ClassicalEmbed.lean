@@ -50,7 +50,7 @@ theorem mldsa_qrom_queryBound_randomized {X Y α : Type}
 theorem mldsa_qrom_lossless_randomized {X Y α : Type}
     [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] [AddCommGroup Y]
     (oa : OracleComp (unifSpec + (X →ₒ Y)) α) :
-    oa.toQuantumRandomized.Lossless :=
+    oa.toQuantumRandomized.Lossless .instruments :=
   OracleComp.lossless_toQuantumRandomized oa
 
 end MldsaQuantum.PQ

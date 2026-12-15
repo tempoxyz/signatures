@@ -30,25 +30,25 @@ and any randomized ROM experiment `oa` over `unifSpec + (X →ₒ CommitHashByte
 identical output distribution when embedded into the QROM via `toQuantumRandomized`. -/
 theorem pq_euf_cma_mldsa44 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
     (adv : SignatureAlg.UnforgeableAdversary
-      (matrixSignature mldsa44 mldsa44Primitives concreteNTTRingOps M maxAttempts))
+      (matrixSignature mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps M maxAttempts))
     (qS qH : ℕ)
     (hQ : ∀ pk, FiatShamir.signHashQueryBound M
-      (S' := Option (Commitment mldsa44 mldsa44Primitives × Response mldsa44 mldsa44Primitives))
+      (S' := Option (Commitment mldsa44 (concretePrimitives mldsa44) × Response mldsa44 (concretePrimitives mldsa44)))
       (oa := adv.main pk) qS qH) :
     SignatureAlg.unforgeableAdvantage (FiatShamirWithAbort.runtime M) adv ≤
       LearningWithErrors.advantage (NMA.mldsaMatrixMLWE mldsa44 concreteNTTRingOps)
-        (NMA.distinguisherBRom mldsa44 mldsa44Primitives concreteNTTRingOps
-          (romMainOfMatrix mldsa44 mldsa44Primitives concreteNTTRingOps
+        (NMA.distinguisherBRom mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps
+          (romMainOfMatrix mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps
             (FiatShamirWithAbort.simulatedEufNmaAdv
-              (identificationSchemeMatrix mldsa44 mldsa44Primitives concreteNTTRingOps)
-              (matrixRelation mldsa44 mldsa44Primitives concreteNTTRingOps) M maxAttempts
-              (simMatrix mldsa44 mldsa44Primitives concreteNTTRingOps) adv))) +
-      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa44 mldsa44Primitives concreteNTTRingOps
-          (romMainOfMatrix mldsa44 mldsa44Primitives concreteNTTRingOps
+              (identificationSchemeMatrix mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps)
+              (matrixRelation mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps) adv))) +
+      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps
+          (romMainOfMatrix mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps
             (FiatShamirWithAbort.simulatedEufNmaAdv
-              (identificationSchemeMatrix mldsa44 mldsa44Primitives concreteNTTRingOps)
-              (matrixRelation mldsa44 mldsa44Primitives concreteNTTRingOps) M maxAttempts
-              (simMatrix mldsa44 mldsa44Primitives concreteNTTRingOps) adv))) +
+              (identificationSchemeMatrix mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps)
+              (matrixRelation mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa44 (concretePrimitives mldsa44) concreteNTTRingOps) adv))) +
       ENNReal.ofReal (FiatShamirWithAbort.cmaToNmaLossBounded qS qH ((2 : ℝ) ^ 117)⁻¹ 1 0
         ((2 : ℝ) ^ 239)⁻¹ maxAttempts) :=
   MLDSA.Concrete.euf_cma_mldsa44_bounded adv qS qH hQ
@@ -56,25 +56,25 @@ theorem pq_euf_cma_mldsa44 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
 /-- **Post-quantum EUF-CMA lifting theorem for ML-DSA-65** (FIPS 204 Category 3). -/
 theorem pq_euf_cma_mldsa65 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
     (adv : SignatureAlg.UnforgeableAdversary
-      (matrixSignature mldsa65 mldsa65Primitives concreteNTTRingOps M maxAttempts))
+      (matrixSignature mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps M maxAttempts))
     (qS qH : ℕ)
     (hQ : ∀ pk, FiatShamir.signHashQueryBound M
-      (S' := Option (Commitment mldsa65 mldsa65Primitives × Response mldsa65 mldsa65Primitives))
+      (S' := Option (Commitment mldsa65 (concretePrimitives mldsa65) × Response mldsa65 (concretePrimitives mldsa65)))
       (oa := adv.main pk) qS qH) :
     SignatureAlg.unforgeableAdvantage (FiatShamirWithAbort.runtime M) adv ≤
       LearningWithErrors.advantage (NMA.mldsaMatrixMLWE mldsa65 concreteNTTRingOps)
-        (NMA.distinguisherBRom mldsa65 mldsa65Primitives concreteNTTRingOps
-          (romMainOfMatrix mldsa65 mldsa65Primitives concreteNTTRingOps
+        (NMA.distinguisherBRom mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps
+          (romMainOfMatrix mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps
             (FiatShamirWithAbort.simulatedEufNmaAdv
-              (identificationSchemeMatrix mldsa65 mldsa65Primitives concreteNTTRingOps)
-              (matrixRelation mldsa65 mldsa65Primitives concreteNTTRingOps) M maxAttempts
-              (simMatrix mldsa65 mldsa65Primitives concreteNTTRingOps) adv))) +
-      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa65 mldsa65Primitives concreteNTTRingOps
-          (romMainOfMatrix mldsa65 mldsa65Primitives concreteNTTRingOps
+              (identificationSchemeMatrix mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps)
+              (matrixRelation mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps) adv))) +
+      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps
+          (romMainOfMatrix mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps
             (FiatShamirWithAbort.simulatedEufNmaAdv
-              (identificationSchemeMatrix mldsa65 mldsa65Primitives concreteNTTRingOps)
-              (matrixRelation mldsa65 mldsa65Primitives concreteNTTRingOps) M maxAttempts
-              (simMatrix mldsa65 mldsa65Primitives concreteNTTRingOps) adv))) +
+              (identificationSchemeMatrix mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps)
+              (matrixRelation mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa65 (concretePrimitives mldsa65) concreteNTTRingOps) adv))) +
       ENNReal.ofReal (FiatShamirWithAbort.cmaToNmaLossBounded qS qH ((2 : ℝ) ^ 256)⁻¹ 1 0
         ((2 : ℝ) ^ 449)⁻¹ maxAttempts) :=
   MLDSA.Concrete.euf_cma_mldsa65_bounded adv qS qH hQ
@@ -82,25 +82,25 @@ theorem pq_euf_cma_mldsa65 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
 /-- **Post-quantum EUF-CMA lifting theorem for ML-DSA-87** (FIPS 204 Category 5). -/
 theorem pq_euf_cma_mldsa87 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
     (adv : SignatureAlg.UnforgeableAdversary
-      (matrixSignature mldsa87 mldsa87Primitives concreteNTTRingOps M maxAttempts))
+      (matrixSignature mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps M maxAttempts))
     (qS qH : ℕ)
     (hQ : ∀ pk, FiatShamir.signHashQueryBound M
-      (S' := Option (Commitment mldsa87 mldsa87Primitives × Response mldsa87 mldsa87Primitives))
+      (S' := Option (Commitment mldsa87 (concretePrimitives mldsa87) × Response mldsa87 (concretePrimitives mldsa87)))
       (oa := adv.main pk) qS qH) :
     SignatureAlg.unforgeableAdvantage (FiatShamirWithAbort.runtime M) adv ≤
       LearningWithErrors.advantage (NMA.mldsaMatrixMLWE mldsa87 concreteNTTRingOps)
-        (NMA.distinguisherBRom mldsa87 mldsa87Primitives concreteNTTRingOps
-          (romMainOfMatrix mldsa87 mldsa87Primitives concreteNTTRingOps
+        (NMA.distinguisherBRom mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps
+          (romMainOfMatrix mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps
             (FiatShamirWithAbort.simulatedEufNmaAdv
-              (identificationSchemeMatrix mldsa87 mldsa87Primitives concreteNTTRingOps)
-              (matrixRelation mldsa87 mldsa87Primitives concreteNTTRingOps) M maxAttempts
-              (simMatrix mldsa87 mldsa87Primitives concreteNTTRingOps) adv))) +
-      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa87 mldsa87Primitives concreteNTTRingOps
-          (romMainOfMatrix mldsa87 mldsa87Primitives concreteNTTRingOps
+              (identificationSchemeMatrix mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps)
+              (matrixRelation mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps) adv))) +
+      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps
+          (romMainOfMatrix mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps
             (FiatShamirWithAbort.simulatedEufNmaAdv
-              (identificationSchemeMatrix mldsa87 mldsa87Primitives concreteNTTRingOps)
-              (matrixRelation mldsa87 mldsa87Primitives concreteNTTRingOps) M maxAttempts
-              (simMatrix mldsa87 mldsa87Primitives concreteNTTRingOps) adv))) +
+              (identificationSchemeMatrix mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps)
+              (matrixRelation mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa87 (concretePrimitives mldsa87) concreteNTTRingOps) adv))) +
       ENNReal.ofReal (FiatShamirWithAbort.cmaToNmaLossBounded qS qH ((2 : ℝ) ^ 256)⁻¹ 1 0
         ((2 : ℝ) ^ 839)⁻¹ maxAttempts) :=
   MLDSA.Concrete.euf_cma_mldsa87_bounded adv qS qH hQ

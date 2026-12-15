@@ -59,7 +59,7 @@ theorem acceptListRust_eq_spec (cands : List (UInt8 × UInt8 × UInt8)) :
     intro acc
     rcases hd with ⟨b0, b1, b2⟩
     simp only [List.foldl_cons, List.filterMap_cons]
-    unfold coeffFromThreeBytes candidate23
+    rw [← candidate23_eq_coeffFromThreeBytes b0 b1 b2]
     split_ifs with h
     · rw [ih, List.append_assoc]; rfl
     · rw [ih]

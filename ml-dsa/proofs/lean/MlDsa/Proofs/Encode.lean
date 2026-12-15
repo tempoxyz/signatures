@@ -21,7 +21,7 @@ open MLDSA MLDSA.Concrete MlDsaSpec
     `let diff = b.wrapping_sub(val); diff.wrapping_add(Q & (diff >> 31).wrapping_neg())`. -/
 def subModQRust (b val : Nat) : Nat :=
   let diff : UInt32 := UInt32.ofNat b - UInt32.ofNat val
-  let mask : UInt32 := 0 - (diff >>> 31)
+  let mask : UInt32 := (0 : UInt32) - (diff >>> 31)
   (diff + (UInt32.ofNat Q &&& mask)).toNat
 
 /-- For `b = γ₁` and `val < 2 * γ₁ < Q`, `subModQRust b val` is canonical in `[0, Q)` and
@@ -29,17 +29,20 @@ def subModQRust (b val : Nat) : Nat :=
 theorem subModQRust_eq (b val : Nat) (hb : b < Q) (hval : val ≤ 2 * b) (h2b : 2 * b < Q) :
     subModQRust b val < Q ∧ (subModQRust b val : Coeff) = ((b : ℤ) - (val : ℤ) : Coeff) := by
   unfold subModQRust
+  dsimp only
   have hb_u32 : (UInt32.ofNat b).toNat = b := UInt32.toNat_ofNat_of_lt (lt_trans hb (by decide))
   have hval_u32 : (UInt32.ofNat val).toNat = val :=
     UInt32.toNat_ofNat_of_lt (lt_trans (Nat.lt_of_le_of_lt hval h2b) (by decide))
   have hq_u32 : (UInt32.ofNat Q).toNat = Q := UInt32.toNat_ofNat_of_lt (by decide)
   by_cases hle : val ≤ b
   · have hdiff : (UInt32.ofNat b - UInt32.ofNat val).toNat = b - val := by
-      rw [UInt32.toNat_sub_of_le _ _ (by rw [hb_u32, hval_u32]; exact hle), hb_u32, hval_u32]
+      rw [UInt32.toNat_sub_of_le _ _ (UInt32.le_iff_toNat_le.mpr (by rw [hb_u32, hval_u32]; exact hle)),
+          hb_u32, hval_u32]
     have hshr : ((UInt32.ofNat b - UInt32.ofNat val) >>> 31) = 0 := by
       apply UInt32.ext
       rw [UInt32.toNat_shiftRight, hdiff]
-      simp only [UInt32.toNat_ofNat_of_lt (by decide : 31 < 2 ^ 32), UInt32.toNat_zero]
+      simp only [UInt32.toNat_ofNat_of_lt (by decide : 31 < 2 ^ 32), UInt32.toNat_zero,
+                 Nat.reduceMod]
       have hq : Q = 8380417 := rfl
       omega
     have hmask : ((0 : UInt32) - ((UInt32.ofNat b - UInt32.ofNat val) >>> 31)) = 0 := by
@@ -53,21 +56,21 @@ theorem subModQRust_eq (b val : Nat) (hb : b < Q) (hval : val ≤ 2 * b) (h2b : 
     rfl
   · have hgt : b < val := Nat.lt_of_not_le hle
     have hdiff : (UInt32.ofNat b - UInt32.ofNat val).toNat = 2 ^ 32 + b - val := by
-      rw [UInt32.toNat_sub_of_lt _ _ (by rw [hb_u32, hval_u32]; exact hgt), hb_u32, hval_u32]
+      rw [UInt32.toNat_sub, hb_u32, hval_u32]
+      have hq : Q = 8380417 := rfl
+      change (2 ^ 32 - val + b) % 2 ^ 32 = 2 ^ 32 + b - val
       omega
     have hshr : ((UInt32.ofNat b - UInt32.ofNat val) >>> 31) = 1 := by
       apply UInt32.ext
       rw [UInt32.toNat_shiftRight, hdiff]
-      simp only [UInt32.toNat_ofNat_of_lt (by decide : 31 < 2 ^ 32), UInt32.toNat_one]
+      simp only [UInt32.toNat_ofNat_of_lt (by decide : 31 < 2 ^ 32), UInt32.toNat_one,
+                 Nat.reduceMod, Nat.reducePow]
       have hq : Q = 8380417 := rfl
       omega
     have hmask : ((0 : UInt32) - ((UInt32.ofNat b - UInt32.ofNat val) >>> 31)) = UInt32.ofNat (2 ^ 32 - 1) := by
       rw [hshr]; decide
     have hand : (UInt32.ofNat Q &&& ((0 : UInt32) - ((UInt32.ofNat b - UInt32.ofNat val) >>> 31))) = UInt32.ofNat Q := by
-      rw [hmask]
-      apply UInt32.ext
-      rw [UInt32.toNat_and, hq_u32, UInt32.toNat_ofNat_of_lt (by decide)]
-      decide
+      rw [hmask]; decide
     rw [hand]
     have hsum : ((UInt32.ofNat b - UInt32.ofNat val) + UInt32.ofNat Q).toNat = Q + b - val := by
       rw [UInt32.toNat_add, hdiff, hq_u32]
@@ -117,8 +120,9 @@ theorem unpackZPolyRust_coeff_mem (p : Params) (hp : p.isApproved) (bytes : Byte
   have hval_lt : val < 2 * p.gamma1 := by
     rw [← hw]
     exact Nat.mod_lt _ (by positivity)
-  have hsub := subModQRust_eq p.gamma1 val (by omega) (by omega) h2g
-  rw [hsub.2]
+  have h2g' : 2 * p.gamma1 < Q := h2g
+  have hsub := subModQRust_eq p.gamma1 val (by omega) (by omega) h2g'
+  rw [hsub.2, ← Int.cast_sub]
   have hbound : ((p.gamma1 : ℤ) - (val : ℤ)).natAbs ≤ p.gamma1 := by omega
   rw [LatticeCrypto.centeredRepr_intCast_eq_of_natAbs_le _ hbound (by omega)]
   omega

@@ -10,11 +10,34 @@ echo "=== 1. Building ML-DSA Lean 4 proof libraries (Spec, MlDsa, Ct) ==="
 (cd lean && lake build Spec MlDsa Ct)
 
 echo "=== 2. Checking forbidden tokens across lean/ ==="
-if grep -rnwE "sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|skipKernelTC"     lean/Spec lean/Spec.lean lean/MlDsa lean/MlDsa.lean lean/Ct lean/Ct.lean   || grep -rnE "^[[:space:]]*(axiom|opaque) "     lean/Spec lean/Spec.lean lean/MlDsa lean/MlDsa.lean lean/Ct lean/Ct.lean; then
-  echo "ERROR: Found forbidden token or custom axiom/opaque in ML-DSA Lean proofs!" >&2
-  exit 1
-fi
-echo "OK: Zero forbidden tokens."
+python3 -I - <<'PY'
+import os, re, sys
+FORBIDDEN = re.compile(
+    r'\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|skipKernelTC)\b|^\s*(private\s+)?(axiom|opaque)\s',
+    re.M,
+)
+roots = ['lean/Spec', 'lean/Spec.lean', 'lean/MlDsa', 'lean/MlDsa.lean', 'lean/Ct', 'lean/Ct.lean']
+bad = []
+for r in roots:
+    if os.path.isfile(r):
+        paths = [r]
+    else:
+        paths = []
+        for root, dirs, files in os.walk(r):
+            dirs[:] = [d for d in dirs if d not in ('.lake', '.git')]
+            for fn in sorted(files):
+                if fn.endswith('.lean'):
+                    paths.append(os.path.join(root, fn))
+    for p in paths:
+        src = open(p, encoding='utf-8').read()
+        src = re.sub(r'/-.*?-/', '', src, flags=re.S)
+        src = re.sub(r'--[^\n]*', '', src)
+        if FORBIDDEN.search(src):
+            bad.append(p)
+if bad:
+    sys.exit("ERROR: Found forbidden token or custom axiom/opaque in: " + ", ".join(bad))
+print("OK: Zero forbidden tokens.")
+PY
 
 echo "=== 3. Auditing #print axioms on all headline theorems ==="
 tmpdir=$(mktemp -d)
@@ -62,7 +85,7 @@ for line in lines:
     if m_none:
         checked += 1
         continue
-    m_dep = re.match(r"^'([^']+)' depends on axioms: [([^]]+)]$", line)
+    m_dep = re.match(r"^'([^']+)' depends on axioms: \[([^\]]+)\]$", line)
     if m_dep:
         thm = m_dep.group(1)
         axioms = {a.strip() for a in m_dep.group(2).split(",") if a.strip()}

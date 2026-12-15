@@ -18,46 +18,43 @@ open OracleComp OracleSpec ENNReal SignatureAlg MldsaSecurity.Link
 
 /-- **BUFF Message Binding (MBS)** transfers tightly through FIPS 204 context encoding. -/
 theorem fips204_guarded_mbs_le {ιh : Type} {hs : OracleSpec ιh}
-    [DecidableEq ιh] [∀ i, DecidableEq (hs.Domain i)]
-    [∀ i, Fintype (hs.Range i)] [∀ i, SampleableType (hs.Range i)]
-    {PK SK S : Type} [DecidableEq S]
-    [SelectableType PK] [SelectableType SK] [SelectableType S]
+    [DecidableEq ιh] [∀ i, SampleableType (hs.Range i)]
+    {PK SK S : Type}
     (alg : SignatureAlg (OracleComp (unifSpec + hs)) (List UInt8) PK SK S)
-    (adv : Buff.MbsAdversary (fips204GuardedScheme alg)) :
-    Buff.messageBindingAdvantage (ProbCompRuntime.rom hs) adv ≤
-      Buff.messageBindingAdvantage (ProbCompRuntime.rom hs)
-        (Guarded.reduceMbs alg fips204EncodeMessage adv) :=
+    (fallback : PK × List UInt8 × List UInt8 × S)
+    (adv : MessageBindingAdversary (fips204GuardedScheme alg)) :
+    messageBindingAdvantage (ProbCompRuntime.rom hs) adv ≤
+      messageBindingAdvantage (ProbCompRuntime.rom hs)
+        (Guarded.reduceMB alg fips204EncodeMessage fallback adv) :=
   Guarded.messageBindingAdvantage_le alg fips204EncodeMessage
-    fips204EncodeMessage_injective adv
+    (fun _ _ _ h1 h2 => fips204EncodeMessage_injective h1 h2) fallback adv
 
 /-- **BUFF Conservative Exclusive Ownership (S-CEO)** transfers tightly through FIPS 204
 context encoding. -/
 theorem fips204_guarded_sceo_le {ιh : Type} {hs : OracleSpec ιh}
-    [DecidableEq ιh] [∀ i, DecidableEq (hs.Domain i)]
-    [∀ i, Fintype (hs.Range i)] [∀ i, SampleableType (hs.Range i)]
-    {PK SK S : Type} [DecidableEq S]
-    [SelectableType PK] [SelectableType SK] [SelectableType S]
+    [DecidableEq ιh] [∀ i, SampleableType (hs.Range i)]
+    {PK SK S : Type}
     (alg : SignatureAlg (OracleComp (unifSpec + hs)) (List UInt8) PK SK S)
-    (adv : Buff.SceoAdversary (fips204GuardedScheme alg)) :
-    Buff.conservativeExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs) adv ≤
-      Buff.conservativeExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs)
-        (Guarded.reduceSceo alg fips204EncodeMessage adv) :=
+    (fallback : List UInt8 × S)
+    (adv : ExclusiveOwnershipAdversary (fips204GuardedScheme alg)) :
+    conservativeExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs) adv ≤
+      conservativeExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs)
+        (Guarded.reduceEO alg fips204EncodeMessage fallback adv) :=
   Guarded.conservativeExclusiveOwnershipAdvantage_le alg fips204EncodeMessage
-    fips204EncodeMessage_injective adv
+    fallback adv
 
 /-- **BUFF Destructive Exclusive Ownership (S-DEO)** transfers tightly through FIPS 204
 context encoding. -/
 theorem fips204_guarded_sdeo_le {ιh : Type} {hs : OracleSpec ιh}
-    [DecidableEq ιh] [∀ i, DecidableEq (hs.Domain i)]
-    [∀ i, Fintype (hs.Range i)] [∀ i, SampleableType (hs.Range i)]
-    {PK SK S : Type} [DecidableEq S]
-    [SelectableType PK] [SelectableType SK] [SelectableType S]
+    [DecidableEq ιh] [∀ i, SampleableType (hs.Range i)]
+    {PK SK S : Type}
     (alg : SignatureAlg (OracleComp (unifSpec + hs)) (List UInt8) PK SK S)
-    (adv : Buff.SdeoAdversary (fips204GuardedScheme alg)) :
-    Buff.destructiveExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs) adv ≤
-      Buff.destructiveExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs)
-        (Guarded.reduceSdeo alg fips204EncodeMessage adv) :=
+    (fallback : List UInt8 × S)
+    (adv : ExclusiveOwnershipAdversary (fips204GuardedScheme alg)) :
+    destructiveExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs) adv ≤
+      destructiveExclusiveOwnershipAdvantage (ProbCompRuntime.rom hs)
+        (Guarded.reduceEO alg fips204EncodeMessage fallback adv) :=
   Guarded.destructiveExclusiveOwnershipAdvantage_le alg fips204EncodeMessage
-    fips204EncodeMessage_injective adv
+    (fun _ _ _ h1 h2 => fips204EncodeMessage_injective h1 h2) fallback adv
 
 end MldsaSecurity.Reduction

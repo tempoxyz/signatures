@@ -218,19 +218,20 @@ theorem dotMinusInnerCoord_eq (pairs : List (Coeff × Coeff)) (minus : Option (C
   set accZ := match minus with | none => sumZ | some (c, d) => sumZ - fqmul (c.val : ℤ) (d.val : ℤ)
   set accC := sumC - match minus with | none => 0 | some (c, d) => c * d
   have haccB : |accZ| ≤ 8 * (Q : ℤ) := by
+    have hle : (pairs.length : ℤ) * (Q : ℤ) ≤ 7 * (Q : ℤ) :=
+      mul_le_mul_of_nonneg_right (by omega) (by decide)
     cases minus with
     | none =>
-      have : (pairs.length : ℤ) ≤ 7 := by omega
+      change |sumZ| ≤ 8 * (Q : ℤ)
       have hq0 : (0 : ℤ) ≤ (Q : ℤ) := by decide
-      nlinarith
+      linarith
     | some cd =>
       rcases cd with ⟨c, d⟩
       have htb := hterm_bound c d
       have htri : |sumZ - fqmul (c.val : ℤ) (d.val : ℤ)| ≤ |sumZ| + |fqmul (c.val : ℤ) (d.val : ℤ)| :=
         abs_sub _ _
-      have : (pairs.length : ℤ) ≤ 7 := by omega
-      have hq0 : (0 : ℤ) ≤ (Q : ℤ) := by decide
-      nlinarith
+      change |sumZ - fqmul (c.val : ℤ) (d.val : ℤ)| ≤ 8 * (Q : ℤ)
+      linarith
   have haccC : (accZ : Coeff) * (MONT_R : Coeff) = accC := by
     cases minus with
     | none => simpa [accZ, accC] using hsumC

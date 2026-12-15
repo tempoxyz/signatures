@@ -26,7 +26,7 @@ theorem mldsa_butterfly_nonvacuous (u v zeta : BitVec 32) :
     else if r = 1 then BitVec.ofNat 64 0x10000
     else if r = 4 then BitVec.ofNat 64 0x10100
     else 0
-  let s0 : State := { State.init with rip := BitVec.ofNat 64 base, regs := regs, mem := mem }
+  let s0 : State := { (default : State) with rip := BitVec.ofNat 64 base, regs := regs, mem := mem }
   have h := mldsa_butterfly_correct s0 u v zeta 0x10000 0x10100
     rfl
     (by simp [s0, regs, BitVec.truncate_eq_setWidth, BitVec.zeroExtend])
@@ -34,10 +34,10 @@ theorem mldsa_butterfly_nonvacuous (u v zeta : BitVec 32) :
     (by simp [s0, regs, BitVec.truncate_eq_setWidth, BitVec.zeroExtend])
     (by simp [s0, regs])
     (by simp [s0, regs])
-    (by decide)
-    (by decide)
+    (by dsimp [s0]; decide)
+    (by dsimp [s0]; decide)
     (Or.inl (by omega))
-    (by decide)
+    (by dsimp [s0]; decide)
   obtain ⟨s1, hrun, h0, h1, h2, _, _, _⟩ := h
   exact ⟨s0, s1, hrun, h0, h1, h2⟩
 

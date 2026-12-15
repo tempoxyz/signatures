@@ -22,11 +22,48 @@ open scoped ENNReal
 
 universe u v w
 
+/-- Canonical byte equivalence `UInt8 ≃ ZMod 256` (mod-256 additive group for QROM oracles). -/
+noncomputable def byteEquivZMod : Byte ≃ ZMod 256 where
+  toFun b := (b.toNat : ZMod 256)
+  invFun z := UInt8.ofNat z.val
+  left_inv b := by
+    dsimp only
+    rw [ZMod.val_natCast_of_lt b.toNat_lt, UInt8.ofNat_toNat]
+  right_inv z := by
+    dsimp only
+    have hlt : z.val < 256 := ZMod.val_lt z
+    rw [UInt8.toNat_ofNat', Nat.mod_eq_of_lt hlt, ZMod.natCast_zmod_val]
+
+/-- Canonical `AddCommGroup` on `Bytes n` (componentwise mod-256 byte addition). -/
+noncomputable instance instAddCommGroupBytes (n : ℕ) : AddCommGroup (Bytes n) :=
+  let e : Bytes n ≃ (Fin n → ZMod 256) :=
+    { toFun := fun v i => byteEquivZMod (v.get i)
+      invFun := fun f => Vector.ofFn (fun i => byteEquivZMod.symm (f i))
+      left_inv := fun v => by
+        apply Vector.ext; intro i hi
+        simp [Vector.get_eq_getElem]
+      right_inv := fun f => by
+        funext i; simp [Vector.get_ofFn] }
+  e.addCommGroup
+
+/-- Canonical `AddCommGroup` on `TqMatrix k l` (componentwise polynomial addition in `Rq`). -/
+noncomputable instance instAddCommGroupTqMatrix (k l : ℕ) : AddCommGroup (TqMatrix k l) :=
+  let e : TqMatrix k l ≃ (Fin k → Fin l → Rq) :=
+    { toFun := fun M i j => ((M.get i).get j).coeffs
+      invFun := fun f => Vector.ofFn (fun i => Vector.ofFn (fun j => ⟨f i j⟩))
+      left_inv := fun M => by
+        apply Vector.ext; intro i hi
+        apply Vector.ext; intro j hj
+        simp [Vector.get_eq_getElem]
+      right_inv := fun f => by
+        funext i j; simp [Vector.get_ofFn] }
+  e.addCommGroup
+
 /-- **QROM parallel preimage bound for any ML-DSA SHAKE-256 oracle `H : X → Y`.**
 A `q`-round quantum adversary issuing width-`k` parallel queries finds a preimage of
 `target : Y` with probability at most `min(1, (1 + 2 q √k)² / |Y|)`. -/
 theorem mldsa_qrom_preimage_le {X Y : Type}
-    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y] [AddCommGroup Y]
     {L : LocalSig.{u, v}} {W : QReg → Type w} {A : QReg}
     (target : Y) (I : L.Interp)
     {x : QuantumComp L (qromBatchSpec X Y) W A} {q k : ℕ}

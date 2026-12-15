@@ -6,14 +6,14 @@ transcript simulation, built on `VCVio.Quantum.Oracle.ParallelReprogramming`.
 module
 
 public import VCVio.Quantum.Oracle.ParallelReprogramming
-public import Extern.MLDSA.Instance
+public import PQ.QromOracle
 
 public section
 
 namespace MldsaQuantum.PQ
 
 open MeasureTheory Matrix Quantum MLDSA MLDSA.Concrete
-open scoped ENNReal Kronecker
+open scoped ENNReal ComplexOrder Kronecker
 
 /-- **One-step quantum reprogramming bound for ML-DSA Fiat-Shamir-with-Abort.**
 When reprogramming the commitment hash oracle `H` to `H'` on a subset `S` of transcript

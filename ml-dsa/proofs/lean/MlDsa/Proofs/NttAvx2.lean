@@ -60,8 +60,8 @@ def avx2InverseButterfly (a b zeta : Vec8) : Vec8 × Vec8 :=
 /-- `swap_halves`: swaps high 128-bit half of `a` with low 128-bit half of `b`. -/
 def swapHalves (p : Vec8 × Vec8) : Vec8 × Vec8 :=
   let (a, b) := p
-  (fun l => if l.val < 4 then a l else b ⟨l.val - 4, by omega⟩,
-   fun l => if l.val < 4 then a ⟨l.val + 4, by omega⟩ else b l)
+  (fun l => if h : l.val < 4 then a l else b ⟨l.val - 4, by omega⟩,
+   fun l => if h : l.val < 4 then a ⟨l.val + 4, by omega⟩ else b l)
 
 /-- `swap_quarters`: `unpacklo_epi64` / `unpackhi_epi64`. -/
 def swapQuarters (p : Vec8 × Vec8) : Vec8 × Vec8 :=
@@ -124,11 +124,15 @@ def pack16 (p : Vec8 × Vec8) : Fin 16 → ℤ := fun i =>
 def unpack16 (v : Fin 16 → ℤ) : Vec8 × Vec8 :=
   (fun l => v ⟨l.val, by omega⟩, fun l => v ⟨l.val + 8, by omega⟩)
 
+theorem unpack16_pack16 (p : Vec8 × Vec8) : unpack16 (pack16 p) = p := by
+  rcases p with ⟨a, b⟩
+  apply Prod.ext <;> (funext l; fin_cases l <;> rfl)
+
 /-- Scalar stride-4 butterfly layer on 16 elements with twiddles `z0, z1`. -/
 def scalarLayer4 (v : Fin 16 → ℤ) (z0 z1 : ℤ) : Fin 16 → ℤ := fun i =>
-  if i.val < 4 then v i + fqmul (v ⟨i.val + 4, by omega⟩) z0
-  else if i.val < 8 then v ⟨i.val - 4, by omega⟩ - fqmul (v i) z0
-  else if i.val < 12 then v i + fqmul (v ⟨i.val + 4, by omega⟩) z1
+  if h1 : i.val < 4 then v i + fqmul (v ⟨i.val + 4, by omega⟩) z0
+  else if h2 : i.val < 8 then v ⟨i.val - 4, by omega⟩ - fqmul (v i) z0
+  else if h3 : i.val < 12 then v i + fqmul (v ⟨i.val + 4, by omega⟩) z1
   else v ⟨i.val - 4, by omega⟩ - fqmul (v i) z1
 
 /-- AVX2 stride-4 layer: `swap_halves → butterfly → swap_halves` equals `scalarLayer4`. -/
@@ -139,14 +143,14 @@ theorem avx2_stride4_eq_scalar (v : Fin 16 → ℤ) (z0 z1 : ℤ) :
     pack16 (swapHalves (a', b')) = scalarLayer4 v z0 z1 := by
   funext i
   fin_cases i <;>
-    simp [pack16, unpack16, swapHalves, avx2Butterfly, avx2Multiply_eq_fqmul, scalarLayer4]
+    simp [pack16, swapHalves, avx2Multiply_eq_fqmul, scalarLayer4]
 
 /-- Scalar stride-2 butterfly layer on 16 elements with twiddles `z0, z1, z2, z3`. -/
 def scalarLayer2 (v : Fin 16 → ℤ) (z : Fin 4 → ℤ) : Fin 16 → ℤ := fun i =>
   let blk := i.val / 4
   let off := i.val % 4
   let zval := z ⟨blk, by omega⟩
-  if off < 2 then v i + fqmul (v ⟨i.val + 2, by omega⟩) zval
+  if h : off < 2 then v i + fqmul (v ⟨i.val + 2, by omega⟩) zval
   else v ⟨i.val - 2, by omega⟩ - fqmul (v i) zval
 
 /-- AVX2 stride-2 layer: `swap_halves → swap_quarters → butterfly → swap_quarters → swap_halves`
@@ -158,13 +162,13 @@ theorem avx2_stride2_eq_scalar (v : Fin 16 → ℤ) (z : Fin 4 → ℤ) :
     pack16 (swapHalves (swapQuarters (a', b'))) = scalarLayer2 v z := by
   funext i
   fin_cases i <;>
-    simp [pack16, unpack16, swapHalves, swapQuarters, avx2Butterfly, avx2Multiply_eq_fqmul, scalarLayer2]
+    simp [pack16, swapHalves, swapQuarters, avx2Multiply_eq_fqmul, scalarLayer2]
 
 /-- Scalar stride-1 butterfly layer on 16 elements with 8 twiddles `z : Fin 8 → ℤ`. -/
 def scalarLayer1 (v : Fin 16 → ℤ) (z : Fin 8 → ℤ) : Fin 16 → ℤ := fun i =>
   let blk := i.val / 2
   let zval := z ⟨blk, by omega⟩
-  if i.val % 2 = 0 then v i + fqmul (v ⟨i.val + 1, by omega⟩) zval
+  if h : i.val % 2 = 0 then v i + fqmul (v ⟨i.val + 1, by omega⟩) zval
   else v ⟨i.val - 1, by omega⟩ - fqmul (v i) zval
 
 /-- AVX2 stride-1 layer:
@@ -176,8 +180,7 @@ theorem avx2_stride1_eq_scalar (v : Fin 16 → ℤ) (z : Fin 8 → ℤ) :
     pack16 (swapHalves (swapQuarters (joinEighths (a', b')))) = scalarLayer1 v z := by
   funext i
   fin_cases i <;>
-    simp [pack16, unpack16, swapHalves, swapQuarters, splitEighths, joinEighths,
-          avx2Butterfly, avx2Multiply_eq_fqmul, scalarLayer1]
+    simp [pack16, swapHalves, swapQuarters, joinEighths, avx2Multiply_eq_fqmul, scalarLayer1]
 
 /-- Fused AVX2 short-stride forward NTT block (all 3 layers 4, 2, 1 without intermediate unshuffles)
     equals composing `scalarLayer4`, `scalarLayer2`, `scalarLayer1`. -/
@@ -193,10 +196,23 @@ theorem avx2_fused_short_layers_eq_scalar (v : Fin 16 → ℤ)
     let p5 := avx2Butterfly p4.1 p4.2 z1
     let out := swapHalves (swapQuarters (joinEighths p5))
     pack16 out = scalarLayer1 (scalarLayer2 (scalarLayer4 v z4_0 z4_1) z2) z1 := by
-  funext i
-  fin_cases i <;>
-    simp [pack16, unpack16, swapHalves, swapQuarters, splitEighths, joinEighths,
-          avx2Butterfly, avx2Multiply_eq_fqmul, scalarLayer4, scalarLayer2, scalarLayer1]
+  dsimp only
+  have h4 := avx2_stride4_eq_scalar v z4_0 z4_1
+  dsimp only at h4
+  set z4Vec : Vec8 := fun l => if l.val < 4 then z4_0 else z4_1
+  set z2Vec : Vec8 := fun l => z2 ⟨l.val / 2, by omega⟩
+  set p1 := avx2Butterfly (swapHalves (unpack16 v)).1 (swapHalves (unpack16 v)).2 z4Vec
+  have hp1 : p1 = swapHalves (unpack16 (scalarLayer4 v z4_0 z4_1)) := by
+    rw [← h4, unpack16_pack16, swapHalves_involution]
+  have h2 := avx2_stride2_eq_scalar (scalarLayer4 v z4_0 z4_1) z2
+  dsimp only at h2
+  set p3 := avx2Butterfly (swapQuarters p1).1 (swapQuarters p1).2 z2Vec
+  have hp3 : p3 = swapQuarters (swapHalves (unpack16 (scalarLayer2 (scalarLayer4 v z4_0 z4_1) z2))) := by
+    rw [← h2, unpack16_pack16, swapHalves_involution, swapQuarters_involution, ← hp1]
+  have h1 := avx2_stride1_eq_scalar (scalarLayer2 (scalarLayer4 v z4_0 z4_1) z2) z1
+  dsimp only at h1
+  rw [← hp3] at h1
+  exact h1
 
 /-! ## 4. Full-Width 64-Bit AVX2 `dot_minus` (`avx2.rs` lines 398–430) -/
 
@@ -246,7 +262,7 @@ theorem avx2DotMinusCoord_eq (pairs : List (Coeff × Coeff)) (minus : Option (Co
       have hy : (y.val : ℤ) ≤ (Q : ℤ) := le_of_lt (Int.ofNat_lt.mpr (ZMod.val_lt y))
       have hprod_nn : (0 : ℤ) ≤ (x.val : ℤ) * (y.val : ℤ) := by positivity
       have hprod_le : (x.val : ℤ) * (y.val : ℤ) ≤ (Q : ℤ) * (Q : ℤ) :=
-        mul_le_mul hx hy (Int.ofNat_nonneg _) (by decide)
+        mul_le_mul hx hy (Int.natCast_nonneg _) (by decide)
       have hrec := ih (initZ + (x.val : ℤ) * (y.val : ℤ)) (initC + x * y) (B + (Q : ℤ) * (Q : ℤ))
         (by linarith) (by linarith) (by push_cast; rw [hC]; simp)
       refine ⟨hrec.1, ?_, hrec.2.2⟩
@@ -273,7 +289,7 @@ theorem avx2DotMinusCoord_eq (pairs : List (Coeff × Coeff)) (minus : Option (Co
       have hd : (d.val : ℤ) ≤ (Q : ℤ) := le_of_lt (Int.ofNat_lt.mpr (ZMod.val_lt d))
       have hcd_nn : (0 : ℤ) ≤ (c.val : ℤ) * (d.val : ℤ) := by positivity
       have hcd_le : (c.val : ℤ) * (d.val : ℤ) ≤ (Q : ℤ) * (Q : ℤ) :=
-        mul_le_mul hc hd (Int.ofNat_nonneg _) (by decide)
+        mul_le_mul hc hd (Int.natCast_nonneg _) (by decide)
       rw [abs_lt]
       constructor <;> nlinarith
   have hwideC : (wideZ : Coeff) = targetC := by
