@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""End-to-end fail-closed check of the x86-64 ML-DSA NTT butterfly binary proof.
+
+    python3 -I lean-bin-x86/mldsa-ntt-x86/check.py [--skip-build] [--skip-negative]
+
+1. builds the freestanding fixture twice (two target directories) and requires identical ELFs
+   whose loaded image matches fixture.json;
+2. regenerates MldsaX86/Code.lean from the ELF and requires byte-for-byte equality;
+3. runs the exact machine-code bytes natively against a FIPS 204 Python reference (10,000+ cases);
+4. runs `lake build` and audits `#print axioms` of every headline theorem;
+5. scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
+6. negative controls: flipping a code byte or mutating q in Spec.lean must make the build fail.
+"""
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, 'gen'))
+from elfinfo import load_elf  # noqa: E402
+
+ELF_REL = 'x86_64-unknown-linux-gnu/release/mldsa-ntt-x86-fixture'
+HEADLINE = [
+    'MldsaX86.mldsa_butterfly_correct',
+    'MldsaX86.mldsa_butterfly_nonvacuous',
+    'MldsaX86.q_mul_qinv_mod',
+    'MldsaX86.reduce32Spec_eq_sub',
+]
+ALLOWED_AXIOMS = {'propext', 'Quot.sound', 'Classical.choice'}
+FORBIDDEN = re.compile(
+    r'\b(sorry|native_decide|bv_decide|admit|implemented_by|extern)\b|^\s*(private\s+)?axiom\s',
+    re.M,
+)
+
+failures = []
+
+
+def step(name, ok, detail=''):
+    print(('PASS ' if ok else 'FAIL ') + name + (': ' + detail if detail else ''))
+    if not ok:
+        failures.append(name)
+
+
+def run(cmd, cwd=HERE, **kw):
+    env = os.environ.copy()
+    env['PATH'] = os.path.expanduser('~/.elan/bin') + ':' + env.get('PATH', '')
+    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, **kw)
+
+
+def sha(path):
+    return hashlib.sha256(open(path, 'rb').read()).hexdigest()
+
+
+def main():
+    args = set(sys.argv[1:])
+    fx = json.load(open(os.path.join(HERE, 'fixture.json')))
+    elf = os.path.join(HERE, 'fixture', 'target', ELF_REL)
+
+    # 1. Reproducible build
+    if '--skip-build' not in args:
+        r1 = run(['./build.sh'])
+        tmp = tempfile.mkdtemp(prefix='mldsa-x86-target-')
+        r2 = run(['./build.sh', tmp])
+        ok = r1.returncode == 0 and r2.returncode == 0
+        if not ok:
+            print(r1.stderr[-2000:], r2.stderr[-2000:])
+        h1 = sha(elf) if ok else None
+        h2 = sha(os.path.join(tmp, ELF_REL)) if ok else None
+        shutil.rmtree(tmp, ignore_errors=True)
+        step('reproducible build', ok and h1 == h2, '%s / %s' % (h1, h2))
+
+    info = load_elf(elf)
+    step('load image sha256', info['load_sha256'] == fx['load_sha256'], info['load_sha256'])
+    step('symbol address/size',
+         info['sym_addr'] == int(fx['symbol_addr'], 16) and len(info['code']) == fx['code_bytes'],
+         '%#x, %d bytes' % (info['sym_addr'], len(info['code'])))
+    step('code sha256', info['code_sha256'] == fx['code_sha256'])
+
+    # 2. Code.lean matches ELF
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, 'Code.lean')
+        r = run([sys.executable, '-I', 'gen/emit_lean.py', elf, out])
+        same = r.returncode == 0 and open(out).read() == open(os.path.join(HERE, 'MldsaX86', 'Code.lean')).read()
+        step('Code.lean regenerated from ELF is identical', same)
+
+    # 3. Native differential test
+    r = run([sys.executable, '-I', 'gen/native_test.py', elf, '10000'])
+    step('native test', r.returncode == 0, r.stdout.strip())
+
+    # 4. Lean build and axiom audit
+    r = run(['lake', 'build'], timeout=600)
+    step('lake build', r.returncode == 0,
+         r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-500:])
+    with tempfile.NamedTemporaryFile('w', suffix='.lean', delete=False) as f:
+        f.write('import MldsaX86\n' + ''.join('#print axioms %s\n' % t for t in HEADLINE))
+        aux = f.name
+    r = run(['lake', 'env', 'lean', aux], timeout=300)
+    os.unlink(aux)
+    found = {}
+    for t in HEADLINE:
+        mm = re.search(r"'%s' depends on axioms: \[(.*?)\]" % re.escape(t), r.stdout)
+        nm = re.search(r"'%s' does not depend on any axioms" % re.escape(t), r.stdout)
+        found[t] = set(a.strip() for a in mm.group(1).split(',') if a.strip()) if mm else (set() if nm else None)
+    ok = r.returncode == 0 and all(v is not None and v <= ALLOWED_AXIOMS for v in found.values())
+    step('axiom audit', ok, '; '.join('%s: %s' % (k.split('.')[-1], sorted(v) if v is not None else '?')
+                                      for k, v in found.items()))
+
+    # 5. Forbidden constructs
+    bad = []
+    for fn in sorted(os.listdir(os.path.join(HERE, 'MldsaX86'))) + ['../MldsaX86.lean']:
+        src = open(os.path.join(HERE, 'MldsaX86', fn)).read()
+        src = re.sub(r'/-.*?-/', '', src, flags=re.S)
+        src = re.sub(r'--[^\n]*', '', src)
+        if FORBIDDEN.search(src):
+            bad.append(fn)
+    step('no sorry/native_decide/bv_decide/axiom', not bad, ','.join(bad))
+
+    # 6. Negative controls
+    if '--skip-negative' not in args:
+        def mutate_code(s, idx):
+            start = s.index('def code : List Nat := [')
+            end = s.index(']', start)
+            body = s[start:end]
+            toks = list(re.finditer(r'0x[0-9a-f]{2}', body))
+            t = toks[idx]
+            v = int(t.group(), 16) ^ 0x01
+            body = body[:t.start()] + '0x%02x' % v + body[t.end():]
+            return s[:start] + body + s[end:]
+
+        controls = [
+            ('code byte 0 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 0)),
+            ('code byte 35 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 35)),
+            ('spec modulus mutated', 'MldsaX86/Spec.lean', lambda s: s.replace('8380417', '8380418', 1)),
+        ]
+        for name, path, fn in controls:
+            d = tempfile.mkdtemp(prefix='mldsa-x86-neg-')
+            try:
+                for x in ['MldsaX86', 'MldsaX86.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain']:
+                    src_p = os.path.join(HERE, x)
+                    if os.path.exists(src_p):
+                        (shutil.copytree if os.path.isdir(src_p) else shutil.copy)(src_p, os.path.join(d, x))
+                # Point Janus path to the absolute tools directory
+                lf = open(os.path.join(d, 'lakefile.toml')).read()
+                janus_abs = os.path.realpath(os.path.join(HERE, '../../.tools/Janus'))
+                open(os.path.join(d, 'lakefile.toml'), 'w').write(lf.replace('../../.tools/Janus', janus_abs))
+                os.makedirs(os.path.join(d, '.lake'))
+                shutil.copytree(os.path.join(HERE, '.lake', 'build'), os.path.join(d, '.lake', 'build'))
+                p = os.path.join(d, path)
+                s = open(p).read()
+                s2 = fn(s)
+                assert s2 != s, name
+                open(p, 'w').write(s2)
+                r = run(['lake', 'build'], cwd=d, timeout=600)
+                step('negative control: ' + name, r.returncode != 0)
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+
+    print()
+    print('ALL CHECKS PASSED' if not failures else 'FAILED: ' + ', '.join(failures))
+    return 0 if not failures else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

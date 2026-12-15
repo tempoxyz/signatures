@@ -1,0 +1,18 @@
+[workspace]
+
+[package]
+name = "mldsa-ntt-x86-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+module-lattice = { version = "0.2.6", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+overflow-checks = false

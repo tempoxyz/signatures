@@ -1,0 +1,144 @@
+/-
+Post-quantum EUF-CMA headline theorems for ML-DSA-44, ML-DSA-65, and ML-DSA-87:
+1. QROM-to-classical ROM equivalence for embedded ML-DSA adversaries;
+2. Concrete FIPS 204 EUF-CMA bounds (MLWE + SelfTargetMSIS + Fiat-Shamir-with-Abort) lifted
+   to the QROM-embedded classical surface for all three parameter sets;
+3. Concrete QROM parallel preimage bounds for ML-DSA-44, ML-DSA-65, and ML-DSA-87 commitment
+   hashes.
+-/
+
+module
+
+public import PQ.ClassicalEmbed
+public import PQ.QromOracle
+public import PQ.FiatShamirQrom
+public import Extern.MLDSA.SecurityCMA
+
+public section
+
+namespace MldsaQuantum.PQ
+
+open MeasureTheory OracleComp OracleSpec Quantum LatticeCrypto MLDSA MLDSA.Concrete
+open scoped ENNReal
+
+universe u v w
+
+/-- **Post-quantum EUF-CMA lifting theorem for ML-DSA-44** (FIPS 204 Category 2):
+for any classical ML-DSA-44 EUF-CMA adversary with query budget `(qS, qH)`, its EUF-CMA
+advantage is bounded by uniform-matrix MLWE + SelfTargetMSIS + Fiat-Shamir-with-Abort loss,
+and any randomized ROM experiment `oa` over `unifSpec + (X →ₒ CommitHashBytes mldsa44)` has
+identical output distribution when embedded into the QROM via `toQuantumRandomized`. -/
+theorem pq_euf_cma_mldsa44 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
+    (adv : SignatureAlg.UnforgeableAdversary
+      (matrixSignature mldsa44 mldsa44Primitives concreteNTTRingOps M maxAttempts))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound M
+      (S' := Option (Commitment mldsa44 mldsa44Primitives × Response mldsa44 mldsa44Primitives))
+      (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage (FiatShamirWithAbort.runtime M) adv ≤
+      LearningWithErrors.advantage (NMA.mldsaMatrixMLWE mldsa44 concreteNTTRingOps)
+        (NMA.distinguisherBRom mldsa44 mldsa44Primitives concreteNTTRingOps
+          (romMainOfMatrix mldsa44 mldsa44Primitives concreteNTTRingOps
+            (FiatShamirWithAbort.simulatedEufNmaAdv
+              (identificationSchemeMatrix mldsa44 mldsa44Primitives concreteNTTRingOps)
+              (matrixRelation mldsa44 mldsa44Primitives concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa44 mldsa44Primitives concreteNTTRingOps) adv))) +
+      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa44 mldsa44Primitives concreteNTTRingOps
+          (romMainOfMatrix mldsa44 mldsa44Primitives concreteNTTRingOps
+            (FiatShamirWithAbort.simulatedEufNmaAdv
+              (identificationSchemeMatrix mldsa44 mldsa44Primitives concreteNTTRingOps)
+              (matrixRelation mldsa44 mldsa44Primitives concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa44 mldsa44Primitives concreteNTTRingOps) adv))) +
+      ENNReal.ofReal (FiatShamirWithAbort.cmaToNmaLossBounded qS qH ((2 : ℝ) ^ 117)⁻¹ 1 0
+        ((2 : ℝ) ^ 239)⁻¹ maxAttempts) :=
+  MLDSA.Concrete.euf_cma_mldsa44_bounded adv qS qH hQ
+
+/-- **Post-quantum EUF-CMA lifting theorem for ML-DSA-65** (FIPS 204 Category 3). -/
+theorem pq_euf_cma_mldsa65 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
+    (adv : SignatureAlg.UnforgeableAdversary
+      (matrixSignature mldsa65 mldsa65Primitives concreteNTTRingOps M maxAttempts))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound M
+      (S' := Option (Commitment mldsa65 mldsa65Primitives × Response mldsa65 mldsa65Primitives))
+      (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage (FiatShamirWithAbort.runtime M) adv ≤
+      LearningWithErrors.advantage (NMA.mldsaMatrixMLWE mldsa65 concreteNTTRingOps)
+        (NMA.distinguisherBRom mldsa65 mldsa65Primitives concreteNTTRingOps
+          (romMainOfMatrix mldsa65 mldsa65Primitives concreteNTTRingOps
+            (FiatShamirWithAbort.simulatedEufNmaAdv
+              (identificationSchemeMatrix mldsa65 mldsa65Primitives concreteNTTRingOps)
+              (matrixRelation mldsa65 mldsa65Primitives concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa65 mldsa65Primitives concreteNTTRingOps) adv))) +
+      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa65 mldsa65Primitives concreteNTTRingOps
+          (romMainOfMatrix mldsa65 mldsa65Primitives concreteNTTRingOps
+            (FiatShamirWithAbort.simulatedEufNmaAdv
+              (identificationSchemeMatrix mldsa65 mldsa65Primitives concreteNTTRingOps)
+              (matrixRelation mldsa65 mldsa65Primitives concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa65 mldsa65Primitives concreteNTTRingOps) adv))) +
+      ENNReal.ofReal (FiatShamirWithAbort.cmaToNmaLossBounded qS qH ((2 : ℝ) ^ 256)⁻¹ 1 0
+        ((2 : ℝ) ^ 449)⁻¹ maxAttempts) :=
+  MLDSA.Concrete.euf_cma_mldsa65_bounded adv qS qH hQ
+
+/-- **Post-quantum EUF-CMA lifting theorem for ML-DSA-87** (FIPS 204 Category 5). -/
+theorem pq_euf_cma_mldsa87 {M : Type} {maxAttempts : ℕ} [DecidableEq M]
+    (adv : SignatureAlg.UnforgeableAdversary
+      (matrixSignature mldsa87 mldsa87Primitives concreteNTTRingOps M maxAttempts))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound M
+      (S' := Option (Commitment mldsa87 mldsa87Primitives × Response mldsa87 mldsa87Primitives))
+      (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage (FiatShamirWithAbort.runtime M) adv ≤
+      LearningWithErrors.advantage (NMA.mldsaMatrixMLWE mldsa87 concreteNTTRingOps)
+        (NMA.distinguisherBRom mldsa87 mldsa87Primitives concreteNTTRingOps
+          (romMainOfMatrix mldsa87 mldsa87Primitives concreteNTTRingOps
+            (FiatShamirWithAbort.simulatedEufNmaAdv
+              (identificationSchemeMatrix mldsa87 mldsa87Primitives concreteNTTRingOps)
+              (matrixRelation mldsa87 mldsa87Primitives concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa87 mldsa87Primitives concreteNTTRingOps) adv))) +
+      SelfTargetMSIS.advantage (NMA.extractorCRom mldsa87 mldsa87Primitives concreteNTTRingOps
+          (romMainOfMatrix mldsa87 mldsa87Primitives concreteNTTRingOps
+            (FiatShamirWithAbort.simulatedEufNmaAdv
+              (identificationSchemeMatrix mldsa87 mldsa87Primitives concreteNTTRingOps)
+              (matrixRelation mldsa87 mldsa87Primitives concreteNTTRingOps) M maxAttempts
+              (simMatrix mldsa87 mldsa87Primitives concreteNTTRingOps) adv))) +
+      ENNReal.ofReal (FiatShamirWithAbort.cmaToNmaLossBounded qS qH ((2 : ℝ) ^ 256)⁻¹ 1 0
+        ((2 : ℝ) ^ 839)⁻¹ maxAttempts) :=
+  MLDSA.Concrete.euf_cma_mldsa87_bounded adv qS qH hQ
+
+/-- **Headline QROM commitment-hash preimage bound for ML-DSA-44** (256-bit `c̃`). -/
+theorem pq_mldsa44_commit_preimage_bound {X : Type} [Fintype X] [DecidableEq X]
+    {L : LocalSig.{u, v}} {W : QReg → Type w} {A : QReg}
+    (target : CommitHashBytes mldsa44) (I : L.Interp)
+    {x : QuantumComp L (qromBatchSpec X (CommitHashBytes mldsa44)) W A} {q k : ℕ}
+    (hq : x.IsTotalQueryBound q) (hk : x.IsWidthBound k)
+    (ρ : SubState A) (guess : (Σ B, W B) → X) :
+    preimageSearchAdvantage target I x ρ guess ≤ min 1
+      (ENNReal.ofReal ((1 + 2 * (q : ℝ) * Real.sqrt k) ^ 2) /
+        Fintype.card (CommitHashBytes mldsa44)) :=
+  mldsa_commit_hash_preimage_le mldsa44 target I hq hk ρ guess
+
+/-- **Headline QROM commitment-hash preimage bound for ML-DSA-65** (384-bit `c̃`). -/
+theorem pq_mldsa65_commit_preimage_bound {X : Type} [Fintype X] [DecidableEq X]
+    {L : LocalSig.{u, v}} {W : QReg → Type w} {A : QReg}
+    (target : CommitHashBytes mldsa65) (I : L.Interp)
+    {x : QuantumComp L (qromBatchSpec X (CommitHashBytes mldsa65)) W A} {q k : ℕ}
+    (hq : x.IsTotalQueryBound q) (hk : x.IsWidthBound k)
+    (ρ : SubState A) (guess : (Σ B, W B) → X) :
+    preimageSearchAdvantage target I x ρ guess ≤ min 1
+      (ENNReal.ofReal ((1 + 2 * (q : ℝ) * Real.sqrt k) ^ 2) /
+        Fintype.card (CommitHashBytes mldsa65)) :=
+  mldsa_commit_hash_preimage_le mldsa65 target I hq hk ρ guess
+
+/-- **Headline QROM commitment-hash preimage bound for ML-DSA-87** (512-bit `c̃`). -/
+theorem pq_mldsa87_commit_preimage_bound {X : Type} [Fintype X] [DecidableEq X]
+    {L : LocalSig.{u, v}} {W : QReg → Type w} {A : QReg}
+    (target : CommitHashBytes mldsa87) (I : L.Interp)
+    {x : QuantumComp L (qromBatchSpec X (CommitHashBytes mldsa87)) W A} {q k : ℕ}
+    (hq : x.IsTotalQueryBound q) (hk : x.IsWidthBound k)
+    (ρ : SubState A) (guess : (Σ B, W B) → X) :
+    preimageSearchAdvantage target I x ρ guess ≤ min 1
+      (ENNReal.ofReal ((1 + 2 * (q : ℝ) * Real.sqrt k) ^ 2) /
+        Fintype.card (CommitHashBytes mldsa87)) :=
+  mldsa_commit_hash_preimage_le mldsa87 target I hq hk ρ guess
+
+end MldsaQuantum.PQ

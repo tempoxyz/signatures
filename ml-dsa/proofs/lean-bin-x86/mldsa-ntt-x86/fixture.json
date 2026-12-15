@@ -1,0 +1,8 @@
+{
+  "symbol": "mldsa_ntt_butterfly",
+  "symbol_addr": "0x2011c0",
+  "code_bytes": 73,
+  "instructions": 20,
+  "load_sha256": "9f28de59a629b69769822374b4d7dd5d0ae4d93925704858f197e6d70e5c1506",
+  "code_sha256": "5aa75b2cd93cf92cb8b206a7bbdc9b1bef57a08208fe5b0ce4c70778cd6f8c6f"
+}
