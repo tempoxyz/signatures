@@ -1,3 +1,4 @@
+use crate::ntt::dot_minus;
 use core::ops::Mul;
 use ctutils::{CtEq, CtGt, CtLt, CtSelect};
 use hybrid_array::{
@@ -28,6 +29,11 @@ impl<K: ArraySize, L: ArraySize> NttMatrix<K, L> {
     pub(crate) fn from_fn(mut f: impl FnMut(usize) -> NttVector<L>) -> Self {
         Self(Array::from_fn(|i| MaybeBox::new(f(i))))
     }
+
+    /// The polynomials in row-major order.
+    pub(crate) fn polynomials_mut(&mut self) -> impl Iterator<Item = &mut NttPolynomial> {
+        self.0.iter_mut().flat_map(|row| row.0.iter_mut())
+    }
 }
 
 impl<K: ArraySize, L: ArraySize> Mul<&NttVector<L>> for &NttMatrix<K, L> {
@@ -37,7 +43,25 @@ impl<K: ArraySize, L: ArraySize> Mul<&NttVector<L>> for &NttMatrix<K, L> {
         NttVector::new(
             self.0
                 .iter()
-                .map(|row| montgomery::pointwise_multiply_accumulate(&row.0, &rhs.0))
+                .map(|row| dot_minus(&row.0, &rhs.0, None))
+                .collect(),
+        )
+    }
+}
+
+impl<K: ArraySize, L: ArraySize> NttMatrix<K, L> {
+    /// `self * v - c * t`, without reducing the two products separately.
+    pub(crate) fn mul_sub(
+        &self,
+        v: &NttVector<L>,
+        c: &NttPolynomial,
+        t: &NttVector<K>,
+    ) -> NttVector<K> {
+        NttVector::new(
+            self.0
+                .iter()
+                .zip(t.0.iter())
+                .map(|(row, t)| dot_minus(&row.0, &v.0, Some((c, t))))
                 .collect(),
         )
     }
@@ -67,6 +91,105 @@ fn div_rem<M: Unsigned>(x: u32) -> (u32, u32) {
         quotient + u32::from(correct.to_u8()),
         correct.select_u32(remainder, remainder.wrapping_sub(m)),
     )
+}
+
+const TWO_GAMMA2_44: u32 = 190_464;
+const TWO_GAMMA2_65_87: u32 = 523_776;
+
+const _: () = assert!(TWO_GAMMA2_44 * 44 == BaseField::Q - 1);
+const _: () = assert!(TWO_GAMMA2_65_87 * 16 == BaseField::Q - 1);
+// `high_bits_array` stays below 2^31.
+const _: () = assert!(((BaseField::Q - 1 + 127) >> 7) * 11_275 + (1 << 23) < 1 << 31);
+
+/// Algorithm 37 `HighBits` per coefficient, with the FIPS 204 reference rounding: 32-bit
+/// multiplies, no division. The wrap mask goes through a barrier so LLVM cannot branch on it.
+#[inline(always)]
+pub(crate) fn high_bits_array_inline<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u32; 256] {
+    const { assert!(TwoGamma2::U32 == TWO_GAMMA2_44 || TwoGamma2::U32 == TWO_GAMMA2_65_87) };
+    let mut r1: [u32; 256] = core::array::from_fn(|i| {
+        let a1 = (x[i].0 + 127) >> 7;
+        if TwoGamma2::U32 == TWO_GAMMA2_44 {
+            (montgomery::wrapping_mul_u32(a1, 11_275) + (1 << 23)) >> 24
+        } else {
+            (montgomery::wrapping_mul_u32(a1, 1025) + (1 << 21)) >> 22
+        }
+    });
+    if TwoGamma2::U32 == TWO_GAMMA2_44 {
+        let mut wrap: [u32; 256] = core::array::from_fn(|i| {
+            (43u32.wrapping_sub(r1[i]).cast_signed() >> 31).cast_unsigned()
+        });
+        core::hint::black_box(&mut wrap);
+        for (r, w) in r1.iter_mut().zip(wrap) {
+            *r ^= w & *r;
+        }
+    } else {
+        // r1 = 16 wraps to 0.
+        for r in &mut r1 {
+            *r &= 15;
+        }
+    }
+    r1
+}
+
+/// [`high_bits_array_inline`], out of line to keep its arrays off the caller's stack.
+#[inline(never)]
+pub(crate) fn high_bits_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u32; 256] {
+    high_bits_array_inline::<TwoGamma2>(x)
+}
+
+/// Algorithm 36 `Decompose` per coefficient, with `r0` canonical. Where `r1` wrapped to 0,
+/// `r0 = r` is already the canonical form of `r - q`.
+#[inline(always)]
+pub(crate) fn decompose_array_inline<TwoGamma2: Unsigned>(
+    x: &[Elem; 256],
+) -> ([u32; 256], [u32; 256]) {
+    let r1 = high_bits_array_inline::<TwoGamma2>(x);
+    // `r - r1 * 2 * gamma2`, plus `q` when negative.
+    let mut r0: [u32; 256] = core::array::from_fn(|i| {
+        x[i].0
+            .wrapping_sub(montgomery::wrapping_mul_u32(r1[i], TwoGamma2::U32))
+    });
+    let mut negative: [u32; 256] =
+        core::array::from_fn(|i| (r0[i].cast_signed() >> 31).cast_unsigned());
+    core::hint::black_box(&mut negative);
+    for (r, n) in r0.iter_mut().zip(negative) {
+        *r = r.wrapping_add(n & BaseField::Q);
+    }
+    (r1, r0)
+}
+
+/// [`decompose_array_inline`], out of line.
+#[inline(never)]
+pub(crate) fn decompose_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
+    decompose_array_inline::<TwoGamma2>(x)
+}
+
+/// Largest `|x mod+- q|`. Each mask array goes through a barrier, so no select depends on a
+/// coefficient.
+#[inline(never)]
+fn infinity_norm_array(x: &[Elem; 256]) -> u32 {
+    let half = BaseField::Q >> 1;
+    // All ones where x stands for x - q.
+    let mut upper: [u32; 256] =
+        core::array::from_fn(|i| (half.wrapping_sub(x[i].0).cast_signed() >> 31).cast_unsigned());
+    core::hint::black_box(&mut upper);
+    let mut v: [u32; 256] =
+        core::array::from_fn(|i| x[i].0 ^ ((x[i].0 ^ (BaseField::Q - x[i].0)) & upper[i]));
+
+    let mut len = 128;
+    while len > 0 {
+        // All ones where v[i] < v[i + len]. Values are below 2^22.
+        let mut less = [0u32; 128];
+        for i in 0..len {
+            less[i] = (v[i].wrapping_sub(v[i + len]).cast_signed() >> 31).cast_unsigned();
+        }
+        core::hint::black_box(&mut less);
+        for i in 0..len {
+            v[i] ^= (v[i] ^ v[i + len]) & less[i];
+        }
+        len >>= 1;
+    }
+    v[0]
 }
 
 pub(crate) trait Decompose {
@@ -164,10 +287,7 @@ impl AlgebraExt for Polynomial {
     }
 
     fn infinity_norm(&self) -> u32 {
-        self.0
-            .iter()
-            .map(AlgebraExt::infinity_norm)
-            .fold(0, |acc, x| u32::ct_select(&x, &acc, acc.ct_gt(&x)))
+        infinity_norm_array(self.0.as_ref())
     }
 
     fn power2round(&self) -> (Self, Self) {
@@ -182,21 +302,13 @@ impl AlgebraExt for Polynomial {
     }
 
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
-        Self(
-            self.0
-                .iter()
-                .map(AlgebraExt::high_bits::<TwoGamma2>)
-                .collect(),
-        )
+        let r1 = high_bits_array::<TwoGamma2>(self.0.as_ref());
+        Self(Array::from_fn(|i| Elem::new(r1[i])))
     }
 
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
-        Self(
-            self.0
-                .iter()
-                .map(AlgebraExt::low_bits::<TwoGamma2>)
-                .collect(),
-        )
+        let (_, r0) = decompose_array::<TwoGamma2>(self.0.as_ref());
+        Self(Array::from_fn(|i| Elem::new(r0[i])))
     }
 }
 
@@ -247,11 +359,99 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
 mod test {
     use super::*;
 
-    use crate::{MlDsa65, ParameterSet};
+    use crate::{MlDsa44, MlDsa65, ParameterSet};
+
+    #[test]
+    fn decompose_arrays_match_scalar() {
+        fn check<TwoGamma2: Unsigned>() {
+            let mut next = 0u32;
+            while next < BaseField::Q {
+                let x: [Elem; 256] = core::array::from_fn(|_| {
+                    let v = next.min(BaseField::Q - 1);
+                    next += 1;
+                    Elem::new(v)
+                });
+                let high = high_bits_array::<TwoGamma2>(&x);
+                let (r1, r0) = decompose_array::<TwoGamma2>(&x);
+                for i in 0..256 {
+                    let (e1, e0) = x[i].decompose::<TwoGamma2>();
+                    assert_eq!(high[i], e1.0, "high bits of {}", x[i].0);
+                    assert_eq!(r1[i], e1.0, "r1 of {}", x[i].0);
+                    assert_eq!(r0[i], e0.0, "r0 of {}", x[i].0);
+                }
+            }
+        }
+        check::<<MlDsa44 as ParameterSet>::TwoGamma2>();
+        check::<<MlDsa65 as ParameterSet>::TwoGamma2>();
+    }
+
+    /// Against the scalar norm, with one planted maximum written as `n` or `q - n`.
+    #[test]
+    fn polynomial_infinity_norm_matches_scalar() {
+        let q = BaseField::Q;
+        let half = (q - 1) / 2;
+        let mut state = 0x6e6f_726d_u64;
+        let mut below = move |bound: u32| {
+            state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut x = state;
+            x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            u32::try_from((x ^ (x >> 31)) % u64::from(bound)).expect("below bound")
+        };
+        for round in 0..4096 {
+            let norm = match below(4) {
+                0 => half,
+                1 => below(4),
+                _ => below(half + 1),
+            };
+            let position = usize::try_from(below(256)).expect("index");
+            let signed = |n: u32, negative: bool| if negative && n != 0 { q - n } else { n };
+            let planted = signed(norm, below(2) == 1);
+            let p = Polynomial::new(Array::from_fn(|i| {
+                if i == position {
+                    Elem::new(planted)
+                } else {
+                    let n = below(norm + 1);
+                    Elem::new(signed(n, below(2) == 1))
+                }
+            }));
+            let expected = p.0.iter().map(AlgebraExt::infinity_norm).fold(0, u32::max);
+            assert_eq!(expected, norm, "round {round}: reference");
+            assert_eq!(
+                p.infinity_norm(),
+                expected,
+                "round {round}: planted {planted}"
+            );
+        }
+    }
 
     type Mod = <MlDsa65 as ParameterSet>::TwoGamma2;
     const MOD: u32 = Mod::U32;
     const MOD_ELEM: Elem = Elem::new(MOD);
+
+    #[test]
+    fn mul_sub_matches_separate_products() {
+        use hybrid_array::typenum::{U5, U6};
+
+        // Coefficients over the whole field, the largest included.
+        let mut state = 0x6d6c_2d64_7361_u64;
+        let mut poly = || {
+            NttPolynomial::new(Array::from_fn(|i| {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1);
+                let x = u32::try_from(state >> 33).expect("31 bits") % BaseField::Q;
+                Elem::new(if i % 64 == 0 { BaseField::Q - 1 } else { x })
+            }))
+        };
+        let mut vector5 = || NttVector::<U5>::new(Array::from_fn(|_| poly()));
+        let a = NttMatrix::<U6, U5>::from_fn(|_| vector5());
+        let v = vector5();
+        let c = poly();
+        let t = NttVector::<U6>::new(Array::from_fn(|_| poly()));
+
+        assert_eq!(a.mul_sub(&v, &c, &t), &(&a * &v) - &(&c * &t));
+    }
 
     #[test]
     fn mod_plus_minus() {

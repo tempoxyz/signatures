@@ -76,7 +76,7 @@ missing_docs = "warn"
 trivial_casts = "warn"
 trivial_numeric_casts = "warn"
 unreachable_pub = "warn"
-unsafe_code = "forbid"
+unsafe_code = "deny"
 unused_lifetimes = "warn"
 unused_qualifications = "warn"
 
@@ -95,4 +95,4 @@ slh-dsa = { path = "./slh-dsa" }
 xmss = { path = "./xmss" }
 
 # The first-block parallel function and the eight-way AVX-512 backend, until they are released.
-keccak = { git = "https://github.com/0xalpharush/sponges.git", branch = "keccak/first-block" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "keccak/first-block" }

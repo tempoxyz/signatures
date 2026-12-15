@@ -692,7 +692,7 @@ dependencies = [
 [[package]]
 name = "keccak"
 version = "0.2.3"
-source = "git+https://github.com/0xalpharush/sponges.git?branch=keccak%2Ffirst-block#9ea7f7766d7ee2aff1228ad57e61b3bdfd9bb597"
+source = "git+https://github.com/tempoxyz/sponges.git?branch=keccak%2Ffirst-block#9ea7f7766d7ee2aff1228ad57e61b3bdfd9bb597"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -739,6 +739,7 @@ name = "ml-dsa"
 version = "0.1.3"
 dependencies = [
  "const-oid",
+ "cpufeatures",
  "criterion",
  "crypto-common",
  "ctutils",
@@ -746,6 +747,7 @@ dependencies = [
  "hex",
  "hex-literal",
  "hybrid-array",
+ "keccak",
  "module-lattice",
  "pkcs8",
  "proptest",

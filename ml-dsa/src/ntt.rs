@@ -2,8 +2,31 @@ use crate::algebra::{BaseField, NttPolynomial, NttVector, Polynomial, Vector};
 use core::slice;
 use module_lattice::{
     ArraySize, Field, FullySplitNtt, MultiplyNtt,
-    montgomery::{self, MontgomeryField, Params, Zetas},
+    montgomery::{self, Lane, MontgomeryField, Params, Zetas},
 };
+
+// TODO: remove `target_feature = "sse2"` after the compiler is improved, see:
+// https://github.com/rust-lang/rust/issues/160301
+#[cfg(all(
+    any(target_arch = "x86", target_arch = "x86_64"),
+    target_feature = "sse2"
+))]
+cpufeatures::new!(avx2_cpuid, "avx2");
+
+/// Whether the CPU supports AVX2.
+#[cfg(all(
+    any(target_arch = "x86", target_arch = "x86_64"),
+    target_feature = "sse2"
+))]
+pub(crate) fn has_avx2() -> bool {
+    avx2_cpuid::get()
+}
+
+#[cfg(all(
+    any(target_arch = "x86", target_arch = "x86_64"),
+    target_feature = "sse2"
+))]
+mod avx2;
 
 impl MontgomeryField for BaseField {
     type Lane = i32;
@@ -20,6 +43,103 @@ impl MontgomeryField for BaseField {
 // FIPS 204 uses zeta = 1753 and all eight butterfly layers.
 const ZETAS: Zetas<i32, 256> = Zetas::<i32, 256>::new(BaseField::MONTGOMERY, 1753);
 
+#[inline(always)]
+fn ntt_inner(f: &Polynomial) -> NttPolynomial {
+    NttPolynomial::new(montgomery::ntt(&f.0, &ZETAS))
+}
+
+#[inline(always)]
+fn ntt_inverse_inner(f: &NttPolynomial) -> Polynomial {
+    Polynomial::new(montgomery::ntt_inverse(&f.0, &ZETAS))
+}
+
+/// `sum_j a[j] * b[j]`, less `c * d` for a `minus` of `(c, d)`, with pointwise products.
+///
+/// The terms are accumulated as lanes, so the result is reduced and made canonical once.
+fn dot_minus_inner(
+    a: &[NttPolynomial],
+    b: &[NttPolynomial],
+    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+) -> NttPolynomial {
+    const R2: i32 = BaseField::MONTGOMERY.r2();
+    const R2_QINV: i32 = BaseField::MONTGOMERY.qinv_multiple(R2);
+
+    #[inline(always)]
+    fn product(a: &NttPolynomial, b: &NttPolynomial) -> impl Iterator<Item = i32> {
+        a.0.iter().zip(b.0.iter()).map(|(a, b)| {
+            let wide = <i32 as Lane>::widening_mul(montgomery::signed(*a), montgomery::signed(*b));
+            montgomery::montgomery_reduce::<BaseField>(wide)
+        })
+    }
+
+    assert_eq!(a.len(), b.len(), "operands must have the same length");
+    // Each term is in `(-q, q)`.
+    assert!(a.len() < montgomery::pointwise_max_terms::<BaseField>());
+
+    let mut acc = [0i32; 256];
+    for (a, b) in a.iter().zip(b) {
+        for (acc, term) in acc.iter_mut().zip(product(a, b)) {
+            *acc += term;
+        }
+    }
+    if let Some((c, d)) = minus {
+        for (acc, term) in acc.iter_mut().zip(product(c, d)) {
+            *acc -= term;
+        }
+    }
+    for x in &mut acc {
+        *x = montgomery::fqmul::<BaseField>(*x, R2, R2_QINV);
+    }
+    NttPolynomial::new(montgomery::canonicalize::<BaseField>(&acc))
+}
+
+/// FIPS 204 Algorithm 41
+pub(crate) fn ntt_polynomial(f: &Polynomial) -> NttPolynomial {
+    #[cfg(all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        target_feature = "sse2"
+    ))]
+    if avx2_cpuid::get() {
+        // SAFETY: AVX2 support was detected above.
+        #[allow(unsafe_code)]
+        return unsafe { avx2::ntt(f) };
+    }
+    ntt_inner(f)
+}
+
+/// FIPS 204 Algorithm 42
+pub(crate) fn ntt_inverse_polynomial(f: &NttPolynomial) -> Polynomial {
+    #[cfg(all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        target_feature = "sse2"
+    ))]
+    if avx2_cpuid::get() {
+        // SAFETY: AVX2 support was detected above.
+        #[allow(unsafe_code)]
+        return unsafe { avx2::ntt_inverse(f) };
+    }
+    ntt_inverse_inner(f)
+}
+
+/// `sum_j a[j] * b[j]`, less `c * d` for a `minus` of `(c, d)`: FIPS 204 Algorithm 45 over a
+/// row.
+pub(crate) fn dot_minus(
+    a: &[NttPolynomial],
+    b: &[NttPolynomial],
+    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+) -> NttPolynomial {
+    #[cfg(all(
+        any(target_arch = "x86", target_arch = "x86_64"),
+        target_feature = "sse2"
+    ))]
+    if avx2_cpuid::get() {
+        // SAFETY: AVX2 support was detected above.
+        #[allow(unsafe_code)]
+        return unsafe { avx2::dot_minus(a, b, minus) };
+    }
+    dot_minus_inner(a, b, minus)
+}
+
 pub(crate) trait Ntt {
     type Output;
     fn ntt(&self) -> Self::Output;
@@ -28,9 +148,8 @@ pub(crate) trait Ntt {
 impl Ntt for Polynomial {
     type Output = NttPolynomial;
 
-    // FIPS 204 Algorithm 41
     fn ntt(&self) -> Self::Output {
-        NttPolynomial::new(montgomery::ntt(&self.0, &ZETAS))
+        ntt_polynomial(self)
     }
 }
 
@@ -51,9 +170,8 @@ pub(crate) trait NttInverse {
 impl NttInverse for NttPolynomial {
     type Output = Polynomial;
 
-    // FIPS 204 Algorithm 42
     fn ntt_inverse(&self) -> Self::Output {
-        Polynomial::new(montgomery::ntt_inverse(&self.0, &ZETAS))
+        ntt_inverse_polynomial(self)
     }
 }
 
@@ -71,7 +189,7 @@ impl FullySplitNtt for BaseField {}
 impl MultiplyNtt for BaseField {
     // Algorithm 45 MultiplyNTT
     fn multiply_ntt(lhs: &NttPolynomial, rhs: &NttPolynomial) -> NttPolynomial {
-        montgomery::pointwise_multiply_accumulate(slice::from_ref(lhs), slice::from_ref(rhs))
+        dot_minus(slice::from_ref(lhs), slice::from_ref(rhs), None)
     }
 }
 
