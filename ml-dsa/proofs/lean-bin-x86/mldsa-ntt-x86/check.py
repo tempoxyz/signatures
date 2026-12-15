@@ -1,26 +1,44 @@
 #!/usr/bin/env python3
-"""End-to-end fail-closed check of the x86-64 ML-DSA NTT butterfly binary proof.
+"""End-to-end fail-closed check of all 6 RustCrypto ML-DSA x86-64 binary & CT trace proofs.
 
-    python3 -I lean-bin-x86/mldsa-ntt-x86/check.py [--skip-build] [--skip-negative]
+    python3 -I -B check.py [--skip-build] [--skip-negative]
 
-1. builds the freestanding fixture twice (two target directories) and requires identical ELFs
-   whose loaded image matches fixture.json;
+1. builds the freestanding fixture (bound to ml-dsa crate) twice and requires identical ELFs
+   whose loaded image and all 6 exported symbols match fixture.json;
 2. regenerates MldsaX86/Code.lean from the ELF and requires byte-for-byte equality;
-3. runs the exact machine-code bytes natively against a FIPS 204 Python reference (10,000+ cases);
-4. runs `lake build` and audits `#print axioms` of every headline theorem;
+3. runs all 6 exported machine-code kernels natively against FIPS 204 Python references;
+4. runs lake build and audits #print axioms of every headline correctness, non-vacuity, and CT theorem;
 5. scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
-6. negative controls: flipping a code byte or mutating q in Spec.lean must make the build fail.
+6. negative controls: flipping code bytes or mutating q in Spec.lean must make the build fail.
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'gen'))
-from elfinfo import load_elf  # noqa: E402
+from elfinfo import load_elf, SYMBOLS  # noqa: E402
 
 ELF_REL = 'x86_64-unknown-linux-gnu/release/mldsa-ntt-x86-fixture'
 HEADLINE = [
     'MldsaX86.mldsa_butterfly_correct',
+    'MldsaX86.mldsa_high_bits_44_correct',
+    'MldsaX86.mldsa_high_bits_6587_correct',
+    'MldsaX86.mldsa_use_hint_44_correct',
+    'MldsaX86.mldsa_use_hint_6587_correct',
+    'MldsaX86.mldsa_mod_plus_minus_correct',
     'MldsaX86.mldsa_butterfly_nonvacuous',
+    'MldsaX86.mldsa_high_bits_44_nonvacuous',
+    'MldsaX86.mldsa_high_bits_6587_nonvacuous',
+    'MldsaX86.mldsa_use_hint_44_nonvacuous',
+    'MldsaX86.mldsa_use_hint_6587_nonvacuous',
+    'MldsaX86.mldsa_mod_plus_minus_nonvacuous',
+    'MldsaX86.butterfly_ct_trace',
+    'MldsaX86.high_bits_44_ct_trace',
+    'MldsaX86.high_bits_6587_ct_trace',
+    'MldsaX86.high_bits_ct_trace',
+    'MldsaX86.use_hint_44_ct_trace',
+    'MldsaX86.use_hint_6587_ct_trace',
+    'MldsaX86.use_hint_ct_trace',
+    'MldsaX86.mod_plus_minus_ct_trace',
     'MldsaX86.q_mul_qinv_mod',
     'MldsaX86.reduce32Spec_eq_sub',
 ]
@@ -68,21 +86,25 @@ def main():
         step('reproducible build', ok and h1 == h2, '%s / %s' % (h1, h2))
 
     info = load_elf(elf)
+    step('elf sha256', info['elf_sha256'] == fx['elf_sha256'], info['elf_sha256'])
     step('load image sha256', info['load_sha256'] == fx['load_sha256'], info['load_sha256'])
-    step('symbol address/size',
-         info['sym_addr'] == int(fx['symbol_addr'], 16) and len(info['code']) == fx['code_bytes'],
-         '%#x, %d bytes' % (info['sym_addr'], len(info['code'])))
-    step('code sha256', info['code_sha256'] == fx['code_sha256'])
+    for sym in SYMBOLS:
+        s = info['symbols'][sym]
+        fs = fx['symbols'][sym]
+        ok = (s['sym_addr'] == int(fs['symbol_addr'], 16)
+              and len(s['code']) == fs['code_bytes']
+              and s['code_sha256'] == fs['code_sha256'])
+        step(f'symbol {sym}', ok, '%#x, %d bytes, %s' % (s['sym_addr'], len(s['code']), s['code_sha256'][:16]))
 
     # 2. Code.lean matches ELF
     with tempfile.TemporaryDirectory() as d:
         out = os.path.join(d, 'Code.lean')
-        r = run([sys.executable, '-I', 'gen/emit_lean.py', elf, out])
+        r = run([sys.executable, '-I', '-B', 'gen/emit_lean.py', elf, out])
         same = r.returncode == 0 and open(out).read() == open(os.path.join(HERE, 'MldsaX86', 'Code.lean')).read()
         step('Code.lean regenerated from ELF is identical', same)
 
-    # 3. Native differential test
-    r = run([sys.executable, '-I', 'gen/native_test.py', elf, '10000'])
+    # 3. Native differential test across all 6 kernels
+    r = run([sys.executable, '-I', '-B', 'gen/native_test.py', elf, '10000'])
     step('native test', r.returncode == 0, r.stdout.strip())
 
     # 4. Lean build and axiom audit
@@ -100,12 +122,13 @@ def main():
         nm = re.search(r"'%s' does not depend on any axioms" % re.escape(t), r.stdout)
         found[t] = set(a.strip() for a in mm.group(1).split(',') if a.strip()) if mm else (set() if nm else None)
     ok = r.returncode == 0 and all(v is not None and v <= ALLOWED_AXIOMS for v in found.values())
-    step('axiom audit', ok, '; '.join('%s: %s' % (k.split('.')[-1], sorted(v) if v is not None else '?')
-                                      for k, v in found.items()))
+    step('axiom audit', ok, f'{len(HEADLINE)} theorems audited; max axioms = {sorted(set().union(*(v or set() for v in found.values())))}')
 
     # 5. Forbidden constructs
     bad = []
     for fn in sorted(os.listdir(os.path.join(HERE, 'MldsaX86'))) + ['../MldsaX86.lean']:
+        if not fn.endswith('.lean'):
+            continue
         src = open(os.path.join(HERE, 'MldsaX86', fn)).read()
         src = re.sub(r'/-.*?-/', '', src, flags=re.S)
         src = re.sub(r'--[^\n]*', '', src)
@@ -115,8 +138,8 @@ def main():
 
     # 6. Negative controls
     if '--skip-negative' not in args:
-        def mutate_code(s, idx):
-            start = s.index('def code : List Nat := [')
+        def mutate_code(s, var, idx):
+            start = s.index(f'def {var} : List Nat := [')
             end = s.index(']', start)
             body = s[start:end]
             toks = list(re.finditer(r'0x[0-9a-f]{2}', body))
@@ -126,8 +149,8 @@ def main():
             return s[:start] + body + s[end:]
 
         controls = [
-            ('code byte 0 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 0)),
-            ('code byte 35 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 35)),
+            ('butterfly code byte 0 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 'code_butterfly', 0)),
+            ('useHint44 code byte 10 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 'code_useHint44', 10)),
             ('spec modulus mutated', 'MldsaX86/Spec.lean', lambda s: s.replace('8380417', '8380418', 1)),
         ]
         for name, path, fn in controls:
@@ -137,7 +160,6 @@ def main():
                     src_p = os.path.join(HERE, x)
                     if os.path.exists(src_p):
                         (shutil.copytree if os.path.isdir(src_p) else shutil.copy)(src_p, os.path.join(d, x))
-                # Point Janus path to the absolute tools directory
                 lf = open(os.path.join(d, 'lakefile.toml')).read()
                 janus_abs = os.path.realpath(os.path.join(HERE, '../../.tools/Janus'))
                 open(os.path.join(d, 'lakefile.toml'), 'w').write(lf.replace('../../.tools/Janus', janus_abs))

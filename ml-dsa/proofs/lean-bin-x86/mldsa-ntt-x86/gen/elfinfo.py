@@ -1,7 +1,14 @@
 """Minimal ELF64 reader for the mldsa-ntt-x86 fixture; no third-party modules."""
 import hashlib, struct
 
-SYMBOL = 'mldsa_ntt_butterfly'
+SYMBOLS = [
+    'mldsa_butterfly',
+    'mldsa_high_bits_44',
+    'mldsa_high_bits_6587',
+    'mldsa_use_hint_44',
+    'mldsa_use_hint_6587',
+    'mldsa_mod_plus_minus',
+]
 SHF_ALLOC, SHT_NOBITS, SHT_SYMTAB, SHT_PROGBITS = 0x2, 8, 2, 1
 
 
@@ -57,13 +64,18 @@ def file_off(secs, addr):
 def load_elf(path):
     data = open(path, 'rb').read()
     secs = sections(data)
-    elf_name, addr, size = symbol(data, secs, SYMBOL)
-    off = file_off(secs, addr)
-    code = data[off:off + size]
+    syms = {}
+    for sym in SYMBOLS:
+        elf_name, addr, size = symbol(data, secs, sym)
+        off = file_off(secs, addr)
+        code = data[off:off + size]
+        syms[sym] = dict(
+            symbol=sym, elf_symbol=elf_name, sym_addr=addr, sym_size=size,
+            sym_off=off, code=code,
+            code_sha256=hashlib.sha256(code).hexdigest(),
+        )
     return dict(
-        data=data, symbol=SYMBOL, elf_symbol=elf_name, sym_addr=addr, sym_size=size,
-        sym_off=off, code=code,
+        data=data, symbols=syms,
         elf_sha256=hashlib.sha256(data).hexdigest(),
         load_sha256=load_sha256(data, secs),
-        code_sha256=hashlib.sha256(code).hexdigest(),
     )

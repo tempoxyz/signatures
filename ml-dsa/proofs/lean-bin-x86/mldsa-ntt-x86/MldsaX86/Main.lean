@@ -2,11 +2,7 @@
 Binary-level correctness proof of `mldsa_ntt_butterfly` (ML-DSA Montgomery reduction +
 Cooley-Tukey butterfly + 32-bit reduction) under Janus x86-64 semantics.
 -/
-import MldsaX86.Code
-import MldsaX86.Spec
-import MldsaX86.Decodes
-import Janus.Amd64.Run
-import Janus.Arm64.MemoryLemmas
+import MldsaX86.Helpers
 
 namespace MldsaX86
 open Janus.Amd64
@@ -17,49 +13,19 @@ set_option linter.unusedVariables false
 
 /-! ## Fetch, decode, and register-update helpers -/
 
-private theorem step_of_decode {w : List Nat} {i : Instr} {n : Nat} {s : State}
-    (h : decode w = some (i, n)) :
-    Janus.Amd64.step w s = exec i n s := by
-  simp [Janus.Amd64.step, h]
-
 private theorem fetch_window {off : Nat} (hoff : off < codeLen) :
-    program.fetch (base + off) = some (window off) := by
-  simp only [program, Program.fetch, Program.fetchIn, base, codeLen, window] at hoff ⊢
-  have hle : 0x2011c0 ≤ 0x2011c0 + off := Nat.le_add_right _ _
-  have hlt : 0x2011c0 + off < 0x2011c0 + code.length := by
-    have : code.length = 73 := by decide
-    omega
-  simp [hle, hlt]
+    program.fetch (base + off) = some (window off) := fetch_butterfly hoff
 
 private theorem rip_toNat {off : Nat} (hoff : off ≤ codeLen) :
     (BitVec.ofNat 64 (base + off)).toNat = base + off := by
   simp only [BitVec.toNat_ofNat]
-  exact Nat.mod_eq_of_lt (by unfold base codeLen at *; omega)
+  exact Nat.mod_eq_of_lt (by dsimp only [base, codeLen, base_butterfly, codeLen_butterfly] at *; omega)
 
 private theorem rip_base_toNat : (BitVec.ofNat 64 base).toNat = base := by decide
 
 private theorem rip_ne_exit {off : Nat} (hoff : off ≤ codeLen) :
     (BitVec.ofNat 64 (base + off)).toNat ≠ program.exitAddr := by
-  rw [rip_toNat hoff]; simp only [base, program]; omega
-
-private theorem stub_none (a : Nat) : program.stubAt a = none := rfl
-
-private theorem putReg_64 (s : State) (r : Nat) (v : BitVec 64) :
-    s.putReg 64 r v = s.setReg r v := by
-  simp [State.putReg, State.setReg, BitVec.setWidth_eq]
-
-private theorem putReg_32 (s : State) (r : Nat) (v : BitVec 32) :
-    s.putReg 32 r v = s.setReg r (v.setWidth 64) := by
-  simp [State.putReg, State.setReg]
-
-private theorem setWidth_32_setWidth_64 (x : BitVec 32) :
-    (x.setWidth 64).setWidth 32 = x := by
-  ext i hi; simp [BitVec.getLsbD_setWidth, hi]
-
-private theorem setWidth_32_add_64 (a b : BitVec 64) :
-    (a + b).setWidth 32 = a.setWidth 32 + b.setWidth 32 := by
-  apply BitVec.eq_of_toNat_eq
-  simp [BitVec.toNat_setWidth, BitVec.toNat_add, Nat.add_mod]
+  rw [rip_toNat hoff]; simp only [base_butterfly, program]; omega
 
 /-! ## Decodes imported from `MldsaX86.Decodes` -/
 
@@ -156,7 +122,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
     (dst := 0) (val := BitVec.signExtend 64 zeta) (by decide) (by decide) hrip (by
       rw [step_of_decode decode_0]
       simp only [exec, readLoc, State.getReg, putReg_64, hrip, rip_base_toNat,
-        Nat.zero_add, Nat.mod_eq_of_lt (show base + 3 < 2 ^ 64 by unfold base; omega),
+        Nat.zero_add, Nat.mod_eq_of_lt (show base + 3 < 2 ^ 64 by decide),
         ite_true, BitVec.truncate_eq_setWidth] at hz ⊢
       rw [hz])
   -- 1: movslq %esi, %rdx
@@ -165,7 +131,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_1]
       simp only [exec, readLoc, State.getReg, putReg_64, hrip1, hreg1,
         rip_toNat (show 3 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (3 + 3) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (3 + 3) < 2 ^ 64 by decide),
         ite_true, ite_false, show (6 : Nat) ≠ 0 by decide, BitVec.truncate_eq_setWidth] at hv ⊢
       rw [hv])
   -- 2: imul %rax, %rdx
@@ -174,7 +140,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_2]
       simp only [exec, execImul, readLoc, readSrc, State.getReg, putReg_64, hrip2, hreg2, hreg1,
         rip_toNat (show 6 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (6 + 4) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (6 + 4) < 2 ^ 64 by decide),
         ite_true, ite_false, show (0 : Nat) ≠ 2 by decide, BitVec.setWidth_eq]
       exact ⟨_, rfl⟩)
   -- 3: movabs $0x0380200100000000, %rax
@@ -183,7 +149,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_3]
       simp only [exec, readSrc, writeLoc, putReg_64, hrip3,
         rip_toNat (show 10 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (10 + 10) < 2 ^ 64 by unfold base; omega)]
+        Nat.mod_eq_of_lt (show base + (10 + 10) < 2 ^ 64 by decide)]
       rfl)
   -- 4: imul %rdx, %rax
   obtain ⟨s5, hr4, hrip5, hmem5, hreg5⟩ := run_step_reg64 (n := 15) (off := 20) (len := 4)
@@ -191,7 +157,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_4]
       simp only [exec, execImul, readLoc, readSrc, State.getReg, putReg_64, hrip4, hreg4, hreg3,
         rip_toNat (show 20 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (20 + 4) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (20 + 4) < 2 ^ 64 by decide),
         ite_true, ite_false, show (2 : Nat) ≠ 0 by decide, BitVec.setWidth_eq]
       exact ⟨_, rfl⟩)
   -- 5: sar $0x20, %rax
@@ -200,7 +166,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_5]
       simp only [exec, execShift, readLocRW, readSrc, writeLoc, State.getReg, putReg_64, hrip5, hreg5,
         rip_toNat (show 24 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (24 + 4) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (24 + 4) < 2 ^ 64 by decide),
         ite_true, BitVec.setWidth_eq, BitVec.toNat_ofNat]
       exact ⟨_, rfl⟩)
   -- 6: imul $-q, %rax, %rax
@@ -209,7 +175,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_6]
       simp only [exec, execImul, readLoc, readSrc, State.getReg, putReg_64, hrip6, hreg6,
         rip_toNat (show 28 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (28 + 7) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (28 + 7) < 2 ^ 64 by decide),
         ite_true, BitVec.setWidth_eq]
       exact ⟨_, rfl⟩)
   -- 7: add %rdx, %rax
@@ -219,7 +185,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       simp only [exec, execAlu, readLocRW, readLoc, readSrc, writeLoc, State.getReg, putReg_64, hrip7,
         hreg7, hreg6, hreg5, hreg4, hreg3,
         rip_toNat (show 35 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (35 + 3) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (35 + 3) < 2 ^ 64 by decide),
         ite_true, ite_false, show (2 : Nat) ≠ 0 by decide, BitVec.setWidth_eq, addFlags_false_fst]
       exact ⟨_, rfl⟩)
   -- 8: shr $0x20, %rax
@@ -228,7 +194,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_8]
       simp only [exec, execShift, readLocRW, readSrc, writeLoc, State.getReg, putReg_64, hrip8, hreg8,
         rip_toNat (show 38 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (38 + 4) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (38 + 4) < 2 ^ 64 by decide),
         ite_true, BitVec.setWidth_eq, BitVec.toNat_ofNat]
       exact ⟨_, rfl⟩)
   -- 9: lea (%rdi, %rax, 1), %edx
@@ -237,7 +203,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_9]
       simp only [exec, ea, eaOff, putReg_32, hrip9, hreg9, hreg8, hreg7, hreg6, hreg5, hreg4, hreg3, hreg2, hreg1,
         rip_toNat (show 42 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (42 + 3) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (42 + 3) < 2 ^ 64 by decide),
         Bool.false_eq_true, ite_true, ite_false, show (7 : Nat) ≠ 0 by decide, show (7 : Nat) ≠ 2 by decide,
         BitVec.add_zero, BitVec.shiftLeft_zero, setWidth_32_add_64, BitVec.truncate_eq_setWidth] at hu ⊢
       rw [hu])
@@ -247,7 +213,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_10]
       simp only [exec, ea, eaOff, putReg_32, hrip10, hreg10, hreg9, hreg8, hreg7, hreg6, hreg5, hreg4, hreg3, hreg2, hreg1,
         rip_toNat (show 45 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (45 + 3) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (45 + 3) < 2 ^ 64 by decide),
         Bool.false_eq_true, ite_true, ite_false, show (7 : Nat) ≠ 0 by decide, show (7 : Nat) ≠ 2 by decide,
         show (0 : Nat) ≠ 2 by decide, BitVec.add_zero, BitVec.shiftLeft_zero, setWidth_32_add_64,
         BitVec.truncate_eq_setWidth] at hu ⊢
@@ -258,7 +224,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_11]
       simp only [exec, execAlu, readLocRW, readSrc, writeLoc, State.getReg, putReg_32, hrip11, hreg11,
         rip_toNat (show 48 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (48 + 6) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (48 + 6) < 2 ^ 64 by decide),
         ite_true, setWidth_32_setWidth_64, addFlags_false_fst]
       exact ⟨_, rfl⟩)
   -- 12: sub %eax, %edi
@@ -268,7 +234,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       simp only [exec, execAlu, readLocRW, readLoc, readSrc, writeLoc, State.getReg, putReg_32, hrip12,
         hreg12, hreg11, hreg10, hreg9, hreg8, hreg7, hreg6, hreg5, hreg4, hreg3, hreg2, hreg1,
         rip_toNat (show 54 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (54 + 2) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (54 + 2) < 2 ^ 64 by decide),
         ite_true, ite_false, show (7 : Nat) ≠ 6 by decide, show (7 : Nat) ≠ 2 by decide,
         show (7 : Nat) ≠ 0 by decide, show (0 : Nat) ≠ 6 by decide, show (0 : Nat) ≠ 2 by decide,
         BitVec.truncate_eq_setWidth] at hu ⊢
@@ -292,7 +258,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
         show (2 : Nat) ≠ 7 by decide, show (2 : Nat) ≠ 6 by decide]
     simp only [exec, readSrc, readLoc, writeLoc, store, ea, eaOff, State.getReg, hrip13, hP13,
       hdx13, hmem13_eq, rip_toNat (show 56 ≤ codeLen by decide), Nat.add_assoc,
-      Nat.mod_eq_of_lt (show base + (56 + 2) < 2 ^ 64 by unfold base; omega),
+      Nat.mod_eq_of_lt (show base + (56 + 2) < 2 ^ 64 by decide),
       Bool.false_eq_true, ite_false, setWidth_32_setWidth_64]
     have haddr : (BitVec.ofNat 64 P + 0 + 0#64).toNat = P := by
       simpa using hPmod
@@ -322,7 +288,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
     have hmem14 : s14.mem = m1 := rfl
     simp only [exec, readSrc, readLoc, writeLoc, store, ea, eaOff, State.getReg, hrip14, hmem14,
       hP14, hdi14, rip_toNat (show 58 ≤ codeLen by decide), Nat.add_assoc,
-      Nat.mod_eq_of_lt (show base + (58 + 3) < 2 ^ 64 by unfold base; omega),
+      Nat.mod_eq_of_lt (show base + (58 + 3) < 2 ^ 64 by decide),
       Bool.false_eq_true, ite_false, setWidth_32_setWidth_64]
     have haddr : (BitVec.ofNat 64 P + 0 + 4#64).toNat = P + 4 := by
       simpa using hP4mod
@@ -341,7 +307,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
         simp only [s15, s14, State.setRip, hreg13, hreg12, ite_true, ite_false, show (6 : Nat) ≠ 7 by decide]
       simp only [exec, execShift, readLocRW, readSrc, writeLoc, State.getReg, putReg_32,
         hrip15, hsi15, rip_toNat (show 61 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (61 + 3) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (61 + 3) < 2 ^ 64 by decide),
         setWidth_32_setWidth_64, BitVec.toNat_ofNat]
       exact ⟨_, rfl⟩)
   -- 16: imul $-q, %esi, %eax
@@ -350,7 +316,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
       rw [step_of_decode decode_16]
       simp only [exec, execImul, readLoc, readSrc, State.getReg, putReg_32, hrip16, hreg16,
         rip_toNat (show 64 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (64 + 6) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (64 + 6) < 2 ^ 64 by decide),
         ite_true, setWidth_32_setWidth_64]
       exact ⟨_, rfl⟩)
   -- 17: add %edx, %eax
@@ -363,7 +329,7 @@ theorem mldsa_butterfly_correct (s0 : State) (u v zeta : BitVec 32) (P SP : Nat)
           show (2 : Nat) ≠ 7 by decide]
       simp only [exec, execAlu, readLocRW, readLoc, readSrc, writeLoc, State.getReg, putReg_32,
         hrip17, hreg17, hdx17, rip_toNat (show 70 ≤ codeLen by decide), Nat.add_assoc,
-        Nat.mod_eq_of_lt (show base + (70 + 2) < 2 ^ 64 by unfold base; omega),
+        Nat.mod_eq_of_lt (show base + (70 + 2) < 2 ^ 64 by decide),
         ite_true, setWidth_32_setWidth_64, addFlags_false_fst]
       exact ⟨_, rfl⟩)
   -- 18: ret
