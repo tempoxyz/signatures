@@ -64,7 +64,7 @@ theorem oracles_tcrN_standalone [DecidableEq Tweak] (th : TweakableHash PkSeed T
     (N n : ℕ) (ss : List PkSeed) :
     SM_DT_TCR_oracles (tcrN (SM_DT_TCR_Problem.standalone th N) n) ss =
       SM_DT_TCR_oracles (SM_DT_TCR_Problem.standalone (thN th n) (n * N)) ss := by
-  funext q
+  ext q : 1
   rcases q with q | q | q
   · rfl
   · rfl

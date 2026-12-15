@@ -57,8 +57,8 @@ abbrev ELog (vp : ValidatedParams) (prims : Primitives vp.params) : Type :=
 
 /-- The external signing oracle at a secret key, recording the returned pairs. -/
 def eOracle (sk : SecretKeyCore prims.core) :
-    QueryImpl (EQuery prims →ₒ ESig vp prims) (StateT (ELog vp prims) ProbComp) :=
-  fun q => do
+    QueryImpl (EQuery prims →ₒ ESig vp prims) (StateT (ELog vp prims) ProbComp) where
+  toFun q := do
     let s := External.signPureWithRandomizer vp prims q.1.1 q.1.2 sk q.2
     modify (· ++ [(q.1, s)])
     return s
@@ -94,7 +94,8 @@ noncomputable def extSufAdvC (B : EForgerC vp prims) : ℝ≥0∞ :=
 /-! ## The reduction -/
 
 /-- How `toInternalC` answers the forger's queries. -/
-def signingImplC : QueryImpl (eSpec vp prims) (OracleComp (cSpec vp prims))
+def signingImplC : QueryImpl (eSpec vp prims) (OracleComp (cSpec vp prims)) where
+  toFun
   | .inl t => (query (spec := cSpec vp prims) (.inl t) : OracleComp _ (unifSpec.Range t))
   | .inr q => match pureEncode q.1 with
     | .error x => pure (.error x)

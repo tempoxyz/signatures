@@ -34,7 +34,8 @@ variable (optRand : PublicKeyCore prims.core → ProbComp prims.Y)
 `addrnd ← optRand pk` and ask `(M, addrnd)`. -/
 def embedImpl (pk : PublicKeyCore prims.core) :
     QueryImpl (unifSpec + (List Byte →ₒ GeneralScheme.SignatureCore vp prims.core))
-      (OracleComp (cSpec vp prims))
+      (OracleComp (cSpec vp prims)) where
+  toFun
   | .inl t => (query (spec := cSpec vp prims) (.inl t) : OracleComp _ (unifSpec.Range t))
   | .inr m => do
     let a ← (liftM (optRand pk) : OracleComp (cSpec vp prims) prims.Y)
@@ -57,7 +58,7 @@ theorem run_embedImpl (pk : PublicKeyCore prims.core) (sk : SecretKeyCore prims.
     (fun z => (z.1, toRet z.2)) <$>
       (simulateQ ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)).liftTarget
           (StateT (SigLog vp prims) ProbComp) +
-          appendLog ((realAlg vp prims optRand pkSeedDist).sign pk sk)) oa).run s =
+          appendLog ⟨(realAlg vp prims optRand pkSeedDist).sign pk sk⟩) oa).run s =
       (simulateQ ((QueryImpl.ofLift unifSpec ProbComp).liftTarget
           (StateT (RetLog vp prims) ProbComp) +
           retOracle (fun q => (pure (GeneralScheme.signInternal vp prims q.1 sk q.2) :
@@ -72,7 +73,12 @@ theorem run_embedImpl (pk : PublicKeyCore prims.core) (sk : SecretKeyCore prims.
       refine bind_congr fun a => ?_
       exact ih a s
     | inr m =>
-      simp [embedImpl, appendLog, retOracle, internalAlg, QueryImpl.simulateQ_add_liftM_left]
+      have hstep : embedImpl optRand pk (.inr m) =
+          (liftM (optRand pk) : OracleComp (cSpec vp prims) prims.Y) >>= fun a =>
+            (query (spec := cSpec vp prims) (.inr (m, a)) :
+              OracleComp _ (GeneralScheme.SignatureCore vp prims.core)) := rfl
+      simp only [simulateQ_bind, simulateQ_spec_query, hstep]
+      simp [appendLog, retOracle, internalAlg, QueryImpl.simulateQ_add_liftM_left]
       refine bind_congr fun a => ?_
       have hd : toRet (s ++ [⟨m, GeneralScheme.signInternal vp prims m sk a⟩]) =
           toRet s ++ [(m, GeneralScheme.signInternal vp prims m sk a)] := by
@@ -80,7 +86,7 @@ theorem run_embedImpl (pk : PublicKeyCore prims.core) (sk : SecretKeyCore prims.
       have ih' := ih (GeneralScheme.signInternal vp prims m sk a)
         (s ++ [⟨m, GeneralScheme.signInternal vp prims m sk a⟩])
       rw [hd] at ih'
-      simpa [internalAlg] using ih'
+      simpa [appendLog, retOracle, internalAlg] using ih'
 
 theorem sufCheck_eq_sufC (pk : PublicKeyCore prims.core)
     (f : List Byte × GeneralScheme.SignatureCore vp prims.core) (log : SigLog vp prims) :

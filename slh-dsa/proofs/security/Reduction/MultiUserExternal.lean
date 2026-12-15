@@ -51,7 +51,8 @@ mapped by `Except.ok`; with `enc e = .error x` it is answered locally, `some (.e
 exists (`i < pks.length`) and `none` otherwise. -/
 def signingImplMU (enc : E → Except ε M) (pks : List PK) :
     QueryImpl (unifSpec + (ℕ × E →ₒ Option (Except ε S)))
-      (OracleComp (unifSpec + (ℕ × M →ₒ Option S)))
+      (OracleComp (unifSpec + (ℕ × M →ₒ Option S))) where
+  toFun
   | .inl t => (query (spec := unifSpec + (ℕ × M →ₒ Option S)) (.inl t) :
       OracleComp _ (unifSpec.Range t))
   | .inr ie => match enc ie.2 with
@@ -125,11 +126,11 @@ theorem runWithSigningOracle_signingImplMU (alg : SignatureAlg ProbComp M PK SK 
   | pure a => simp [SignatureAlg.runWithSigningOracle, decodeLogMU]
   | query_bind t k ih =>
     simp only [SignatureAlg.runWithSigningOracle, SignatureAlg.signingOracle,
-      QueryImpl.passthrough_add, decodeLogMU] at ih
+      QueryImpl.passthrough_add, decodeLogMU] at ih ⊢
+    simp only [simulateQ_bind, simulateQ_query, WriterT.run_bind, ih]
     cases t with
     | inl t =>
-      simp [SignatureAlg.runWithSigningOracle, signingImplMU, SignatureAlg.signingOracle,
-        QueryImpl.passthrough_add, ih, decodeLogMU]
+      simp [signingImplMU]
     | inr ie =>
       obtain ⟨i, e⟩ := ie
       cases hk : keys[i]? with
@@ -138,25 +139,19 @@ theorem runWithSigningOracle_signingImplMU (alg : SignatureAlg ProbComp M PK SK 
           rw [hlen]; exact fun h => by simp [List.getElem?_eq_getElem h] at hk
         cases he : enc e with
         | error x =>
-          simp [SignatureAlg.runWithSigningOracle, signingImplMU, SignatureAlg.signingOracle,
-            QueryImpl.passthrough_add, ih, decodeLogMU, decodeEntryMU, he, hi,
-            muAlg_sign_none _ n pks keys i _ hk]
+          simp [signingImplMU, decodeEntryMU, he, hi, muAlg_sign_none _ n pks keys i _ hk]
         | ok m =>
-          simp [SignatureAlg.runWithSigningOracle, signingImplMU, SignatureAlg.signingOracle,
-            QueryImpl.passthrough_add, ih, decodeLogMU, decodeEntryMU, he,
-            muAlg_sign_none _ n pks keys i _ hk]
+          simp [signingImplMU, decodeEntryMU, he, muAlg_sign_none _ n pks keys i _ hk]
       | some ks =>
         obtain ⟨pk, sk⟩ := ks
         have hi : i < pks.length := by
           rw [hlen]; exact (List.getElem?_eq_some_iff.mp hk).1
         cases he : enc e with
         | error x =>
-          simp [SignatureAlg.runWithSigningOracle, signingImplMU, SignatureAlg.signingOracle,
-            QueryImpl.passthrough_add, ih, decodeLogMU, decodeEntryMU, he, hi,
+          simp [signingImplMU, decodeEntryMU, he, hi,
             muAlg_sign_some _ n pks keys i _ _ _ hk, scheme_sign_error _ _ _ _ _ _ he]
         | ok m =>
-          simp [SignatureAlg.runWithSigningOracle, signingImplMU, SignatureAlg.signingOracle,
-            QueryImpl.passthrough_add, ih, decodeLogMU, decodeEntryMU, he,
+          simp [signingImplMU, decodeEntryMU, he,
             muAlg_sign_some _ n pks keys i _ _ _ hk, scheme_sign_ok _ _ _ _ _ _ he]
 
 /-- Pair freshness transfers: if `enc` is injective on its domain and `((i, e), some (.ok σ))` was

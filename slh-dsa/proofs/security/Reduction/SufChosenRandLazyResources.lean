@@ -136,7 +136,8 @@ theorem runForgerLogC_logImpl_run_eq {ι' : Type} {spec : OracleSpec ι'}
       simp [ih]
       rfl
     | inr q =>
-      simp [chosenOf, logSignOracle, g2SignOracle, lazyRandomizerLift, ih]
+      simp only [ih]
+      simp [chosenOf, logSignOracle, g2SignOracle, lazyRandomizerLift]
 
 theorem runForgerLogC_pure_eq_liftM_g2RunWithC {ι' : Type} {spec : OracleSpec ι'}
     (B : CForger vp prims) (pk : PublicKeyCore prims.core)

@@ -48,12 +48,14 @@ abbrev HIn := prims.Y × prims.PkSeed × prims.Y × List Byte
 abbrev hSpec : OracleSpec (HIn prims) := OracleSpec.ofFn (fun _ : HIn prims => Bytes vp.params.m)
 
 /-- Answer `Thash` by `prims` and `H_msg` by the random oracle. -/
-def roImpl : QueryImpl (publicHashSpec prims.core) (OracleComp (hSpec prims))
+def roImpl : QueryImpl (publicHashSpec prims.core) (OracleComp (hSpec prims)) where
+  toFun
   | .thash pk key xs => pure (prims.Thash pk key xs)
   | .hmsg r pk root msg => liftM ((hSpec prims).query (r, pk, root, msg))
 
 /-- Answer both by `prims`, in the random-oracle monad. -/
-def pureImpl : QueryImpl (publicHashSpec prims.core) (OracleComp (hSpec prims))
+def pureImpl : QueryImpl (publicHashSpec prims.core) (OracleComp (hSpec prims)) where
+  toFun
   | .thash pk key xs => pure (prims.Thash pk key xs)
   | .hmsg r pk root msg => pure (prims.Hmsg r pk root msg)
 
@@ -144,6 +146,7 @@ theorem signD_eq (msg : List Byte) (skSeed : prims.SkSeed) (pkSeed : prims.PkSee
     GeneralScheme.signInternalWithRandomizer vp prims msg skSeed pkSeed pkRoot R =
       signD prims skSeed pkSeed R (prims.Hmsg R pkSeed pkRoot msg) := by
   unfold GeneralScheme.signInternalWithRandomizer GeneralScheme.signInternalWithRandomizerM
+    Scheme.Program.sign
   rw [simulateQ_bind, PublicHash.simulateQ_hmsg]
   rfl
 
@@ -162,10 +165,11 @@ theorem ro_signWR (msg : List Byte) (skSeed : prims.SkSeed) (pkSeed : prims.PkSe
         pkSeed pkRoot R : OracleComp (publicHashSpec prims.core) _) =
       liftM ((hSpec prims).query (R, pkSeed, pkRoot, msg)) >>= fun d =>
         pure (signD prims skSeed pkSeed R d) := by
+  unfold GeneralScheme.signInternalWithRandomizerM Scheme.Program.sign
   change simulateQ (roImpl prims) (PublicHash.hmsg prims.core R pkSeed pkRoot msg >>=
     signRest prims skSeed pkSeed R) = _
   rw [simulateQ_bind]
-  simp only [ro_signRest]
+  simp only [ro_signRest, PublicHash.hmsg, simulateQ_query]
   rfl
 
 section Dec
@@ -200,7 +204,7 @@ theorem verD_eq (msg : List Byte) (sig : GeneralScheme.SignatureCore vp prims.co
     (pk : PublicKeyCore prims.core) :
     GeneralScheme.verifyInternal vp prims msg sig pk =
       verD prims sig pk (prims.Hmsg sig.randomness pk.pkSeed pk.pkRoot msg) := by
-  unfold GeneralScheme.verifyInternal GeneralScheme.verifyInternalM
+  unfold GeneralScheme.verifyInternal GeneralScheme.verifyInternalM Scheme.Program.verify
   rw [simulateQ_bind, PublicHash.simulateQ_hmsg]
   rfl
 
@@ -219,10 +223,11 @@ theorem ro_verify (msg : List Byte) (sig : GeneralScheme.SignatureCore vp prims.
         OracleComp (publicHashSpec prims.core) Bool) =
       liftM ((hSpec prims).query (sig.randomness, pk.pkSeed, pk.pkRoot, msg)) >>= fun d =>
         pure (verD prims sig pk d) := by
+  unfold GeneralScheme.verifyInternalM Scheme.Program.verify
   change simulateQ (roImpl prims) (PublicHash.hmsg prims.core sig.randomness pk.pkSeed
     pk.pkRoot msg >>= verRest prims sig pk) = _
   rw [simulateQ_bind]
-  simp only [ro_verRest]
+  simp only [ro_verRest, PublicHash.hmsg, simulateQ_query]
   rfl
 
 end Dec
@@ -248,7 +253,8 @@ def pkOf (sk : SecretKeyCore prims.core) : PublicKeyCore prims.core := ⟨sk.pkS
 
 /-- Answer the adversary: `H_msg` queries by the random oracle, signing queries by the scheme's
 signer under `sk`, whose `H_msg` query also goes to the random oracle. -/
-def advImpl (sk : SecretKeyCore prims.core) : QueryImpl (advSpec prims) (OracleComp (hSpec prims))
+def advImpl (sk : SecretKeyCore prims.core) : QueryImpl (advSpec prims) (OracleComp (hSpec prims)) where
+  toFun
   | .inl x => liftM ((hSpec prims).query x)
   | .inr (msg, a) => simulateQ (roImpl prims)
       (GeneralScheme.signInternalM vp prims.core msg sk a :

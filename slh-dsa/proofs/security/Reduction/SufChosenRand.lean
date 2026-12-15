@@ -56,8 +56,8 @@ abbrev RetLog (vp : ValidatedParams) (prims : Primitives vp.params) : Type :=
 /-- Signing handler of a game or reduction: answer `(M, addrnd)` by `sign`, record `(M, σ)`. -/
 def retOracle {m : Type → Type} [Monad m]
     (sign : CQuery prims → m (GeneralScheme.SignatureCore vp prims.core)) :
-    QueryImpl (cSignSpec vp prims) (StateT (RetLog vp prims) m) :=
-  fun q => do
+    QueryImpl (cSignSpec vp prims) (StateT (RetLog vp prims) m) where
+  toFun q := do
     let s ← (monadLift (sign q) :
       StateT (RetLog vp prims) m (GeneralScheme.SignatureCore vp prims.core))
     modify (· ++ [(q.1, s)])
@@ -214,14 +214,16 @@ noncomputable def fnHomC (h : prims.PkSeed × Adrs → prims.Y) :
       (OracleComp (PRFScheme.PRFOracleSpec (prims.PkSeed × Adrs) prims.Y)) ProbComp :=
   { toMonadHom := simulateQ' (Tables.fnImpl h)
     map_query' := fun q => by
-      simp }
+      change simulateQ (Tables.fnImpl h) (pure (PublicHash.impl prims q)) =
+        pure (PublicHash.impl prims q)
+      exact simulateQ_pure _ _ }
 
 theorem free_applyC {α : Type} (oa : OracleComp (publicHashSpec prims.core) α) :
     (HasQuery.QueryHom.ofSimulateQ (spec := publicHashSpec prims.core)
       (m := ProbComp)).toMonadHom oa = pure (simulateQ (PublicHash.impl prims) oa) := by
   have hImpl : HasQuery.toQueryImpl (spec := publicHashSpec prims.core) (m := ProbComp) =
       (PublicHash.impl prims).liftTarget ProbComp := by
-    funext q
+    ext q : 1
     rfl
   rw [HasQuery.QueryHom.ofSimulateQ_apply, hImpl, simulateQ_liftTarget]
   rfl
@@ -307,7 +309,7 @@ theorem keygenInternal_eqC (k : prims.SkSeed) (skPrf : prims.SkPrf) (pkSeed : pr
           OracleComp (publicHashSpec prims.core) prims.Y)⟩) := by
   unfold GeneralScheme.keygenInternalWithSecretM
   rw [GeneralHypertree.rootWithSecretM_eq_rootM]
-  unfold GeneralScheme.keygenInternal GeneralScheme.keygenInternalM
+  unfold GeneralScheme.keygenInternal GeneralScheme.keygenInternalM Scheme.Program.keygen
   simp only [simulateQ_bind, simulateQ_pure]
   rfl
 
@@ -330,10 +332,25 @@ theorem prfReal_bPrfC (B : CForger vp prims) :
     rw [rest_simC]
     refine bind_congr fun skPrf => ?_
     simp only [keygenInternal_eqC]
-    congr 2
-    funext q
-    rw [GeneralScheme.signInternalWithSecretRandomizerM_eq_signInternalWithRandomizerM]
-    rfl
+    have hsign : (fun q : CQuery prims =>
+        (pure (simulateQ (PublicHash.impl prims)
+          (GeneralScheme.signInternalWithSecretRandomizerM (vp := vp) prims.core
+            (fun a => pure (prims.PRF pkSeed k a)) q.1 pkSeed
+            (simulateQ (PublicHash.impl prims)
+              (GeneralScheme.keygenInternalWithSecretM (vp := vp) prims.core
+                (fun a => pure (prims.PRF pkSeed k a)) pkSeed :
+                OracleComp (publicHashSpec prims.core) prims.Y))
+            (prims.PRFmsg skPrf q.2 q.1) :
+            OracleComp (publicHashSpec prims.core) (GeneralScheme.SignatureCore vp prims.core))) : ProbComp _)) =
+        fun q => (pure (GeneralScheme.signInternal vp prims q.1
+          ⟨k, skPrf, pkSeed, simulateQ (PublicHash.impl prims)
+            (GeneralScheme.keygenInternalWithSecretM (vp := vp) prims.core
+              (fun a => pure (prims.PRF pkSeed k a)) pkSeed :
+              OracleComp (publicHashSpec prims.core) prims.Y)⟩ q.2) : ProbComp _) := by
+      funext q
+      rw [GeneralScheme.signInternalWithSecretRandomizerM_eq_signInternalWithRandomizerM]
+      rfl
+    rw [hsign]
   have hR : realExpC pkSeedDist B = (do
       let pkSeed ← pkSeedDist
       let k ← $ᵗ prims.SkSeed
@@ -389,8 +406,6 @@ theorem queriesIn_bRestC (hb : CanonicalAddressBounds vp.params) (B : CForger vp
       fun x => Tables.queriesIn_pure S _
   | inr q =>
     simp [retOracle, prfSignC]
-    rw [map_eq_bind_pure_comp]
-    refine Tables.queriesIn_bind ?_ fun sig => Tables.queriesIn_pure S _
     exact signInternalWithSecretRandomizerM_pred_of_ledger
       (m := OracleComp (PRFScheme.PRFOracleSpec (prims.PkSeed × Adrs) prims.Y))
       (fun {α} oa => Tables.QueriesIn S oa) (fun x => Tables.queriesIn_pure S x)

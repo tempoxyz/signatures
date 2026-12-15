@@ -111,8 +111,10 @@ theorem preChal_run (pk : prims.PkSeed) (key : prims.AdrsKey)
   have h1 := SM_DT_PRE_challengeOracle_run_of_fresh
     (prob := preP pkSeedDist cap) (pk := pk) (t := key) (qsChal := qs)
     (twsColl := tws) hlen hfresh
-  simp [preChal, outer, preO₂, h1]
-  rfl
+  simp only [preChal, outer, preO₂, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+    StateT.run_bind, StateT.run_pure, QueryImpl.add_apply_inr, QueryImpl.add_apply_inl]
+  rw [h1]
+  simp [wotsPreProblem, fHash]
 
 theorem pre_chain_run (pk : prims.PkSeed) (ad : Adrs) (x : prims.Y) (i s : ℕ)
     (qs : List (prims.AdrsKey × prims.Y)) (tws : List prims.AdrsKey)
@@ -482,8 +484,10 @@ theorem wtcrChal_run (pk : prims.PkSeed) (key : prims.AdrsKey) (x : prims.Y)
   have h1 := SM_DT_TCR_challengeOracle_run_of_fresh
     (prob := tcrP pkSeedDist cap) (pk := pk) (t := key) (m := x) (qsChal := qs)
     (twsColl := tws) hlen hfresh
-  simp [wtcrChal, outer, tcrO₂, h1]
-  rfl
+  simp only [wtcrChal, outer, tcrO₂, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+    StateT.run_bind, StateT.run_pure, QueryImpl.add_apply_inr, QueryImpl.add_apply_inl]
+  rw [h1]
+  simp [wotsTcrProblem, fHash]
 
 theorem tcr_chain_run (pk : prims.PkSeed) (ad : Adrs) (x : prims.Y) (i s : ℕ)
     (qs : List (prims.AdrsKey × prims.Y)) (tws : List prims.AdrsKey)
@@ -983,7 +987,7 @@ theorem tcr_bound (hInj : StepKeyInj prims insts)
         prims.Thash x.1 t [(tcrAnswer x.1 x.2.1.1.2 x.2.2.1 x.2.2.2.1 x.2.2.2.2).2] =
           prims.Thash x.1 t [u])
   have hexp : SM_DT_TCR_Experiment (rTcrOn pkSeedDist insts cap W) = Xt >>= K := by
-    simp only [SM_DT_TCR_Experiment, rTcrOn, Xt, K, bind_assoc, pure_bind]
+    simp only [SM_DT_TCR_Experiment, SM_DT_TCR_IsCollision, rTcrOn, Xt, K, bind_assoc, pure_bind]
     refine bind_congr fun pk => bind_congr fun z => bind_congr fun f => ?_
     generalize z.2.1[(tcrAnswer pk z.1.2 f.1 f.2.1 f.2.2).1]? = o
     rcases o with _ | ⟨t, u⟩ <;> rfl

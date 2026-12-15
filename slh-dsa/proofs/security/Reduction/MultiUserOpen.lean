@@ -90,11 +90,13 @@ noncomputable def impB (users : Users vp prims) (ys : List prims.Y) :
     QueryImpl (unifSpec + ((ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core)))
       (StateT (MULog vp prims × MsgCache prims n) (OracleComp (openSpecY prims))) :=
   (QueryImpl.ofLift unifSpec (OracleComp (openSpecY prims))).liftTarget
-      (StateT (MULog vp prims × MsgCache prims n) (OracleComp (openSpecY prims))) + fun im =>
-    StateT.mk fun st : MULog vp prims × MsgCache prims n =>
-      (sigO optRand n users ys im).run st.2 >>= fun r =>
-      pure (r.1, (st.1 ++ [(⟨im, r.1⟩ : (_ : ℕ × List Byte) ×
-        Option (GeneralScheme.SignatureCore vp prims.core))], r.2))
+      (StateT (MULog vp prims × MsgCache prims n) (OracleComp (openSpecY prims))) +
+    QueryImpl.mk (spec := (ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core))
+      (m := StateT (MULog vp prims × MsgCache prims n) (OracleComp (openSpecY prims))) fun im =>
+        StateT.mk fun st : MULog vp prims × MsgCache prims n =>
+          (sigO optRand n users ys im).run st.2 >>= fun r =>
+          pure (r.1, (st.1 ++ [(⟨im, r.1⟩ : (_ : ℕ × List Byte) ×
+            Option (GeneralScheme.SignatureCore vp prims.core))], r.2))
 
 /-- The answer extracted from a multi-user forgery: `bOpenPre`'s answer for the forged user,
 shifted to that user's block of targets. -/
@@ -135,7 +137,7 @@ theorem findOracles_relabel {τ : Type} (f : τ → prims.AdrsKey) (ch : List (�
     findOracles ch = findOracles (ch.map fun p => (f p.1, p.2)) := by
   unfold findOracles openOracle
   congr 1
-  funext j
+  ext j : 1
   simp [List.getElem?_map, Option.map_map]
   rfl
 

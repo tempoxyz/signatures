@@ -168,7 +168,8 @@ variable (prims n) in
 /-- A single-user WOTS-game query, sent as user `i`: a signing query at an instance `a` goes to
 `liftAdrs i a` (and is refused locally off `wotsInsts`), a collection query at `k` goes to
 `(i, k)`. -/
-def trW (i : Fin n) : QueryImpl (WSpec prims) (OracleComp (WSpec (primsMU prims n)))
+def trW (i : Fin n) : QueryImpl (WSpec prims) (OracleComp (WSpec (primsMU prims n))) where
+  toFun
   | Sum.inl k => (liftM ((WSpec (primsMU prims n)).query (Sum.inl k)) :
       OracleComp (WSpec (primsMU prims n)) (Fin (k + 1)))
   | Sum.inr (Sum.inl q) =>
@@ -322,11 +323,13 @@ noncomputable def implW (pks : List (PublicKeyCore prims.core))
     QueryImpl (unifSpec + ((ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core)))
       (StateT (MULog vp prims × MsgCache prims n) ProbComp) :=
   (QueryImpl.ofLift unifSpec ProbComp).liftTarget
-      (StateT (MULog vp prims × MsgCache prims n) ProbComp) + fun im =>
-    StateT.mk fun st : MULog vp prims × MsgCache prims n => do
-      let (σ, c) ← (sigW n optRand pks sgn im).run st.2
-      pure (σ, (st.1 ++ [(⟨im, σ⟩ : (_ : ℕ × List Byte) ×
-        Option (GeneralScheme.SignatureCore vp prims.core))], c))
+      (StateT (MULog vp prims × MsgCache prims n) ProbComp) +
+    QueryImpl.mk (spec := (ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core))
+      (m := StateT (MULog vp prims × MsgCache prims n) ProbComp) fun im =>
+        StateT.mk fun st : MULog vp prims × MsgCache prims n => do
+          let (σ, c) ← (sigW n optRand pks sgn im).run st.2
+          pure (σ, (st.1 ++ [(⟨im, σ⟩ : (_ : ℕ × List Byte) ×
+            Option (GeneralScheme.SignatureCore vp prims.core))], c))
 
 /-- The number of history entries of the users before user `j`. -/
 def offset (st : List (UState vp prims)) (j : ℕ) : ℕ :=

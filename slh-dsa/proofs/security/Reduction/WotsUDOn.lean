@@ -84,14 +84,18 @@ theorem udChal_run (world : SM_DT_UD_World) (pk : prims.PkSeed) (key : prims.Adr
     have h1 := SM_DT_UD_challengeOracle_run_of_fresh_real
       (prob := udP pkSeedDist cap) (pk := pk) (t := key) (qsChal := qs)
       (twsColl := tws) hlen hfresh
-    simp [udChal, outer, udO₂, h1]
-    rfl
+    simp only [udChal, outer, udO₂, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+      StateT.run_bind, StateT.run_pure, QueryImpl.add_apply_inr, QueryImpl.add_apply_inl]
+    rw [h1]
+    simp [wotsUdProblem, fHash, udResp]
   | ideal =>
     have h1 := SM_DT_UD_challengeOracle_run_of_fresh_ideal
       (prob := udP pkSeedDist cap) (pk := pk) (t := key) (qsChal := qs)
       (twsColl := tws) hlen hfresh
-    simp [udChal, outer, udO₂, h1]
-    rfl
+    simp only [udChal, outer, udO₂, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+      StateT.run_bind, StateT.run_pure, QueryImpl.add_apply_inr, QueryImpl.add_apply_inl]
+    rw [h1]
+    simp [wotsUdProblem, fHash, udResp]
 
 theorem ud_chain_run (world : SM_DT_UD_World) (pk : prims.PkSeed) (ad : Adrs) (x : prims.Y)
     (i s : ℕ) (qs tws : List prims.AdrsKey)

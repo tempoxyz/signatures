@@ -54,10 +54,10 @@ noncomputable def corrImpl (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ)
     (keys : List (PK × SK)) (hide : Option ℕ) :
     QueryImpl (corrSpec M S SK) (StateT (CState M S) ProbComp) :=
   (QueryImpl.ofLift unifSpec ProbComp).liftTarget (StateT (CState M S) ProbComp) +
-    ((fun im => StateT.mk fun st => do
+    ((QueryImpl.mk (spec := (ℕ × M) →ₒ Option S) (m := StateT (CState M S) ProbComp) fun im => StateT.mk fun st => do
         let s ← (muAlg alg n).sign [] keys im
         pure (s, (st.1 ++ [(⟨im, s⟩ : (_ : ℕ × M) × Option S)], st.2))) +
-      (fun j => StateT.mk fun st => (pure
+      (QueryImpl.mk (spec := ℕ →ₒ Option SK) fun j => StateT.mk fun st => (pure
         (if hide = some j then none else (keys[j]?).map Prod.snd, (st.1, st.2 ++ [j])) :
           ProbComp (Option SK × CState M S))))
 
@@ -73,14 +73,12 @@ theorem corrImpl_sign (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ) (keys : 
       (muAlg alg n).sign [] keys im >>= fun s =>
         pure (s, (st.1 ++ [(⟨im, s⟩ : (_ : ℕ × M) × Option S)], st.2)) := by
   simp [corrImpl, map_eq_bind_pure_comp]
-  rfl
 
 theorem corrImpl_corr (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ) (keys : List (PK × SK))
     (hide : Option ℕ) (j : ℕ) (st : CState M S) :
     (corrImpl alg n keys hide (.inr (.inr j))).run st =
       pure (if hide = some j then none else (keys[j]?).map Prod.snd, (st.1, st.2 ++ [j])) := by
   simp [corrImpl]
-  rfl
 
 open scoped Classical in
 /-- One run of the game on the key list `keys`, reporting the forged user and whether the forger
@@ -103,7 +101,8 @@ noncomputable def corrAdvantage (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ
 another user returns the key pair the reduction drew for it, a corruption of user `i` returns
 `none`. -/
 def implC (alg : SignatureAlg ProbComp M PK SK S) (before after : List (PK × SK)) :
-    QueryImpl (corrSpec M S SK) (OracleComp (unifSpec + (M →ₒ S)))
+    QueryImpl (corrSpec M S SK) (OracleComp (unifSpec + (M →ₒ S))) where
+  toFun
   | .inl t => (query (spec := unifSpec + (M →ₒ S)) (.inl t) : OracleComp _ _)
   | .inr (.inl im) => implR alg before after (.inr im)
   | .inr (.inr j) => pure (match (others before after)[j]? with

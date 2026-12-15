@@ -324,7 +324,7 @@ noncomputable def restMU (n : ℕ) (A : MUForger vp prims optRand pkSeedDist n)
   let roots ← rootsM (vp := vp) n 0 ps
   let z ← (simulateQ ((QueryImpl.ofLift unifSpec (OracleComp (MUSpec prims n))).liftTarget
       (StateT (MULog vp prims) (OracleComp (MUSpec prims n))) +
-        appendLog (signO optRand n ps roots)) (A.main (pksOf ps roots))).run []
+        appendLog ⟨signO optRand n ps roots⟩) (A.main (pksOf ps roots))).run []
   let verified ← (monadLift ((muAlg (funAlg vp prims optRand pkSeedDist) n).verify
     (pksOf ps roots) z.1.1 z.1.2) : OracleComp (MUSpec prims n) Bool)
   return !@SignatureAlg.signingLogContains _ _ (fun a b => Classical.propDecidable (a = b))
@@ -354,7 +354,7 @@ theorem mu_free_apply {α : Type} (oa : OracleComp (publicHashSpec prims.core) �
       (m := ProbComp)).toMonadHom oa = pure (simulateQ (PublicHash.impl prims) oa) := by
   have hImpl : HasQuery.toQueryImpl (spec := publicHashSpec prims.core) (m := ProbComp) =
       (PublicHash.impl prims).liftTarget ProbComp := by
-    funext q
+    ext q : 1
     rfl
   rw [HasQuery.QueryHom.ofSimulateQ_apply, hImpl, simulateQ_liftTarget]
   rfl
@@ -364,7 +364,9 @@ noncomputable def fnHomMU (H : Fin n × (prims.PkSeed × Adrs) → prims.Y) :
     HasQuery.QueryHom (publicHashSpec prims.core) (OracleComp (MUSpec prims n)) ProbComp :=
   { toMonadHom := simulateQ' (Tables.fnImpl H)
     map_query' := fun q => by
-      simp }
+      change simulateQ (Tables.fnImpl H) (pure (PublicHash.impl prims q)) =
+        pure (PublicHash.impl prims q)
+      exact simulateQ_pure _ _ }
 
 theorem simulateQ_qry (H : Fin n × (prims.PkSeed × Adrs) → prims.Y) (i : ℕ)
     (d : prims.PkSeed × Adrs) :
@@ -448,17 +450,17 @@ theorem simulateQ_fnImpl_run_appendLog {D V M S α : Type} (h : D → V)
     (oa : OracleComp (unifSpec + (M →ₒ S)) α) :
     simulateQ (Tables.fnImpl h)
       ((simulateQ ((QueryImpl.ofLift unifSpec (OracleComp (unifSpec + (D →ₒ V)))).liftTarget
-          (StateT (QueryLog (M →ₒ S)) (OracleComp (unifSpec + (D →ₒ V)))) + appendLog sign)
+          (StateT (QueryLog (M →ₒ S)) (OracleComp (unifSpec + (D →ₒ V)))) + appendLog ⟨sign⟩)
         oa).run []) =
       (simulateQ ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)).liftTarget
-          (StateT (QueryLog (M →ₒ S)) ProbComp) + appendLog sign') oa).run [] := by
+          (StateT (QueryLog (M →ₒ S)) ProbComp) + appendLog ⟨sign'⟩) oa).run [] := by
   rw [QueryImpl.simulateQ_mapStateTBase_run]
   have hH : (Tables.fnImpl h).mapStateTBase
       (QueryImpl.liftTarget (StateT (QueryLog (M →ₒ S)) (OracleComp (unifSpec + (D →ₒ V))))
-        (QueryImpl.ofLift unifSpec (OracleComp (unifSpec + (D →ₒ V)))) + appendLog sign) =
+        (QueryImpl.ofLift unifSpec (OracleComp (unifSpec + (D →ₒ V)))) + appendLog ⟨sign⟩) =
       (QueryImpl.liftTarget (StateT (QueryLog (M →ₒ S)) ProbComp)
-          (HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + appendLog sign') := by
-    funext t
+          (HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + appendLog ⟨sign'⟩) := by
+    ext t : 1
     cases t with
     | inl n =>
       refine StateT.ext fun s => ?_
@@ -476,8 +478,8 @@ theorem runWithSigningOracle_eq_appendLog' {M PK SK S : Type}
     alg.runWithSigningOracle pk sk oa =
       (simulateQ
         ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)).liftTarget
-            (StateT (QueryLog (M →ₒ S)) ProbComp) + appendLog (alg.sign pk sk)) oa).run [] := by
-  have h := run_withLogging_eq_run_appendLog (spec₀ := unifSpec) (alg.sign pk sk) oa []
+            (StateT (QueryLog (M →ₒ S)) ProbComp) + appendLog ⟨alg.sign pk sk⟩) oa).run [] := by
+  have h := run_withLogging_eq_run_appendLog (spec₀ := unifSpec) ⟨alg.sign pk sk⟩ oa []
   refine Eq.trans ?_ h
   simp [SignatureAlg.runWithSigningOracle, SignatureAlg.signingOracle]
   rfl
@@ -538,7 +540,7 @@ theorem mu_keygenInternal_eq (k : prims.SkSeed) (skPrf : prims.SkPrf) (pkSeed : 
        ⟨k, skPrf, pkSeed, rootOf vp prims (hPrf vp prims k) pkSeed⟩) := by
   unfold rootOf hPrf GeneralScheme.keygenInternalWithSecretM
   rw [GeneralHypertree.rootWithSecretM_eq_rootM]
-  unfold GeneralScheme.keygenInternal GeneralScheme.keygenInternalM
+  unfold GeneralScheme.keygenInternal GeneralScheme.keygenInternalM Scheme.Program.keygen
   simp only [simulateQ_bind, simulateQ_pure]
   rfl
 

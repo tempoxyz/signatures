@@ -60,8 +60,8 @@ is the point mass at `addrnd`. -/
 def chosenOf {m : Type → Type}
     (O : (PublicKeyCore prims.core → ProbComp prims.Y) →
       QueryImpl (List Byte →ₒ GeneralScheme.SignatureCore vp prims.core) m) :
-    QueryImpl (cSignSpec vp prims) m :=
-  fun q => O (fun _ => pure q.2) q.1
+    QueryImpl (cSignSpec vp prims) m where
+  toFun q := O (fun _ => pure q.2) q.1
 
 /-- A fixed signature (every node `y`); output of the placeholder forger below. -/
 def dummySig (y : prims.Y) : GeneralScheme.SignatureCore vp prims.core :=
@@ -484,7 +484,7 @@ theorem tcrExperiment_bTcrC (hS : Structural vp prims) (B : CForger vp prims) :
   generalize (findCollision pkSeed (honestCalls tbl pkSeed)
     (verifyCalls (idealPk vp prims tbl pkSeed) msg sig)).getD (0, []) = jm
   obtain ⟨j, m⟩ := jm
-  dsimp only
+  dsimp only [TweakableHash.SM_DT_TCR_IsCollision]
   cases (honestCalls tbl pkSeed)[j]? with
   | none => rfl
   | some t => rfl

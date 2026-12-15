@@ -141,8 +141,9 @@ theorem g2Impl_preservesInv (n : ℕ) (users : Users vp prims) :
   | inr im =>
     simp only [g2Impl] at hx
     erw [QueryImpl.add_apply_inr, StateT.run_mk] at hx
-    simp at hx
-    obtain ⟨a, b, hab, rfl⟩ := hx
+    obtain ⟨⟨a, b⟩, hab, hxeq⟩ := (mem_support_bind_iff _ _ _).1 hx
+    rw [mem_support_pure_iff] at hxeq
+    subst hxeq
     intro e he s hs
     rcases List.mem_append.1 he with he | he
     · exact hst e he s hs

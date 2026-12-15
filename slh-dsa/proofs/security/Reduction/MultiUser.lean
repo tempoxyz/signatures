@@ -63,7 +63,7 @@ noncomputable def muAlg (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ) :
 
 /-- Embedding a `ProbComp` into the attacker's interface: its sampling queries are forwarded. -/
 def amb {ι : Type} {X : OracleSpec ι} {α : Type} (p : ProbComp α) : OracleComp (unifSpec + X) α :=
-  simulateQ (fun t => (query (spec := unifSpec + X) (.inl t) : OracleComp _ _)) p
+  simulateQ ⟨fun t => (query (spec := unifSpec + X) (.inl t) : OracleComp _ _)⟩ p
 
 /-- A signing oracle with logging forwards an embedded `ProbComp` unchanged, with an empty log. -/
 theorem run_amb (alg : SignatureAlg ProbComp M PK SK S) (pk : PK) (sk : SK) {α : Type}
@@ -87,7 +87,8 @@ def others (before after : List (PK × SK)) : List (Option (PK × SK)) :=
 signing oracle; another user's are signed with that user's key pair; a missing user gets
 `none`. -/
 def implR (alg : SignatureAlg ProbComp M PK SK S) (before after : List (PK × SK)) :
-    QueryImpl (unifSpec + (ℕ × M →ₒ Option S)) (OracleComp (unifSpec + (M →ₒ S)))
+    QueryImpl (unifSpec + (ℕ × M →ₒ Option S)) (OracleComp (unifSpec + (M →ₒ S))) where
+  toFun
   | .inl t => (query (spec := unifSpec + (M →ₒ S)) (.inl t) : OracleComp _ _)
   | .inr im => match (others before after)[im.1]? with
     | some (some (pk, sk)) => amb (some <$> alg.sign pk sk im.2)
@@ -180,7 +181,8 @@ theorem run_implR (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ) (before afte
     | inl t =>
       simp only [SignatureAlg.runWithSigningOracle, SignatureAlg.signingOracle,
         OracleSpec.passthrough, QueryImpl.passthrough_add] at ih ⊢
-      simp [implR, ih]
+      simp only [simulateQ_bind, simulateQ_query, WriterT.run_bind, ih]
+      simp [implR]
     | inr im =>
       obtain ⟨j, m⟩ := im
       have ho := others_getElem? before after pk sk j
@@ -190,21 +192,24 @@ theorem run_implR (alg : SignatureAlg ProbComp M PK SK S) (n : ℕ) (before afte
         have hk : (before ++ (pk, sk) :: after)[before.length]? = some (pk, sk) := by simp
         simp only [SignatureAlg.runWithSigningOracle, SignatureAlg.signingOracle,
           OracleSpec.passthrough, QueryImpl.passthrough_add] at ih ⊢
-        simp [implR, ho, muAlg, ih, projLog]
+        simp only [simulateQ_bind, simulateQ_query, WriterT.run_bind, ih]
+        simp [implR, ho, muAlg, projLog]
       · rw [ite_eq_right hj] at ho
         simp only [SignatureAlg.runWithSigningOracle, SignatureAlg.signingOracle,
           OracleSpec.passthrough, QueryImpl.passthrough_add] at ih ⊢
         cases hkj : (before ++ (pk, sk) :: after)[j]? with
         | none =>
           rw [hkj] at ho
-          simp [implR, ho, muAlg, hkj, ih, projLog]
+          simp only [simulateQ_bind, simulateQ_query, WriterT.run_bind, ih]
+          simp [implR, ho, muAlg, hkj, projLog]
         | some kp =>
           rw [hkj] at ho
           obtain ⟨pk', sk'⟩ := kp
           have ha := run_amb alg pk sk (some <$> alg.sign pk' sk' m)
           simp only [SignatureAlg.runWithSigningOracle, SignatureAlg.signingOracle,
             OracleSpec.passthrough, QueryImpl.passthrough_add] at ha
-          simp [implR, ho, muAlg, hkj, ha, ih, projLog, hj]
+          simp only [simulateQ_bind, simulateQ_query, WriterT.run_bind, ih]
+          simp [implR, ho, muAlg, hkj, ha, projLog, hj]
 
 /-- A pair in user `i`'s projected log was returned by user `i`. -/
 theorem mem_of_mem_projLog (i : ℕ) (log : QueryLog (ℕ × M →ₒ Option S)) (m : M) (σ : S)

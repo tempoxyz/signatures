@@ -77,7 +77,7 @@ noncomputable def restMsg (n : ℕ) (A : MUForger vp prims optRand pkSeedDist n)
     (users : List (prims.PkSeed × SecretTable vp prims)) : OracleComp (MsgSpec prims n) Bool := do
   let z ← (simulateQ ((QueryImpl.ofLift unifSpec (OracleComp (MsgSpec prims n))).liftTarget
       (StateT (MULog vp prims) (OracleComp (MsgSpec prims n))) +
-        appendLog (signMsgO optRand n users)) (A.main (users.map (pkOfT vp prims)))).run []
+        appendLog ⟨signMsgO optRand n users⟩) (A.main (users.map (pkOfT vp prims)))).run []
   let verified ← (monadLift ((muAlg (tableAlg vp prims optRand pkSeedDist) n).verify
     (users.map (pkOfT vp prims)) z.1.1 z.1.2) : OracleComp (MsgSpec prims n) Bool)
   return !@SignatureAlg.signingLogContains _ _ (fun a b => Classical.propDecidable (a = b))
@@ -202,11 +202,13 @@ noncomputable def g2Impl (n : ℕ) (users : List (prims.PkSeed × SecretTable vp
     QueryImpl (unifSpec + ((ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core)))
       (StateT (MULog vp prims × MsgCache prims n) ProbComp) :=
   (QueryImpl.ofLift unifSpec ProbComp).liftTarget
-      (StateT (MULog vp prims × MsgCache prims n) ProbComp) + fun im =>
-    StateT.mk fun st : MULog vp prims × MsgCache prims n => do
-      let (σ, c) ← (sigR optRand n users im).run st.2
-      pure (σ, (st.1 ++ [(⟨im, σ⟩ : (_ : ℕ × List Byte) ×
-        Option (GeneralScheme.SignatureCore vp prims.core))], c))
+      (StateT (MULog vp prims × MsgCache prims n) ProbComp) +
+    QueryImpl.mk (spec := (ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core))
+      (m := StateT (MULog vp prims × MsgCache prims n) ProbComp) fun im =>
+        StateT.mk fun st : MULog vp prims × MsgCache prims n => do
+          let (σ, c) ← (sigR optRand n users im).run st.2
+          pure (σ, (st.1 ++ [(⟨im, σ⟩ : (_ : ℕ × List Byte) ×
+            Option (GeneralScheme.SignatureCore vp prims.core))], c))
 
 open scoped Classical in
 /-- **Game `G2` for `n` users.** -/
@@ -253,8 +255,8 @@ theorem flatten_eq_g2Impl (users : List (prims.PkSeed × SecretTable vp prims)) 
     ((PRFScheme.prfIdealQueryImpl (D := Fin n × (prims.Y × List Byte)) (R := prims.Y)).mapStateTBase
       ((QueryImpl.ofLift unifSpec (OracleComp (MsgSpec prims n))).liftTarget
           (StateT (MULog vp prims) (OracleComp (MsgSpec prims n))) +
-        appendLog (signMsgO optRand n users))).flattenStateT = g2Impl optRand n users := by
-  funext t
+        appendLog ⟨signMsgO optRand n users⟩)).flattenStateT = g2Impl optRand n users := by
+  ext t : 1
   cases t with
   | inl k =>
     refine StateT.ext fun st => ?_
@@ -267,7 +269,6 @@ theorem flatten_eq_g2Impl (users : List (prims.PkSeed × SecretTable vp prims)) 
     simp only [QueryImpl.flattenStateT, QueryImpl.mapStateTBase, g2Impl, QueryImpl.add_apply_inr,
       StateT.run_mk]
     simp [run_appendLog_apply, romSim_signMsgO]
-    rfl
 
 /-- **Ideal world** of the multi-user `PRF_msg` game at `bMsgMU n A` is `g2MU n A`. -/
 theorem prfIdeal_bMsgMU (A : MUForger vp prims optRand pkSeedDist n) :

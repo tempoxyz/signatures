@@ -69,11 +69,13 @@ noncomputable def implB (n : ℕ) (users : Users vp prims) :
     QueryImpl (unifSpec + ((ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core)))
       (StateT (MULog vp prims × MsgCache prims n) (OracleComp (itsrSpec prims))) :=
   (QueryImpl.ofLift unifSpec (OracleComp (itsrSpec prims))).liftTarget
-      (StateT (MULog vp prims × MsgCache prims n) (OracleComp (itsrSpec prims))) + fun im =>
-    StateT.mk fun st : MULog vp prims × MsgCache prims n => do
-      let (σ, c) ← (sigB optRand n users im).run st.2
-      pure (σ, (st.1 ++ [(⟨im, σ⟩ : (_ : ℕ × List Byte) ×
-        Option (GeneralScheme.SignatureCore vp prims.core))], c))
+      (StateT (MULog vp prims × MsgCache prims n) (OracleComp (itsrSpec prims))) +
+    QueryImpl.mk (spec := (ℕ × List Byte) →ₒ Option (GeneralScheme.SignatureCore vp prims.core))
+      (m := StateT (MULog vp prims × MsgCache prims n) (OracleComp (itsrSpec prims))) fun im =>
+        StateT.mk fun st : MULog vp prims × MsgCache prims n => do
+          let (σ, c) ← (sigB optRand n users im).run st.2
+          pure (σ, (st.1 ++ [(⟨im, σ⟩ : (_ : ℕ × List Byte) ×
+            Option (GeneralScheme.SignatureCore vp prims.core))], c))
 
 /-- The ITSR candidate of a forgery. -/
 def candOf (users : Users vp prims) (z : MUOut vp prims) : prims.Y × ItsrIn prims :=

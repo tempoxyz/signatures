@@ -87,8 +87,8 @@ abbrev BLog : Type := List (List Byte × List Byte)
 variable (codec) in
 /-- The byte-level signing oracle at secret-key bytes `sk`: `(M, addrnd) ↦ byteSign M sk addrnd`,
 recording `(M, bytes)`. -/
-def bOracle (sk : List Byte) : QueryImpl (CQuery prims →ₒ List Byte) (StateT BLog ProbComp) :=
-  fun q => do
+def bOracle (sk : List Byte) : QueryImpl (CQuery prims →ₒ List Byte) (StateT BLog ProbComp) where
+  toFun q := do
     let s := byteSign vp prims codec q.1 sk q.2
     modify (· ++ [(q.1, s)])
     return s
@@ -118,7 +118,8 @@ noncomputable def bytesSufAdvC (B : BytesForgerC vp prims) : ℝ≥0∞ :=
 variable (codec) in
 /-- How `bytesToTypedC` answers the byte forger: forward sampling; answer `(M, addrnd)` by one
 typed query `(M, addrnd)` and encode the answer. -/
-def bImplC : QueryImpl (bSpec prims) (OracleComp (cSpec vp prims))
+def bImplC : QueryImpl (bSpec prims) (OracleComp (cSpec vp prims)) where
+  toFun
   | .inl t => (query (spec := cSpec vp prims) (.inl t) : OracleComp _ (unifSpec.Range t))
   | .inr q => encodeSignature vp codec <$>
       (query (spec := cSpec vp prims) (.inr q) :
@@ -163,9 +164,13 @@ theorem run_bImplC (sk : SecretKeyCore prims.core) {α : Type}
           encLog codec s ++
             [(q.1, encodeSignature vp codec (GeneralScheme.signInternal vp prims q.1 sk q.2))] := by
         simp [encLog]
-      simp [bImplC, bOracle, retOracle, byteSign_encode]
+      have hstep : bImplC codec (.inr q) = encodeSignature vp codec <$>
+          (query (spec := cSpec vp prims) (.inr q) :
+            OracleComp _ (GeneralScheme.SignatureCore vp prims.core)) := rfl
+      simp only [simulateQ_bind, simulateQ_spec_query, hstep]
+      simp [bOracle, retOracle, byteSign_encode]
       rw [← hd]
-      exact ih _ _
+      simpa [bOracle, retOracle, byteSign_encode] using ih _ _
 
 omit [DecidableEq prims.PkSeed] [DecidableEq prims.AdrsKey] in
 /-- A winning byte output gives a winning typed output. -/
@@ -271,8 +276,8 @@ variable (codec) in
 /-- The byte-level external signing oracle: `((M, ctx), addrnd) ↦ byteSignPure M ctx sk addrnd`,
 recording `((M, ctx), result)`. -/
 def pbOracle (sk : List Byte) :
-    QueryImpl (EQuery prims →ₒ Option (List Byte)) (StateT PBLog ProbComp) :=
-  fun q => do
+    QueryImpl (EQuery prims →ₒ Option (List Byte)) (StateT PBLog ProbComp) where
+  toFun q := do
     let s := byteSignPure vp prims codec q.1.1 q.1.2 sk q.2
     modify (· ++ [(q.1, s)])
     return s
@@ -310,7 +315,8 @@ noncomputable def pureBytesSufAdvC (B : PureBytesForgerC vp prims) : ℝ≥0∞ 
 variable (codec) in
 /-- How `pureBytesToTypedC` answers the byte forger: forward sampling; answer
 `((M, ctx), addrnd)` by one typed query and encode the answer (`encodePureSig`). -/
-def pbImplC : QueryImpl (pbSpec prims) (OracleComp (eSpec vp prims))
+def pbImplC : QueryImpl (pbSpec prims) (OracleComp (eSpec vp prims)) where
+  toFun
   | .inl t => (query (spec := eSpec vp prims) (.inl t) : OracleComp _ (unifSpec.Range t))
   | .inr q => encodePureSig vp prims codec <$>
       (query (spec := eSpec vp prims) (.inr q) : OracleComp _ (ESig vp prims))
@@ -354,11 +360,14 @@ theorem run_pbImplC (sk : SecretKeyCore prims.core) {α : Type}
           encELog codec s ++ [(q.1, encodePureSig vp prims codec
             (External.signPureWithRandomizer vp prims q.1.1 q.1.2 sk q.2))] := by
         simp [encELog]
-      simp [pbImplC, pbOracle, eOracle, byteSignPure_encode]
+      have hstep : pbImplC codec (.inr q) = encodePureSig vp prims codec <$>
+          (query (spec := eSpec vp prims) (.inr q) : OracleComp _ (ESig vp prims)) := rfl
+      simp only [simulateQ_bind, simulateQ_spec_query, hstep]
+      simp [pbOracle, eOracle, byteSignPure_encode]
       rw [show (External.signPureWithRandomizer vp prims q.1.1 q.1.2 sk q.2).toOption.map
           (encodeSignature vp codec) = encodePureSig vp prims codec
             (External.signPureWithRandomizer vp prims q.1.1 q.1.2 sk q.2) from rfl, ← hd]
-      exact ih _ _
+      simpa [pbOracle, eOracle, byteSignPure_encode] using ih _ _
 
 omit [DecidableEq prims.PkSeed] [DecidableEq prims.AdrsKey] in
 /-- A winning byte-level external output gives a winning typed external output. -/
@@ -486,8 +495,6 @@ theorem queriesIn_bRestC_skDom (hb : CanonicalAddressBounds vp.params) (B : CFor
       fun x => Tables.queriesIn_pure S _
   | inr q =>
     simp [retOracle, prfSignC]
-    rw [map_eq_bind_pure_comp]
-    refine Tables.queriesIn_bind ?_ fun sig => Tables.queriesIn_pure S _
     exact signInternalWithSecretRandomizerM_pred_of_ledger
       (m := OracleComp (PRFScheme.PRFOracleSpec (prims.PkSeed × Adrs) prims.Y))
       (fun {α} oa => Tables.QueriesIn S oa) (fun x => Tables.queriesIn_pure S x)

@@ -51,17 +51,19 @@ variable (n : ℕ)
 
 /-- Route user `i`'s hash calls to the challenge oracle at tweak `(i, ·)`. -/
 noncomputable def tagImpl (i : Fin n) :
-    QueryImpl (thSpec prims) (OracleComp (SpecN vp prims pkSeedDist n)) := fun t => do
-  let r ← ((SpecN vp prims pkSeedDist n).query (Sum.inr (Sum.inl ((i, t.1), t.2))) :
-    OracleComp (SpecN vp prims pkSeedDist n) (Option prims.Y))
-  pure (r.getD default)
+    QueryImpl (thSpec prims) (OracleComp (SpecN vp prims pkSeedDist n)) where
+  toFun t := do
+    let r ← ((SpecN vp prims pkSeedDist n).query (Sum.inr (Sum.inl ((i, t.1), t.2))) :
+      OracleComp (SpecN vp prims pkSeedDist n) (Option prims.Y))
+    pure (r.getD default)
 
 /-- The challenge oracle at tweak `(i, ·)`, as a handler of `thSpec`. -/
 noncomputable def chalImplN (i : Fin n) (ss : List prims.PkSeed) :
     QueryImpl (thSpec prims)
-      (StateT (SM_DT_TCR_State (Fin n × prims.AdrsKey) (List prims.Y)) ProbComp) := fun t => do
-  let r ← SM_DT_TCR_challengeOracle (tcrMU vp prims pkSeedDist n) ss ((i, t.1), t.2)
-  pure (r.getD default)
+      (StateT (SM_DT_TCR_State (Fin n × prims.AdrsKey) (List prims.Y)) ProbComp) where
+  toFun t := do
+    let r ← SM_DT_TCR_challengeOracle (tcrMU vp prims pkSeedDist n) ss ((i, t.1), t.2)
+    pure (r.getD default)
 
 theorem simulateQ_tagImpl (i : Fin n) (ss : List prims.PkSeed) {α : Type}
     (P : OracleComp (thSpec prims) α) :
@@ -469,6 +471,7 @@ theorem coll_mu (hS : Structural vp prims) (A : MUForger vp prims optRand pkSeed
   · have hw := coll_wins (pkSeedDist := pkSeedDist) n ss tbls hlen htl _ h
     rw [ite_eq_left h]
     unfold chkN at hw
+    dsimp only [TweakableHash.SM_DT_TCR_IsCollision]
     revert hw
     generalize tcrOut (pkSeedDist := pkSeedDist) n ss tbls (z.1, z.2.1) = o
     cases (histS n ss 0 tbls)[o.1]? with
