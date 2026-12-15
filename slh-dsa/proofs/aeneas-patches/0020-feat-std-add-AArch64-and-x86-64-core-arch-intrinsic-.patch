@@ -1,0 +1,2550 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 18:58:18 +0000
+Subject: [PATCH] feat(std): add AArch64 and x86-64 core::arch intrinsic stdlib
+
+---
+ backends/lean/Aeneas/Std.lean                 |   1 +
+ backends/lean/Aeneas/Std/CoreArch.lean        |  14 +
+ .../Aeneas/Std/CoreArch/AArch64/Neon.lean     | 308 +++++++++++++
+ .../Aeneas/Std/CoreArch/AArch64/Sha2.lean     | 108 +++++
+ .../Aeneas/Std/CoreArch/AArch64/Sha3.lean     |  64 +++
+ backends/lean/Aeneas/Std/CoreArch/Memory.lean | 158 +++++++
+ .../lean/Aeneas/Std/CoreArch/Raw/AArch64.lean | 316 ++++++++++++++
+ .../lean/Aeneas/Std/CoreArch/Raw/Memory.lean  | 196 +++++++++
+ .../lean/Aeneas/Std/CoreArch/Raw/X86.lean     | 406 ++++++++++++++++++
+ .../lean/Aeneas/Std/CoreArch/X86/Avx2.lean    | 227 ++++++++++
+ .../lean/Aeneas/Std/CoreArch/X86/Avx512.lean  | 321 ++++++++++++++
+ .../lean/Aeneas/Std/CoreArch/X86/ShaNi.lean   |  54 +++
+ .../lean/Aeneas/Std/CoreArch/X86/Sse.lean     | 134 ++++++
+ src/extract/ExtractBuiltinLean.ml             | 115 +++++
+ 14 files changed, 2422 insertions(+)
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/AArch64/Neon.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/AArch64/Sha2.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/AArch64/Sha3.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/Memory.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/Raw/AArch64.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/Raw/Memory.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/X86/ShaNi.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean
+
+diff --git a/backends/lean/Aeneas/Std.lean b/backends/lean/Aeneas/Std.lean
+index c4797182..741d952b 100644
+--- a/backends/lean/Aeneas/Std.lean
++++ b/backends/lean/Aeneas/Std.lean
+@@ -15,6 +15,7 @@ public import Aeneas.Std.StringDef
+ public import Aeneas.Std.StringIter
+ public import Aeneas.Std.Target
+ public import Aeneas.Std.TargetFeature
++public import Aeneas.Std.CoreArch
+ public import Aeneas.Data.Tuples
+ public import Aeneas.Std.RangeIter
+ public import Aeneas.Std.Zeroize
+diff --git a/backends/lean/Aeneas/Std/CoreArch.lean b/backends/lean/Aeneas/Std/CoreArch.lean
+new file mode 100644
+index 00000000..46579942
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch.lean
+@@ -0,0 +1,14 @@
++module
++public import Aeneas.Std.CoreArch.Raw.Simd
++public import Aeneas.Std.CoreArch.Raw.AArch64
++public import Aeneas.Std.CoreArch.Raw.X86
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.AArch64.Neon
++public import Aeneas.Std.CoreArch.AArch64.Sha2
++public import Aeneas.Std.CoreArch.AArch64.Sha3
++public import Aeneas.Std.CoreArch.X86.Sse
++public import Aeneas.Std.CoreArch.X86.ShaNi
++public import Aeneas.Std.CoreArch.X86.Avx2
++public import Aeneas.Std.CoreArch.X86.Avx512
++public import Aeneas.Std.CoreArch.Raw.Memory
++public import Aeneas.Std.CoreArch.Memory
+diff --git a/backends/lean/Aeneas/Std/CoreArch/AArch64/Neon.lean b/backends/lean/Aeneas/Std/CoreArch/AArch64/Neon.lean
+new file mode 100644
+index 00000000..5c5c64ed
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/AArch64/Neon.lean
+@@ -0,0 +1,308 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.AArch64
++public import Aeneas.Std.TargetFeature
++
++@[expose] public section
++
++/-! # AArch64 NEON Intrinsics (`core::core_arch::{arm_shared,aarch64}::neon::generated`)
++
++All 34 pure NEON register intrinsics used across `rust-pq`, each guarded by
++`TargetFeature.require ["neon"]` and backed by `Aeneas.Std.CoreArch.Raw.AArch64`.
++-/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.arm_shared.neon
++
++namespace core.core_arch.arm_shared.neon.generated
++
++noncomputable def needNeon : Result Unit :=
++  TargetFeature.require ["neon"]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vaddq_u32"]
++noncomputable def vaddq_u32 (a b : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vaddq_u32 a.bits b.bits⟩
++
++@[step] theorem vaddq_u32_spec (a b : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vaddq_u32 a b ⦃ r => r = ⟨AArch64.vaddq_u32 a.bits b.bits⟩ ⦄ := by
++  simp [vaddq_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vaddq_u64"]
++noncomputable def vaddq_u64 (a b : uint64x2_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vaddq_u64 a.bits b.bits⟩
++
++@[step] theorem vaddq_u64_spec (a b : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vaddq_u64 a b ⦃ r => r = ⟨AArch64.vaddq_u64 a.bits b.bits⟩ ⦄ := by
++  simp [vaddq_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vandq_u32"]
++noncomputable def vandq_u32 (a b : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vandq_u32 a.bits b.bits⟩
++
++@[step] theorem vandq_u32_spec (a b : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vandq_u32 a b ⦃ r => r = ⟨AArch64.vandq_u32 a.bits b.bits⟩ ⦄ := by
++  simp [vandq_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vorrq_u32"]
++noncomputable def vorrq_u32 (a b : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vorrq_u32 a.bits b.bits⟩
++
++@[step] theorem vorrq_u32_spec (a b : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vorrq_u32 a b ⦃ r => r = ⟨AArch64.vorrq_u32 a.bits b.bits⟩ ⦄ := by
++  simp [vorrq_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::veorq_u64"]
++noncomputable def veorq_u64 (a b : uint64x2_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.veorq_u64 a.bits b.bits⟩
++
++@[step] theorem veorq_u64_spec (a b : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    veorq_u64 a b ⦃ r => r = ⟨AArch64.veorq_u64 a.bits b.bits⟩ ⦄ := by
++  simp [veorq_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vbicq_u64"]
++noncomputable def vbicq_u64 (a b : uint64x2_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vbicq_u64 a.bits b.bits⟩
++
++@[step] theorem vbicq_u64_spec (a b : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vbicq_u64 a b ⦃ r => r = ⟨AArch64.vbicq_u64 a.bits b.bits⟩ ⦄ := by
++  simp [vbicq_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vcreate_u64"]
++noncomputable def vcreate_u64 (a : U64) : Result uint64x1_t := do
++  needNeon; ok ⟨AArch64.vcreate_u64 a.bv⟩
++
++@[step] theorem vcreate_u64_spec (a : U64) (h : target_feature_enabled "neon" = true) :
++    vcreate_u64 a ⦃ r => r = ⟨AArch64.vcreate_u64 a.bv⟩ ⦄ := by
++  simp [vcreate_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vdup_n_u8"]
++noncomputable def vdup_n_u8 (a : U8) : Result uint8x8_t := do
++  needNeon; ok ⟨AArch64.vdup_n_u8 a.bv⟩
++
++@[step] theorem vdup_n_u8_spec (a : U8) (h : target_feature_enabled "neon" = true) :
++    vdup_n_u8 a ⦃ r => r = ⟨AArch64.vdup_n_u8 a.bv⟩ ⦄ := by
++  simp [vdup_n_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vdup_n_u64"]
++noncomputable def vdup_n_u64 (a : U64) : Result uint64x1_t := do
++  needNeon; ok ⟨AArch64.vdup_n_u64 a.bv⟩
++
++@[step] theorem vdup_n_u64_spec (a : U64) (h : target_feature_enabled "neon" = true) :
++    vdup_n_u64 a ⦃ r => r = ⟨AArch64.vdup_n_u64 a.bv⟩ ⦄ := by
++  simp [vdup_n_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vdupq_n_u32"]
++noncomputable def vdupq_n_u32 (a : U32) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vdupq_n_u32 a.bv⟩
++
++@[step] theorem vdupq_n_u32_spec (a : U32) (h : target_feature_enabled "neon" = true) :
++    vdupq_n_u32 a ⦃ r => r = ⟨AArch64.vdupq_n_u32 a.bv⟩ ⦄ := by
++  simp [vdupq_n_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vdupq_n_u64"]
++noncomputable def vdupq_n_u64 (a : U64) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vdupq_n_u64 a.bv⟩
++
++@[step] theorem vdupq_n_u64_spec (a : U64) (h : target_feature_enabled "neon" = true) :
++    vdupq_n_u64 a ⦃ r => r = ⟨AArch64.vdupq_n_u64 a.bv⟩ ⦄ := by
++  simp [vdupq_n_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vcombine_u8"]
++noncomputable def vcombine_u8 (lo hi : uint8x8_t) : Result uint8x16_t := do
++  needNeon; ok ⟨AArch64.vcombine_u8 lo.bits hi.bits⟩
++
++@[step] theorem vcombine_u8_spec (lo hi : uint8x8_t) (h : target_feature_enabled "neon" = true) :
++    vcombine_u8 lo hi ⦃ r => r = ⟨AArch64.vcombine_u8 lo.bits hi.bits⟩ ⦄ := by
++  simp [vcombine_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vcombine_u64"]
++noncomputable def vcombine_u64 (lo hi : uint64x1_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vcombine_u64 lo.bits hi.bits⟩
++
++@[step] theorem vcombine_u64_spec (lo hi : uint64x1_t) (h : target_feature_enabled "neon" = true) :
++    vcombine_u64 lo hi ⦃ r => r = ⟨AArch64.vcombine_u64 lo.bits hi.bits⟩ ⦄ := by
++  simp [vcombine_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vget_low_u8"]
++noncomputable def vget_low_u8 (a : uint8x16_t) : Result uint8x8_t := do
++  needNeon; ok ⟨AArch64.vget_low_u8 a.bits⟩
++
++@[step] theorem vget_low_u8_spec (a : uint8x16_t) (h : target_feature_enabled "neon" = true) :
++    vget_low_u8 a ⦃ r => r = ⟨AArch64.vget_low_u8 a.bits⟩ ⦄ := by
++  simp [vget_low_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vgetq_lane_u64"]
++noncomputable def vgetq_lane_u64 (LANE : I32) (a : uint64x2_t) : Result U64 := do
++  needNeon; ok ⟨AArch64.vgetq_lane_u64 LANE.val.toNat a.bits⟩
++
++@[step] theorem vgetq_lane_u64_spec (LANE : I32) (a : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vgetq_lane_u64 LANE a ⦃ r => r = ⟨AArch64.vgetq_lane_u64 LANE.val.toNat a.bits⟩ ⦄ := by
++  simp [vgetq_lane_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vsetq_lane_u16"]
++noncomputable def vsetq_lane_u16 (LANE : I32) (val : U16) (a : uint16x8_t) : Result uint16x8_t := do
++  needNeon; ok ⟨AArch64.vsetq_lane_u16 LANE.val.toNat val.bv a.bits⟩
++
++@[step] theorem vsetq_lane_u16_spec (LANE : I32) (val : U16) (a : uint16x8_t) (h : target_feature_enabled "neon" = true) :
++    vsetq_lane_u16 LANE val a ⦃ r => r = ⟨AArch64.vsetq_lane_u16 LANE.val.toNat val.bv a.bits⟩ ⦄ := by
++  simp [vsetq_lane_u16, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vsetq_lane_u32"]
++noncomputable def vsetq_lane_u32 (LANE : I32) (val : U32) (a : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vsetq_lane_u32 LANE.val.toNat val.bv a.bits⟩
++
++@[step] theorem vsetq_lane_u32_spec (LANE : I32) (val : U32) (a : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vsetq_lane_u32 LANE val a ⦃ r => r = ⟨AArch64.vsetq_lane_u32 LANE.val.toNat val.bv a.bits⟩ ⦄ := by
++  simp [vsetq_lane_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vextq_u16"]
++noncomputable def vextq_u16 (N : I32) (a b : uint16x8_t) : Result uint16x8_t := do
++  needNeon; ok ⟨AArch64.vextq_u16 N.val.toNat a.bits b.bits⟩
++
++@[step] theorem vextq_u16_spec (N : I32) (a b : uint16x8_t) (h : target_feature_enabled "neon" = true) :
++    vextq_u16 N a b ⦃ r => r = ⟨AArch64.vextq_u16 N.val.toNat a.bits b.bits⟩ ⦄ := by
++  simp [vextq_u16, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vextq_u32"]
++noncomputable def vextq_u32 (N : I32) (a b : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vextq_u32 N.val.toNat a.bits b.bits⟩
++
++@[step] theorem vextq_u32_spec (N : I32) (a b : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vextq_u32 N a b ⦃ r => r = ⟨AArch64.vextq_u32 N.val.toNat a.bits b.bits⟩ ⦄ := by
++  simp [vextq_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vextq_u64"]
++noncomputable def vextq_u64 (N : I32) (a b : uint64x2_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vextq_u64 N.val.toNat a.bits b.bits⟩
++
++@[step] theorem vextq_u64_spec (N : I32) (a b : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vextq_u64 N a b ⦃ r => r = ⟨AArch64.vextq_u64 N.val.toNat a.bits b.bits⟩ ⦄ := by
++  simp [vextq_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vrev32q_u8"]
++noncomputable def vrev32q_u8 (a : uint8x16_t) : Result uint8x16_t := do
++  needNeon; ok ⟨AArch64.vrev32q_u8 a.bits⟩
++
++@[step] theorem vrev32q_u8_spec (a : uint8x16_t) (h : target_feature_enabled "neon" = true) :
++    vrev32q_u8 a ⦃ r => r = ⟨AArch64.vrev32q_u8 a.bits⟩ ⦄ := by
++  simp [vrev32q_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vrev32q_u16"]
++noncomputable def vrev32q_u16 (a : uint16x8_t) : Result uint16x8_t := do
++  needNeon; ok ⟨AArch64.vrev32q_u16 a.bits⟩
++
++@[step] theorem vrev32q_u16_spec (a : uint16x8_t) (h : target_feature_enabled "neon" = true) :
++    vrev32q_u16 a ⦃ r => r = ⟨AArch64.vrev32q_u16 a.bits⟩ ⦄ := by
++  simp [vrev32q_u16, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vrev64q_u8"]
++noncomputable def vrev64q_u8 (a : uint8x16_t) : Result uint8x16_t := do
++  needNeon; ok ⟨AArch64.vrev64q_u8 a.bits⟩
++
++@[step] theorem vrev64q_u8_spec (a : uint8x16_t) (h : target_feature_enabled "neon" = true) :
++    vrev64q_u8 a ⦃ r => r = ⟨AArch64.vrev64q_u8 a.bits⟩ ⦄ := by
++  simp [vrev64q_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vshlq_n_u32"]
++noncomputable def vshlq_n_u32 (N : I32) (a : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vshlq_n_u32 N.val.toNat a.bits⟩
++
++@[step] theorem vshlq_n_u32_spec (N : I32) (a : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vshlq_n_u32 N a ⦃ r => r = ⟨AArch64.vshlq_n_u32 N.val.toNat a.bits⟩ ⦄ := by
++  simp [vshlq_n_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vshrq_n_u32"]
++noncomputable def vshrq_n_u32 (N : I32) (a : uint32x4_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vshrq_n_u32 N.val.toNat a.bits⟩
++
++@[step] theorem vshrq_n_u32_spec (N : I32) (a : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vshrq_n_u32 N a ⦃ r => r = ⟨AArch64.vshrq_n_u32 N.val.toNat a.bits⟩ ⦄ := by
++  simp [vshrq_n_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vshlq_n_u64"]
++noncomputable def vshlq_n_u64 (N : I32) (a : uint64x2_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vshlq_n_u64 N.val.toNat a.bits⟩
++
++@[step] theorem vshlq_n_u64_spec (N : I32) (a : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vshlq_n_u64 N a ⦃ r => r = ⟨AArch64.vshlq_n_u64 N.val.toNat a.bits⟩ ⦄ := by
++  simp [vshlq_n_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u16_u32"]
++noncomputable def vreinterpretq_u16_u32 (a : uint32x4_t) : Result uint16x8_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u16_u32 a.bits⟩
++
++@[step] theorem vreinterpretq_u16_u32_spec (a : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u16_u32 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u16_u32, AArch64.vreinterpretq_u16_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u16_u64"]
++noncomputable def vreinterpretq_u16_u64 (a : uint64x2_t) : Result uint16x8_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u16_u64 a.bits⟩
++
++@[step] theorem vreinterpretq_u16_u64_spec (a : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u16_u64 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u16_u64, AArch64.vreinterpretq_u16_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u32_u16"]
++noncomputable def vreinterpretq_u32_u16 (a : uint16x8_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u32_u16 a.bits⟩
++
++@[step] theorem vreinterpretq_u32_u16_spec (a : uint16x8_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u32_u16 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u32_u16, AArch64.vreinterpretq_u32_u16, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u32_u8"]
++noncomputable def vreinterpretq_u32_u8 (a : uint8x16_t) : Result uint32x4_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u32_u8 a.bits⟩
++
++@[step] theorem vreinterpretq_u32_u8_spec (a : uint8x16_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u32_u8 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u32_u8, AArch64.vreinterpretq_u32_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u64_u8"]
++noncomputable def vreinterpretq_u64_u8 (a : uint8x16_t) : Result uint64x2_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u64_u8 a.bits⟩
++
++@[step] theorem vreinterpretq_u64_u8_spec (a : uint8x16_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u64_u8 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u64_u8, AArch64.vreinterpretq_u64_u8, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u8_u32"]
++noncomputable def vreinterpretq_u8_u32 (a : uint32x4_t) : Result uint8x16_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u8_u32 a.bits⟩
++
++@[step] theorem vreinterpretq_u8_u32_spec (a : uint32x4_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u8_u32 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u8_u32, AArch64.vreinterpretq_u8_u32, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u8_u64"]
++noncomputable def vreinterpretq_u8_u64 (a : uint64x2_t) : Result uint8x16_t := do
++  needNeon; ok ⟨AArch64.vreinterpretq_u8_u64 a.bits⟩
++
++@[step] theorem vreinterpretq_u8_u64_spec (a : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vreinterpretq_u8_u64 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [vreinterpretq_u8_u64, AArch64.vreinterpretq_u8_u64, needNeon, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.arm_shared.neon.generated
++
++namespace core.core_arch.aarch64.neon.generated
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vsriq_n_u64"]
++noncomputable def vsriq_n_u64 (N : I32) (a b : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon"]
++  ok ⟨AArch64.vsriq_n_u64 N.val.toNat a.bits b.bits⟩
++
++@[step] theorem vsriq_n_u64_spec (N : I32) (a b : uint64x2_t) (h : target_feature_enabled "neon" = true) :
++    vsriq_n_u64 N a b ⦃ r => r = ⟨AArch64.vsriq_n_u64 N.val.toNat a.bits b.bits⟩ ⦄ := by
++  simp [vsriq_n_u64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.aarch64.neon.generated
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/AArch64/Sha2.lean b/backends/lean/Aeneas/Std/CoreArch/AArch64/Sha2.lean
+new file mode 100644
+index 00000000..7b928186
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/AArch64/Sha2.lean
+@@ -0,0 +1,108 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.AArch64
++public import Aeneas.Std.TargetFeature
++
++@[expose] public section
++
++/-! # AArch64 SHA-256 and SHA-512 Crypto Extension Intrinsics -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.arm_shared.neon
++
++namespace core.core_arch.arm_shared.neon.generated
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vsha256hq_u32"]
++noncomputable def vsha256hq_u32 (abcd efgh wk : uint32x4_t) : Result uint32x4_t := do
++  TargetFeature.require ["neon", "sha2"]
++  ok ⟨AArch64.vsha256hq_u32 abcd.bits efgh.bits wk.bits⟩
++
++@[step] theorem vsha256hq_u32_spec (abcd efgh wk : uint32x4_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha2" = true) :
++    vsha256hq_u32 abcd efgh wk ⦃ r => r = ⟨AArch64.vsha256hq_u32 abcd.bits efgh.bits wk.bits⟩ ⦄ := by
++  simp [vsha256hq_u32, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vsha256h2q_u32"]
++noncomputable def vsha256h2q_u32 (efgh abcd wk : uint32x4_t) : Result uint32x4_t := do
++  TargetFeature.require ["neon", "sha2"]
++  ok ⟨AArch64.vsha256h2q_u32 efgh.bits abcd.bits wk.bits⟩
++
++@[step] theorem vsha256h2q_u32_spec (efgh abcd wk : uint32x4_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha2" = true) :
++    vsha256h2q_u32 efgh abcd wk ⦃ r => r = ⟨AArch64.vsha256h2q_u32 efgh.bits abcd.bits wk.bits⟩ ⦄ := by
++  simp [vsha256h2q_u32, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vsha256su0q_u32"]
++noncomputable def vsha256su0q_u32 (w0_3 w4_7 : uint32x4_t) : Result uint32x4_t := do
++  TargetFeature.require ["neon", "sha2"]
++  ok ⟨AArch64.vsha256su0q_u32 w0_3.bits w4_7.bits⟩
++
++@[step] theorem vsha256su0q_u32_spec (w0_3 w4_7 : uint32x4_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha2" = true) :
++    vsha256su0q_u32 w0_3 w4_7 ⦃ r => r = ⟨AArch64.vsha256su0q_u32 w0_3.bits w4_7.bits⟩ ⦄ := by
++  simp [vsha256su0q_u32, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::arm_shared::neon::generated::vsha256su1q_u32"]
++noncomputable def vsha256su1q_u32 (tw0_3 w8_11 w12_15 : uint32x4_t) : Result uint32x4_t := do
++  TargetFeature.require ["neon", "sha2"]
++  ok ⟨AArch64.vsha256su1q_u32 tw0_3.bits w8_11.bits w12_15.bits⟩
++
++@[step] theorem vsha256su1q_u32_spec (tw0_3 w8_11 w12_15 : uint32x4_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha2" = true) :
++    vsha256su1q_u32 tw0_3 w8_11 w12_15 ⦃ r => r = ⟨AArch64.vsha256su1q_u32 tw0_3.bits w8_11.bits w12_15.bits⟩ ⦄ := by
++  simp [vsha256su1q_u32, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++end core.core_arch.arm_shared.neon.generated
++
++namespace core.core_arch.aarch64.neon.generated
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vsha512hq_u64"]
++noncomputable def vsha512hq_u64 (w x y : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vsha512hq_u64 w.bits x.bits y.bits⟩
++
++@[step] theorem vsha512hq_u64_spec (w x y : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vsha512hq_u64 w x y ⦃ r => r = ⟨AArch64.vsha512hq_u64 w.bits x.bits y.bits⟩ ⦄ := by
++  simp [vsha512hq_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vsha512h2q_u64"]
++noncomputable def vsha512h2q_u64 (w x y : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vsha512h2q_u64 w.bits x.bits y.bits⟩
++
++@[step] theorem vsha512h2q_u64_spec (w x y : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vsha512h2q_u64 w x y ⦃ r => r = ⟨AArch64.vsha512h2q_u64 w.bits x.bits y.bits⟩ ⦄ := by
++  simp [vsha512h2q_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vsha512su0q_u64"]
++noncomputable def vsha512su0q_u64 (w0_1 w2_3 : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vsha512su0q_u64 w0_1.bits w2_3.bits⟩
++
++@[step] theorem vsha512su0q_u64_spec (w0_1 w2_3 : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vsha512su0q_u64 w0_1 w2_3 ⦃ r => r = ⟨AArch64.vsha512su0q_u64 w0_1.bits w2_3.bits⟩ ⦄ := by
++  simp [vsha512su0q_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vsha512su1q_u64"]
++noncomputable def vsha512su1q_u64 (w0_1 w14_15 w9_10 : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vsha512su1q_u64 w0_1.bits w14_15.bits w9_10.bits⟩
++
++@[step] theorem vsha512su1q_u64_spec (w0_1 w14_15 w9_10 : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vsha512su1q_u64 w0_1 w14_15 w9_10 ⦃ r => r = ⟨AArch64.vsha512su1q_u64 w0_1.bits w14_15.bits w9_10.bits⟩ ⦄ := by
++  simp [vsha512su1q_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++end core.core_arch.aarch64.neon.generated
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/AArch64/Sha3.lean b/backends/lean/Aeneas/Std/CoreArch/AArch64/Sha3.lean
+new file mode 100644
+index 00000000..5a830716
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/AArch64/Sha3.lean
+@@ -0,0 +1,64 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.AArch64
++public import Aeneas.Std.TargetFeature
++
++@[expose] public section
++
++/-! # AArch64 ARMv8.2 SHA-3 Crypto Extension Intrinsics -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.arm_shared.neon
++
++namespace core.core_arch.aarch64.neon.generated
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::veor3q_u64"]
++noncomputable def veor3q_u64 (a b c : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.veor3q_u64 a.bits b.bits c.bits⟩
++
++@[step] theorem veor3q_u64_spec (a b c : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    veor3q_u64 a b c ⦃ r => r = ⟨AArch64.veor3q_u64 a.bits b.bits c.bits⟩ ⦄ := by
++  simp [veor3q_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vbcaxq_u64"]
++noncomputable def vbcaxq_u64 (a b c : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vbcaxq_u64 a.bits b.bits c.bits⟩
++
++@[step] theorem vbcaxq_u64_spec (a b c : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vbcaxq_u64 a b c ⦃ r => r = ⟨AArch64.vbcaxq_u64 a.bits b.bits c.bits⟩ ⦄ := by
++  simp [vbcaxq_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vrax1q_u64"]
++noncomputable def vrax1q_u64 (a b : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vrax1q_u64 a.bits b.bits⟩
++
++@[step] theorem vrax1q_u64_spec (a b : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vrax1q_u64 a b ⦃ r => r = ⟨AArch64.vrax1q_u64 a.bits b.bits⟩ ⦄ := by
++  simp [vrax1q_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::aarch64::neon::generated::vxarq_u64"]
++noncomputable def vxarq_u64 (IMM6 : I32) (a b : uint64x2_t) : Result uint64x2_t := do
++  TargetFeature.require ["neon", "sha3"]
++  ok ⟨AArch64.vxarq_u64 IMM6.val.toNat a.bits b.bits⟩
++
++@[step] theorem vxarq_u64_spec (IMM6 : I32) (a b : uint64x2_t)
++    (h1 : target_feature_enabled "neon" = true) (h2 : target_feature_enabled "sha3" = true) :
++    vxarq_u64 IMM6 a b ⦃ r => r = ⟨AArch64.vxarq_u64 IMM6.val.toNat a.bits b.bits⟩ ⦄ := by
++  simp [vxarq_u64, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++end core.core_arch.aarch64.neon.generated
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Memory.lean b/backends/lean/Aeneas/Std/CoreArch/Memory.lean
+new file mode 100644
+index 00000000..5016c53c
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/Memory.lean
+@@ -0,0 +1,158 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.Memory
++public import Aeneas.Std.TargetFeature
++
++set_option linter.style.nameCheck false
++set_option linter.internalConstructors false
++
++@[expose] public section
++
++/-! # Monadic `Result` Wrappers for AArch64 & x86-64 SIMD Memory Intrinsics
++
++Lifts `Aeneas.Std.CoreArch.Raw.Memory` into Aeneas's `Result` monad with
++`TargetFeature.require` gates and `fail .undef` on out-of-bounds accesses or
++invalid gather scales.
++-/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.arm_shared.neon
++open core.core_arch.x86
++
++/-- Lift an `Option α` memory operation into `Result α`, turning `none` into `fail .undef`. -/
++@[inline] def liftMem {α : Type} : Option α → Result α
++  | some x => ok x
++  | none => fail .undef
++
++namespace Memory
++
++/-! ## AArch64 NEON Loads & Stores (8 intrinsics) -/
++
++noncomputable def vld1_u8 (buf : List (BitVec 8)) (off : Nat) : Result uint8x8_t := do
++  TargetFeature.require ["neon"]
++  let bits ← liftMem (Raw.Memory.vld1_u8 buf off)
++  ok ⟨bits⟩
++
++@[step] theorem vld1_u8_spec (buf : List (BitVec 8)) (off : Nat)
++    (h : target_feature_enabled "neon" = true) (hb : off + 8 ≤ buf.length) :
++    vld1_u8 buf off ⦃ r => r = ⟨Raw.Memory.readLe64 buf off⟩ ⦄ := by
++  simp [vld1_u8, TargetFeature.require, TargetFeature.hasAllNames, h,
++        Raw.Memory.vld1_u8, hb, liftMem]
++
++noncomputable def vld1q_u8 (buf : List (BitVec 8)) (off : Nat) : Result uint8x16_t := do
++  TargetFeature.require ["neon"]
++  let bits ← liftMem (Raw.Memory.vld1q_u8 buf off)
++  ok ⟨bits⟩
++
++@[step] theorem vld1q_u8_spec (buf : List (BitVec 8)) (off : Nat)
++    (h : target_feature_enabled "neon" = true) (hb : off + 16 ≤ buf.length) :
++    vld1q_u8 buf off ⦃ r => r = ⟨Raw.Memory.readLe128 buf off⟩ ⦄ := by
++  simp [vld1q_u8, TargetFeature.require, TargetFeature.hasAllNames, h,
++        Raw.Memory.vld1q_u8, hb, liftMem]
++
++noncomputable def vld1q_u32 (buf : List (BitVec 8)) (off : Nat) : Result uint32x4_t := do
++  TargetFeature.require ["neon"]
++  let bits ← liftMem (Raw.Memory.vld1q_u32 buf off)
++  ok ⟨bits⟩
++
++@[step] theorem vld1q_u32_spec (buf : List (BitVec 8)) (off : Nat)
++    (h : target_feature_enabled "neon" = true) (hb : off + 16 ≤ buf.length) :
++    vld1q_u32 buf off ⦃ r => r = ⟨Raw.Memory.readLe128 buf off⟩ ⦄ := by
++  simp [vld1q_u32, TargetFeature.require, TargetFeature.hasAllNames, h,
++        Raw.Memory.vld1q_u32, hb, liftMem]
++
++noncomputable def vld1q_u64 (buf : List (BitVec 8)) (off : Nat) : Result uint64x2_t := do
++  TargetFeature.require ["neon"]
++  let bits ← liftMem (Raw.Memory.vld1q_u64 buf off)
++  ok ⟨bits⟩
++
++@[step] theorem vld1q_u64_spec (buf : List (BitVec 8)) (off : Nat)
++    (h : target_feature_enabled "neon" = true) (hb : off + 16 ≤ buf.length) :
++    vld1q_u64 buf off ⦃ r => r = ⟨Raw.Memory.readLe128 buf off⟩ ⦄ := by
++  simp [vld1q_u64, TargetFeature.require, TargetFeature.hasAllNames, h,
++        Raw.Memory.vld1q_u64, hb, liftMem]
++
++noncomputable def vst1_u8 (buf : List (BitVec 8)) (off : Nat) (v : uint8x8_t) :
++    Result (List (BitVec 8)) := do
++  TargetFeature.require ["neon"]
++  liftMem (Raw.Memory.vst1_u8 buf off v.bits)
++
++noncomputable def vst1q_u8 (buf : List (BitVec 8)) (off : Nat) (v : uint8x16_t) :
++    Result (List (BitVec 8)) := do
++  TargetFeature.require ["neon"]
++  liftMem (Raw.Memory.vst1q_u8 buf off v.bits)
++
++noncomputable def vst1q_u32 (buf : List (BitVec 8)) (off : Nat) (v : uint32x4_t) :
++    Result (List (BitVec 8)) := do
++  TargetFeature.require ["neon"]
++  liftMem (Raw.Memory.vst1q_u32 buf off v.bits)
++
++noncomputable def vst1q_u64 (buf : List (BitVec 8)) (off : Nat) (v : uint64x2_t) :
++    Result (List (BitVec 8)) := do
++  TargetFeature.require ["neon"]
++  liftMem (Raw.Memory.vst1q_u64 buf off v.bits)
++
++/-! ## x86-64 AVX2 / AVX-512 Loads, Stores & Gathers (9 intrinsics) -/
++
++noncomputable def _mm512_loadu_si512 (buf : List (BitVec 8)) (off : Nat) : Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_loadu_si512 buf off)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_maskz_loadu_epi32 (k : U16) (buf : List (BitVec 8)) (off : Nat) :
++    Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_maskz_loadu_epi32 k.bv buf off)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_maskz_loadu_epi64 (k : U8) (buf : List (BitVec 8)) (off : Nat) :
++    Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_maskz_loadu_epi64 k.bv buf off)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_mask_storeu_epi64 (k : U8) (buf : List (BitVec 8)) (off : Nat)
++    (v : __m512i) : Result (List (BitVec 8)) := do
++  TargetFeature.require ["avx512f"]
++  liftMem (Raw.Memory.mm512_mask_storeu_epi64 k.bv buf off v.bits)
++
++noncomputable def _mm256_i32gather_epi32 (scale : I32) (buf : List (BitVec 8)) (base : Nat)
++    (vindex : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  let bits ← liftMem (Raw.Memory.mm256_i32gather_epi32 scale.val buf base vindex.bits)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_i32gather_epi32 (scale : I32) (vindex : __m512i) (buf : List (BitVec 8))
++    (base : Nat) : Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_i32gather_epi32 scale.val vindex.bits buf base)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_i32gather_epi64 (scale : I32) (vindex : __m256i) (buf : List (BitVec 8))
++    (base : Nat) : Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_i32gather_epi64 scale.val vindex.bits buf base)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_mask_i32gather_epi32 (scale : I32) (src : __m512i) (k : U16)
++    (vindex : __m512i) (buf : List (BitVec 8)) (base : Nat) : Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_mask_i32gather_epi32 scale.val src.bits k.bv vindex.bits buf base)
++  ok ⟨bits⟩
++
++noncomputable def _mm512_mask_i32gather_epi64 (scale : I32) (src : __m512i) (k : U8)
++    (vindex : __m256i) (buf : List (BitVec 8)) (base : Nat) : Result __m512i := do
++  TargetFeature.require ["avx512f"]
++  let bits ← liftMem (Raw.Memory.mm512_mask_i32gather_epi64 scale.val src.bits k.bv vindex.bits buf base)
++  ok ⟨bits⟩
++
++end Memory
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/AArch64.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/AArch64.lean
+new file mode 100644
+index 00000000..b384474c
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/AArch64.lean
+@@ -0,0 +1,316 @@
++module
++public import Aeneas.Std.CoreArch.Raw.Simd
++
++@[expose] public section
++
++/-! # Pure BitVec Semantics for AArch64 NEON, SHA-2, and SHA-3 Intrinsics
++
++Covers all 46 pure register intrinsics from `core::arch::aarch64` used in `rust-pq`:
++- NEON (34): vector add, bitwise, shift, insert, extract, combine, dup, lane get/set,
++  byte/halfword reverse, and bit-preserving reinterpret casts.
++- ARMv8 SHA-256 (4): `vsha256hq_u32`, `vsha256h2q_u32`, `vsha256su0q_u32`, `vsha256su1q_u32`.
++- ARMv8.2 SHA-512 (4): `vsha512hq_u64`, `vsha512h2q_u64`, `vsha512su0q_u64`, `vsha512su1q_u64`.
++- ARMv8.2 SHA-3 (4): `veor3q_u64`, `vbcaxq_u64`, `vrax1q_u64`, `vxarq_u64`.
++-/
++
++namespace Aeneas.Std.CoreArch.Raw.AArch64
++
++open Aeneas.Std.CoreArch.Raw
++
++/-! ## NEON Arithmetic, Bitwise, Shift, Extract, Reverse, Dup, Lane Ops -/
++
++/-- `vaddq_u32`: 4 × u32 wrapping lane addition. -/
++def vaddq_u32 (a b : BitVec 128) : BitVec 128 :=
++  ofU32x4
++    (getLane a 32 0 + getLane b 32 0)
++    (getLane a 32 1 + getLane b 32 1)
++    (getLane a 32 2 + getLane b 32 2)
++    (getLane a 32 3 + getLane b 32 3)
++
++/-- `vaddq_u64`: 2 × u64 wrapping lane addition. -/
++def vaddq_u64 (a b : BitVec 128) : BitVec 128 :=
++  ofU64x2
++    (getLane a 64 0 + getLane b 64 0)
++    (getLane a 64 1 + getLane b 64 1)
++
++/-- `vandq_u32`: 128-bit bitwise AND. -/
++def vandq_u32 (a b : BitVec 128) : BitVec 128 := a &&& b
++
++/-- `vorrq_u32`: 128-bit bitwise OR. -/
++def vorrq_u32 (a b : BitVec 128) : BitVec 128 := a ||| b
++
++/-- `veorq_u64`: 128-bit bitwise XOR. -/
++def veorq_u64 (a b : BitVec 128) : BitVec 128 := a ^^^ b
++
++/-- `vbicq_u64`: 128-bit bitwise clear (`a & ~b`). -/
++def vbicq_u64 (a b : BitVec 128) : BitVec 128 := a &&& ~~~b
++
++/-- `vcreate_u64`: create 64-bit NEON vector from a u64. -/
++def vcreate_u64 (a : BitVec 64) : BitVec 64 := a
++
++/-- `vdup_n_u8`: broadcast u8 across 8 lanes (64-bit). -/
++def vdup_n_u8 (x : BitVec 8) : BitVec 64 :=
++  packLanes 64 8 8 fun _ => x
++
++/-- `vdup_n_u64`: broadcast u64 across 1 lane (64-bit). -/
++def vdup_n_u64 (x : BitVec 64) : BitVec 64 := x
++
++/-- `vdupq_n_u32`: broadcast u32 across 4 lanes (128-bit). -/
++def vdupq_n_u32 (x : BitVec 32) : BitVec 128 :=
++  ofU32x4 x x x x
++
++/-- `vdupq_n_u64`: broadcast u64 across 2 lanes (128-bit). -/
++def vdupq_n_u64 (x : BitVec 64) : BitVec 128 :=
++  ofU64x2 x x
++
++/-- `vcombine_u8`: combine low and high 64-bit vectors into 128-bit. -/
++def vcombine_u8 (lo hi : BitVec 64) : BitVec 128 := hi ++ lo
++
++/-- `vcombine_u64`: combine low and high 64-bit vectors into 128-bit. -/
++def vcombine_u64 (lo hi : BitVec 64) : BitVec 128 := hi ++ lo
++
++/-- `vget_low_u8`: extract lower 64 bits from a 128-bit vector. -/
++def vget_low_u8 (a : BitVec 128) : BitVec 64 := a.extractLsb' 0 64
++
++/-- `vgetq_lane_u64`: extract u64 lane `imm` (`0` or `1`). -/
++def vgetq_lane_u64 (imm : Nat) (a : BitVec 128) : BitVec 64 :=
++  getLane a 64 (imm % 2)
++
++/-- `vsetq_lane_u16`: replace u16 lane `imm` (`0..7`). -/
++def vsetq_lane_u16 (imm : Nat) (val : BitVec 16) (a : BitVec 128) : BitVec 128 :=
++  setLane a (imm % 8) val
++
++/-- `vsetq_lane_u32`: replace u32 lane `imm` (`0..3`). -/
++def vsetq_lane_u32 (imm : Nat) (val : BitVec 32) (a : BitVec 128) : BitVec 128 :=
++  setLane a (imm % 4) val
++
++/-- `vextq_u16`: extract 128 bits starting at u16 lane `imm` from `b ++ a`. -/
++def vextq_u16 (imm : Nat) (a b : BitVec 128) : BitVec 128 :=
++  (b ++ a).extractLsb' ((imm % 8) * 16) 128
++
++/-- `vextq_u32`: extract 128 bits starting at u32 lane `imm` from `b ++ a`. -/
++def vextq_u32 (imm : Nat) (a b : BitVec 128) : BitVec 128 :=
++  (b ++ a).extractLsb' ((imm % 4) * 32) 128
++
++/-- `vextq_u64`: extract 128 bits starting at u64 lane `imm` from `b ++ a`. -/
++def vextq_u64 (imm : Nat) (a b : BitVec 128) : BitVec 128 :=
++  (b ++ a).extractLsb' ((imm % 2) * 64) 128
++
++/-- `vrev32q_u8`: reverse the 4 bytes within each 32-bit word. -/
++def vrev32q_u8 (a : BitVec 128) : BitVec 128 :=
++  packLanes 128 8 16 fun i =>
++    let wordBase := (i / 4) * 4
++    let byteInWord := 3 - (i % 4)
++    getLane a 8 (wordBase + byteInWord)
++
++/-- `vrev32q_u16`: swap the 2 halfwords within each 32-bit word. -/
++def vrev32q_u16 (a : BitVec 128) : BitVec 128 :=
++  packLanes 128 16 8 fun i =>
++    let wordBase := (i / 2) * 2
++    let halfInWord := 1 - (i % 2)
++    getLane a 16 (wordBase + halfInWord)
++
++/-- `vrev64q_u8`: reverse the 8 bytes within each 64-bit doubleword. -/
++def vrev64q_u8 (a : BitVec 128) : BitVec 128 :=
++  packLanes 128 8 16 fun i =>
++    let dwordBase := (i / 8) * 8
++    let byteInDword := 7 - (i % 8)
++    getLane a 8 (dwordBase + byteInDword)
++
++/-- `vshlq_n_u32`: logical left shift each u32 lane by `n` (`0..31`). -/
++def vshlq_n_u32 (n : Nat) (a : BitVec 128) : BitVec 128 :=
++  ofU32x4
++    (getLane a 32 0 <<< n)
++    (getLane a 32 1 <<< n)
++    (getLane a 32 2 <<< n)
++    (getLane a 32 3 <<< n)
++
++/-- `vshrq_n_u32`: logical right shift each u32 lane by `n` (`1..32`). -/
++def vshrq_n_u32 (n : Nat) (a : BitVec 128) : BitVec 128 :=
++  ofU32x4
++    (getLane a 32 0 >>> n)
++    (getLane a 32 1 >>> n)
++    (getLane a 32 2 >>> n)
++    (getLane a 32 3 >>> n)
++
++/-- `vshlq_n_u64`: logical left shift each u64 lane by `n` (`0..63`). -/
++def vshlq_n_u64 (n : Nat) (a : BitVec 128) : BitVec 128 :=
++  ofU64x2
++    (getLane a 64 0 <<< n)
++    (getLane a 64 1 <<< n)
++
++/-- `vsriq_n_u64`: shift right `b` by `n` (`1..64`) and insert into lower `64 - n` bits of `a`. -/
++def vsriq_n_u64 (n : Nat) (a b : BitVec 128) : BitVec 128 :=
++  let laneOp (ai bi : BitVec 64) : BitVec 64 :=
++    if n ≥ 64 then ai
++    else
++      let lowMask : BitVec 64 := (1#64 <<< (64 - n)) - 1#64
++      (ai &&& ~~~lowMask) ||| (bi >>> n)
++  ofU64x2
++    (laneOp (getLane a 64 0) (getLane b 64 0))
++    (laneOp (getLane a 64 1) (getLane b 64 1))
++
++/-- Bit-preserving NEON reinterpret casts (all identity on underlying 128-bit `BitVec`). -/
++@[inline] def vreinterpretq_u16_u32 (a : BitVec 128) : BitVec 128 := a
++@[inline] def vreinterpretq_u16_u64 (a : BitVec 128) : BitVec 128 := a
++@[inline] def vreinterpretq_u32_u16 (a : BitVec 128) : BitVec 128 := a
++@[inline] def vreinterpretq_u32_u8  (a : BitVec 128) : BitVec 128 := a
++@[inline] def vreinterpretq_u64_u8  (a : BitVec 128) : BitVec 128 := a
++@[inline] def vreinterpretq_u8_u32  (a : BitVec 128) : BitVec 128 := a
++@[inline] def vreinterpretq_u8_u64  (a : BitVec 128) : BitVec 128 := a
++
++/-! ## ARMv8 SHA-256 Crypto Extensions (`neon + sha2`) -/
++
++@[inline] def shaChoose32 (x y z : BitVec 32) : BitVec 32 :=
++  ((y ^^^ z) &&& x) ^^^ z
++
++@[inline] def shaMajority32 (x y z : BitVec 32) : BitVec 32 :=
++  (x &&& y) ||| ((x ||| y) &&& z)
++
++@[inline] def sha256BigSigma0 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 2 ^^^ rotr32 x 13 ^^^ rotr32 x 22
++
++@[inline] def sha256BigSigma1 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 6 ^^^ rotr32 x 11 ^^^ rotr32 x 25
++
++@[inline] def sha256SmallSigma0 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 7 ^^^ rotr32 x 18 ^^^ (x >>> 3)
++
++@[inline] def sha256SmallSigma1 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 17 ^^^ rotr32 x 19 ^^^ (x >>> 10)
++
++/-- Single ARMv8 SHA-256 round updating `(abcd, efgh)` with message word `w`. -/
++@[inline] def sha256Step1 (xy : BitVec 128 × BitVec 128) (w : BitVec 32) : BitVec 128 × BitVec 128 :=
++  let (x, y) := xy
++  let a := getLane x 32 0
++  let b := getLane x 32 1
++  let c := getLane x 32 2
++  let d := getLane x 32 3
++  let ev := getLane y 32 0
++  let f := getLane y 32 1
++  let g := getLane y 32 2
++  let h := getLane y 32 3
++  let t1 := h + sha256BigSigma1 ev + shaChoose32 ev f g + w
++  let t2 := sha256BigSigma0 a + shaMajority32 a b c
++  (ofU32x4 (t1 + t2) a b c, ofU32x4 (d + t1) ev f g)
++
++/-- Four unrolled ARMv8 SHA-256 rounds (loop-free for `bv_decide`). -/
++@[inline] def sha256Step4 (hash_abcd hash_efgh wk : BitVec 128) : BitVec 128 × BitVec 128 :=
++  let s1 := sha256Step1 (hash_abcd, hash_efgh) (getLane wk 32 0)
++  let s2 := sha256Step1 s1 (getLane wk 32 1)
++  let s3 := sha256Step1 s2 (getLane wk 32 2)
++  sha256Step1 s3 (getLane wk 32 3)
++
++/-- ARMv8 `SHA256H` (`vsha256hq_u32`): 4 SHA-256 rounds returning updated `abcd`. -/
++def vsha256hq_u32 (hash_abcd hash_efgh wk : BitVec 128) : BitVec 128 :=
++  (sha256Step4 hash_abcd hash_efgh wk).1
++
++/-- ARMv8 `SHA256H2` (`vsha256h2q_u32`): 4 SHA-256 rounds returning updated `efgh`. -/
++def vsha256h2q_u32 (hash_efgh hash_abcd wk : BitVec 128) : BitVec 128 :=
++  (sha256Step4 hash_abcd hash_efgh wk).2
++
++/-- ARMv8 `SHA256SU0` (`vsha256su0q_u32`): first half of SHA-256 message schedule update. -/
++def vsha256su0q_u32 (w0_3 w4_7 : BitVec 128) : BitVec 128 :=
++  let w0 := getLane w0_3 32 0
++  let w1 := getLane w0_3 32 1
++  let w2 := getLane w0_3 32 2
++  let w3 := getLane w0_3 32 3
++  let w4 := getLane w4_7 32 0
++  ofU32x4
++    (w0 + sha256SmallSigma0 w1)
++    (w1 + sha256SmallSigma0 w2)
++    (w2 + sha256SmallSigma0 w3)
++    (w3 + sha256SmallSigma0 w4)
++
++/-- ARMv8 `SHA256SU1` (`vsha256su1q_u32`): second half of SHA-256 message schedule update. -/
++def vsha256su1q_u32 (tw0_3 w8_11 w12_15 : BitVec 128) : BitVec 128 :=
++  let t0 := getLane tw0_3 32 0 + getLane w8_11 32 1
++  let t1 := getLane tw0_3 32 1 + getLane w8_11 32 2
++  let t2 := getLane tw0_3 32 2 + getLane w8_11 32 3
++  let t3 := getLane tw0_3 32 3 + getLane w12_15 32 0
++  let r0 := t0 + sha256SmallSigma1 (getLane w12_15 32 2)
++  let r1 := t1 + sha256SmallSigma1 (getLane w12_15 32 3)
++  let r2 := t2 + sha256SmallSigma1 r0
++  let r3 := t3 + sha256SmallSigma1 r1
++  ofU32x4 r0 r1 r2 r3
++
++/-! ## ARMv8.2 SHA-512 Crypto Extensions (`neon + sha3`) -/
++
++@[inline] def shaChoose64 (x y z : BitVec 64) : BitVec 64 :=
++  ((y ^^^ z) &&& x) ^^^ z
++
++@[inline] def shaMajority64 (x y z : BitVec 64) : BitVec 64 :=
++  (x &&& y) ||| ((x ||| y) &&& z)
++
++@[inline] def sha512BigSigma0 (x : BitVec 64) : BitVec 64 :=
++  rotr64 x 28 ^^^ rotr64 x 34 ^^^ rotr64 x 39
++
++@[inline] def sha512BigSigma1 (x : BitVec 64) : BitVec 64 :=
++  rotr64 x 14 ^^^ rotr64 x 18 ^^^ rotr64 x 41
++
++@[inline] def sha512SmallSigma0 (x : BitVec 64) : BitVec 64 :=
++  rotr64 x 1 ^^^ rotr64 x 8 ^^^ (x >>> 7)
++
++@[inline] def sha512SmallSigma1 (x : BitVec 64) : BitVec 64 :=
++  rotr64 x 19 ^^^ rotr64 x 61 ^^^ (x >>> 6)
++
++/-- ARMv8.2 `SHA512H` (`vsha512hq_u64`): first half of 2-round SHA-512 update.
++Matches ARM ARM pseudocode `SHA512H Q0, Q1, V2.2D`. -/
++def vsha512hq_u64 (w x y : BitVec 128) : BitVec 128 :=
++  let w0 := getLane w 64 0
++  let w1 := getLane w 64 1
++  let x0 := getLane x 64 0
++  let x1 := getLane x 64 1
++  let y0 := getLane y 64 0
++  let y1 := getLane y 64 1
++  let v1 := shaChoose64 y1 x0 x1 + sha512BigSigma1 y1 + w1
++  let d0 := v1 + y0
++  let v0 := shaChoose64 d0 y1 x0 + sha512BigSigma1 d0 + w0
++  ofU64x2 v0 v1
++
++/-- ARMv8.2 `SHA512H2` (`vsha512h2q_u64`): second half of 2-round SHA-512 update.
++Matches ARM ARM pseudocode `SHA512H2 Q0, Q1, V2.2D`. -/
++def vsha512h2q_u64 (w x y : BitVec 128) : BitVec 128 :=
++  let w0 := getLane w 64 0
++  let w1 := getLane w 64 1
++  let x0 := getLane x 64 0
++  let y0 := getLane y 64 0
++  let y1 := getLane y 64 1
++  let v1 := w1 + sha512BigSigma0 y0 + shaMajority64 y0 y1 x0
++  let v0 := w0 + sha512BigSigma0 v1 + shaMajority64 v1 y0 y1
++  ofU64x2 v0 v1
++
++/-- ARMv8.2 `SHA512SU0` (`vsha512su0q_u64`): first half of SHA-512 message schedule update. -/
++def vsha512su0q_u64 (w0_1 w2_3 : BitVec 128) : BitVec 128 :=
++  let w0 := getLane w0_1 64 0
++  let w1 := getLane w0_1 64 1
++  let w2 := getLane w2_3 64 0
++  ofU64x2 (w0 + sha512SmallSigma0 w1) (w1 + sha512SmallSigma0 w2)
++
++/-- ARMv8.2 `SHA512SU1` (`vsha512su1q_u64`): second half of SHA-512 message schedule update. -/
++def vsha512su1q_u64 (w0_1 w14_15 w9_10 : BitVec 128) : BitVec 128 :=
++  let r0 := getLane w0_1 64 0 + getLane w9_10 64 0 + sha512SmallSigma1 (getLane w14_15 64 0)
++  let r1 := getLane w0_1 64 1 + getLane w9_10 64 1 + sha512SmallSigma1 (getLane w14_15 64 1)
++  ofU64x2 r0 r1
++
++/-! ## ARMv8.2 SHA-3 Crypto Extensions (`neon + sha3`) -/
++
++/-- ARMv8.2 `EOR3` (`veor3q_u64`): 3-way bitwise XOR `a ^ b ^ c`. -/
++def veor3q_u64 (a b c : BitVec 128) : BitVec 128 := a ^^^ b ^^^ c
++
++/-- ARMv8.2 `BCAX` (`vbcaxq_u64`): bit clear and XOR `a ^ (b & ~c)`. -/
++def vbcaxq_u64 (a b c : BitVec 128) : BitVec 128 := a ^^^ (b &&& ~~~c)
++
++/-- ARMv8.2 `RAX1` (`vrax1q_u64`): lane-wise `a ^ rotl64(b, 1)`. -/
++def vrax1q_u64 (a b : BitVec 128) : BitVec 128 :=
++  ofU64x2
++    (getLane a 64 0 ^^^ rotl64 (getLane b 64 0) 1)
++    (getLane a 64 1 ^^^ rotl64 (getLane b 64 1) 1)
++
++/-- ARMv8.2 `XAR` (`vxarq_u64`): lane-wise `rotr64(a ^ b, imm % 64)`. -/
++def vxarq_u64 (imm : Nat) (a b : BitVec 128) : BitVec 128 :=
++  ofU64x2
++    (rotr64 (getLane a 64 0 ^^^ getLane b 64 0) imm)
++    (rotr64 (getLane a 64 1 ^^^ getLane b 64 1) imm)
++
++end Aeneas.Std.CoreArch.Raw.AArch64
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/Memory.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/Memory.lean
+new file mode 100644
+index 00000000..7097711d
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/Memory.lean
+@@ -0,0 +1,196 @@
++module
++public import Aeneas.Std.CoreArch.Raw.Simd
++
++@[expose] public section
++
++/-! # Pure Byte-Buffer Semantics for AArch64 & x86-64 SIMD Memory Intrinsics
++
++Covers all 17 SIMD load, store, and gather intrinsics used across `rust-pq`:
++- AArch64 NEON load/store (8): `vld1_u8`, `vld1q_u8`, `vld1q_u32`, `vld1q_u64`,
++  `vst1_u8`, `vst1q_u8`, `vst1q_u32`, `vst1q_u64`
++- x86-64 AVX2 / AVX-512 load/store/gather (9): `_mm512_loadu_si512`,
++  `_mm512_maskz_loadu_epi32`, `_mm512_maskz_loadu_epi64`, `_mm512_mask_storeu_epi64`,
++  `_mm256_i32gather_epi32`, `_mm512_i32gather_epi32`, `_mm512_i32gather_epi64`,
++  `_mm512_mask_i32gather_epi32`, `_mm512_mask_i32gather_epi64`
++
++Memory is modeled explicitly as a little-endian byte buffer `List (BitVec 8)`
++plus a byte offset `off : Nat`. Out-of-bounds accesses and invalid gather scales
++return `none` (lifted to `fail .undef` in `Aeneas.Std.CoreArch.Memory`).
++Masked-off lanes never read or write memory and do not require in-bounds addresses.
++-/
++
++namespace Aeneas.Std.CoreArch.Raw.Memory
++
++open Aeneas.Std.CoreArch.Raw
++
++/-! ## Little-Endian Byte-Buffer Primitives -/
++
++/-- Read a 32-bit little-endian word from `buf` at byte offset `off`. -/
++@[inline] def readLe32 (buf : List (BitVec 8)) (off : Nat) : BitVec 32 :=
++  buf[off + 3]! ++ buf[off + 2]! ++ buf[off + 1]! ++ buf[off]!
++
++/-- Read a 64-bit little-endian word from `buf` at byte offset `off`. -/
++@[inline] def readLe64 (buf : List (BitVec 8)) (off : Nat) : BitVec 64 :=
++  buf[off + 7]! ++ buf[off + 6]! ++ buf[off + 5]! ++ buf[off + 4]! ++
++  buf[off + 3]! ++ buf[off + 2]! ++ buf[off + 1]! ++ buf[off]!
++
++/-- Read a 128-bit little-endian register from `buf` at byte offset `off`. -/
++@[inline] def readLe128 (buf : List (BitVec 8)) (off : Nat) : BitVec 128 :=
++  ofU64x2 (readLe64 buf off) (readLe64 buf (off + 8))
++
++/-- Read a 512-bit little-endian register from `buf` at byte offset `off`. -/
++@[inline] def readLe512 (buf : List (BitVec 8)) (off : Nat) : BitVec 512 :=
++  packLanes 512 32 16 fun i => readLe32 buf (off + 4 * i)
++
++/-- Overwrite `buf[off .. off + bytes.length)` with `bytes`, leaving all other bytes unchanged. -/
++def writeLeBytes (buf : List (BitVec 8)) (off : Nat) (bytes : List (BitVec 8)) :
++    Option (List (BitVec 8)) :=
++  if off + bytes.length ≤ buf.length then
++    some (buf.take off ++ bytes ++ buf.drop (off + bytes.length))
++  else
++    none
++
++/-- Valid x86-64 gather scale factors: `1`, `2`, `4`, or `8`. -/
++@[inline] def validGatherScale (scale : Int) : Bool :=
++  scale == 1 || scale == 2 || scale == 4 || scale == 8
++
++/-- Signed 32-bit gather effective byte address: `base + scale * signExtend(index)`. -/
++@[inline] def gatherAddr32 (base : Nat) (scale : Int) (idx : BitVec 32) : Int :=
++  (base : Int) + scale * idx.toInt
++
++/-! ## AArch64 NEON Loads & Stores (8 intrinsics) -/
++
++/-- `vld1_u8(ptr)`: load 8 little-endian bytes into `uint8x8_t`. -/
++def vld1_u8 (buf : List (BitVec 8)) (off : Nat) : Option (BitVec 64) :=
++  if off + 8 ≤ buf.length then some (readLe64 buf off) else none
++
++/-- `vld1q_u8(ptr)`: load 16 little-endian bytes into `uint8x16_t`. -/
++def vld1q_u8 (buf : List (BitVec 8)) (off : Nat) : Option (BitVec 128) :=
++  if off + 16 ≤ buf.length then some (readLe128 buf off) else none
++
++/-- `vld1q_u32(ptr)`: load 4 little-endian `u32` words (16 bytes) into `uint32x4_t`. -/
++def vld1q_u32 (buf : List (BitVec 8)) (off : Nat) : Option (BitVec 128) :=
++  if off + 16 ≤ buf.length then some (readLe128 buf off) else none
++
++/-- `vld1q_u64(ptr)`: load 2 little-endian `u64` words (16 bytes) into `uint64x2_t`. -/
++def vld1q_u64 (buf : List (BitVec 8)) (off : Nat) : Option (BitVec 128) :=
++  if off + 16 ≤ buf.length then some (readLe128 buf off) else none
++
++/-- `vst1_u8(ptr, v)`: store 8 little-endian bytes from `uint8x8_t`. -/
++def vst1_u8 (buf : List (BitVec 8)) (off : Nat) (v : BitVec 64) : Option (List (BitVec 8)) :=
++  writeLeBytes buf off (toLeBytes (k := 8) v)
++
++/-- `vst1q_u8(ptr, v)`: store 16 little-endian bytes from `uint8x16_t`. -/
++def vst1q_u8 (buf : List (BitVec 8)) (off : Nat) (v : BitVec 128) : Option (List (BitVec 8)) :=
++  writeLeBytes buf off (toLeBytes (k := 16) v)
++
++/-- `vst1q_u32(ptr, v)`: store 4 little-endian `u32` words (16 bytes) from `uint32x4_t`. -/
++def vst1q_u32 (buf : List (BitVec 8)) (off : Nat) (v : BitVec 128) : Option (List (BitVec 8)) :=
++  writeLeBytes buf off (toLeBytes (k := 16) v)
++
++/-- `vst1q_u64(ptr, v)`: store 2 little-endian `u64` words (16 bytes) from `uint64x2_t`. -/
++def vst1q_u64 (buf : List (BitVec 8)) (off : Nat) (v : BitVec 128) : Option (List (BitVec 8)) :=
++  writeLeBytes buf off (toLeBytes (k := 16) v)
++
++/-! ## x86-64 AVX2 / AVX-512 Loads, Stores & Gathers (9 intrinsics) -/
++
++/-- `_mm512_loadu_si512(ptr)`: unaligned 64-byte little-endian load. -/
++def mm512_loadu_si512 (buf : List (BitVec 8)) (off : Nat) : Option (BitVec 512) :=
++  if off + 64 ≤ buf.length then some (readLe512 buf off) else none
++
++/-- `_mm512_maskz_loadu_epi32(k, ptr)`: zero-masked unaligned 16 × 32-bit load.
++Disabled lanes produce 0 without requiring readable memory. -/
++def mm512_maskz_loadu_epi32 (k : BitVec 16) (buf : List (BitVec 8)) (off : Nat) :
++    Option (BitVec 512) :=
++  if (List.finRange 16).all fun j => !k.getLsbD j.val || decide (off + 4 * j.val + 4 ≤ buf.length) then
++    some <| packLanes 512 32 16 fun j =>
++      if k.getLsbD j then readLe32 buf (off + 4 * j) else 0#32
++  else
++    none
++
++/-- `_mm512_maskz_loadu_epi64(k, ptr)`: zero-masked unaligned 8 × 64-bit load.
++Disabled lanes produce 0 without requiring readable memory. -/
++def mm512_maskz_loadu_epi64 (k : BitVec 8) (buf : List (BitVec 8)) (off : Nat) :
++    Option (BitVec 512) :=
++  if (List.finRange 8).all fun j => !k.getLsbD j.val || decide (off + 8 * j.val + 8 ≤ buf.length) then
++    some <| packLanes 512 64 8 fun j =>
++      if k.getLsbD j then readLe64 buf (off + 8 * j) else 0#64
++  else
++    none
++
++/-- `_mm512_mask_storeu_epi64(ptr, k, v)`: masked unaligned 8 × 64-bit store.
++Disabled lanes leave memory untouched without requiring writable memory. -/
++def mm512_mask_storeu_epi64 (k : BitVec 8) (buf : List (BitVec 8)) (off : Nat) (v : BitVec 512) :
++    Option (List (BitVec 8)) :=
++  if (List.finRange 8).all fun j => !k.getLsbD j.val || decide (off + 8 * j.val + 8 ≤ buf.length) then
++    some <| List.ofFn (n := buf.length) fun idx =>
++      if off ≤ idx.val ∧ idx.val < off + 64 then
++        let rel := idx.val - off
++        let lane := rel / 8
++        let byte := rel % 8
++        if k.getLsbD lane then
++          (getLane v 64 lane).extractLsb' (8 * byte) 8
++        else
++          buf[idx.val]!
++      else
++        buf[idx.val]!
++  else
++    none
++
++/-- `_mm256_i32gather_epi32::<SCALE>(base, vindex)`: gather 8 × 32-bit words using signed 32-bit indices. -/
++def mm256_i32gather_epi32 (scale : Int) (buf : List (BitVec 8)) (base : Nat) (vindex : BitVec 256) :
++    Option (BitVec 256) :=
++  if validGatherScale scale &&
++      (List.finRange 8).all fun j =>
++        let addr := gatherAddr32 base scale (getLane vindex 32 j.val)
++        decide (0 ≤ addr ∧ addr + 4 ≤ (buf.length : Int)) then
++    some <| packLanes 256 32 8 fun j =>
++      readLe32 buf (gatherAddr32 base scale (getLane vindex 32 j)).toNat
++  else
++    none
++
++/-- `_mm512_mask_i32gather_epi32::<SCALE>(src, k, vindex, base)`: masked gather of 16 × 32-bit words.
++Disabled lanes keep `src` without requiring readable memory. -/
++def mm512_mask_i32gather_epi32 (scale : Int) (src : BitVec 512) (k : BitVec 16)
++    (vindex : BitVec 512) (buf : List (BitVec 8)) (base : Nat) : Option (BitVec 512) :=
++  if validGatherScale scale &&
++      (List.finRange 16).all fun j =>
++        !k.getLsbD j.val ||
++        let addr := gatherAddr32 base scale (getLane vindex 32 j.val)
++        decide (0 ≤ addr ∧ addr + 4 ≤ (buf.length : Int)) then
++    some <| packLanes 512 32 16 fun j =>
++      if k.getLsbD j then
++        readLe32 buf (gatherAddr32 base scale (getLane vindex 32 j)).toNat
++      else
++        getLane src 32 j
++  else
++    none
++
++/-- `_mm512_i32gather_epi32::<SCALE>(vindex, base)`: unmasked gather of 16 × 32-bit words. -/
++def mm512_i32gather_epi32 (scale : Int) (vindex : BitVec 512) (buf : List (BitVec 8)) (base : Nat) :
++    Option (BitVec 512) :=
++  mm512_mask_i32gather_epi32 scale 0#512 0xffff#16 vindex buf base
++
++/-- `_mm512_mask_i32gather_epi64::<SCALE>(src, k, vindex, base)`: masked gather of 8 × 64-bit words
++using signed 32-bit indices from a 256-bit vector. -/
++def mm512_mask_i32gather_epi64 (scale : Int) (src : BitVec 512) (k : BitVec 8)
++    (vindex : BitVec 256) (buf : List (BitVec 8)) (base : Nat) : Option (BitVec 512) :=
++  if validGatherScale scale &&
++      (List.finRange 8).all fun j =>
++        !k.getLsbD j.val ||
++        let addr := gatherAddr32 base scale (getLane vindex 32 j.val)
++        decide (0 ≤ addr ∧ addr + 8 ≤ (buf.length : Int)) then
++    some <| packLanes 512 64 8 fun j =>
++      if k.getLsbD j then
++        readLe64 buf (gatherAddr32 base scale (getLane vindex 32 j)).toNat
++      else
++        getLane src 64 j
++  else
++    none
++
++/-- `_mm512_i32gather_epi64::<SCALE>(vindex, base)`: unmasked gather of 8 × 64-bit words. -/
++def mm512_i32gather_epi64 (scale : Int) (vindex : BitVec 256) (buf : List (BitVec 8)) (base : Nat) :
++    Option (BitVec 512) :=
++  mm512_mask_i32gather_epi64 scale 0#512 0xff#8 vindex buf base
++
++end Aeneas.Std.CoreArch.Raw.Memory
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+new file mode 100644
+index 00000000..e2e8ae31
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+@@ -0,0 +1,406 @@
++module
++public import Aeneas.Std.CoreArch.Raw.Simd
++
++@[expose] public section
++
++/-! # Pure BitVec Semantics for x86-64 SSE, SSSE3, SSE4.1, SHA-NI, AVX2, and AVX-512 Intrinsics
++
++Covers all 69 pure register intrinsics from `core::arch::x86_64` used across `rust-pq` and its Lean proofs:
++- SSE2 / SSSE3 / SSE4.1 (11)
++- SHA-NI (3)
++- AVX / AVX2 + AVX-512VL 256-bit (21)
++- AVX-512F + AVX-512BW 512-bit (34)
++-/
++
++namespace Aeneas.Std.CoreArch.Raw.X86
++
++open Aeneas.Std.CoreArch.Raw
++
++/-! ## Helpers -/
++
++/-- Bitwise ternary logic truth table (Intel `VPTERNLOGD` / `VPTERNLOGQ`).
++For each bit position `j`, index is `(a[j] << 2) | (b[j] << 1) | c[j]`. -/
++def ternarylogic {n : Nat} (imm8 : BitVec 8) (a b c : BitVec n) : BitVec n :=
++  let bit (k : Nat) : BitVec n := if imm8.getLsbD k then BitVec.allOnes n else 0
++  let na := ~~~a
++  let nb := ~~~b
++  let nc := ~~~c
++  ((na &&& nb &&& nc) &&& bit 0) |||
++  ((na &&& nb &&&  c) &&& bit 1) |||
++  ((na &&&  b &&& nc) &&& bit 2) |||
++  ((na &&&  b &&&  c) &&& bit 3) |||
++  (( a &&& nb &&& nc) &&& bit 4) |||
++  (( a &&& nb &&&  c) &&& bit 5) |||
++  (( a &&&  b &&& nc) &&& bit 6) |||
++  (( a &&&  b &&&  c) &&& bit 7)
++
++/-- Single 128-bit lane `PSHUFB` byte shuffle. -/
++def pshufb128 (a ctrl : BitVec 128) : BitVec 128 :=
++  packLanes 128 8 16 fun i =>
++    let b := getLane ctrl 8 i
++    if b.getLsbD 7 then 0#8
++    else getLane a 8 (b.toNat % 16)
++
++@[inline] def sha256BigSigma0 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 2 ^^^ rotr32 x 13 ^^^ rotr32 x 22
++
++@[inline] def sha256BigSigma1 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 6 ^^^ rotr32 x 11 ^^^ rotr32 x 25
++
++@[inline] def sha256SmallSigma0 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 7 ^^^ rotr32 x 18 ^^^ (x >>> 3)
++
++@[inline] def sha256SmallSigma1 (x : BitVec 32) : BitVec 32 :=
++  rotr32 x 17 ^^^ rotr32 x 19 ^^^ (x >>> 10)
++
++@[inline] def shaChoose32 (x y z : BitVec 32) : BitVec 32 :=
++  ((y ^^^ z) &&& x) ^^^ z
++
++@[inline] def shaMajority32 (x y z : BitVec 32) : BitVec 32 :=
++  (x &&& y) ||| ((x ||| y) &&& z)
++
++/-! ## SSE2 / SSSE3 / SSE4.1 (6 intrinsics) -/
++
++/-- `_mm_set_epi32(e3, e2, e1, e0)`: lane 0 = `e0`, ..., lane 3 = `e3`. -/
++def mm_set_epi32 (e3 e2 e1 e0 : BitVec 32) : BitVec 128 :=
++  ofU32x4 e0 e1 e2 e3
++
++/-- `_mm_add_epi32`: 4 × 32-bit wrapping lane addition. -/
++def mm_add_epi32 (a b : BitVec 128) : BitVec 128 :=
++  ofU32x4
++    (getLane a 32 0 + getLane b 32 0)
++    (getLane a 32 1 + getLane b 32 1)
++    (getLane a 32 2 + getLane b 32 2)
++    (getLane a 32 3 + getLane b 32 3)
++
++/-- `_mm_alignr_epi8::<IMM>(a, b)` (SSSE3 `PALIGNR`):
++concatenate `a` (high 128) and `b` (low 128), shift right by `imm` bytes, take low 128. -/
++def mm_alignr_epi8 (imm : Nat) (a b : BitVec 128) : BitVec 128 :=
++  let shiftBytes := imm % 256
++  if shiftBytes ≥ 32 then 0#128
++  else ((a ++ b) >>> (shiftBytes * 8)).extractLsb' 0 128
++
++/-- `_mm_blend_epi16::<IMM>(a, b)` (SSE4.1 `PBLENDW`):
++for each u16 lane `i`, pick `b[i]` if bit `i` of `imm` is 1, else `a[i]`. -/
++def mm_blend_epi16 (imm : Nat) (a b : BitVec 128) : BitVec 128 :=
++  let mask := BitVec.ofNat 8 imm
++  packLanes 128 16 8 fun i =>
++    if mask.getLsbD i then getLane b 16 i else getLane a 16 i
++
++/-- `_mm_extract_epi32::<IMM>(a)` (SSE4.1 `PEXTRD`): extract u32 lane `imm & 3`. -/
++def mm_extract_epi32 (imm : Nat) (a : BitVec 128) : BitVec 32 :=
++  getLane a 32 (imm % 4)
++
++/-- `_mm_shuffle_epi32::<IMM>(a)` (SSE2 `PSHUFD`): permute 4 × u32 lanes by 2-bit indices in `imm`. -/
++def mm_shuffle_epi32 (imm : Nat) (a : BitVec 128) : BitVec 128 :=
++  ofU32x4
++    (getLane a 32 (imm % 4))
++    (getLane a 32 ((imm / 4) % 4))
++    (getLane a 32 ((imm / 16) % 4))
++    (getLane a 32 ((imm / 64) % 4))
++
++/-- `_mm_setzero_si128`: zero 128-bit vector. -/
++def mm_setzero_si128 : BitVec 128 := 0#128
++
++/-- `_mm_add_epi64`: 2 × 64-bit wrapping lane addition. -/
++def mm_add_epi64 (a b : BitVec 128) : BitVec 128 :=
++  ofU64x2 (getLane a 64 0 + getLane b 64 0) (getLane a 64 1 + getLane b 64 1)
++
++/-- `_mm_xor_si128`: bitwise XOR of 128-bit vectors. -/
++def mm_xor_si128 (a b : BitVec 128) : BitVec 128 := a ^^^ b
++
++/-- `_mm_slli_epi64::<IMM>` (SSE2 `PSLLQ`): shift each 64-bit lane left by `imm % 256` (0 if ≥ 64). -/
++def mm_slli_epi64 (imm : Nat) (a : BitVec 128) : BitVec 128 :=
++  let s := imm % 256
++  ofU64x2 (getLane a 64 0 <<< s) (getLane a 64 1 <<< s)
++
++/-- `_mm_srli_epi64::<IMM>` (SSE2 `PSRLQ`): logical shift each 64-bit lane right by `imm % 256` (0 if ≥ 64). -/
++def mm_srli_epi64 (imm : Nat) (a : BitVec 128) : BitVec 128 :=
++  let s := imm % 256
++  ofU64x2 (getLane a 64 0 >>> s) (getLane a 64 1 >>> s)
++
++/-! ## SHA-NI (3 intrinsics) -/
++
++/-- `_mm_sha256rnds2_epu32(a, b, k)` (Intel `SHA256RNDS2`):
++performs 2 SHA-256 rounds using `k[0]` and `k[1]`.
++Register layout (lane 3..0): `b = [A, B, E, F]`, `a = [C, D, G, H]`. -/
++def mm_sha256rnds2_epu32 (a b k : BitVec 128) : BitVec 128 :=
++  let wk0 := getLane k 32 0
++  let wk1 := getLane k 32 1
++  let f0 := getLane b 32 0
++  let e0 := getLane b 32 1
++  let b0 := getLane b 32 2
++  let a0 := getLane b 32 3
++  let h0 := getLane a 32 0
++  let g0 := getLane a 32 1
++  let d0 := getLane a 32 2
++  let c0 := getLane a 32 3
++  -- Round 1
++  let a1 := shaChoose32 e0 f0 g0 + sha256BigSigma1 e0 + wk0 + h0 + shaMajority32 a0 b0 c0 + sha256BigSigma0 a0
++  let b1 := a0
++  let c1 := b0
++  let e1 := shaChoose32 e0 f0 g0 + sha256BigSigma1 e0 + wk0 + h0 + d0
++  let f1 := e0
++  let g1 := f0
++  let h1 := g0
++  -- Round 2
++  let a2 := shaChoose32 e1 f1 g1 + sha256BigSigma1 e1 + wk1 + h1 + shaMajority32 a1 b1 c1 + sha256BigSigma0 a1
++  let b2 := a1
++  let e2 := shaChoose32 e1 f1 g1 + sha256BigSigma1 e1 + wk1 + h1 + c0
++  let f2 := e1
++  -- Output layout: lane 3=a2, lane 2=b2, lane 1=e2, lane 0=f2
++  ofU32x4 f2 e2 b2 a2
++
++/-- `_mm_sha256msg1_epu32(a, b)` (Intel `SHA256MSG1`): intermediate SHA-256 message schedule. -/
++def mm_sha256msg1_epu32 (a b : BitVec 128) : BitVec 128 :=
++  let w0 := getLane a 32 0
++  let w1 := getLane a 32 1
++  let w2 := getLane a 32 2
++  let w3 := getLane a 32 3
++  let w4 := getLane b 32 0
++  ofU32x4
++    (w0 + sha256SmallSigma0 w1)
++    (w1 + sha256SmallSigma0 w2)
++    (w2 + sha256SmallSigma0 w3)
++    (w3 + sha256SmallSigma0 w4)
++
++/-- `_mm_sha256msg2_epu32(a, b)` (Intel `SHA256MSG2`): final SHA-256 message schedule. -/
++def mm_sha256msg2_epu32 (a b : BitVec 128) : BitVec 128 :=
++  let w14 := getLane b 32 2
++  let w15 := getLane b 32 3
++  let r0 := getLane a 32 0 + sha256SmallSigma1 w14
++  let r1 := getLane a 32 1 + sha256SmallSigma1 w15
++  let r2 := getLane a 32 2 + sha256SmallSigma1 r0
++  let r3 := getLane a 32 3 + sha256SmallSigma1 r1
++  ofU32x4 r0 r1 r2 r3
++
++/-! ## AVX2 + AVX-512VL 256-bit (15 intrinsics) -/
++
++def mm256_setzero_si256 : BitVec 256 := 0#256
++
++def mm256_set1_epi32 (a : BitVec 32) : BitVec 256 :=
++  ofU32x8 a a a a a a a a
++
++def mm256_set_epi32 (e7 e6 e5 e4 e3 e2 e1 e0 : BitVec 32) : BitVec 256 :=
++  ofU32x8 e0 e1 e2 e3 e4 e5 e6 e7
++
++def mm256_broadcastsi128_si256 (a : BitVec 128) : BitVec 256 :=
++  a ++ a
++
++def mm256_add_epi32 (a b : BitVec 256) : BitVec 256 :=
++  packLanes 256 32 8 fun i => getLane a 32 i + getLane b 32 i
++
++def mm256_mullo_epi32 (a b : BitVec 256) : BitVec 256 :=
++  packLanes 256 32 8 fun i => getLane a 32 i * getLane b 32 i
++
++def mm256_and_si256 (a b : BitVec 256) : BitVec 256 := a &&& b
++
++/-- Intel `VPANDN`: `(~a) & b`. -/
++def mm256_andnot_si256 (a b : BitVec 256) : BitVec 256 := (~~~a) &&& b
++
++def mm256_or_si256 (a b : BitVec 256) : BitVec 256 := a ||| b
++
++def mm256_xor_si256 (a b : BitVec 256) : BitVec 256 := a ^^^ b
++
++def mm256_slli_epi32 (imm : Int) (a : BitVec 256) : BitVec 256 :=
++  if imm < 0 || imm ≥ 32 then 0#256
++  else
++    let s := imm.toNat
++    packLanes 256 32 8 fun i => getLane a 32 i <<< s
++
++def mm256_srli_epi32 (imm : Int) (a : BitVec 256) : BitVec 256 :=
++  if imm < 0 || imm ≥ 32 then 0#256
++  else
++    let s := imm.toNat
++    packLanes 256 32 8 fun i => getLane a 32 i >>> s
++
++def mm256_shuffle_epi8 (a b : BitVec 256) : BitVec 256 :=
++  let lo := pshufb128 (getLane a 128 0) (getLane b 128 0)
++  let hi := pshufb128 (getLane a 128 1) (getLane b 128 1)
++  hi ++ lo
++
++/-- `_mm256_set_m128i(hi, lo)`: concatenate two 128-bit vectors with `lo` in low 128 bits. -/
++def mm256_set_m128i (hi lo : BitVec 128) : BitVec 256 :=
++  hi ++ lo
++
++/-- `_mm256_extracti128_si256::<IMM>(a)`: extract 128-bit lane `imm % 2`. -/
++def mm256_extracti128_si256 (imm : Nat) (a : BitVec 256) : BitVec 128 :=
++  getLane a 128 (imm % 2)
++
++/-- `_mm256_add_epi64`: 4 × 64-bit wrapping lane addition. -/
++def mm256_add_epi64 (a b : BitVec 256) : BitVec 256 :=
++  packLanes 256 64 4 fun i => getLane a 64 i + getLane b 64 i
++
++/-- `_mm256_slli_epi64::<IMM>` (AVX2 `VPSLLQ`): shift each 64-bit lane left by `imm % 256`. -/
++def mm256_slli_epi64 (imm : Nat) (a : BitVec 256) : BitVec 256 :=
++  let s := imm % 256
++  packLanes 256 64 4 fun i => getLane a 64 i <<< s
++
++/-- `_mm256_srli_epi64::<IMM>` (AVX2 `VPSRLQ`): logical shift each 64-bit lane right by `imm % 256`. -/
++def mm256_srli_epi64 (imm : Nat) (a : BitVec 256) : BitVec 256 :=
++  let s := imm % 256
++  packLanes 256 64 4 fun i => getLane a 64 i >>> s
++
++/-- `_mm256_alignr_epi8::<IMM>(a, b)` (AVX2 `VPALIGNR`): in-lane 128-bit byte align right. -/
++def mm256_alignr_epi8 (imm : Nat) (a b : BitVec 256) : BitVec 256 :=
++  let lo := mm_alignr_epi8 imm (getLane a 128 0) (getLane b 128 0)
++  let hi := mm_alignr_epi8 imm (getLane a 128 1) (getLane b 128 1)
++  hi ++ lo
++
++/-- AVX-512VL `VPRORD ymm`: rotate each 32-bit lane right by `imm % 32`. -/
++def mm256_ror_epi32 (imm : Nat) (a : BitVec 256) : BitVec 256 :=
++  packLanes 256 32 8 fun i => rotr32 (getLane a 32 i) imm
++
++/-- AVX-512VL `VPTERNLOGD ymm`: bitwise 3-input truth table. -/
++def mm256_ternarylogic_epi32 (imm8 : BitVec 8) (a b c : BitVec 256) : BitVec 256 :=
++  ternarylogic imm8 a b c
++
++/-! ## AVX-512F + AVX-512BW 512-bit (34 intrinsics) -/
++
++def mm512_setzero_si512 : BitVec 512 := 0#512
++
++def mm512_set1_epi32 (a : BitVec 32) : BitVec 512 :=
++  packLanes 512 32 16 fun _ => a
++
++def mm512_set1_epi64 (a : BitVec 64) : BitVec 512 :=
++  packLanes 512 64 8 fun _ => a
++
++def mm512_set_epi32
++    (e15 e14 e13 e12 e11 e10 e9 e8 e7 e6 e5 e4 e3 e2 e1 e0 : BitVec 32) : BitVec 512 :=
++  ofU32x16 e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 e12 e13 e14 e15
++
++def mm512_broadcast_i32x4 (a : BitVec 128) : BitVec 512 :=
++  (a ++ a) ++ (a ++ a)
++
++def mm512_add_epi32 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i => getLane a 32 i + getLane b 32 i
++
++def mm512_add_epi64 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i => getLane a 64 i + getLane b 64 i
++
++def mm512_mullo_epi32 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i => getLane a 32 i * getLane b 32 i
++
++def mm512_and_si512 (a b : BitVec 512) : BitVec 512 := a &&& b
++def mm512_or_si512  (a b : BitVec 512) : BitVec 512 := a ||| b
++def mm512_xor_si512 (a b : BitVec 512) : BitVec 512 := a ^^^ b
++
++def mm512_slli_epi32 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  if imm ≥ 32 then 0#512
++  else packLanes 512 32 16 fun i => getLane a 32 i <<< imm
++
++def mm512_srli_epi32 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  if imm ≥ 32 then 0#512
++  else packLanes 512 32 16 fun i => getLane a 32 i >>> imm
++
++def mm512_srli_epi64 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  if imm ≥ 64 then 0#512
++  else packLanes 512 64 8 fun i => getLane a 64 i >>> imm
++
++def mm512_ror_epi32 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i => rotr32 (getLane a 32 i) imm
++
++def mm512_ror_epi64 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i => rotr64 (getLane a 64 i) imm
++
++def mm512_rol_epi64 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i => rotl64 (getLane a 64 i) imm
++
++def mm512_rolv_epi64 (a cnt : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i => rotl64 (getLane a 64 i) ((getLane cnt 64 i).toNat % 64)
++
++def mm512_ternarylogic_epi32 (imm8 : BitVec 8) (a b c : BitVec 512) : BitVec 512 :=
++  ternarylogic imm8 a b c
++
++def mm512_ternarylogic_epi64 (imm8 : BitVec 8) (a b c : BitVec 512) : BitVec 512 :=
++  ternarylogic imm8 a b c
++
++def mm512_shuffle_epi8 (a b : BitVec 512) : BitVec 512 :=
++  let l0 := pshufb128 (getLane a 128 0) (getLane b 128 0)
++  let l1 := pshufb128 (getLane a 128 1) (getLane b 128 1)
++  let l2 := pshufb128 (getLane a 128 2) (getLane b 128 2)
++  let l3 := pshufb128 (getLane a 128 3) (getLane b 128 3)
++  (l3 ++ l2) ++ (l1 ++ l0)
++
++def mm512_permutexvar_epi64 (idx a : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i =>
++    let sel := (getLane idx 64 i).toNat % 8
++    getLane a 64 sel
++
++/-- In-lane 128-bit unpack low 32-bit lanes (`VPUNPCKLDQ`). -/
++def mm512_unpacklo_epi32 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 128 4 fun l =>
++    let al := getLane a 128 l
++    let bl := getLane b 128 l
++    ofU32x4 (getLane al 32 0) (getLane bl 32 0) (getLane al 32 1) (getLane bl 32 1)
++
++/-- In-lane 128-bit unpack high 32-bit lanes (`VPUNPCKHDQ`). -/
++def mm512_unpackhi_epi32 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 128 4 fun l =>
++    let al := getLane a 128 l
++    let bl := getLane b 128 l
++    ofU32x4 (getLane al 32 2) (getLane bl 32 2) (getLane al 32 3) (getLane bl 32 3)
++
++/-- In-lane 128-bit unpack low 64-bit lanes (`VPUNPCKLQDQ`). -/
++def mm512_unpacklo_epi64 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 128 4 fun l =>
++    let al := getLane a 128 l
++    let bl := getLane b 128 l
++    ofU64x2 (getLane al 64 0) (getLane bl 64 0)
++
++/-- In-lane 128-bit unpack high 64-bit lanes (`VPUNPCKHQDQ`). -/
++def mm512_unpackhi_epi64 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 128 4 fun l =>
++    let al := getLane a 128 l
++    let bl := getLane b 128 l
++    ofU64x2 (getLane al 64 1) (getLane bl 64 1)
++
++/-- Pack 16 lane booleans into a 16-bit mask register. -/
++@[inline] def packMask16 (p : Nat → Bool) : BitVec 16 :=
++  packLanes 16 1 16 fun i => if p i then 1#1 else 0#1
++
++theorem getLsbD_packMask16 (p : Nat → Bool) (i : Nat) (hi : i < 16) :
++    (packMask16 p).getLsbD i = p i := by
++  unfold packMask16 packLanes
++  rw [getLsbD_packLanesGo 16 1 _ (by decide)]
++  simp only [Nat.mul_one, hi, and_self, decide_true, Bool.true_and, Nat.div_one, Nat.mod_one]
++  cases p i <;> rfl
++
++/-- `_mm512_cmpeq_epi32_mask`: 16-bit mask of equal 32-bit lanes. -/
++def mm512_cmpeq_epi32_mask (a b : BitVec 512) : BitVec 16 :=
++  packMask16 fun i => getLane a 32 i == getLane b 32 i
++
++/-- `_mm512_cmpge_epi32_mask`: 16-bit mask of signed `a[i] >= b[i]`. -/
++def mm512_cmpge_epi32_mask (a b : BitVec 512) : BitVec 16 :=
++  packMask16 fun i => BitVec.sle (getLane b 32 i) (getLane a 32 i)
++
++/-- `_mm512_cmplt_epu32_mask`: 16-bit mask of unsigned `a[i] < b[i]`. -/
++def mm512_cmplt_epu32_mask (a b : BitVec 512) : BitVec 16 :=
++  packMask16 fun i => BitVec.ult (getLane a 32 i) (getLane b 32 i)
++
++/-- `_mm512_mask_add_epi32(src, k, a, b)`: merge-masked 32-bit lane add. -/
++def mm512_mask_add_epi32 (src : BitVec 512) (k : BitVec 16) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i =>
++    if k.getLsbD i then getLane a 32 i + getLane b 32 i else getLane src 32 i
++
++/-- `_mm512_mask_sub_epi32(src, k, a, b)`: merge-masked 32-bit lane sub. -/
++def mm512_mask_sub_epi32 (src : BitVec 512) (k : BitVec 16) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i =>
++    if k.getLsbD i then getLane a 32 i - getLane b 32 i else getLane src 32 i
++
++/-- `_mm512_mask_mov_epi32(src, k, a)`: merge-masked 32-bit lane move. -/
++def mm512_mask_mov_epi32 (src : BitVec 512) (k : BitVec 16) (a : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i =>
++    if k.getLsbD i then getLane a 32 i else getLane src 32 i
++
++/-- `_mm512_mask_xor_epi64(src, k, a, b)`: merge-masked 64-bit lane xor. -/
++def mm512_mask_xor_epi64 (src : BitVec 512) (k : BitVec 8) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i =>
++    if k.getLsbD i then getLane a 64 i ^^^ getLane b 64 i else getLane src 64 i
++
++/-- `_mm512_mask_blend_epi64(k, a, b)`: blend 64-bit lanes (`k[i] ? b[i] : a[i]`). -/
++def mm512_mask_blend_epi64 (k : BitVec 8) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i =>
++    if k.getLsbD i then getLane b 64 i else getLane a 64 i
++
++end Aeneas.Std.CoreArch.Raw.X86
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean
+new file mode 100644
+index 00000000..902d0b31
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean
+@@ -0,0 +1,227 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.X86
++public import Aeneas.Std.TargetFeature
++
++set_option linter.style.nameCheck false
++set_option linter.internalConstructors false
++
++@[expose] public section
++
++/-! # x86-64 AVX, AVX2, and 256-bit AVX-512VL Intrinsics -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.x86
++
++namespace core.core_arch.x86.avx
++
++@[rust_fun "core::core_arch::x86::avx::_mm256_setzero_si256"]
++noncomputable def _mm256_setzero_si256 : Result __m256i := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_setzero_si256⟩
++
++@[step] theorem _mm256_setzero_si256_spec (h : target_feature_enabled "avx" = true) :
++    _mm256_setzero_si256 ⦃ r => r = ⟨X86.mm256_setzero_si256⟩ ⦄ := by
++  simp [_mm256_setzero_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx::_mm256_set1_epi32"]
++noncomputable def _mm256_set1_epi32 (a : I32) : Result __m256i := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_set1_epi32 a.bv⟩
++
++@[step] theorem _mm256_set1_epi32_spec (a : I32) (h : target_feature_enabled "avx" = true) :
++    _mm256_set1_epi32 a ⦃ r => r = ⟨X86.mm256_set1_epi32 a.bv⟩ ⦄ := by
++  simp [_mm256_set1_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx::_mm256_set_epi32"]
++noncomputable def _mm256_set_epi32 (e7 e6 e5 e4 e3 e2 e1 e0 : I32) : Result __m256i := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_set_epi32 e7.bv e6.bv e5.bv e4.bv e3.bv e2.bv e1.bv e0.bv⟩
++
++@[step] theorem _mm256_set_epi32_spec (e7 e6 e5 e4 e3 e2 e1 e0 : I32) (h : target_feature_enabled "avx" = true) :
++    _mm256_set_epi32 e7 e6 e5 e4 e3 e2 e1 e0 ⦃ r => r = ⟨X86.mm256_set_epi32 e7.bv e6.bv e5.bv e4.bv e3.bv e2.bv e1.bv e0.bv⟩ ⦄ := by
++  simp [_mm256_set_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx::_mm256_set_m128i"]
++noncomputable def _mm256_set_m128i (hi lo : __m128i) : Result __m256i := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_set_m128i hi.bits lo.bits⟩
++
++@[step] theorem _mm256_set_m128i_spec (hi lo : __m128i) (h : target_feature_enabled "avx" = true) :
++    _mm256_set_m128i hi lo ⦃ r => r = ⟨X86.mm256_set_m128i hi.bits lo.bits⟩ ⦄ := by
++  simp [_mm256_set_m128i, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.avx
++
++namespace core.core_arch.x86.avx2
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_broadcastsi128_si256"]
++noncomputable def _mm256_broadcastsi128_si256 (a : __m128i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_broadcastsi128_si256 a.bits⟩
++
++@[step] theorem _mm256_broadcastsi128_si256_spec (a : __m128i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_broadcastsi128_si256 a ⦃ r => r = ⟨X86.mm256_broadcastsi128_si256 a.bits⟩ ⦄ := by
++  simp [_mm256_broadcastsi128_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_add_epi32"]
++noncomputable def _mm256_add_epi32 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_add_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm256_add_epi32_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_add_epi32 a b ⦃ r => r = ⟨X86.mm256_add_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_add_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_mullo_epi32"]
++noncomputable def _mm256_mullo_epi32 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_mullo_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm256_mullo_epi32_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_mullo_epi32 a b ⦃ r => r = ⟨X86.mm256_mullo_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_mullo_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_and_si256"]
++noncomputable def _mm256_and_si256 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_and_si256 a.bits b.bits⟩
++
++@[step] theorem _mm256_and_si256_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_and_si256 a b ⦃ r => r = ⟨X86.mm256_and_si256 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_and_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_andnot_si256"]
++noncomputable def _mm256_andnot_si256 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_andnot_si256 a.bits b.bits⟩
++
++@[step] theorem _mm256_andnot_si256_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_andnot_si256 a b ⦃ r => r = ⟨X86.mm256_andnot_si256 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_andnot_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_or_si256"]
++noncomputable def _mm256_or_si256 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_or_si256 a.bits b.bits⟩
++
++@[step] theorem _mm256_or_si256_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_or_si256 a b ⦃ r => r = ⟨X86.mm256_or_si256 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_or_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_xor_si256"]
++noncomputable def _mm256_xor_si256 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_xor_si256 a.bits b.bits⟩
++
++@[step] theorem _mm256_xor_si256_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_xor_si256 a b ⦃ r => r = ⟨X86.mm256_xor_si256 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_xor_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_slli_epi32"]
++noncomputable def _mm256_slli_epi32 (IMM8 : I32) (a : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_slli_epi32 IMM8.val a.bits⟩
++
++@[step] theorem _mm256_slli_epi32_spec (IMM8 : I32) (a : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_slli_epi32 IMM8 a ⦃ r => r = ⟨X86.mm256_slli_epi32 IMM8.val a.bits⟩ ⦄ := by
++  simp [_mm256_slli_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_srli_epi32"]
++noncomputable def _mm256_srli_epi32 (IMM8 : I32) (a : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_srli_epi32 IMM8.val a.bits⟩
++
++@[step] theorem _mm256_srli_epi32_spec (IMM8 : I32) (a : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_srli_epi32 IMM8 a ⦃ r => r = ⟨X86.mm256_srli_epi32 IMM8.val a.bits⟩ ⦄ := by
++  simp [_mm256_srli_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_shuffle_epi8"]
++noncomputable def _mm256_shuffle_epi8 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_shuffle_epi8 a.bits b.bits⟩
++
++@[step] theorem _mm256_shuffle_epi8_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_shuffle_epi8 a b ⦃ r => r = ⟨X86.mm256_shuffle_epi8 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_shuffle_epi8, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_extracti128_si256"]
++noncomputable def _mm256_extracti128_si256 (IMM8 : I32) (a : __m256i) : Result __m128i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_extracti128_si256 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm256_extracti128_si256_spec (IMM8 : I32) (a : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_extracti128_si256 IMM8 a ⦃ r => r = ⟨X86.mm256_extracti128_si256 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm256_extracti128_si256, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_add_epi64"]
++noncomputable def _mm256_add_epi64 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_add_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm256_add_epi64_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_add_epi64 a b ⦃ r => r = ⟨X86.mm256_add_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_add_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_slli_epi64"]
++noncomputable def _mm256_slli_epi64 (IMM8 : I32) (a : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_slli_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm256_slli_epi64_spec (IMM8 : I32) (a : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_slli_epi64 IMM8 a ⦃ r => r = ⟨X86.mm256_slli_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm256_slli_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_srli_epi64"]
++noncomputable def _mm256_srli_epi64 (IMM8 : I32) (a : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_srli_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm256_srli_epi64_spec (IMM8 : I32) (a : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_srli_epi64 IMM8 a ⦃ r => r = ⟨X86.mm256_srli_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm256_srli_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_alignr_epi8"]
++noncomputable def _mm256_alignr_epi8 (IMM8 : I32) (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_alignr_epi8 IMM8.bv.toNat a.bits b.bits⟩
++
++@[step] theorem _mm256_alignr_epi8_spec (IMM8 : I32) (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_alignr_epi8 IMM8 a b ⦃ r => r = ⟨X86.mm256_alignr_epi8 IMM8.bv.toNat a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_alignr_epi8, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.avx2
++
++namespace core.core_arch.x86.avx512f
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm256_ror_epi32"]
++noncomputable def _mm256_ror_epi32 (IMM8 : I32) (a : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx512f", "avx512vl"]
++  ok ⟨X86.mm256_ror_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm256_ror_epi32_spec (IMM8 : I32) (a : __m256i)
++    (h1 : target_feature_enabled "avx512f" = true) (h2 : target_feature_enabled "avx512vl" = true) :
++    _mm256_ror_epi32 IMM8 a ⦃ r => r = ⟨X86.mm256_ror_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm256_ror_epi32, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm256_ternarylogic_epi32"]
++noncomputable def _mm256_ternarylogic_epi32 (IMM8 : I32) (a b c : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx512f", "avx512vl"]
++  ok ⟨X86.mm256_ternarylogic_epi32 (IMM8.bv.extractLsb' 0 8) a.bits b.bits c.bits⟩
++
++@[step] theorem _mm256_ternarylogic_epi32_spec (IMM8 : I32) (a b c : __m256i)
++    (h1 : target_feature_enabled "avx512f" = true) (h2 : target_feature_enabled "avx512vl" = true) :
++    _mm256_ternarylogic_epi32 IMM8 a b c
++      ⦃ r => r = ⟨X86.mm256_ternarylogic_epi32 (IMM8.bv.extractLsb' 0 8) a.bits b.bits c.bits⟩ ⦄ := by
++  simp [_mm256_ternarylogic_epi32, TargetFeature.require, TargetFeature.hasAllNames, h1, h2]
++
++end core.core_arch.x86.avx512f
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+new file mode 100644
+index 00000000..84c1d032
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+@@ -0,0 +1,321 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.X86
++public import Aeneas.Std.TargetFeature
++
++set_option linter.style.nameCheck false
++set_option linter.internalConstructors false
++
++@[expose] public section
++
++/-! # x86-64 AVX-512F and AVX-512BW 512-bit Intrinsics (34 intrinsics) -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.x86
++
++namespace core.core_arch.x86.avx512f
++
++noncomputable def need512f : Result Unit :=
++  TargetFeature.require ["avx512f"]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_setzero_si512"]
++noncomputable def _mm512_setzero_si512 : Result __m512i := do
++  need512f; ok ⟨X86.mm512_setzero_si512⟩
++
++@[step] theorem _mm512_setzero_si512_spec (h : target_feature_enabled "avx512f" = true) :
++    _mm512_setzero_si512 ⦃ r => r = ⟨X86.mm512_setzero_si512⟩ ⦄ := by
++  simp [_mm512_setzero_si512, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_set1_epi32"]
++noncomputable def _mm512_set1_epi32 (a : I32) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_set1_epi32 a.bv⟩
++
++@[step] theorem _mm512_set1_epi32_spec (a : I32) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_set1_epi32 a ⦃ r => r = ⟨X86.mm512_set1_epi32 a.bv⟩ ⦄ := by
++  simp [_mm512_set1_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_set1_epi64"]
++noncomputable def _mm512_set1_epi64 (a : I64) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_set1_epi64 a.bv⟩
++
++@[step] theorem _mm512_set1_epi64_spec (a : I64) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_set1_epi64 a ⦃ r => r = ⟨X86.mm512_set1_epi64 a.bv⟩ ⦄ := by
++  simp [_mm512_set1_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_set_epi32"]
++noncomputable def _mm512_set_epi32
++    (e15 e14 e13 e12 e11 e10 e9 e8 e7 e6 e5 e4 e3 e2 e1 e0 : I32) : Result __m512i := do
++  need512f
++  ok ⟨X86.mm512_set_epi32 e15.bv e14.bv e13.bv e12.bv e11.bv e10.bv e9.bv e8.bv
++                         e7.bv e6.bv e5.bv e4.bv e3.bv e2.bv e1.bv e0.bv⟩
++
++@[step] theorem _mm512_set_epi32_spec
++    (e15 e14 e13 e12 e11 e10 e9 e8 e7 e6 e5 e4 e3 e2 e1 e0 : I32)
++    (h : target_feature_enabled "avx512f" = true) :
++    _mm512_set_epi32 e15 e14 e13 e12 e11 e10 e9 e8 e7 e6 e5 e4 e3 e2 e1 e0
++      ⦃ r => r = ⟨X86.mm512_set_epi32 e15.bv e14.bv e13.bv e12.bv e11.bv e10.bv e9.bv e8.bv
++                                      e7.bv e6.bv e5.bv e4.bv e3.bv e2.bv e1.bv e0.bv⟩ ⦄ := by
++  simp [_mm512_set_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_broadcast_i32x4"]
++noncomputable def _mm512_broadcast_i32x4 (a : __m128i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_broadcast_i32x4 a.bits⟩
++
++@[step] theorem _mm512_broadcast_i32x4_spec (a : __m128i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_broadcast_i32x4 a ⦃ r => r = ⟨X86.mm512_broadcast_i32x4 a.bits⟩ ⦄ := by
++  simp [_mm512_broadcast_i32x4, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_add_epi32"]
++noncomputable def _mm512_add_epi32 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_add_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm512_add_epi32_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_add_epi32 a b ⦃ r => r = ⟨X86.mm512_add_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_add_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_add_epi64"]
++noncomputable def _mm512_add_epi64 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_add_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm512_add_epi64_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_add_epi64 a b ⦃ r => r = ⟨X86.mm512_add_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_add_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mullo_epi32"]
++noncomputable def _mm512_mullo_epi32 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mullo_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm512_mullo_epi32_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mullo_epi32 a b ⦃ r => r = ⟨X86.mm512_mullo_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mullo_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_and_si512"]
++noncomputable def _mm512_and_si512 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_and_si512 a.bits b.bits⟩
++
++@[step] theorem _mm512_and_si512_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_and_si512 a b ⦃ r => r = ⟨X86.mm512_and_si512 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_and_si512, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_or_si512"]
++noncomputable def _mm512_or_si512 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_or_si512 a.bits b.bits⟩
++
++@[step] theorem _mm512_or_si512_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_or_si512 a b ⦃ r => r = ⟨X86.mm512_or_si512 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_or_si512, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_xor_si512"]
++noncomputable def _mm512_xor_si512 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_xor_si512 a.bits b.bits⟩
++
++@[step] theorem _mm512_xor_si512_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_xor_si512 a b ⦃ r => r = ⟨X86.mm512_xor_si512 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_xor_si512, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_slli_epi32"]
++noncomputable def _mm512_slli_epi32 (IMM8 : U32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_slli_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_slli_epi32_spec (IMM8 : U32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_slli_epi32 IMM8 a ⦃ r => r = ⟨X86.mm512_slli_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_slli_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_srli_epi32"]
++noncomputable def _mm512_srli_epi32 (IMM8 : U32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_srli_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_srli_epi32_spec (IMM8 : U32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_srli_epi32 IMM8 a ⦃ r => r = ⟨X86.mm512_srli_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_srli_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_srli_epi64"]
++noncomputable def _mm512_srli_epi64 (IMM8 : U32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_srli_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_srli_epi64_spec (IMM8 : U32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_srli_epi64 IMM8 a ⦃ r => r = ⟨X86.mm512_srli_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_srli_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_ror_epi32"]
++noncomputable def _mm512_ror_epi32 (IMM8 : I32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_ror_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_ror_epi32_spec (IMM8 : I32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_ror_epi32 IMM8 a ⦃ r => r = ⟨X86.mm512_ror_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_ror_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_ror_epi64"]
++noncomputable def _mm512_ror_epi64 (IMM8 : I32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_ror_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_ror_epi64_spec (IMM8 : I32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_ror_epi64 IMM8 a ⦃ r => r = ⟨X86.mm512_ror_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_ror_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_rol_epi64"]
++noncomputable def _mm512_rol_epi64 (IMM8 : I32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_rol_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_rol_epi64_spec (IMM8 : I32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_rol_epi64 IMM8 a ⦃ r => r = ⟨X86.mm512_rol_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_rol_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_rolv_epi64"]
++noncomputable def _mm512_rolv_epi64 (a cnt : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_rolv_epi64 a.bits cnt.bits⟩
++
++@[step] theorem _mm512_rolv_epi64_spec (a cnt : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_rolv_epi64 a cnt ⦃ r => r = ⟨X86.mm512_rolv_epi64 a.bits cnt.bits⟩ ⦄ := by
++  simp [_mm512_rolv_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_ternarylogic_epi32"]
++noncomputable def _mm512_ternarylogic_epi32 (IMM8 : I32) (a b c : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_ternarylogic_epi32 (IMM8.bv.extractLsb' 0 8) a.bits b.bits c.bits⟩
++
++@[step] theorem _mm512_ternarylogic_epi32_spec (IMM8 : I32) (a b c : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_ternarylogic_epi32 IMM8 a b c
++      ⦃ r => r = ⟨X86.mm512_ternarylogic_epi32 (IMM8.bv.extractLsb' 0 8) a.bits b.bits c.bits⟩ ⦄ := by
++  simp [_mm512_ternarylogic_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_ternarylogic_epi64"]
++noncomputable def _mm512_ternarylogic_epi64 (IMM8 : I32) (a b c : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_ternarylogic_epi64 (IMM8.bv.extractLsb' 0 8) a.bits b.bits c.bits⟩
++
++@[step] theorem _mm512_ternarylogic_epi64_spec (IMM8 : I32) (a b c : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_ternarylogic_epi64 IMM8 a b c
++      ⦃ r => r = ⟨X86.mm512_ternarylogic_epi64 (IMM8.bv.extractLsb' 0 8) a.bits b.bits c.bits⟩ ⦄ := by
++  simp [_mm512_ternarylogic_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_permutexvar_epi64"]
++noncomputable def _mm512_permutexvar_epi64 (idx a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_permutexvar_epi64 idx.bits a.bits⟩
++
++@[step] theorem _mm512_permutexvar_epi64_spec (idx a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_permutexvar_epi64 idx a ⦃ r => r = ⟨X86.mm512_permutexvar_epi64 idx.bits a.bits⟩ ⦄ := by
++  simp [_mm512_permutexvar_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi32"]
++noncomputable def _mm512_unpacklo_epi32 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_unpacklo_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm512_unpacklo_epi32_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_unpacklo_epi32 a b ⦃ r => r = ⟨X86.mm512_unpacklo_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_unpacklo_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_unpackhi_epi32"]
++noncomputable def _mm512_unpackhi_epi32 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_unpackhi_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm512_unpackhi_epi32_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_unpackhi_epi32 a b ⦃ r => r = ⟨X86.mm512_unpackhi_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_unpackhi_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi64"]
++noncomputable def _mm512_unpacklo_epi64 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_unpacklo_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm512_unpacklo_epi64_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_unpacklo_epi64 a b ⦃ r => r = ⟨X86.mm512_unpacklo_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_unpacklo_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_unpackhi_epi64"]
++noncomputable def _mm512_unpackhi_epi64 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_unpackhi_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm512_unpackhi_epi64_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_unpackhi_epi64 a b ⦃ r => r = ⟨X86.mm512_unpackhi_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_unpackhi_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_cmpeq_epi32_mask"]
++noncomputable def _mm512_cmpeq_epi32_mask (a b : __m512i) : Result U16 := do
++  need512f; ok ⟨X86.mm512_cmpeq_epi32_mask a.bits b.bits⟩
++
++@[step] theorem _mm512_cmpeq_epi32_mask_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_cmpeq_epi32_mask a b ⦃ r => r = ⟨X86.mm512_cmpeq_epi32_mask a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_cmpeq_epi32_mask, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_cmpge_epi32_mask"]
++noncomputable def _mm512_cmpge_epi32_mask (a b : __m512i) : Result U16 := do
++  need512f; ok ⟨X86.mm512_cmpge_epi32_mask a.bits b.bits⟩
++
++@[step] theorem _mm512_cmpge_epi32_mask_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_cmpge_epi32_mask a b ⦃ r => r = ⟨X86.mm512_cmpge_epi32_mask a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_cmpge_epi32_mask, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_cmplt_epu32_mask"]
++noncomputable def _mm512_cmplt_epu32_mask (a b : __m512i) : Result U16 := do
++  need512f; ok ⟨X86.mm512_cmplt_epu32_mask a.bits b.bits⟩
++
++@[step] theorem _mm512_cmplt_epu32_mask_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_cmplt_epu32_mask a b ⦃ r => r = ⟨X86.mm512_cmplt_epu32_mask a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_cmplt_epu32_mask, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mask_add_epi32"]
++noncomputable def _mm512_mask_add_epi32 (src : __m512i) (k : U16) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mask_add_epi32 src.bits k.bv a.bits b.bits⟩
++
++@[step] theorem _mm512_mask_add_epi32_spec (src : __m512i) (k : U16) (a b : __m512i)
++    (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mask_add_epi32 src k a b ⦃ r => r = ⟨X86.mm512_mask_add_epi32 src.bits k.bv a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mask_add_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mask_sub_epi32"]
++noncomputable def _mm512_mask_sub_epi32 (src : __m512i) (k : U16) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mask_sub_epi32 src.bits k.bv a.bits b.bits⟩
++
++@[step] theorem _mm512_mask_sub_epi32_spec (src : __m512i) (k : U16) (a b : __m512i)
++    (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mask_sub_epi32 src k a b ⦃ r => r = ⟨X86.mm512_mask_sub_epi32 src.bits k.bv a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mask_sub_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mask_mov_epi32"]
++noncomputable def _mm512_mask_mov_epi32 (src : __m512i) (k : U16) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mask_mov_epi32 src.bits k.bv a.bits⟩
++
++@[step] theorem _mm512_mask_mov_epi32_spec (src : __m512i) (k : U16) (a : __m512i)
++    (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mask_mov_epi32 src k a ⦃ r => r = ⟨X86.mm512_mask_mov_epi32 src.bits k.bv a.bits⟩ ⦄ := by
++  simp [_mm512_mask_mov_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mask_xor_epi64"]
++noncomputable def _mm512_mask_xor_epi64 (src : __m512i) (k : U8) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mask_xor_epi64 src.bits k.bv a.bits b.bits⟩
++
++@[step] theorem _mm512_mask_xor_epi64_spec (src : __m512i) (k : U8) (a b : __m512i)
++    (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mask_xor_epi64 src k a b ⦃ r => r = ⟨X86.mm512_mask_xor_epi64 src.bits k.bv a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mask_xor_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mask_blend_epi64"]
++noncomputable def _mm512_mask_blend_epi64 (k : U8) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mask_blend_epi64 k.bv a.bits b.bits⟩
++
++@[step] theorem _mm512_mask_blend_epi64_spec (k : U8) (a b : __m512i)
++    (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mask_blend_epi64 k a b ⦃ r => r = ⟨X86.mm512_mask_blend_epi64 k.bv a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mask_blend_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.avx512f
++
++namespace core.core_arch.x86.avx512bw
++
++@[rust_fun "core::core_arch::x86::avx512bw::_mm512_shuffle_epi8"]
++noncomputable def _mm512_shuffle_epi8 (a b : __m512i) : Result __m512i := do
++  TargetFeature.require ["avx512bw"]
++  ok ⟨X86.mm512_shuffle_epi8 a.bits b.bits⟩
++
++@[step] theorem _mm512_shuffle_epi8_spec (a b : __m512i) (h : target_feature_enabled "avx512bw" = true) :
++    _mm512_shuffle_epi8 a b ⦃ r => r = ⟨X86.mm512_shuffle_epi8 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_shuffle_epi8, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.avx512bw
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/ShaNi.lean b/backends/lean/Aeneas/Std/CoreArch/X86/ShaNi.lean
+new file mode 100644
+index 00000000..570418be
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/ShaNi.lean
+@@ -0,0 +1,54 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.X86
++public import Aeneas.Std.TargetFeature
++
++set_option linter.style.nameCheck false
++set_option linter.internalConstructors false
++
++@[expose] public section
++
++/-! # x86-64 SHA-NI Intrinsics (`core::core_arch::x86::sha`) -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.x86
++
++namespace core.core_arch.x86.sha
++
++@[rust_fun "core::core_arch::x86::sha::_mm_sha256rnds2_epu32"]
++noncomputable def _mm_sha256rnds2_epu32 (a b k : __m128i) : Result __m128i := do
++  TargetFeature.require ["sha"]
++  ok ⟨X86.mm_sha256rnds2_epu32 a.bits b.bits k.bits⟩
++
++@[step] theorem _mm_sha256rnds2_epu32_spec (a b k : __m128i) (h : target_feature_enabled "sha" = true) :
++    _mm_sha256rnds2_epu32 a b k ⦃ r => r = ⟨X86.mm_sha256rnds2_epu32 a.bits b.bits k.bits⟩ ⦄ := by
++  simp [_mm_sha256rnds2_epu32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sha::_mm_sha256msg1_epu32"]
++noncomputable def _mm_sha256msg1_epu32 (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["sha"]
++  ok ⟨X86.mm_sha256msg1_epu32 a.bits b.bits⟩
++
++@[step] theorem _mm_sha256msg1_epu32_spec (a b : __m128i) (h : target_feature_enabled "sha" = true) :
++    _mm_sha256msg1_epu32 a b ⦃ r => r = ⟨X86.mm_sha256msg1_epu32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm_sha256msg1_epu32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sha::_mm_sha256msg2_epu32"]
++noncomputable def _mm_sha256msg2_epu32 (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["sha"]
++  ok ⟨X86.mm_sha256msg2_epu32 a.bits b.bits⟩
++
++@[step] theorem _mm_sha256msg2_epu32_spec (a b : __m128i) (h : target_feature_enabled "sha" = true) :
++    _mm_sha256msg2_epu32 a b ⦃ r => r = ⟨X86.mm_sha256msg2_epu32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm_sha256msg2_epu32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.sha
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean
+new file mode 100644
+index 00000000..4d819652
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean
+@@ -0,0 +1,134 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.CoreArch.Raw.X86
++public import Aeneas.Std.TargetFeature
++
++set_option linter.style.nameCheck false
++set_option linter.internalConstructors false
++
++@[expose] public section
++
++/-! # x86-64 SSE2, SSSE3, and SSE4.1 Intrinsics -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++open core.core_arch.x86
++
++namespace core.core_arch.x86.sse2
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_set_epi32"]
++noncomputable def _mm_set_epi32 (e3 e2 e1 e0 : I32) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_set_epi32 e3.bv e2.bv e1.bv e0.bv⟩
++
++@[step] theorem _mm_set_epi32_spec (e3 e2 e1 e0 : I32) (h : target_feature_enabled "sse2" = true) :
++    _mm_set_epi32 e3 e2 e1 e0 ⦃ r => r = ⟨X86.mm_set_epi32 e3.bv e2.bv e1.bv e0.bv⟩ ⦄ := by
++  simp [_mm_set_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_add_epi32"]
++noncomputable def _mm_add_epi32 (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_add_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm_add_epi32_spec (a b : __m128i) (h : target_feature_enabled "sse2" = true) :
++    _mm_add_epi32 a b ⦃ r => r = ⟨X86.mm_add_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm_add_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_shuffle_epi32"]
++noncomputable def _mm_shuffle_epi32 (IMM8 : I32) (a : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_shuffle_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm_shuffle_epi32_spec (IMM8 : I32) (a : __m128i) (h : target_feature_enabled "sse2" = true) :
++    _mm_shuffle_epi32 IMM8 a ⦃ r => r = ⟨X86.mm_shuffle_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm_shuffle_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_setzero_si128"]
++noncomputable def _mm_setzero_si128 : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_setzero_si128⟩
++
++@[step] theorem _mm_setzero_si128_spec (h : target_feature_enabled "sse2" = true) :
++    _mm_setzero_si128 ⦃ r => r = ⟨X86.mm_setzero_si128⟩ ⦄ := by
++  simp [_mm_setzero_si128, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_add_epi64"]
++noncomputable def _mm_add_epi64 (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_add_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm_add_epi64_spec (a b : __m128i) (h : target_feature_enabled "sse2" = true) :
++    _mm_add_epi64 a b ⦃ r => r = ⟨X86.mm_add_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm_add_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_xor_si128"]
++noncomputable def _mm_xor_si128 (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_xor_si128 a.bits b.bits⟩
++
++@[step] theorem _mm_xor_si128_spec (a b : __m128i) (h : target_feature_enabled "sse2" = true) :
++    _mm_xor_si128 a b ⦃ r => r = ⟨X86.mm_xor_si128 a.bits b.bits⟩ ⦄ := by
++  simp [_mm_xor_si128, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_slli_epi64"]
++noncomputable def _mm_slli_epi64 (IMM8 : I32) (a : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_slli_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm_slli_epi64_spec (IMM8 : I32) (a : __m128i) (h : target_feature_enabled "sse2" = true) :
++    _mm_slli_epi64 IMM8 a ⦃ r => r = ⟨X86.mm_slli_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm_slli_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse2::_mm_srli_epi64"]
++noncomputable def _mm_srli_epi64 (IMM8 : I32) (a : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_srli_epi64 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm_srli_epi64_spec (IMM8 : I32) (a : __m128i) (h : target_feature_enabled "sse2" = true) :
++    _mm_srli_epi64 IMM8 a ⦃ r => r = ⟨X86.mm_srli_epi64 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm_srli_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.sse2
++
++namespace core.core_arch.x86.ssse3
++
++@[rust_fun "core::core_arch::x86::ssse3::_mm_alignr_epi8"]
++noncomputable def _mm_alignr_epi8 (IMM8 : I32) (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["ssse3"]
++  ok ⟨X86.mm_alignr_epi8 IMM8.bv.toNat a.bits b.bits⟩
++
++@[step] theorem _mm_alignr_epi8_spec (IMM8 : I32) (a b : __m128i) (h : target_feature_enabled "ssse3" = true) :
++    _mm_alignr_epi8 IMM8 a b ⦃ r => r = ⟨X86.mm_alignr_epi8 IMM8.bv.toNat a.bits b.bits⟩ ⦄ := by
++  simp [_mm_alignr_epi8, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.ssse3
++
++namespace core.core_arch.x86.sse41
++
++@[rust_fun "core::core_arch::x86::sse41::_mm_blend_epi16"]
++noncomputable def _mm_blend_epi16 (IMM8 : I32) (a b : __m128i) : Result __m128i := do
++  TargetFeature.require ["sse4.1"]
++  ok ⟨X86.mm_blend_epi16 IMM8.bv.toNat a.bits b.bits⟩
++
++@[step] theorem _mm_blend_epi16_spec (IMM8 : I32) (a b : __m128i) (h : target_feature_enabled "sse4.1" = true) :
++    _mm_blend_epi16 IMM8 a b ⦃ r => r = ⟨X86.mm_blend_epi16 IMM8.bv.toNat a.bits b.bits⟩ ⦄ := by
++  simp [_mm_blend_epi16, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::sse41::_mm_extract_epi32"]
++noncomputable def _mm_extract_epi32 (IMM8 : I32) (a : __m128i) : Result I32 := do
++  TargetFeature.require ["sse4.1"]
++  ok ⟨X86.mm_extract_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm_extract_epi32_spec (IMM8 : I32) (a : __m128i) (h : target_feature_enabled "sse4.1" = true) :
++    _mm_extract_epi32 IMM8 a ⦃ r => r = ⟨X86.mm_extract_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm_extract_epi32, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86.sse41
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 9cbcb3ba..d36f0635 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1653,6 +1653,121 @@ let lean_builtin_funs =
+     mk_fun "ctutils::choice::{ctutils::choice::Choice}::to_bool" "ctutils.choice.Choice.to_bool";
+     mk_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<u8, u8>}::ct_eq" "U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq";
+     mk_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<[@T], [@T]>}::ct_eq" "Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq";
++    mk_fun "core::core_arch::aarch64::neon::generated::vbcaxq_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vbcaxq_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::veor3q_u64" "CoreArch.core.core_arch.aarch64.neon.generated.veor3q_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vrax1q_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vrax1q_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vsha512h2q_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vsha512h2q_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vsha512hq_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vsha512hq_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vsha512su0q_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vsha512su0q_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vsha512su1q_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vsha512su1q_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vsriq_n_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vsriq_n_u64";
++    mk_fun "core::core_arch::aarch64::neon::generated::vxarq_u64" "CoreArch.core.core_arch.aarch64.neon.generated.vxarq_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vaddq_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vaddq_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vaddq_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vaddq_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vandq_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vandq_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vbicq_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vbicq_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vcombine_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vcombine_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vcombine_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vcombine_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vcreate_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vcreate_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vdup_n_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vdup_n_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vdup_n_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vdup_n_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vdupq_n_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vdupq_n_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vdupq_n_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vdupq_n_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::veorq_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.veorq_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vextq_u16" "CoreArch.core.core_arch.arm_shared.neon.generated.vextq_u16";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vextq_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vextq_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vextq_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vextq_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vget_low_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vget_low_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vgetq_lane_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vgetq_lane_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vorrq_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vorrq_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u16_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u16_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u16_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u16_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u32_u16" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u32_u16";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u32_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u32_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u64_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u64_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u8_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u8_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vreinterpretq_u8_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vreinterpretq_u8_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vrev32q_u16" "CoreArch.core.core_arch.arm_shared.neon.generated.vrev32q_u16";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vrev32q_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vrev32q_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vrev64q_u8" "CoreArch.core.core_arch.arm_shared.neon.generated.vrev64q_u8";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vsetq_lane_u16" "CoreArch.core.core_arch.arm_shared.neon.generated.vsetq_lane_u16";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vsetq_lane_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vsetq_lane_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vsha256h2q_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vsha256h2q_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vsha256hq_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vsha256hq_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vsha256su0q_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vsha256su0q_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vsha256su1q_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vsha256su1q_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vshlq_n_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vshlq_n_u32";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vshlq_n_u64" "CoreArch.core.core_arch.arm_shared.neon.generated.vshlq_n_u64";
++    mk_fun "core::core_arch::arm_shared::neon::generated::vshrq_n_u32" "CoreArch.core.core_arch.arm_shared.neon.generated.vshrq_n_u32";
++    mk_fun "core::core_arch::x86::avx2::_mm256_add_epi32" "CoreArch.core.core_arch.x86.avx2._mm256_add_epi32";
++    mk_fun "core::core_arch::x86::avx2::_mm256_add_epi64" "CoreArch.core.core_arch.x86.avx2._mm256_add_epi64";
++    mk_fun "core::core_arch::x86::avx2::_mm256_alignr_epi8" "CoreArch.core.core_arch.x86.avx2._mm256_alignr_epi8";
++    mk_fun "core::core_arch::x86::avx2::_mm256_extracti128_si256" "CoreArch.core.core_arch.x86.avx2._mm256_extracti128_si256";
++    mk_fun "core::core_arch::x86::avx2::_mm256_and_si256" "CoreArch.core.core_arch.x86.avx2._mm256_and_si256";
++    mk_fun "core::core_arch::x86::avx2::_mm256_andnot_si256" "CoreArch.core.core_arch.x86.avx2._mm256_andnot_si256";
++    mk_fun "core::core_arch::x86::avx2::_mm256_broadcastsi128_si256" "CoreArch.core.core_arch.x86.avx2._mm256_broadcastsi128_si256";
++    mk_fun "core::core_arch::x86::avx2::_mm256_mullo_epi32" "CoreArch.core.core_arch.x86.avx2._mm256_mullo_epi32";
++    mk_fun "core::core_arch::x86::avx2::_mm256_or_si256" "CoreArch.core.core_arch.x86.avx2._mm256_or_si256";
++    mk_fun "core::core_arch::x86::avx2::_mm256_shuffle_epi8" "CoreArch.core.core_arch.x86.avx2._mm256_shuffle_epi8";
++    mk_fun "core::core_arch::x86::avx2::_mm256_slli_epi32" "CoreArch.core.core_arch.x86.avx2._mm256_slli_epi32";
++    mk_fun "core::core_arch::x86::avx2::_mm256_slli_epi64" "CoreArch.core.core_arch.x86.avx2._mm256_slli_epi64";
++    mk_fun "core::core_arch::x86::avx2::_mm256_srli_epi32" "CoreArch.core.core_arch.x86.avx2._mm256_srli_epi32";
++    mk_fun "core::core_arch::x86::avx2::_mm256_srli_epi64" "CoreArch.core.core_arch.x86.avx2._mm256_srli_epi64";
++    mk_fun "core::core_arch::x86::avx2::_mm256_xor_si256" "CoreArch.core.core_arch.x86.avx2._mm256_xor_si256";
++    mk_fun "core::core_arch::x86::avx512bw::_mm512_shuffle_epi8" "CoreArch.core.core_arch.x86.avx512bw._mm512_shuffle_epi8";
++    mk_fun "core::core_arch::x86::avx512f::_mm256_ror_epi32" "CoreArch.core.core_arch.x86.avx512f._mm256_ror_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm256_ternarylogic_epi32" "CoreArch.core.core_arch.x86.avx512f._mm256_ternarylogic_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_add_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_add_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_add_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_add_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_and_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_and_si512";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_broadcast_i32x4" "CoreArch.core.core_arch.x86.avx512f._mm512_broadcast_i32x4";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_cmpeq_epi32_mask" "CoreArch.core.core_arch.x86.avx512f._mm512_cmpeq_epi32_mask";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_cmpge_epi32_mask" "CoreArch.core.core_arch.x86.avx512f._mm512_cmpge_epi32_mask";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_cmplt_epu32_mask" "CoreArch.core.core_arch.x86.avx512f._mm512_cmplt_epu32_mask";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mask_add_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_add_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mask_blend_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_blend_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mask_mov_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_mov_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mask_sub_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_sub_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mask_xor_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_xor_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mullo_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mullo_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_or_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_or_si512";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_permutexvar_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_permutexvar_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_rol_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_rol_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_rolv_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_rolv_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_ror_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_ror_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_ror_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_ror_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_set1_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_set1_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_set_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_set_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_setzero_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_setzero_si512";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_slli_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_slli_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_srli_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_srli_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_ternarylogic_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_ternarylogic_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_ternarylogic_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_ternarylogic_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_unpackhi_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_unpackhi_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_unpackhi_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_unpackhi_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_unpacklo_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_unpacklo_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_xor_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_xor_si512";
++    mk_fun "core::core_arch::x86::avx::_mm256_set1_epi32" "CoreArch.core.core_arch.x86.avx._mm256_set1_epi32";
++    mk_fun "core::core_arch::x86::avx::_mm256_set_epi32" "CoreArch.core.core_arch.x86.avx._mm256_set_epi32";
++    mk_fun "core::core_arch::x86::avx::_mm256_set_m128i" "CoreArch.core.core_arch.x86.avx._mm256_set_m128i";
++    mk_fun "core::core_arch::x86::avx::_mm256_setzero_si256" "CoreArch.core.core_arch.x86.avx._mm256_setzero_si256";
++    mk_fun "core::core_arch::x86::sha::_mm_sha256msg1_epu32" "CoreArch.core.core_arch.x86.sha._mm_sha256msg1_epu32";
++    mk_fun "core::core_arch::x86::sha::_mm_sha256msg2_epu32" "CoreArch.core.core_arch.x86.sha._mm_sha256msg2_epu32";
++    mk_fun "core::core_arch::x86::sha::_mm_sha256rnds2_epu32" "CoreArch.core.core_arch.x86.sha._mm_sha256rnds2_epu32";
++    mk_fun "core::core_arch::x86::sse2::_mm_add_epi32" "CoreArch.core.core_arch.x86.sse2._mm_add_epi32";
++    mk_fun "core::core_arch::x86::sse2::_mm_add_epi64" "CoreArch.core.core_arch.x86.sse2._mm_add_epi64";
++    mk_fun "core::core_arch::x86::sse2::_mm_set_epi32" "CoreArch.core.core_arch.x86.sse2._mm_set_epi32";
++    mk_fun "core::core_arch::x86::sse2::_mm_setzero_si128" "CoreArch.core.core_arch.x86.sse2._mm_setzero_si128";
++    mk_fun "core::core_arch::x86::sse2::_mm_shuffle_epi32" "CoreArch.core.core_arch.x86.sse2._mm_shuffle_epi32";
++    mk_fun "core::core_arch::x86::sse2::_mm_slli_epi64" "CoreArch.core.core_arch.x86.sse2._mm_slli_epi64";
++    mk_fun "core::core_arch::x86::sse2::_mm_srli_epi64" "CoreArch.core.core_arch.x86.sse2._mm_srli_epi64";
++    mk_fun "core::core_arch::x86::sse2::_mm_xor_si128" "CoreArch.core.core_arch.x86.sse2._mm_xor_si128";
++    mk_fun "core::core_arch::x86::sse41::_mm_blend_epi16" "CoreArch.core.core_arch.x86.sse41._mm_blend_epi16";
++    mk_fun "core::core_arch::x86::sse41::_mm_extract_epi32" "CoreArch.core.core_arch.x86.sse41._mm_extract_epi32";
++    mk_fun "core::core_arch::x86::ssse3::_mm_alignr_epi8" "CoreArch.core.core_arch.x86.ssse3._mm_alignr_epi8";
+   ]
+ 
+ let lean_builtin_trait_decls =

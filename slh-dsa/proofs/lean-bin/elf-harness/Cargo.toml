@@ -1,0 +1,22 @@
+[package]
+name = "slhdsa-harness"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A freestanding Linux AArch64 executable around the `slhdsa` crate (default features: no
+# `unsafe` in the library). It has no libc, std or allocator crate: `_start`, three
+# syscalls and a bump allocator are the only code outside `slhdsa` and `core`/`alloc`.
+[dependencies]
+slhdsa = { path = "../../rust", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+overflow-checks = false
+
+[profile.dev]
+panic = "abort"

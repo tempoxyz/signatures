@@ -1,0 +1,16 @@
+name = "slhdsa_harness_x86"
+version = "0.1.0"
+defaultTargets = ["HarnessX86"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "HarnessX86"
+
+# Import FIPS 180/202/205 directly, not an independently maintained copy.
+[[lean_lib]]
+name = "Spec"
+srcDir = "../../lean"
+roots = ["Spec.Sha256", "Spec.Sha512", "Spec.Shake256", "Spec.SlhDsa", "Spec.Keys"]

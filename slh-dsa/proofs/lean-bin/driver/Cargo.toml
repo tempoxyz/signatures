@@ -1,0 +1,13 @@
+[package]
+name = "keccak-driver"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+slhdsa = { path = "../../rust", features = ["platform-sha2", "hazmat"] }
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+panic = "abort"
