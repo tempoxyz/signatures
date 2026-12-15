@@ -1,0 +1,31 @@
+From e228aee1b03c2cf01edb170780367945973f0b07 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Tue, 15 Dec 2026 14:33:36 +0000
+Subject: [PATCH 22/27] fix(interp): end shared loan when joining VSharedLoan
+ with VMutLoan
+
+---
+ src/interp/InterpMatchCtxs.ml | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/src/interp/InterpMatchCtxs.ml b/src/interp/InterpMatchCtxs.ml
+index ed2cd675..787d1dd9 100644
+--- a/src/interp/InterpMatchCtxs.ml
++++ b/src/interp/InterpMatchCtxs.ml
+@@ -429,9 +429,10 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
+             M.match_shared_loans match_rec ctx0 ctx1 ty id0 id1 sv
+         | VMutLoan id0, VMutLoan id1 ->
+             M.match_mut_loans match_rec ctx0 ctx1 ty id0 id1
+-        | VSharedLoan _, VMutLoan _ | VMutLoan _, VSharedLoan _ ->
+-            (* TODO: *)
+-            [%craise_recover] M.recover M.span "Unimplemented"
++        | VSharedLoan (id0, _), VMutLoan _ ->
++            raise (ValueMatchFailure (LoanInLeft id0))
++        | VMutLoan _, VSharedLoan (id1, _) ->
++            raise (ValueMatchFailure (LoanInRight id1))
+       end
+     | VSymbolic sv0, VSymbolic sv1 ->
+         [%cassert_recover] M.recover M.span
+-- 
+2.53.0
+
