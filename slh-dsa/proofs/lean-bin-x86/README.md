@@ -1,23 +1,26 @@
 # x86-64 Machine-Code Verification (`lean-bin-x86`)
 
-Formal machine-code proofs of compiled x86-64 Linux ELF cryptographic binaries from `rust/`,
+Formal machine-code proofs of compiled x86-64 Linux ELF cryptographic binaries,
 checked in Lean 4 (`v4.34.1`) against the pinned **Janus** x86-64 ISA semantics
 ([`Giulio2002/Janus`](https://github.com/Giulio2002/Janus) @ `119fcccaf1e89c5599a0507948c2ff8a45bd4e47`, MIT).
 
-Only [the linked harness](slhdsa-harness/README.md) proves process-level results:
-**6/36 successful operation/parameter-set pairs** (all SHAKE keygens). The three
-standalone kernel suites do not imply any additional process cases.
+## Live RustCrypto `slh-dsa` ELF + Binary-Level CT Trace Suite
 
-Each directory has a fail-closed `check.py`:
-1. Reproducible double-build of a static, no-PIE `no_std` x86-64 ELF directly from `../../rust` (`rustc 1.99.0`),
-   with its loaded image (every allocated section) pinned; paths are remapped and Rust crate
-   disambiguators (checkout-path dependent, `.symtab` only) are elided, so any checkout path gives the same result.
-2. Exact ELF / symbol / `.text` / `.rodata` byte binding against Lean `Code.lean`.
-3. Shared spec import for the harness; source comparison for the standalone kernels.
-4. Live execution test of the pinned ELF / bytes against FIPS references.
-5. `lake build`, standard-axiom-only audit (zero `sorry`, `axiom`, `native_decide`, `bv_decide`), and negative controls.
+| Directory | Target | ISA | Main proved theorems |
+|---|---|---|---|
+| `slhdsa-rustcrypto/` | `slh_dsa::SigningKey::<Shake128s>::ct_eq` (`slhdsa_rustcrypto_sk_ct_eq`, 278 B, 82 insns, compiled directly from `slh-dsa` + `tempoxyz/sponges` `keccak/first-block`) | x86-64 scalar | `SlhDsaRustCrypto.{sk_ct_eq_correct, sk_ct_eq_trace, ct_trace_eq, sk_ct_eq_nonvacuous, ct_trace_eq_nonvacuous, runSym_sound, checkSym_ok}`, `CtTrace.runTrace_agrees_with_run` |
 
-## Verified suites (`python3 -I -B check.py` passing)
+Run end-to-end verification (reproducible double-build, ELF/Code.lean binding, 3,029 native differential tests, `lake build`, axiom audit, and negative controls):
+
+```bash
+python3 -I -B slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/check.py
+```
+
+## Ported `rust-pq` Pinned Baseline Suites
+
+The four suites below are ported `rust-pq` reference baselines whose verified ELF bytes
+are checked into their respective `Code.lean` files; their `fixture/Cargo.toml` files declare
+standalone `[workspace]` blocks so `cargo metadata` in the repository root never fails.
 
 | Directory | Target | ISA | Main proved theorems |
 |---|---|---|---|

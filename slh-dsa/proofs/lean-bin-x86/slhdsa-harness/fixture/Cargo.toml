@@ -1,15 +1,16 @@
+[workspace]
+
 [package]
 name = "slhdsa-harness"
 version = "0.1.0"
 edition = "2021"
 publish = false
 
-# A freestanding Linux x86-64 executable around the `slhdsa` crate (default features: no
-# `unsafe` in the library). It has no libc, std or allocator crate: `_start`, three
-# syscalls, a bump allocator and byte-loop `memcpy`/`memset`/`memcmp` are the only code
-# outside `slhdsa` and `core`/`alloc`.
-[dependencies]
-slhdsa = { path = "../../../rust", default-features = false }
+# Pinned rust-pq baseline fixture: the verified ELF bytes are checked into HarnessX86/Code.lean.
+# Upstream rust-pq crate dependency (not vendored in RustCrypto/signatures):
+# [dependencies]
+# slhdsa = { path = "../../../rust", default-features = false }
+# For the live RustCrypto slh-dsa ELF proof, see ../slhdsa-rustcrypto/.
 
 [profile.release]
 opt-level = 3

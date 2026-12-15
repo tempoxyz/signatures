@@ -1,0 +1,14 @@
+{
+  "symbol": "slhdsa_rustcrypto_sk_ct_eq",
+  "demangled": "slh_dsa::SigningKey::<Shake128s>::ct_eq (via slhdsa_rustcrypto_sk_ct_eq)",
+  "elf": "fixture/target/x86_64-unknown-linux-gnu/release/slhdsa-rustcrypto-x86-fixture",
+  "elf_sha256": "a54b3fbdb7d2954f453ab7ebbb43108aa0b1f66106eedc6f851d30ed9cc14bf4",
+  "load_sha256": "e7b057d946881ecf73b4de0f7005d2bd1201ca8fa505d8ae103e9adbc9302f00",
+  "symbol_addr": "0x207700",
+  "code_bytes": 278,
+  "code_sha256": "938a4582236b246dbefc1ed5d48f6b059b4a8859349247163d03e8c8db7b82af",
+  "instructions": 82,
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "janus_rev": "119fcccaf1e89c5599a0507948c2ff8a45bd4e47"
+}
