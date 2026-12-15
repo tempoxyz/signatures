@@ -1,0 +1,433 @@
+import MlDsaExtracted.Types
+import MlDsaExtracted.Funs
+
+namespace MlDsaExtracted.Proofs
+
+open Aeneas Aeneas.Std Aeneas.Std.Mono Result
+open ml_dsa_extract_harness
+
+/-! ## Helper lemmas for monomorphized stdlib primitives -/
+
+private theorem to_slice_val {T : Type} {N : Usize} (a : Array T N) :
+    (Array.to_slice a).val = a.val := by
+  simp [Array.to_slice, Slice.from_val]
+
+private theorem ctEqList_of_decide {T : Type} [DecidableEq T]
+    (f : T → T → Result ctutils.choice.Choice)
+    (hf : ∀ x y, f x y = ok ⟨decide (x = y)⟩) :
+    ∀ (xs ys : List T), ctEqList f xs ys = ok (decide (xs = ys))
+  | [], [] => rfl
+  | [], _ :: _ => rfl
+  | _ :: _, [] => rfl
+  | x :: xs, y :: ys => by
+    simp only [ctEqList, hf, ctEqList_of_decide f hf xs ys]
+    by_cases h : x = y
+    · subst h; simp
+    · simp [h]
+
+private theorem ha_ct_eq_u8 {N : Usize} (a b : Array U8 N) :
+    ha_ct_eq a b = ok ⟨decide (a = b)⟩ := by
+  unfold ha_ct_eq MonoCtEq.ct_eq
+  dsimp [instMonoCtEqArray]
+  rw [ctEqList_of_decide MonoCtEq.ct_eq (fun _ _ => rfl)]
+  simp [Array.eq_iff]
+
+private theorem ha_ct_eq_u32 {N : Usize} (a b : Array U32 N) :
+    ha_ct_eq a b = ok ⟨decide (a = b)⟩ := by
+  unfold ha_ct_eq MonoCtEq.ct_eq
+  dsimp [instMonoCtEqArray]
+  rw [ctEqList_of_decide MonoCtEq.ct_eq (fun _ _ => rfl)]
+  simp [Array.eq_iff]
+
+private theorem slice_ct_eq_poly (a b : Slice module_lattice.algebra.Polynomial) :
+    slice_ct_eq a b = ok ⟨decide (a.val = b.val)⟩ := by
+  unfold slice_ct_eq MonoCtEq.ct_eq
+  dsimp [instMonoCtEqSlice]
+  by_cases hlen : a.length = b.length
+  · simp only [hlen, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+    have hpoly : ∀ x y : module_lattice.algebra.Polynomial,
+        (MonoCtEq.ct_eq x y : Result ctutils.choice.Choice) = ok ⟨decide (x = y)⟩ := fun x y => by
+      simpa [ha_ct_eq] using ha_ct_eq_u32 x y
+    rw [ctEqList_of_decide _ hpoly, bind_ok]
+  · have hne : a.val ≠ b.val := fun h => hlen (by simp [Slice.length, h])
+    simp [hlen, hne]
+
+private theorem eqList_of_decide {T : Type} [DecidableEq T]
+    (f : T → T → Result Bool)
+    (hf : ∀ x y, f x y = ok (decide (x = y))) :
+    ∀ (xs ys : List T), eqList f xs ys = ok (decide (xs = ys))
+  | [], [] => rfl
+  | [], _ :: _ => rfl
+  | _ :: _, [] => rfl
+  | x :: xs, y :: ys => by
+    simp only [eqList, hf, bind_ok]
+    by_cases h : x = y
+    · subst h; simp [eqList_of_decide f hf xs ys]
+    · simp [h]
+
+private theorem ha_eq_of_decide {T : Type} [DecidableEq T] [MonoPartialEq T T] {N : Usize}
+    (a b : Array T N)
+    (hf : ∀ x y : T, (MonoPartialEq.eq x y : Result Bool) = ok (decide (x = y))) :
+    ha_eq a b = ok (decide (a = b)) := by
+  unfold ha_eq MonoPartialEq.eq
+  dsimp [instMonoPartialEqArray]
+  rw [eqList_of_decide _ hf]
+  simp [Array.eq_iff]
+
+private theorem ha_eq_u8 {N : Usize} (a b : Array U8 N) :
+    ha_eq a b = ok (decide (a = b)) :=
+  ha_eq_of_decide a b (fun x y => by
+    show ok (x == y) = ok (decide (x = y))
+    by_cases h : x = y <;> simp [h])
+
+private theorem ha_eq_u32 {N : Usize} (a b : Array U32 N) :
+    ha_eq a b = ok (decide (a = b)) :=
+  ha_eq_of_decide a b (fun x y => by
+    show ok (x == y) = ok (decide (x = y))
+    by_cases h : x = y <;> simp [h])
+
+private theorem ha_eq_bool {N : Usize} (a b : Array Bool N) :
+    ha_eq a b = ok (decide (a = b)) :=
+  ha_eq_of_decide a b (fun x y => by
+    show ok (x == y) = ok (decide (x = y))
+    cases x <;> cases y <;> rfl)
+
+private theorem ha_eq_poly {N : Usize} (a b : Array module_lattice.algebra.Polynomial N) :
+    ha_eq a b = ok (decide (a = b)) :=
+  ha_eq_of_decide a b (fun x y => by simpa [ha_eq] using ha_eq_u32 x y)
+
+private theorem ha_eq_array_bool {M N : Usize} (a b : Array (Array Bool M) N) :
+    ha_eq a b = ok (decide (a = b)) :=
+  ha_eq_of_decide a b (fun x y => by simpa [ha_eq] using ha_eq_bool x y)
+
+/-! ## Headline Theorems on Extracted RustCrypto ml-dsa (FIPS 204: ML-DSA-44, 65, 87) -/
+
+/-- 1. ml_dsa_44_sk_to_seed returns the exact 32-byte seed. -/
+theorem ml_dsa_44_sk_to_seed_exact (sk : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_to_seed sk = ok sk.seed.inner := rfl
+
+/-- 2. ml_dsa_65_sk_to_seed returns the exact 32-byte seed. -/
+theorem ml_dsa_65_sk_to_seed_exact (sk : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_to_seed sk = ok sk.seed.inner := rfl
+
+/-- 3. ml_dsa_87_sk_to_seed returns the exact 32-byte seed. -/
+theorem ml_dsa_87_sk_to_seed_exact (sk : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_to_seed sk = ok sk.seed.inner := rfl
+
+/-- 4. ml_dsa_44_esk_ct_eq compares all 6 canonical key components (rho, K, tr, s1, s2, t0). -/
+theorem ml_dsa_44_esk_ct_eq_exact (a b : ml_dsa.signing.ExpandedSigningKey) :
+    ml_dsa_44_esk_ct_eq a b =
+      ok ⟨decide (a.rho = b.rho ∧ a.K = b.K ∧ a.tr = b.tr ∧
+                  a.s1 = b.s1 ∧ a.s2 = b.s2 ∧ a.t0 = b.t0)⟩ := by
+  unfold ml_dsa_44_esk_ct_eq
+    ml_dsa.signing.ExpandedSigningKey.Insts.CtutilsTraitsCt_eqCtEqExpandedSigningKeyMlDsa44.ct_eq
+    module_lattice.algebra.Vector.Insts.CtutilsTraitsCt_eqCtEqVectorBaseFieldUInt_3UInt_4UInt_5UTermB1B0B0.ct_eq
+    ha_as_slice choice_and
+  simp only [bind_ok, ha_ct_eq_u8, slice_ct_eq_poly, to_slice_val, ← Array.eq_iff]
+  by_cases h1 : a.rho = b.rho <;> by_cases h2 : a.K = b.K <;>
+    by_cases h3 : a.tr = b.tr <;> by_cases h4 : a.s1 = b.s1 <;>
+    by_cases h5 : a.s2 = b.s2 <;> by_cases h6 : a.t0 = b.t0 <;>
+    simp [h1, h2, h3, h4, h5, h6]
+
+/-- 5. ml_dsa_65_esk_ct_eq compares all 6 canonical key components (rho, K, tr, s1, s2, t0). -/
+theorem ml_dsa_65_esk_ct_eq_exact (a b : ml_dsa.signing.ExpandedSigningKey_1) :
+    ml_dsa_65_esk_ct_eq a b =
+      ok ⟨decide (a.rho = b.rho ∧ a.K = b.K ∧ a.tr = b.tr ∧
+                  a.s1 = b.s1 ∧ a.s2 = b.s2 ∧ a.t0 = b.t0)⟩ := by
+  unfold ml_dsa_65_esk_ct_eq
+    ml_dsa.signing.ExpandedSigningKey_1.Insts.CtutilsTraitsCt_eqCtEqExpandedSigningKey_1MlDsa65.ct_eq
+    module_lattice.algebra.Vector_1.Insts.CtutilsTraitsCt_eqCtEqVector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.ct_eq
+    module_lattice.algebra.Vector_2.Insts.CtutilsTraitsCt_eqCtEqVector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.ct_eq
+    ha_as_slice choice_and
+  simp only [bind_ok, ha_ct_eq_u8, slice_ct_eq_poly, to_slice_val, ← Array.eq_iff]
+  by_cases h1 : a.rho = b.rho <;> by_cases h2 : a.K = b.K <;>
+    by_cases h3 : a.tr = b.tr <;> by_cases h4 : a.s1 = b.s1 <;>
+    by_cases h5 : a.s2 = b.s2 <;> by_cases h6 : a.t0 = b.t0 <;>
+    simp [h1, h2, h3, h4, h5, h6]
+
+/-- 6. ml_dsa_87_esk_ct_eq compares all 6 canonical key components (rho, K, tr, s1, s2, t0). -/
+theorem ml_dsa_87_esk_ct_eq_exact (a b : ml_dsa.signing.ExpandedSigningKey_2) :
+    ml_dsa_87_esk_ct_eq a b =
+      ok ⟨decide (a.rho = b.rho ∧ a.K = b.K ∧ a.tr = b.tr ∧
+                  a.s1 = b.s1 ∧ a.s2 = b.s2 ∧ a.t0 = b.t0)⟩ := by
+  unfold ml_dsa_87_esk_ct_eq
+    ml_dsa.signing.ExpandedSigningKey_2.Insts.CtutilsTraitsCt_eqCtEqExpandedSigningKey_2MlDsa87.ct_eq
+    module_lattice.algebra.Vector_3.Insts.CtutilsTraitsCt_eqCtEqVector_3BaseFieldUInt_15UInt_10UInt_5UTermB1B1B1.ct_eq
+    module_lattice.algebra.Vector_4.Insts.CtutilsTraitsCt_eqCtEqVector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.ct_eq
+    ha_as_slice choice_and
+  simp only [bind_ok, ha_ct_eq_u8, slice_ct_eq_poly, to_slice_val, ← Array.eq_iff]
+  by_cases h1 : a.rho = b.rho <;> by_cases h2 : a.K = b.K <;>
+    by_cases h3 : a.tr = b.tr <;> by_cases h4 : a.s1 = b.s1 <;>
+    by_cases h5 : a.s2 = b.s2 <;> by_cases h6 : a.t0 = b.t0 <;>
+    simp [h1, h2, h3, h4, h5, h6]
+
+/-- 7. ml_dsa_44_sk_ct_eq checks expanded key components and 32-byte seed in constant time. -/
+theorem ml_dsa_44_sk_ct_eq_exact (a b : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_ct_eq a b =
+      ok ⟨decide (a.expanded_key.inner.rho = b.expanded_key.inner.rho ∧
+                  a.expanded_key.inner.K = b.expanded_key.inner.K ∧
+                  a.expanded_key.inner.tr = b.expanded_key.inner.tr ∧
+                  a.expanded_key.inner.s1 = b.expanded_key.inner.s1 ∧
+                  a.expanded_key.inner.s2 = b.expanded_key.inner.s2 ∧
+                  a.expanded_key.inner.t0 = b.expanded_key.inner.t0 ∧
+                  a.seed.inner = b.seed.inner)⟩ := by
+  unfold ml_dsa_44_sk_ct_eq
+    ml_dsa.signing.SigningKey.Insts.CtutilsTraitsCt_eqCtEqSigningKeyMlDsa44.ct_eq
+    module_lattice.maybe_box.MaybeBox.Insts.CoreOpsDerefDeref.deref
+    module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref
+  have hesk := ml_dsa_44_esk_ct_eq_exact a.expanded_key.inner b.expanded_key.inner
+  unfold ml_dsa_44_esk_ct_eq at hesk
+  simp only [bind_ok, hesk, ha_ct_eq_u8, choice_and]
+  by_cases h1 : a.expanded_key.inner.rho = b.expanded_key.inner.rho ∧
+      a.expanded_key.inner.K = b.expanded_key.inner.K ∧
+      a.expanded_key.inner.tr = b.expanded_key.inner.tr ∧
+      a.expanded_key.inner.s1 = b.expanded_key.inner.s1 ∧
+      a.expanded_key.inner.s2 = b.expanded_key.inner.s2 ∧
+      a.expanded_key.inner.t0 = b.expanded_key.inner.t0 <;>
+    by_cases h2 : a.seed.inner = b.seed.inner <;> simp [h1, h2]
+
+/-- 8. ml_dsa_65_sk_ct_eq checks expanded key components and 32-byte seed in constant time. -/
+theorem ml_dsa_65_sk_ct_eq_exact (a b : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_ct_eq a b =
+      ok ⟨decide (a.expanded_key.inner.rho = b.expanded_key.inner.rho ∧
+                  a.expanded_key.inner.K = b.expanded_key.inner.K ∧
+                  a.expanded_key.inner.tr = b.expanded_key.inner.tr ∧
+                  a.expanded_key.inner.s1 = b.expanded_key.inner.s1 ∧
+                  a.expanded_key.inner.s2 = b.expanded_key.inner.s2 ∧
+                  a.expanded_key.inner.t0 = b.expanded_key.inner.t0 ∧
+                  a.seed.inner = b.seed.inner)⟩ := by
+  unfold ml_dsa_65_sk_ct_eq
+    ml_dsa.signing.SigningKey_1.Insts.CtutilsTraitsCt_eqCtEqSigningKey_1MlDsa65.ct_eq
+    module_lattice.maybe_box.MaybeBox_5.Insts.CoreOpsDerefDeref.deref
+    module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref
+  have hesk := ml_dsa_65_esk_ct_eq_exact a.expanded_key.inner b.expanded_key.inner
+  unfold ml_dsa_65_esk_ct_eq at hesk
+  simp only [bind_ok, hesk, ha_ct_eq_u8, choice_and]
+  by_cases h1 : a.expanded_key.inner.rho = b.expanded_key.inner.rho ∧
+      a.expanded_key.inner.K = b.expanded_key.inner.K ∧
+      a.expanded_key.inner.tr = b.expanded_key.inner.tr ∧
+      a.expanded_key.inner.s1 = b.expanded_key.inner.s1 ∧
+      a.expanded_key.inner.s2 = b.expanded_key.inner.s2 ∧
+      a.expanded_key.inner.t0 = b.expanded_key.inner.t0 <;>
+    by_cases h2 : a.seed.inner = b.seed.inner <;> simp [h1, h2]
+
+/-- 9. ml_dsa_87_sk_ct_eq checks expanded key components and 32-byte seed in constant time. -/
+theorem ml_dsa_87_sk_ct_eq_exact (a b : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_ct_eq a b =
+      ok ⟨decide (a.expanded_key.inner.rho = b.expanded_key.inner.rho ∧
+                  a.expanded_key.inner.K = b.expanded_key.inner.K ∧
+                  a.expanded_key.inner.tr = b.expanded_key.inner.tr ∧
+                  a.expanded_key.inner.s1 = b.expanded_key.inner.s1 ∧
+                  a.expanded_key.inner.s2 = b.expanded_key.inner.s2 ∧
+                  a.expanded_key.inner.t0 = b.expanded_key.inner.t0 ∧
+                  a.seed.inner = b.seed.inner)⟩ := by
+  unfold ml_dsa_87_sk_ct_eq
+    ml_dsa.signing.SigningKey_2.Insts.CtutilsTraitsCt_eqCtEqSigningKey_2MlDsa87.ct_eq
+    module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
+    module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref
+  have hesk := ml_dsa_87_esk_ct_eq_exact a.expanded_key.inner b.expanded_key.inner
+  unfold ml_dsa_87_esk_ct_eq at hesk
+  simp only [bind_ok, hesk, ha_ct_eq_u8, choice_and]
+  by_cases h1 : a.expanded_key.inner.rho = b.expanded_key.inner.rho ∧
+      a.expanded_key.inner.K = b.expanded_key.inner.K ∧
+      a.expanded_key.inner.tr = b.expanded_key.inner.tr ∧
+      a.expanded_key.inner.s1 = b.expanded_key.inner.s1 ∧
+      a.expanded_key.inner.s2 = b.expanded_key.inner.s2 ∧
+      a.expanded_key.inner.t0 = b.expanded_key.inner.t0 <;>
+    by_cases h2 : a.seed.inner = b.seed.inner <;> simp [h1, h2]
+
+/-- 10. ml_dsa_44_sk_ct_eq is reflexive and symmetric. -/
+theorem ml_dsa_44_sk_ct_eq_refl (a : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_ct_eq a a = ok ⟨true⟩ := by
+  simp [ml_dsa_44_sk_ct_eq_exact]
+
+theorem ml_dsa_44_sk_ct_eq_symm (a b : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_ct_eq a b = ml_dsa_44_sk_ct_eq b a := by
+  simp [ml_dsa_44_sk_ct_eq_exact, eq_comm]
+
+/-- 11. ml_dsa_65_sk_ct_eq is reflexive. -/
+theorem ml_dsa_65_sk_ct_eq_refl (a : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_ct_eq a a = ok ⟨true⟩ := by
+  simp [ml_dsa_65_sk_ct_eq_exact]
+
+/-- 12. ml_dsa_87_sk_ct_eq is reflexive. -/
+theorem ml_dsa_87_sk_ct_eq_refl (a : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_ct_eq a a = ok ⟨true⟩ := by
+  simp [ml_dsa_87_sk_ct_eq_exact]
+
+/-- 13. ml_dsa_44_sk_eq agrees with ml_dsa_44_sk_ct_eq. -/
+theorem ml_dsa_44_sk_eq_matches_ct_eq (a b : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_eq a b = (do let c ← ml_dsa_44_sk_ct_eq a b; ok c.val) := by
+  unfold ml_dsa_44_sk_eq ml_dsa_44_sk_ct_eq
+    ml_dsa.signing.SigningKey.Insts.CoreCmpPartialEqSigningKeyMlDsa44.eq
+  have h := ml_dsa_44_sk_ct_eq_exact a b
+  unfold ml_dsa_44_sk_ct_eq at h
+  simp [h, into, MonoFrom.fromVal]
+
+/-- 14. ml_dsa_65_sk_eq agrees with ml_dsa_65_sk_ct_eq. -/
+theorem ml_dsa_65_sk_eq_matches_ct_eq (a b : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_eq a b = (do let c ← ml_dsa_65_sk_ct_eq a b; ok c.val) := by
+  unfold ml_dsa_65_sk_eq ml_dsa_65_sk_ct_eq
+    ml_dsa.signing.SigningKey_1.Insts.CoreCmpPartialEqSigningKey_1MlDsa65.eq
+  have h := ml_dsa_65_sk_ct_eq_exact a b
+  unfold ml_dsa_65_sk_ct_eq at h
+  simp [h, into, MonoFrom.fromVal]
+
+/-- 15. ml_dsa_87_sk_eq agrees with ml_dsa_87_sk_ct_eq. -/
+theorem ml_dsa_87_sk_eq_matches_ct_eq (a b : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_eq a b = (do let c ← ml_dsa_87_sk_ct_eq a b; ok c.val) := by
+  unfold ml_dsa_87_sk_eq ml_dsa_87_sk_ct_eq
+    ml_dsa.signing.SigningKey_2.Insts.CoreCmpPartialEqSigningKey_2MlDsa87.eq
+  have h := ml_dsa_87_sk_ct_eq_exact a b
+  unfold ml_dsa_87_sk_ct_eq at h
+  simp [h, into, MonoFrom.fromVal]
+
+/-- 16. ml_dsa_44_vk_eq decides exact structural equality of ML-DSA-44 verifying keys. -/
+theorem ml_dsa_44_vk_eq_exact (a b : ml_dsa.verifying.VerifyingKey) :
+    ml_dsa_44_vk_eq a b = ok (decide (a = b)) := by
+  unfold ml_dsa_44_vk_eq
+    ml_dsa.verifying.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKeyMlDsa44.eq
+    module_lattice.maybe_box.MaybeBox_3.Insts.CoreCmpPartialEqMaybeBox_3VectorBaseFieldUInt_3UInt_4UInt_5UTermB1B0B0.eq
+    module_lattice.algebra.Vector.Insts.CoreCmpPartialEqVectorBaseFieldUInt_3UInt_4UInt_5UTermB1B0B0.eq
+    module_lattice.maybe_box.MaybeBox_4.Insts.CoreCmpPartialEqMaybeBox_4PrecomputedValuesMlDsa44.eq
+    ml_dsa.verifying.PrecomputedValues.Insts.CoreCmpPartialEqPrecomputedValuesMlDsa44.eq
+    ml_dsa.algebra.NttMatrix.Insts.CoreCmpPartialEqNttMatrixUInt_3UInt_4UInt_5UTermB1B0B0UInt_3UInt_4UInt_5UTermB1B0B0.eq
+    module_lattice.algebra.NttVector.Insts.CoreCmpPartialEqNttVectorBaseFieldUInt_3UInt_4UInt_5UTermB1B0B0.eq
+  have hA : ha_eq a.precomputed_values.inner.A_hat b.precomputed_values.inner.A_hat =
+      ok (decide (a.precomputed_values.inner.A_hat = b.precomputed_values.inner.A_hat)) :=
+    ha_eq_of_decide _ _ (fun _ _ => rfl)
+  simp only [ha_eq_u8, ha_eq_poly, hA, bind_ok]
+  cases a with | mk r1 t1 p1 =>
+  cases b with | mk r2 t2 p2 =>
+  cases t1 with | mk t1i =>
+  cases t2 with | mk t2i =>
+  cases p1 with | mk p1i =>
+  cases p2 with | mk p2i =>
+  cases p1i with | mk a1 tr1 th1 =>
+  cases p2i with | mk a2 tr2 th2 =>
+  by_cases h1 : r1 = r2 <;> by_cases h2 : t1i = t2i <;>
+    by_cases h3 : a1 = a2 <;> by_cases h4 : tr1 = tr2 <;> by_cases h5 : th1 = th2 <;>
+    simp [h1, h2, h3, h4, h5]
+
+/-- 17. ml_dsa_65_vk_eq decides exact structural equality of ML-DSA-65 verifying keys. -/
+theorem ml_dsa_65_vk_eq_exact (a b : ml_dsa.verifying.VerifyingKey_1) :
+    ml_dsa_65_vk_eq a b = ok (decide (a = b)) := by
+  unfold ml_dsa_65_vk_eq
+    ml_dsa.verifying.VerifyingKey_1.Insts.CoreCmpPartialEqVerifyingKey_1MlDsa65.eq
+    module_lattice.maybe_box.MaybeBox_7.Insts.CoreCmpPartialEqMaybeBox_7Vector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.eq
+    module_lattice.algebra.Vector_2.Insts.CoreCmpPartialEqVector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.eq
+    module_lattice.maybe_box.MaybeBox_8.Insts.CoreCmpPartialEqMaybeBox_8PrecomputedValues_1MlDsa65.eq
+    ml_dsa.verifying.PrecomputedValues_1.Insts.CoreCmpPartialEqPrecomputedValues_1MlDsa65.eq
+    ml_dsa.algebra.NttMatrix_1.Insts.CoreCmpPartialEqNttMatrix_1UInt_9UInt_10UInt_5UTermB1B1B0UInt_14UInt_4UInt_5UTermB1B0B1.eq
+    module_lattice.algebra.NttVector_2.Insts.CoreCmpPartialEqNttVector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.eq
+  have hA : ha_eq a.precomputed_values.inner.A_hat b.precomputed_values.inner.A_hat =
+      ok (decide (a.precomputed_values.inner.A_hat = b.precomputed_values.inner.A_hat)) :=
+    ha_eq_of_decide _ _ (fun _ _ => rfl)
+  simp only [ha_eq_u8, ha_eq_poly, hA, bind_ok]
+  cases a with | mk r1 t1 p1 =>
+  cases b with | mk r2 t2 p2 =>
+  cases t1 with | mk t1i =>
+  cases t2 with | mk t2i =>
+  cases p1 with | mk p1i =>
+  cases p2 with | mk p2i =>
+  cases p1i with | mk a1 tr1 th1 =>
+  cases p2i with | mk a2 tr2 th2 =>
+  by_cases h1 : r1 = r2 <;> by_cases h2 : t1i = t2i <;>
+    by_cases h3 : a1 = a2 <;> by_cases h4 : tr1 = tr2 <;> by_cases h5 : th1 = th2 <;>
+    simp [h1, h2, h3, h4, h5]
+
+/-- 18. ml_dsa_87_vk_eq decides exact structural equality of ML-DSA-87 verifying keys. -/
+theorem ml_dsa_87_vk_eq_exact (a b : ml_dsa.verifying.VerifyingKey_2) :
+    ml_dsa_87_vk_eq a b = ok (decide (a = b)) := by
+  unfold ml_dsa_87_vk_eq
+    ml_dsa.verifying.VerifyingKey_2.Insts.CoreCmpPartialEqVerifyingKey_2MlDsa87.eq
+    module_lattice.maybe_box.MaybeBox_12.Insts.CoreCmpPartialEqMaybeBox_12Vector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.eq
+    module_lattice.algebra.Vector_4.Insts.CoreCmpPartialEqVector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.eq
+    module_lattice.maybe_box.MaybeBox_13.Insts.CoreCmpPartialEqMaybeBox_13PrecomputedValues_2MlDsa87.eq
+    ml_dsa.verifying.PrecomputedValues_2.Insts.CoreCmpPartialEqPrecomputedValues_2MlDsa87.eq
+    ml_dsa.algebra.NttMatrix_2.Insts.CoreCmpPartialEqNttMatrix_2UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0UInt_15UInt_10UInt_5UTermB1B1B1.eq
+    module_lattice.algebra.NttVector_4.Insts.CoreCmpPartialEqNttVector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.eq
+  have hA : ha_eq a.precomputed_values.inner.A_hat b.precomputed_values.inner.A_hat =
+      ok (decide (a.precomputed_values.inner.A_hat = b.precomputed_values.inner.A_hat)) :=
+    ha_eq_of_decide _ _ (fun _ _ => rfl)
+  simp only [ha_eq_u8, ha_eq_poly, hA, bind_ok]
+  cases a with | mk r1 t1 p1 =>
+  cases b with | mk r2 t2 p2 =>
+  cases t1 with | mk t1i =>
+  cases t2 with | mk t2i =>
+  cases p1 with | mk p1i =>
+  cases p2 with | mk p2i =>
+  cases p1i with | mk a1 tr1 th1 =>
+  cases p2i with | mk a2 tr2 th2 =>
+  by_cases h1 : r1 = r2 <;> by_cases h2 : t1i = t2i <;>
+    by_cases h3 : a1 = a2 <;> by_cases h4 : tr1 = tr2 <;> by_cases h5 : th1 = th2 <;>
+    simp [h1, h2, h3, h4, h5]
+
+/-- 19. ml_dsa_44_sig_eq decides exact structural equality of ML-DSA-44 signatures. -/
+theorem ml_dsa_44_sig_eq_exact (a b : ml_dsa.Signature) :
+    ml_dsa_44_sig_eq a b = ok (decide (a = b)) := by
+  unfold ml_dsa_44_sig_eq
+    ml_dsa.Signature.Insts.CoreCmpPartialEqSignatureMlDsa44.eq
+    module_lattice.maybe_box.MaybeBox_3.Insts.CoreCmpPartialEqMaybeBox_3VectorBaseFieldUInt_3UInt_4UInt_5UTermB1B0B0.eq
+    module_lattice.algebra.Vector.Insts.CoreCmpPartialEqVectorBaseFieldUInt_3UInt_4UInt_5UTermB1B0B0.eq
+    ml_dsa.hint.Hint.Insts.CoreCmpPartialEqHintMlDsa44.eq
+    module_lattice.maybe_box.MaybeBox_15.Insts.CoreCmpPartialEqMaybeBox_15ArrayArrayBool2564.eq
+  simp only [ha_eq_u8, ha_eq_poly, ha_eq_array_bool, bind_ok]
+  cases a with | mk c1 z1 h1 =>
+  cases b with | mk c2 z2 h2 =>
+  cases z1 with | mk z1i =>
+  cases z2 with | mk z2i =>
+  cases h1 with | mk h1i =>
+  cases h2 with | mk h2i =>
+  by_cases hc : c1 = c2 <;> by_cases hz : z1i = z2i <;> by_cases hh : h1i = h2i <;>
+    simp [hc, hz, hh]
+
+/-- 20. ml_dsa_65_sig_eq decides exact structural equality of ML-DSA-65 signatures. -/
+theorem ml_dsa_65_sig_eq_exact (a b : ml_dsa.Signature_1) :
+    ml_dsa_65_sig_eq a b = ok (decide (a = b)) := by
+  unfold ml_dsa_65_sig_eq
+    ml_dsa.Signature_1.Insts.CoreCmpPartialEqSignature_1MlDsa65.eq
+    module_lattice.maybe_box.MaybeBox_9.Insts.CoreCmpPartialEqMaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.eq
+    module_lattice.algebra.Vector_1.Insts.CoreCmpPartialEqVector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.eq
+    ml_dsa.hint.Hint_1.Insts.CoreCmpPartialEqHint_1MlDsa65.eq
+    module_lattice.maybe_box.MaybeBox_16.Insts.CoreCmpPartialEqMaybeBox_16ArrayArrayBool2566.eq
+  simp only [ha_eq_u8, ha_eq_poly, ha_eq_array_bool, bind_ok]
+  cases a with | mk c1 z1 h1 =>
+  cases b with | mk c2 z2 h2 =>
+  cases z1 with | mk z1i =>
+  cases z2 with | mk z2i =>
+  cases h1 with | mk h1i =>
+  cases h2 with | mk h2i =>
+  by_cases hc : c1 = c2 <;> by_cases hz : z1i = z2i <;> by_cases hh : h1i = h2i <;>
+    simp [hc, hz, hh]
+
+/-- 21. ml_dsa_87_sig_eq decides exact structural equality of ML-DSA-87 signatures. -/
+theorem ml_dsa_87_sig_eq_exact (a b : ml_dsa.Signature_2) :
+    ml_dsa_87_sig_eq a b = ok (decide (a = b)) := by
+  unfold ml_dsa_87_sig_eq
+    ml_dsa.Signature_2.Insts.CoreCmpPartialEqSignature_2MlDsa87.eq
+    module_lattice.maybe_box.MaybeBox_14.Insts.CoreCmpPartialEqMaybeBox_14Vector_3BaseFieldUInt_15UInt_10UInt_5UTermB1B1B1.eq
+    module_lattice.algebra.Vector_3.Insts.CoreCmpPartialEqVector_3BaseFieldUInt_15UInt_10UInt_5UTermB1B1B1.eq
+    ml_dsa.hint.Hint_2.Insts.CoreCmpPartialEqHint_2MlDsa87.eq
+    module_lattice.maybe_box.MaybeBox_17.Insts.CoreCmpPartialEqMaybeBox_17ArrayArrayBool2568.eq
+  simp only [ha_eq_u8, ha_eq_poly, ha_eq_array_bool, bind_ok]
+  cases a with | mk c1 z1 h1 =>
+  cases b with | mk c2 z2 h2 =>
+  cases z1 with | mk z1i =>
+  cases z2 with | mk z2i =>
+  cases h1 with | mk h1i =>
+  cases h2 with | mk h2i =>
+  by_cases hc : c1 = c2 <;> by_cases hz : z1i = z2i <;> by_cases hh : h1i = h2i <;>
+    simp [hc, hz, hh]
+
+/-- 22. ml_dsa_44/65/87_sig_c_tilde return the exact challenge commitment bytes. -/
+theorem ml_dsa_44_sig_c_tilde_exact (sig : ml_dsa.Signature) :
+    ml_dsa_44_sig_c_tilde sig = ok sig.c_tilde := rfl
+
+theorem ml_dsa_65_sig_c_tilde_exact (sig : ml_dsa.Signature_1) :
+    ml_dsa_65_sig_c_tilde sig = ok sig.c_tilde := rfl
+
+theorem ml_dsa_87_sig_c_tilde_exact (sig : ml_dsa.Signature_2) :
+    ml_dsa_87_sig_c_tilde sig = ok sig.c_tilde := rfl
+
+end MlDsaExtracted.Proofs
