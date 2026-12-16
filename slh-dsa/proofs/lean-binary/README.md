@@ -4,7 +4,9 @@ A Lean proof that the release AArch64 machine code of
 `slhdsa::sha256::compress_portable` (and the library's `sha256::schedule` it
 calls) computes `Spec.SHA256.compress` from `lean/Spec/Sha256.lean`.
 
-Check it with `scripts/check-binary-compress.sh`: it rebuilds `harness/` for
+> **Pinned `rust-pq` AArch64 baseline**: The 247 instruction words verified here (`RpqBinary/Program.lean`) come from the pinned `rust-pq` (`slhdsa`) AArch64 ELF (`sha256 2494eebb50e9fbd8a05d9698ebab7b04748e857d647421e87ccd50305c5ab493`), NOT the in-repo RustCrypto `slh-dsa` crate.
+
+Check it with `scripts/check-binary-compress.sh`: by default it checks the checked-in `RpqBinary/Program.lean`, rejects `sorry`, `axiom`, `native_decide` and `bv_decide`, builds `RpqBinary` and audits `RpqBinary.compress_portable_correct`'s axioms. With `--rebuild-elf` (requires an external `rust-pq` checkout at `../rust`, pinned rustc 1.99.0 via `harness/rust-toolchain.toml`, and `aarch64-linux-gnu-gcc` on non-AArch64 hosts), it also rebuilds `harness/` for
 `aarch64-unknown-linux-gnu`, regenerates `RpqBinary/Program.lean` from the ELF with
 `scripts/binary-compress/gen.py` and fails if it differs, rejects `sorry`,
 `axiom`, `native_decide` and `bv_decide`, builds the library and checks that the

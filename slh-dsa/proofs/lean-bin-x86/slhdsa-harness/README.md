@@ -22,7 +22,9 @@ proofs and native tests do not increase the table counts.
 
 ## Fixture
 
-- `fixture/` links `../../../rust` (the `slhdsa` crate, default features), built by `build.sh` with
+> **Pinned `rust-pq` baseline**: This suite verifies checked-in machine code (`HarnessX86/Code.lean` and `HarnessX86/Image.lean`) compiled from the external `rust-pq` (`slhdsa`) crate, NOT the in-repo RustCrypto `slh-dsa` crate. For the live RustCrypto `slh-dsa` ELF proof with reproducible double-build, see [`../slhdsa-rustcrypto/`](../slhdsa-rustcrypto/README.md).
+
+- `fixture/` is the historical `rust-pq` harness fixture (external `rust/` crate is not vendored in this repository), originally built by `build.sh` with
   rustc 1.99.0 (pinned in `compiler.txt`), `-C target-cpu=x86-64 -C target-feature=-avx,-avx2`,
   static non-PIE, fat LTO, no build id, remapped paths.
 - Load-image sha256 (allocated sections) `28c8f617ebac568aa9efa4ab201d49077952801d2eeff28323c04befad97032a`; per-function hashes and
@@ -85,9 +87,15 @@ Axioms of every headline theorem: `propext`, `Quot.sound`, `Classical.choice` (t
 
 ## Checking
 
-    python3 -I check.py [--skip-build] [--skip-negative]
+    python3 -I -B check.py [--rebuild-elf] [--skip-negative]
 
-Fail-closed; exit 0 only if every step passes: builds the ELF twice in separate target
+Fail-closed; exit 0 only if every step passes. By default in this repository, verifies the
+checked-in `Code.lean` byte hashes against `fixture.json`, checks the pinned Janus revision,
+verifies the shared `Spec` import and `vectors/` ACVP presence, runs `lake build`, audits all
+39 headline theorems' axioms, scans for forbidden constructs, and runs an unmutated temp baseline
+plus five negative controls (each required to fail specifically in `HarnessX86`). Passing
+`--rebuild-elf` (when an external `rust-pq` checkout is mounted at `../../rust`) additionally
+builds the ELF twice in separate target
 directories and requires identical bytes matching `fixture.json`; regenerates `Code.lean`
 and `Image.lean` and requires them unchanged; checks the shared spec import; runs the ELF
 live (`gen/live_test.py`: ACVP keyGen/sigGen/sigVer for SLH-DSA-SHAKE-128s/f and SHA2-128s/f, plus a

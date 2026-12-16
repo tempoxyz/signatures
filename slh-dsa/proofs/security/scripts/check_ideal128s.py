@@ -23,11 +23,12 @@ import os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.normpath(os.path.join(here, "..", ".."))
 MINE = os.path.join(root, "security", "MIdeal", "Sha2_128s.lean")
-import subprocess
+TEMPLATES = os.path.join(root, "security", "ME2E", "gen", "templates")
 def old_file(rel):
-    repo = os.environ.get("SLHDSA_REPO") or root
-    return subprocess.run(["git", "-C", repo, "show", "26aa3d8:" + rel],
-                          check=True, capture_output=True, text=True).stdout
+    rel_sub = rel[len("security/"):] if rel.startswith("security/") else rel
+    path = os.path.join(TEMPLATES, rel_sub + ".tmpl")
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
 
 S = "Sha2Set.s128s"
 RENAMES = [

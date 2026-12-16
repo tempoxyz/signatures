@@ -14,12 +14,10 @@ echo "== 00. VCVio is the pinned commit =="
 ../scripts/check-vcvio-pin.sh || fail=1
 
 echo "== 0. generators reproduce the checked-in per-set files (and their 128s textual checks pass) =="
-# The templates of the ME2E generators are the single-set tree's statements (git commit 26aa3d8),
-# read with `git show` from this repository.
-export SLHDSA_REPO="$(cd .. && pwd)"
+# The templates of the ME2E generators are vendored under ME2E/gen/templates/ (.lean.tmpl).
 gen=$(mktemp -d)
 mkdir -p "$gen/security" "$gen/cwd"
-rsync -a --exclude=.lake ./ "$gen/security/"
+tar --exclude=.lake -cf - . | tar -xf - -C "$gen/security"
 ( cd "$gen/security" && python3 -I ME2E/gen/gen.py > /dev/null && python3 -I scripts/gen_api_rom.py > /dev/null ) \
   || { echo "FAIL: a generator failed (128s textual check?)"; fail=1; }
 ( cd "$gen/cwd" && for g in gen gen_exp gen_res; do python3 -I "$gen/security/MReduction/gen/$g.py" > /dev/null || exit 1; done ) \
@@ -132,6 +130,9 @@ if ok: print("Link, Reduction, E2E, Ideal import none of Spec, ProofCommon, Slhd
 sys.exit(0 if ok else 1)
 EOP
 
+echo "== 0d. Upstream staging library checks =="
+scripts/check-upstream.sh || { echo "FAIL: Upstream check"; fail=1; }
+
 echo "== 1. build (all default targets) =="
 start=$(date +%s)
 lake build > "$out/build.log" 2>&1
@@ -143,8 +144,8 @@ grep -q "declaration uses .sorry." "$out/build.log" && { echo "FAIL: sorry warni
 
 echo "== 2. forbidden tokens outside comments (sorry / axiom / native_decide / bv_decide) =="
 # strip block comments and line comments, then grep; '#print axioms' lines are allowed
-bad=$(for f in $(find Link Reduction E2E Ideal MLink MReduction ME2E MIdeal -name '*.lean') \
-    Link.lean Reduction.lean E2E.lean Ideal.lean MLink.lean MReduction.lean ME2E.lean MIdeal.lean Fixtures.lean \
+bad=$(for f in $(find Link Reduction E2E Ideal MLink MReduction ME2E MIdeal Upstream -name '*.lean') \
+    Link.lean Reduction.lean E2E.lean Ideal.lean MLink.lean MReduction.lean ME2E.lean MIdeal.lean Upstream.lean Fixtures.lean \
     audit/*.lean; do
   perl -0pe 's{/-.*?-/}{ my $c=$&; $c =~ s/[^\n]//g; $c }gse; s/--.*$//mg' "$f" |
     grep -nE '\b(sorry|native_decide|bv_decide)\b|^\s*(private |protected |noncomputable )*axiom\b' |
@@ -293,11 +294,11 @@ echo "-- ideal-compression theorems (closed signature bounds for SHA2-128s and S
 grep -o "'MIdeal\.[A-Za-z0-9_.]*'" "$out/axioms.txt" | tr '\n' ' '; echo
 
 echo "== 5. axiom sweep: every declaration of every library, not only the headlines =="
-../scripts/axiom-sweep.sh security .:Link .:Reduction .:E2E .:Ideal .:MLink .:MReduction .:ME2E .:MIdeal \
+../scripts/axiom-sweep.sh security .:Link .:Reduction .:E2E .:Ideal .:MLink .:MReduction .:ME2E .:MIdeal .:Upstream \
   ../lean:Spec ../lean:ProofCommon ../lean:Slhdsa || { echo "FAIL: axiom sweep"; fail=1; }
 
 echo "== 6. no kernel bypass or trusted-compiler escape in any source =="
-../scripts/kernel-bypass-ban.sh Link Reduction E2E Ideal MLink MReduction ME2E MIdeal Fixtures.lean audit ../lean/Spec ../lean/ProofCommon ../lean/ProofCommon.lean ../lean/Slhdsa \
+../scripts/kernel-bypass-ban.sh Link Reduction E2E Ideal MLink MReduction ME2E MIdeal Upstream Upstream.lean Fixtures.lean audit ../lean/Spec ../lean/ProofCommon ../lean/ProofCommon.lean ../lean/Slhdsa \
   || fail=1
 
 echo "== 7. headline statements: Fixtures.lean writes each one out and applies its theorem =="

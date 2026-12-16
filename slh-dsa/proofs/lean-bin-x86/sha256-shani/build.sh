@@ -6,6 +6,12 @@ unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
 if (( $# > 1 )); then echo "usage: $0 [target-directory]" >&2; exit 2; fi
 target_dir="${1:-$PWD/fixture/target}"
 repo_root="$(cd ../.. && pwd)"
+if [ ! -f "$repo_root/rust/Cargo.toml" ]; then
+  echo "NOTE: sha256-shani is a pinned rust-pq baseline whose verified ELF bytes are checked into Sha256X86/Code.lean." >&2
+  echo "Rebuilding requires an external rust-pq checkout at $repo_root/rust (with fixture/Cargo.toml uncommented)." >&2
+  echo "For the live RustCrypto slh-dsa ELF rebuild & proof, run ../slhdsa-rustcrypto/check.py." >&2
+  exit 1
+fi
 flags=(
   -C target-cpu=x86-64 -C target-feature=+sha,+ssse3,+sse4.1,-avx,-avx2
   -C relocation-model=static

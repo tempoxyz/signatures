@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ ! -d "../rust" ]; then
+  echo "NOTE: external rust-pq crate (../rust) not present in this repo." >&2
+  echo "The verified pinned AArch64 ELF is checked in at bin/keccak-driver.elf." >&2
+  exit 1
+fi
 export CARGO_BUILD_JOBS=1
 (
   cd driver

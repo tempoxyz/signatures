@@ -1,5 +1,7 @@
 # lean-bin: machine-code proofs on the pinned Linux AArch64 binary
 
+> **Pinned `rust-pq` AArch64 baseline**: `bin/keccak-driver.elf` (`sha256 8a20c03b...`) and `bin/slhdsa-harness.elf` (`sha256 ae89adf4...`) are checked-in reference AArch64 ELFs compiled from the external `rust-pq` (`slhdsa`) crate, NOT the in-repo RustCrypto `slh-dsa` crate. `./check.sh` verifies the Lean 4 proofs against those checked-in ELFs; rebuilding them from source requires an external `rust-pq` checkout at `../rust`.
+
 Phase 1 of the binary-verification proposal. The first target is the Keccak-f[1600]
 permutation, `slhdsa::shake256::permute`, as compiled into a static
 `aarch64-unknown-linux-musl` release binary.

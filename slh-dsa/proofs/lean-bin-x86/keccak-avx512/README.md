@@ -1,6 +1,8 @@
 # x86-64 AVX-512 binary proof: `slhdsa::shake256::stream_x86::absorb`
 
-**Status: complete.** `KeccakAvx.absorb_correct` proves that the exact machine code of the
+> **Pinned `rust-pq` baseline**: This suite verifies checked-in machine code (`KeccakAvx/Code.lean`) compiled from the external `rust-pq` (`slhdsa`) crate, NOT the in-repo RustCrypto `slh-dsa` crate. For the live RustCrypto `slh-dsa` ELF proof with reproducible double-build, see [`../slhdsa-rustcrypto/`](../slhdsa-rustcrypto/README.md).
+
+**Status: complete (pinned `rust-pq` reference ELF).** `KeccakAvx.absorb_correct` proves that the exact machine code of the
 function, run from its entry on the Janus x86-64 semantics (`Program.run`), returns to its caller
 with the 200-byte state buffer holding the specification's absorb of the input: Keccak-f[1600]
 (`Spec.Keccak.permute`, copied verbatim from `lean/Spec/Shake256.lean`) applied after XORing each
@@ -60,8 +62,8 @@ theorem absorb_correct (s0 : State) (P I n F : Nat) (hS : Setup P I n F s0.mem)
 
 ## Checking
 
-`python3 -I -B check.py` rebuilds the fixture twice and compares hashes, checks the objdump
-instruction count, regenerates `Code.lean`, checks the spec copy, runs the code bytes natively
-against a FIPS 202 reference, runs `lake build`, audits the axioms of the headline theorems,
-scans for forbidden constructs, and runs negative controls (flipped code bytes, a flipped
-`.rodata` byte, a changed spec rotation), each of which must break the build.
+`python3 -I -B check.py` verifies the checked-in `Code.lean` hashes against `fixture.json`,
+verifies the pinned Janus revision, checks the verbatim spec copy, runs `lake build`, audits
+the axioms of the headline theorems, scans for forbidden constructs, and runs an unmutated temp
+baseline + four negative controls (each required to fail specifically in `KeccakAvx`). Pass
+`--rebuild-elf` only when an external `rust-pq` checkout is mounted at `../../rust`.

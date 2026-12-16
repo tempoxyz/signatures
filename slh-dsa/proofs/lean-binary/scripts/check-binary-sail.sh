@@ -6,12 +6,13 @@
 #   SEED=N       RNG seed
 #   MUTANTS=N    states per mutant in the self-test (default 20; 0 skips it)
 set -euo pipefail
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
-S=$ROOT/lean-binary/sail
-B=$S/bridge
-export PATH=$HOME/.elan/bin:$PATH
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+S="$ROOT/sail"
+B="$S/bridge"
+export PATH="$HOME/.elan/bin:$PATH"
 echo "== hand model copy is byte-identical to lean-binary/RpqBinary/Model.lean"
-cmp "$ROOT/lean-binary/RpqBinary/Model.lean" "$B/RpqBinary/Model.lean"
+cmp "$ROOT/RpqBinary/Model.lean" "$B/RpqBinary/Model.lean"
 if [ "${REGEN:-0}" = 1 ]; then
   echo "== regenerating Sail slice + Lean translation"
   "$S/sail/gen.sh"

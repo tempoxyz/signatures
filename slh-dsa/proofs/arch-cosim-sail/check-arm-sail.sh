@@ -9,9 +9,10 @@
 #   5. the same holds for every declaration in ArmSailProofs (scripts/axiom-sweep.sh).
 # Needs .tools/aeneas (scripts/setup-aeneas-lean.sh) and elan.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
-ws=tools/arch-cosim/sail
-cd "$root/$ws"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$SCRIPT_DIR/.." && pwd)"
+ws="arch-cosim-sail"
+cd "$SCRIPT_DIR"
 export PATH="$HOME/.elan/bin:$PATH"
 [ -d "$root/.tools/aeneas/backends/lean" ] || "$root/scripts/setup-aeneas-lean.sh"
 
@@ -29,11 +30,24 @@ theorems=(bcax_eq sha512h_eq sha512h2_eq sha512su0_eq sha512su1_eq eor3_eq rax1_
 out=$( { echo "import ArmSailProofs"; for t in "${theorems[@]}"; do echo "#print axioms ArmSailProofs.$t"; done; } |
   lake env lean --stdin 2>&1)
 echo "$out"
-n=$(grep -cE "^.ArmSailProofs\.[A-Za-z0-9_]+. (depends on axioms|does not depend on any axioms)" <<<"$out" || true)
-bad=$(grep -E "depends on axioms" <<<"$out" | sed -E "s/.*\[(.*)\]/\1/" | tr "," "\n" | tr -d " " | grep -vxE "propext|Classical\.choice|Quot\.sound" || true)
-if [ "$n" -ne "${#theorems[@]}" ] || [ -n "$bad" ] || grep -qE "sorryAx|error" <<<"$out"; then
-  echo "axiom check failed: $n/${#theorems[@]} theorems reported; non-standard axioms: ${bad:-none}" >&2; exit 1
-fi
+python3 -I - "$out" "${theorems[@]}" <<'PY'
+import re, sys
+out, expected = sys.argv[1], sys.argv[2:]
+allowed = {"propext", "Classical.choice", "Quot.sound"}
+if "error:" in out:
+    sys.exit("axiom check failed: lean reported errors")
+for t in expected:
+    fq = f"ArmSailProofs.{t}"
+    m = re.search(rf"'{re.escape(fq)}' depends on axioms: \[(.*?)\]", out, re.S)
+    nm = re.search(rf"'{re.escape(fq)}' does not depend on any axioms", out)
+    if m:
+        axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+        extra = sorted(axs - allowed)
+        if extra:
+            sys.exit(f"axiom check failed: {fq} uses non-standard axioms {extra}")
+    elif not nm:
+        sys.exit(f"axiom check failed: {fq} missing from #print axioms output")
+PY
 
 "$root/scripts/axiom-sweep.sh" "$ws" .:ArmSailProofs
 echo "check-arm-sail: ${#theorems[@]} AArch64 instruction models proved equal to Sail Arm semantics"

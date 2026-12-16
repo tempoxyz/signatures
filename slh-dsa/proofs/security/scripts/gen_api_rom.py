@@ -16,14 +16,15 @@ lean/ theorems).
 import re, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                      # security/
-# The single-set tree (SLH-DSA-SHA2-128s only), whose statements are the templates, is git commit
-# 26aa3d8 of this repository; its files are read with `git show` (SLHDSA_REPO overrides the
-# repository, for runs on a copy of the tree).
-import subprocess
+# The single-set tree's statements (SLH-DSA-SHA2-128s from rust-pq commit 26aa3d8)
+# are vendored locally under ME2E/gen/templates/ as .lean.tmpl files so the generator
+# runs self-contained without needing external git history.
+TEMPLATES = os.path.join(ROOT, 'ME2E', 'gen', 'templates')
 def old_file(rel):
-    repo = os.environ.get('SLHDSA_REPO') or os.path.dirname(ROOT)
-    return subprocess.run(['git', '-C', repo, 'show', '26aa3d8:' + rel],
-                          check=True, capture_output=True, text=True).stdout
+    rel_sub = rel[len('security/'):] if rel.startswith('security/') else rel
+    path = os.path.join(TEMPLATES, rel_sub + '.tmpl')
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
 SRC = {f: old_file('security/E2E/' + f + '.lean')
        for f in ['Api', 'External', 'Main', 'PureRom', 'PureRomBytes']}
 # name, ctor, n, k
@@ -389,5 +390,7 @@ open(os.path.join(ROOT, 'ME2E.lean'), 'w').write(
     ''.join('import ME2E.Api.Sha2_%s\n' % s[0] for s in SETS) +
     ''.join('import ME2E.Rom.Sha2_%s\n' % s[0] for s in SETS) +
     'import ME2E.Gen128s\nimport ME2E.RomBounds\nimport ME2E.Shake\nimport ME2E.ShakeRust\n'
-    'import ME2E.ShakeFips205\nimport ME2E.ShakeAllSets\n')
+    'import ME2E.ShakeFips205\nimport ME2E.ShakeAllSets\n'
+    'import ME2E.Buff\nimport ME2E.ChosenRand\nimport ME2E.ChosenRandFinal\n'
+    'import ME2E.QuantumShake128s\n')
 print('ok')

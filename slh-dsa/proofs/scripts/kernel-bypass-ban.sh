@@ -20,19 +20,9 @@ def strip_lean_comments(src: str) -> str:
     i = 0
     n = len(src)
     depth = 0
-    in_str = False
     while i < n:
         ch = src[i]
-        if in_str:
-            out.append(ch)
-            if ch == "\\" and i + 1 < n:
-                out.append(src[i + 1])
-                i += 2
-                continue
-            if ch == '"':
-                in_str = False
-            i += 1
-        elif depth > 0:
+        if depth > 0:
             if ch == "/" and i + 1 < n and src[i + 1] == "-":
                 depth += 1
                 i += 2
@@ -44,11 +34,52 @@ def strip_lean_comments(src: str) -> str:
                     out.append("\n")
                 i += 1
         else:
+            # Raw string literal: r"..." or r#"..."# (r not preceded by identifier char)
+            if ch == "r" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")):
+                j = i + 1
+                while j < n and src[j] == "#":
+                    j += 1
+                if j < n and src[j] == '"':
+                    hashes = j - (i + 1)
+                    close = '"' + ("#" * hashes)
+                    end = src.find(close, j + 1)
+                    if end == -1:
+                        out.append(src[i:])
+                        i = n
+                    else:
+                        end += len(close)
+                        out.append(src[i:end])
+                        i = end
+                    continue
+            # Regular string literal: "..."
             if ch == '"':
-                in_str = True
                 out.append(ch)
                 i += 1
-            elif ch == "/" and i + 1 < n and src[i + 1] == "-":
+                while i < n:
+                    c = src[i]
+                    out.append(c)
+                    if c == "\\" and i + 1 < n:
+                        out.append(src[i + 1])
+                        i += 2
+                        continue
+                    i += 1
+                    if c == '"':
+                        break
+                continue
+            # Character literal: 'x', '\n', '\'', '\xHH', '\uHHHH'
+            # Avoid prime suffixes on identifiers (e.g. x', h') by checking preceding char.
+            if ch == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")):
+                if i + 2 < n and src[i + 1] != "\\" and src[i + 1] != "'" and src[i + 1] != "\n" and src[i + 2] == "'":
+                    out.append(src[i : i + 3])
+                    i += 3
+                    continue
+                if i + 3 < n and src[i + 1] == "\\":
+                    k = src.find("'", i + 3)
+                    if k != -1 and k - i <= 8 and "\n" not in src[i:k]:
+                        out.append(src[i : k + 1])
+                        i = k + 1
+                        continue
+            if ch == "/" and i + 1 < n and src[i + 1] == "-":
                 depth = 1
                 i += 2
             elif ch == "-" and i + 1 < n and src[i + 1] == "-":

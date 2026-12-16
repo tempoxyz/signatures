@@ -5,7 +5,9 @@ A Lean proof, over the Janus x86-64 semantics, that the 835 bytes (184 instructi
 `Spec.SHA256.compress` (FIPS 180-4 SHA-256 compression function) on the state and block they
 are given.
 
-- Fixture: `fixture/` (links the repository's `rust/` crate with the `simd` feature), built by
+> **Pinned `rust-pq` baseline**: This suite verifies checked-in machine code (`Sha256X86/Code.lean`) compiled from the external `rust-pq` (`slhdsa`) crate, NOT the in-repo RustCrypto `slh-dsa` crate. For the live RustCrypto `slh-dsa` ELF proof with reproducible double-build, see [`../slhdsa-rustcrypto/`](../slhdsa-rustcrypto/README.md).
+
+- Fixture: `fixture/` (historical `rust-pq` crate fixture; external `rust/` crate is not vendored in this repository), originally built by
   `build.sh` with rustc 1.99.0, `-C target-cpu=x86-64 -C target-feature=+sha,+ssse3,+sse4.1,-avx,-avx2`,
   static non-PIE. Load-image sha256 (allocated sections) `136d6676e105d8d24180b339e7f8bab507fcac67631697f6651fb2b114640315`,
   symbol at `0x2012c0`, `.rodata` (round constants and the byte-swap mask, 272 bytes) at
@@ -33,8 +35,8 @@ are given.
 Axioms: `propext`, `Quot.sound`, `Classical.choice` (the last from core `simp` lemmas);
 no `sorry`, `native_decide` or `bv_decide`.
 
-Run `python3 -I check.py` to rebuild twice, compare hashes, regenerate `Code.lean`, check the
-spec copy, run the bytes natively against a Python FIPS 180-4 reference (cross-checked with
-hashlib), build the Lean project, audit axioms and run four negative controls (two mutated code
-bytes, a mutated `.rodata` round-constant byte and a mutated spec round constant must break the
-build).
+Run `python3 -I -B check.py` to verify the checked-in `Code.lean` hashes against `fixture.json`,
+verify the pinned Janus revision, check the verbatim spec copy, build the Lean project, audit
+axioms, scan for forbidden constructs, and run an unmutated temp baseline + four negative controls
+(each required to fail specifically in `Sha256X86`). Pass `--rebuild-elf` only when an external
+`rust-pq` checkout is mounted at `../../rust`.

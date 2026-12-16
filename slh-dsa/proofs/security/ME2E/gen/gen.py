@@ -13,14 +13,15 @@ Run: python3 ME2E/gen/gen.py   (from security/)
 """
 import re, os
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# The single-set tree (SLH-DSA-SHA2-128s only), whose statements are the templates, is git commit
-# 26aa3d8 of this repository; its files are read with `git show` (SLHDSA_REPO overrides the
-# repository, for runs on a copy of the tree).
-import subprocess
+# The single-set tree's statements (SLH-DSA-SHA2-128s from rust-pq commit 26aa3d8)
+# are vendored locally under ME2E/gen/templates/ as .lean.tmpl files so the generator
+# runs self-contained without needing external git history.
+TEMPLATES = os.path.join(ROOT, 'ME2E', 'gen', 'templates')
 def old_file(rel):
-    repo = os.environ.get('SLHDSA_REPO') or os.path.dirname(ROOT)
-    return subprocess.run(['git', '-C', repo, 'show', '26aa3d8:' + rel],
-                          check=True, capture_output=True, text=True).stdout
+    rel_sub = rel[len('security/'):] if rel.startswith('security/') else rel
+    path = os.path.join(TEMPLATES, rel_sub + '.tmpl')
+    with open(path, 'r', encoding='utf-8') as f:
+        return f.read()
 RES = os.path.join(ROOT, 'MReduction', 'Resources.lean')
 # name, ctor, n, h, d, hp, a, k, m, sigBytes
 SETS = [('128s', 's128s', 16, 63, 7, 9, 12, 14, 30, 7856),

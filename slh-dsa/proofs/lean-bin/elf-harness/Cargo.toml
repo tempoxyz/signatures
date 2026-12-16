@@ -7,6 +7,11 @@ publish = false
 # A freestanding Linux AArch64 executable around the `slhdsa` crate (default features: no
 # `unsafe` in the library). It has no libc, std or allocator crate: `_start`, three
 # syscalls and a bump allocator are the only code outside `slhdsa` and `core`/`alloc`.
+[workspace]
+
+# Pinned rust-pq AArch64 baseline: the verified ELF is checked into ../bin/slhdsa-harness.elf
+# (sha256 ae89adf4a668b24dfdbc74ddb658ee3bd082a760f032a172e7fce7e8c09dc2f1).
+# Rebuilding from source requires an external rust-pq checkout at ../../rust.
 [dependencies]
 slhdsa = { path = "../../rust", default-features = false }
 
