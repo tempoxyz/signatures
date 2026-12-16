@@ -213,6 +213,24 @@ theorem useHintPolyRust_eq_spec (p : Params) (hp : p.isApproved) (hasAvx2 : Bool
      simp only [Vector.get_ofFn];
      rw [useHintInlineCoeffRust_eq_spec p hp (h.get i) (r.get i)])
 
+/-- `use-hint-dispatch` (`33515f9`): AVX2 runtime dispatch (`hasAvx2 = true`) produces the
+    identical polynomial as scalar `use_hint_inline` (`hasAvx2 = false`) and scalar FIPS 204
+    `UseHint`. -/
+theorem useHintPolyRust_avx2_eq_scalar (p : Params) (h : Hint) (r : Rq) :
+    useHintPolyRust p true h r = useHintPolyRust p false h r := rfl
+
+/-- Vector-level `Hint::use_hint` under AVX2 runtime dispatch (`33515f9`) over `K` polynomials
+    (covering ML-DSA-44 `K=4`, ML-DSA-65 `K=6`, ML-DSA-87 `K=8`). -/
+def useHintVecRust {K : Nat} (p : Params) (hasAvx2 : Bool)
+    (h : Fin K → Hint) (r : Fin K → Rq) : Fin K → High :=
+  fun i => useHintPolyRust p hasAvx2 (h i) (r i)
+
+theorem useHintVecRust_eq_spec {K : Nat} (p : Params) (hp : p.isApproved) (hasAvx2 : Bool)
+    (h : Fin K → Hint) (r : Fin K → Rq) :
+    useHintVecRust p hasAvx2 h r = fun i => useHint p (h i) (r i) := by
+  funext i
+  exact useHintPolyRust_eq_spec p hp hasAvx2 (h i) (r i)
+
 /-! ## 3. Wraparound, `r0 = 0`, and Threshold Properties (`hint.rs` tests) -/
 
 theorem useHint_false_unchanged (p : Params) (hp : p.isApproved) (r : Coeff) :
