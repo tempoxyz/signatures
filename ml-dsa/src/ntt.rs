@@ -90,6 +90,12 @@ pub(crate) fn dot_minus(
     dot_minus_portable(a, b, minus)
 }
 
+/// Whether the CPU supports AVX2.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+pub(crate) fn has_avx2() -> bool {
+    avx2_cpuid::get()
+}
+
 impl MontgomeryField for BaseField {
     type Lane = i32;
     const MONTGOMERY: Params<i32> = Params::<i32>::new(Self::Q);
