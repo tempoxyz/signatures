@@ -1,16 +1,25 @@
 #!/bin/sh
-# Fetch the pinned VCVio commit into .tools/VCVio-upstream for fresh CI clones.
+# Fetch or verify the pinned VCVio commit (vcvio.rev) in .tools/VCVio-upstream.
 set -eu
 cd "$(dirname "$0")/.."
-if [ -f vcvio.rev ]; then
-  rev=$(tr -d '[:space:]' < vcvio.rev)
-else
-  rev="6924b5e880b4802677493ce9467a57871ff9d6fc"
-fi
+rev=$(tr -d '[:space:]' < vcvio.rev)
 mkdir -p .tools
-if [ ! -d .tools/VCVio-upstream/.git ]; then
+
+if [ ! -e .tools/VCVio-upstream ]; then
   git clone --quiet https://github.com/Verified-zkEVM/VCVio.git .tools/VCVio-upstream
 fi
-cd .tools/VCVio-upstream
-git fetch --quiet origin "$rev"
-git checkout --quiet "$rev"
+
+if [ ! -L .tools/VCVio-upstream ]; then
+  actual=$(git -C .tools/VCVio-upstream rev-parse HEAD)
+  if [ "$actual" != "$rev" ]; then
+    git -C .tools/VCVio-upstream fetch --quiet origin "$rev"
+    git -C .tools/VCVio-upstream checkout --quiet "$rev"
+  fi
+fi
+
+actual=$(git -C .tools/VCVio-upstream rev-parse HEAD)
+if [ "$actual" != "$rev" ]; then
+  echo "ERROR: .tools/VCVio-upstream is at $actual, expected pinned rev $rev (from vcvio.rev)" >&2
+  exit 1
+fi
+echo "VCVio ready at $PWD/.tools/VCVio-upstream ($actual)"

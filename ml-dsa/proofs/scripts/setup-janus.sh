@@ -1,12 +1,26 @@
 #!/bin/sh
-# Clone pinned Janus into .tools/Janus for fresh CI clones.
+# Clone or verify pinned Janus (https://github.com/Giulio2002/Janus.git) in .tools/Janus.
 set -eu
 cd "$(dirname "$0")/.."
+url="https://github.com/Giulio2002/Janus.git"
 rev="119fcccaf1e89c5599a0507948c2ff8a45bd4e47"
 mkdir -p .tools
-if [ ! -d .tools/Janus/.git ]; then
-  git clone --quiet https://github.com/tempoxyz/Janus.git .tools/Janus
+
+if [ ! -e .tools/Janus ]; then
+  git clone --quiet "$url" .tools/Janus
 fi
-cd .tools/Janus
-git fetch --quiet origin "$rev"
-git checkout --quiet "$rev"
+
+if [ ! -L .tools/Janus ]; then
+  actual=$(git -C .tools/Janus rev-parse HEAD)
+  if [ "$actual" != "$rev" ]; then
+    git -C .tools/Janus fetch --quiet origin "$rev"
+    git -C .tools/Janus checkout --quiet "$rev"
+  fi
+fi
+
+actual=$(git -C .tools/Janus rev-parse HEAD)
+if [ "$actual" != "$rev" ]; then
+  echo "ERROR: .tools/Janus is at $actual, expected pinned rev $rev" >&2
+  exit 1
+fi
+echo "Janus ready at $PWD/.tools/Janus ($actual)"

@@ -116,10 +116,11 @@ def main():
         aux = f.name
     r = run(['lake', 'env', 'lean', aux], timeout=300)
     os.unlink(aux)
+    joined_out = re.sub(r'\s*\n\s+', ' ', r.stdout)
     found = {}
     for t in HEADLINE:
-        mm = re.search(r"'%s' depends on axioms: \[(.*?)\]" % re.escape(t), r.stdout)
-        nm = re.search(r"'%s' does not depend on any axioms" % re.escape(t), r.stdout)
+        mm = re.search(r"'%s' depends on axioms:\s*\[([^\]]*)\]" % re.escape(t), joined_out)
+        nm = re.search(r"'%s' does not depend on any axioms" % re.escape(t), joined_out)
         found[t] = set(a.strip() for a in mm.group(1).split(',') if a.strip()) if mm else (set() if nm else None)
     ok = r.returncode == 0 and all(v is not None and v <= ALLOWED_AXIOMS for v in found.values())
     step('axiom audit', ok, f'{len(HEADLINE)} theorems audited; max axioms = {sorted(set().union(*(v or set() for v in found.values())))}')
@@ -148,32 +149,70 @@ def main():
             body = body[:t.start()] + '0x%02x' % v + body[t.end():]
             return s[:start] + body + s[end:]
 
+        def mutate_q(s):
+            old = 'def q : Nat := 8380417'
+            new = 'def q : Nat := 8380418'
+            assert old in s, f'expected {old!r} in MldsaX86/Spec.lean'
+            return s.replace(old, new, 1)
+
         controls = [
             ('butterfly code byte 0 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 'code_butterfly', 0)),
             ('useHint44 code byte 10 flipped', 'MldsaX86/Code.lean', lambda s: mutate_code(s, 'code_useHint44', 10)),
-            ('spec modulus mutated', 'MldsaX86/Spec.lean', lambda s: s.replace('8380417', '8380418', 1)),
+            ('spec modulus mutated', 'MldsaX86/Spec.lean', mutate_q),
         ]
-        for name, path, fn in controls:
-            d = tempfile.mkdtemp(prefix='mldsa-x86-neg-')
-            try:
-                for x in ['MldsaX86', 'MldsaX86.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain']:
-                    src_p = os.path.join(HERE, x)
-                    if os.path.exists(src_p):
-                        (shutil.copytree if os.path.isdir(src_p) else shutil.copy)(src_p, os.path.join(d, x))
-                lf = open(os.path.join(d, 'lakefile.toml')).read()
-                janus_abs = os.path.realpath(os.path.join(HERE, '../../.tools/Janus'))
-                open(os.path.join(d, 'lakefile.toml'), 'w').write(lf.replace('../../.tools/Janus', janus_abs))
-                os.makedirs(os.path.join(d, '.lake'))
-                shutil.copytree(os.path.join(HERE, '.lake', 'build'), os.path.join(d, '.lake', 'build'))
+        janus_abs = os.path.realpath(os.path.join(HERE, '../../.tools/Janus'))
+        d = tempfile.mkdtemp(prefix='mldsa-x86-neg-')
+        try:
+            for x in ['MldsaX86', 'MldsaX86.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain']:
+                src_p = os.path.join(HERE, x)
+                if os.path.exists(src_p):
+                    (shutil.copytree if os.path.isdir(src_p) else shutil.copy)(src_p, os.path.join(d, x))
+            # Rewrite Janus path to resolved absolute path in BOTH lakefile.toml and lake-manifest.json
+            # (read into variables first before writing).
+            lf_path = os.path.join(d, 'lakefile.toml')
+            lf_text = open(lf_path, encoding='utf-8').read()
+            assert '../../.tools/Janus' in lf_text, 'expected ../../.tools/Janus in lakefile.toml'
+            with open(lf_path, 'w', encoding='utf-8') as fh:
+                fh.write(lf_text.replace('../../.tools/Janus', janus_abs))
+
+            lm_path = os.path.join(d, 'lake-manifest.json')
+            lm_text = open(lm_path, encoding='utf-8').read()
+            assert '../../.tools/Janus' in lm_text, 'expected ../../.tools/Janus in lake-manifest.json'
+            with open(lm_path, 'w', encoding='utf-8') as fh:
+                fh.write(lm_text.replace('../../.tools/Janus', janus_abs))
+
+            os.makedirs(os.path.join(d, '.lake'))
+            shutil.copytree(os.path.join(HERE, '.lake', 'build'), os.path.join(d, '.lake', 'build'))
+
+            # Unmutated baseline build in the same temp dir must PASS (proving dependency resolution works).
+            base_r = run(['lake', 'build'], cwd=d, timeout=600)
+            step('negative control temp baseline passes', base_r.returncode == 0,
+                 (base_r.stdout + base_r.stderr).strip().splitlines()[-1] if (base_r.stdout + base_r.stderr).strip() else '')
+
+            for name, path, fn in controls:
                 p = os.path.join(d, path)
-                s = open(p).read()
-                s2 = fn(s)
-                assert s2 != s, name
-                open(p, 'w').write(s2)
-                r = run(['lake', 'build'], cwd=d, timeout=600)
-                step('negative control: ' + name, r.returncode != 0)
-            finally:
-                shutil.rmtree(d, ignore_errors=True)
+                orig = open(p, encoding='utf-8').read()
+                s2 = fn(orig)
+                assert s2 != orig, name
+                try:
+                    with open(p, 'w', encoding='utf-8') as fh:
+                        fh.write(s2)
+                    r = run(['lake', 'build'], cwd=d, timeout=600)
+                    combined = r.stdout + '\n' + r.stderr
+                    failed_targets = re.findall(r'^-\s+(MldsaX86(?:\.[A-Za-z0-9_]+)?)\s*$', combined, re.M)
+                    lean_errors = re.findall(r'error:\s*(MldsaX86/[A-Za-z0-9_]+\.lean:\d+:\d+:[^\n]*)', combined)
+                    dep_err = any(tok in combined.lower() for tok in (
+                        'unknown package', 'missing package', 'failed to fetch',
+                        'no such file or directory', 'manifest',
+                    ))
+                    ok = (r.returncode != 0) and bool(failed_targets) and bool(lean_errors) and not dep_err
+                    step('negative control: ' + name, ok,
+                         f'failed in {failed_targets} ({lean_errors[0]})' if (failed_targets and lean_errors) else combined.strip()[-200:])
+                finally:
+                    with open(p, 'w', encoding='utf-8') as fh:
+                        fh.write(orig)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
 
     print()
     print('ALL CHECKS PASSED' if not failures else 'FAILED: ' + ', '.join(failures))

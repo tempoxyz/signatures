@@ -1,10 +1,17 @@
 /-
-Post-quantum EUF-CMA headline theorems for ML-DSA-44, ML-DSA-65, and ML-DSA-87:
-1. QROM-to-classical ROM equivalence for embedded ML-DSA adversaries;
-2. Concrete FIPS 204 EUF-CMA bounds (MLWE + SelfTargetMSIS + Fiat-Shamir-with-Abort) lifted
-   to the QROM-embedded classical surface for all three parameter sets;
-3. Concrete QROM parallel preimage bounds for ML-DSA-44, ML-DSA-65, and ML-DSA-87 commitment
-   hashes.
+Post-quantum / QROM security headline theorems for ML-DSA-44, ML-DSA-65, and ML-DSA-87.
+
+**Scope / Trust Boundary**: These theorems are proved over **VCVio's mathematical model** of
+FIPS 204 ML-DSA (`LatticeCrypto.MLDSA.Concrete`) and `VCVio.Quantum.*`, not directly over
+extracted Rust code or compiled binaries:
+1. QROM-to-classical ROM equivalence for classical ML-DSA adversaries embedded via
+   `toQuantumRandomized`;
+2. Concrete FIPS 204 ROM EUF-CMA bounds (MLWE + SelfTargetMSIS + Fiat-Shamir-with-Abort)
+   restated/lifted for the QROM-embedded classical adversary surface (`pq_euf_cma_mldsa{44,65,87}` —
+   these do not claim a full quantum-superposition signing-query EUF-CMA reduction beyond the
+   lifted classical-adversary bound plus the QROM preimage/reprogramming theorems);
+3. Genuine quantum-query QROM parallel preimage bounds for ML-DSA-44, ML-DSA-65, and ML-DSA-87
+   commitment hashes (`pq_mldsa{44,65,87}_commit_preimage_bound`).
 -/
 
 module

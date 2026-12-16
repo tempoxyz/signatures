@@ -292,4 +292,184 @@ theorem janus_eq_sail_ret (s : State) (len : Nat)
   refine ⟨(s.setReg 4 (s.regs 4 + 8#64)).setRip tgt, ?_, by simp [State.setRip, State.setReg, sailRet], rfl, rfl⟩
   simp only [exec, load, hacc, ite_true, branchTo, hcanon, tgt]
 
+/-- 21. MOV reg, reg (32/64-bit) agrees with sailWriteGPR (insn_baseline.sail + regs.sail). -/
+theorem janus_eq_sail_mov_reg_reg (s : State) (len w dst src : Nat)
+    (hw : w = 32 ∨ w = 64) :
+    ∃ s', exec (.mov w (.reg dst) (.loc (.reg src))) len s = .ok s' ∧
+      s'.regs dst = sailWriteGPR w (s.regs dst) (s.getReg w src) ∧
+      s'.flags = s.flags ∧ s'.mem = s.mem := by
+  refine ⟨_, rfl, ?_, by simp [State.setRip, putReg_flags], by simp [State.setRip, putReg_mem]⟩
+  simp only [exec, readSrc, readLoc, writeLoc, State.setRip, State.putReg, State.setReg, sailWriteGPR]
+  rcases hw with rfl | rfl <;> simp
+
+/-- 22. MOV mem, reg (8/32/64-bit) writes the low `w/8` little-endian bytes of `src` to `[ea]`
+and leaves all registers and flags unchanged (insn_baseline.sail). -/
+theorem janus_eq_sail_mov_mem_reg (s : State) (len w src : Nat) (a : Addr)
+    (haccR : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat (w / 8) false = true)
+    (haccW : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat (w / 8) true = true) :
+    let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+    let addr := (ea s next a).toNat
+    ∃ s', exec (.mov w (.mem a) (.loc (.reg src))) len s = .ok s' ∧
+      s'.mem = s.mem.writeLE addr (w / 8) (s.getReg w src).toNat ∧
+      s'.regs = s.regs ∧ s'.flags = s.flags := by
+  let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+  let addr := (ea s next a).toNat
+  refine ⟨{ s with mem := s.mem.writeLE addr (w / 8) (s.getReg w src).toNat }.setRip next, ?_, rfl, rfl, rfl⟩
+  simp only [exec, readSrc, readLoc, writeLoc, store, haccR, haccW, ite_true, next, addr]
+
+/-- 23. MOV mem, imm (8/32/64-bit) writes the low `w/8` little-endian bytes of `imm` to `[ea]`
+and leaves all registers and flags unchanged (insn_baseline.sail). -/
+theorem janus_eq_sail_mov_mem_imm (s : State) (len w : Nat) (a : Addr) (v : BitVec w)
+    (haccR : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat (w / 8) false = true)
+    (haccW : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat (w / 8) true = true) :
+    let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+    let addr := (ea s next a).toNat
+    ∃ s', exec (.mov w (.mem a) (.imm v.toNat)) len s = .ok s' ∧
+      s'.mem = s.mem.writeLE addr (w / 8) v.toNat ∧
+      s'.regs = s.regs ∧ s'.flags = s.flags := by
+  have hv : BitVec.ofNat w v.toNat = v := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+  let addr := (ea s next a).toNat
+  refine ⟨{ s with mem := s.mem.writeLE addr (w / 8) v.toNat }.setRip next, ?_, rfl, rfl, rfl⟩
+  simp only [exec, readSrc, writeLoc, store, hv, haccR, haccW, ite_true, next, addr]
+
+/-- 24. MOVZX r32, m8 agrees with sailMovzx8to32 on the byte loaded from `[ea]` (insn_baseline.sail). -/
+theorem janus_eq_sail_movzx_mem (s : State) (len dst : Nat) (a : Addr)
+    (hacc : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat 1 false = true) :
+    let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+    let byte := BitVec.ofNat 8 (s.mem.readLE (ea s next a).toNat 1)
+    ∃ s', exec (.movx false 32 8 dst (.mem a)) len s = .ok s' ∧
+      s'.regs dst = sailMovzx8to32 byte ∧
+      s'.flags = s.flags ∧ s'.mem = s.mem := by
+  let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+  let byte := BitVec.ofNat 8 (s.mem.readLE (ea s next a).toNat 1)
+  refine ⟨(s.putReg 32 dst (byte.setWidth 32)).setRip next, ?_, ?_, rfl, rfl⟩
+  · simp only [exec, readLoc, load, hacc, ite_true, next, byte]; rfl
+  · simp [State.setRip, State.putReg, State.setReg, sailMovzx8to32, byte, next]
+
+/-- 25. ADD reg, imm (32/64-bit) result and CF/ZF/SF flags agree with sailAdd (insn_alu.sail:12-16). -/
+theorem janus_eq_sail_add_imm (s : State) (len w dst : Nat) (imm : BitVec w) (hw : w = 32 ∨ w = 64) :
+    let a := s.getReg w dst
+    let (r, cf, zf, sf) := sailAdd a imm
+    ∃ s', exec (.alu .add w (.reg dst) (.imm imm.toNat)) len s = .ok s' ∧
+      s'.regs dst = sailWriteGPR w (s.regs dst) r ∧
+      s'.flags.cf = some cf ∧ s'.flags.zf = some zf ∧ s'.flags.sf = some sf := by
+  intro a
+  have himm : BitVec.ofNat w imm.toNat = imm := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hadd : BitVec.ofNat w (a.toNat + imm.toNat + false.toNat) = a + imm := addFlags_false_fst a imm
+  refine ⟨_, rfl, ?_, ?_, ?_, ?_⟩
+  · simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      State.putReg, State.setReg, sailWriteGPR, sailAdd, addFlags, Bool.toNat_false, Nat.add_zero]
+    have hadd' : BitVec.ofNat w (a.toNat + imm.toNat) = a + imm := by simpa using hadd
+    rcases hw with rfl | rfl <;> (simp only [ite_true, or_true, true_or, BitVec.setWidth_eq]; rw [show a = s.getReg _ dst from rfl] at hadd'; rw [hadd'])
+  · simp [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      sailAdd, addFlags, a]
+  · simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      sailAdd, addFlags, a]; rw [hadd]
+  · simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      sailAdd, addFlags, a]; rw [hadd]
+
+/-- 26. SUB reg, imm (32/64-bit) result and CF/ZF/SF flags agree with sailSub (insn_alu.sail:37-41). -/
+theorem janus_eq_sail_sub_imm (s : State) (len w dst : Nat) (imm : BitVec w) (hw : w = 32 ∨ w = 64) :
+    let a := s.getReg w dst
+    let (r, cf, zf, sf) := sailSub a imm
+    ∃ s', exec (.alu .sub w (.reg dst) (.imm imm.toNat)) len s = .ok s' ∧
+      s'.regs dst = sailWriteGPR w (s.regs dst) r ∧
+      s'.flags.cf = some cf ∧ s'.flags.zf = some zf ∧ s'.flags.sf = some sf := by
+  intro a
+  have himm : BitVec.ofNat w imm.toNat = imm := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hsub : BitVec.ofNat w (a.toNat + 2 ^ w - imm.toNat - false.toNat) = a - imm := subFlags_false_fst a imm
+  refine ⟨_, rfl, ?_, ?_, ?_, ?_⟩
+  · simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      State.putReg, State.setReg, sailWriteGPR, sailSub, subFlags, Bool.toNat_false, Nat.sub_zero]
+    have hsub' : BitVec.ofNat w (a.toNat + 2 ^ w - imm.toNat) = a - imm := by simpa using hsub
+    rcases hw with rfl | rfl <;> (simp only [ite_true, or_true, true_or, BitVec.setWidth_eq]; rw [show a = s.getReg _ dst from rfl] at hsub'; rw [hsub'])
+  · simp [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      sailSub, subFlags, a]
+  · simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      sailSub, subFlags, a]; rw [hsub]
+  · simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+      sailSub, subFlags, a]; rw [hsub]
+
+/-- 27. AND reg, imm (32/64-bit) result and flags agree with sailAnd (insn_alu.sail:32-36). -/
+theorem janus_eq_sail_and_imm (s : State) (len w dst : Nat) (imm : BitVec w) (hw : w = 32 ∨ w = 64) :
+    let (r, f) := sailAnd (s.getReg w dst) imm
+    ∃ s', exec (.alu .and w (.reg dst) (.imm imm.toNat)) len s = .ok s' ∧
+      s'.regs dst = sailWriteGPR w (s.regs dst) r ∧
+      s'.flags.cf = some f.cf ∧ s'.flags.zf = some f.zf ∧
+      s'.flags.sf = some f.sf ∧ s'.flags.ovf = some f.of := by
+  have himm : BitVec.ofNat w imm.toNat = imm := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  refine ⟨_, rfl, ?_,
+    by simp [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags],
+    by simp [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags],
+    by simp [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags],
+    by simp [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags]⟩
+  simp only [exec, execAlu, readSrc, readLocRW, writeLoc, himm, State.setRip, State.setFlags,
+    State.putReg, State.setReg, sailWriteGPR, sailAnd]
+  rcases hw with rfl | rfl <;> simp
+
+/-- 28. CMP reg, imm (32/64-bit) flags agree with sailSub and preserves all registers (insn_alu.sail:47-51). -/
+theorem janus_eq_sail_cmp_imm (s : State) (len w dst : Nat) (imm : BitVec w) :
+    let a := s.getReg w dst
+    let (_, cf, zf, sf) := sailSub a imm
+    ∃ s', exec (.alu .cmp w (.reg dst) (.imm imm.toNat)) len s = .ok s' ∧
+      s'.regs = s.regs ∧ s'.mem = s.mem ∧
+      s'.flags.cf = some cf ∧ s'.flags.zf = some zf ∧ s'.flags.sf = some sf := by
+  intro a
+  have himm : BitVec.ofNat w imm.toNat = imm := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hsub : BitVec.ofNat w (a.toNat + 2 ^ w - imm.toNat - false.toNat) = a - imm := subFlags_false_fst a imm
+  refine ⟨_, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  · simp [exec, execAlu, readSrc, readLoc, himm, State.setRip, State.setFlags, sailSub, subFlags, a]
+  · simp only [exec, execAlu, readSrc, readLoc, himm, State.setRip, State.setFlags, sailSub, subFlags, a]; rw [hsub]
+  · simp only [exec, execAlu, readSrc, readLoc, himm, State.setRip, State.setFlags, sailSub, subFlags, a]; rw [hsub]
+
+/-- 29. TEST reg, imm (8/32/64-bit) flags agree with sailAnd and preserves all registers (insn_baseline.sail). -/
+theorem janus_eq_sail_test_imm (s : State) (len w dst : Nat) (imm : BitVec w) :
+    let (_, f) := sailAnd (s.getReg w dst) imm
+    ∃ s', exec (.test w (.reg dst) (.imm imm.toNat)) len s = .ok s' ∧
+      s'.regs = s.regs ∧ s'.mem = s.mem ∧
+      s'.flags.cf = some f.cf ∧ s'.flags.zf = some f.zf ∧
+      s'.flags.sf = some f.sf ∧ s'.flags.ovf = some f.of := by
+  have himm : BitVec.ofNat w imm.toNat = imm := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  refine ⟨_, rfl, rfl, rfl,
+    by simp [exec, readSrc, readLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags],
+    by simp [exec, readSrc, readLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags],
+    by simp [exec, readSrc, readLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags],
+    by simp [exec, readSrc, readLoc, himm, State.setRip, State.setFlags, logicFlags, sailAnd, sailLogicFlags]⟩
+
+/-- 30. IMUL reg, reg, imm (3-operand, 32/64-bit) agrees with sailImul (insn_baseline.sail). -/
+theorem janus_eq_sail_imul_imm (s : State) (len w dst a : Nat) (imm : BitVec w) (hw : w = 32 ∨ w = 64) :
+    let (r, cf, of) := sailImul (s.getReg w a) imm
+    ∃ s', exec (.imul w dst (.reg a) (.imm imm.toNat)) len s = .ok s' ∧
+      s'.regs dst = sailWriteGPR w (s.regs dst) r ∧
+      s'.flags.cf = some cf ∧ s'.flags.ovf = some of := by
+  have himm : BitVec.ofNat w imm.toNat = imm := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  refine ⟨_, rfl, ?_,
+    by simp [exec, execImul, readLoc, readSrc, himm, State.setRip, State.setFlags, sailImul],
+    by simp [exec, execImul, readLoc, readSrc, himm, State.setRip, State.setFlags, sailImul]⟩
+  simp only [exec, execImul, readLoc, readSrc, himm, State.setRip, State.setFlags,
+    State.putReg, State.setReg, sailWriteGPR, sailImul]
+  rcases hw with rfl | rfl <;> simp
+
+/-- 31. SETcc mem (8-bit memory write) agrees with sailSetcc + sailEvalCC (insn_baseline.sail). -/
+theorem janus_eq_sail_setcc_mem (s : State) (len cc : Nat) (a : Addr)
+    (hcc : cc < 16) (cf pf zf sf of : Bool)
+    (hfl : s.flags = mkFlags cf pf zf sf of)
+    (haccR : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat 1 false = true)
+    (haccW : s.mem.accessible (ea s (BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)) a).toNat 1 true = true) :
+    let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+    let addr := (ea s next a).toNat
+    let cond := sailEvalCC cc cf pf zf sf of
+    ∃ s', exec (.setcc cc (.mem a)) len s = .ok s' ∧
+      s'.mem = s.mem.writeLE addr 1 (sailSetcc cond).toNat ∧
+      s'.regs = s.regs ∧ s'.flags = s.flags := by
+  have hev := janus_eq_sail_eval_cc cc hcc cf pf zf sf of
+  let next := BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64)
+  let addr := (ea s next a).toNat
+  let cond := sailEvalCC cc cf pf zf sf of
+  refine ⟨{ s with mem := s.mem.writeLE addr 1 (sailSetcc cond).toNat }.setRip next, ?_, rfl, rfl, rfl⟩
+  simp only [exec, writeLoc, store, hfl, hev, haccR, haccW, ite_true, next, addr, cond, sailSetcc]
+  rfl
+
 end SailX86Crosscheck
+

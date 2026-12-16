@@ -1,22 +1,22 @@
-From a6533b55a1324bef8d18a2b1d3268e3185a48678 Mon Sep 17 00:00:00 2001
+From f4cbdae1d313426143438e5de549a4bc99b011ba Mon Sep 17 00:00:00 2001
 From: alpharush <0xalpharush@protonmail.com>
 Date: Tue, 15 Dec 2026 20:10:01 +0000
-Subject: [PATCH 29/29] feat(mono): support Charon --monomorphize LLBC, typenum
- const eval, and aeneas_mono builtins
+Subject: [PATCH] feat(mono): support Charon --monomorphize LLBC, typenum const
+ eval, and aeneas_mono builtins
 
 ---
  src/Main.ml                         |   21 +-
- src/PrePasses.ml                    | 2220 +++++++++++++++++++++++++++
+ src/PrePasses.ml                    | 2384 +++++++++++++++++++++++++++
  src/extract/Extract.ml              |   15 +-
  src/extract/ExtractBase.ml          |   56 +-
  src/extract/ExtractBuiltinLean.ml   |   71 +
  src/extract/ExtractName.ml          |   66 +-
- src/extract/ExtractTypes.ml         |  127 +-
+ src/extract/ExtractTypes.ml         |  138 +-
  src/llbc/LlbcAstUtils.ml            |   10 +-
  src/llbc/RegionsHierarchy.ml        |    2 +-
  src/llbc/TypesAnalysis.ml           |   41 +-
  src/symbolic/SymbolicToPureTypes.ml |   32 +-
- 11 files changed, 2592 insertions(+), 69 deletions(-)
+ 11 files changed, 2767 insertions(+), 69 deletions(-)
 
 diff --git a/src/Main.ml b/src/Main.ml
 index 8abe3ba3..2b026087 100644
@@ -52,10 +52,10 @@ index 8abe3ba3..2b026087 100644
        (* We don't support mutually recursive definitions with decreases clauses in Lean *)
        if
 diff --git a/src/PrePasses.ml b/src/PrePasses.ml
-index ebe7ae67..0e7ad503 100644
+index ebe7ae67..d957ccb6 100644
 --- a/src/PrePasses.ml
 +++ b/src/PrePasses.ml
-@@ -2372,8 +2372,2228 @@ let fix_anon_const_initializers (crate : crate) (f : fun_decl) : fun_decl =
+@@ -2372,8 +2372,2392 @@ let fix_anon_const_initializers (crate : crate) (f : fun_decl) : fun_decl =
      }
    else f
  
@@ -981,86 +981,250 @@ index ebe7ae67..0e7ad503 100644
 +            })
 +      crate.type_decls
 +  in
-+  let rec fixpoint_adts (type_decls : type_decl TypeDeclId.Map.t) :
++  (* Process ADT SCCs in topological order (dependencies first). For recursive
++     SCCs (self- or mutually-recursive ADTs holding references), allocate each
++     decl's non-SCC regions once and reuse the decl's own region parameters for
++     intra-SCC references so recursive ADTs always terminate cleanly. *)
++  let fixpoint_adts (type_decls : type_decl TypeDeclId.Map.t) :
 +      type_decl TypeDeclId.Map.t * int TypeDeclId.TreeMap.t =
-+    let counts =
++    let module TypeDeclOrd = struct
++      type t = TypeDeclId.id
++
++      let compare = TypeDeclId.compare_id
++      let to_string = TypeDeclId.to_string
++      let pp_t = TypeDeclId.pp_id
++      let show_t = TypeDeclId.show_id
++    end in
++    let module TypeScc = SCC.Make (TypeDeclOrd) in
++    let map_kind_tys (f : ty -> ty) (kind : type_decl_kind) : type_decl_kind =
++      match kind with
++      | Struct fields ->
++          Struct (List.map (fun (fld : field) -> { fld with field_ty = f fld.field_ty }) fields)
++      | Enum variants ->
++          Enum
++            (List.map
++               (fun (var : variant) ->
++                 {
++                   var with
++                   fields =
++                     List.map
++                       (fun (fld : field) -> { fld with field_ty = f fld.field_ty })
++                       var.fields;
++                 })
++               variants)
++      | k -> k
++    in
++    let iter_kind_tys (f : ty -> unit) (kind : type_decl_kind) : unit =
++      match kind with
++      | Struct fields -> List.iter (fun (fld : field) -> f fld.field_ty) fields
++      | Enum variants ->
++          List.iter
++            (fun (var : variant) ->
++              List.iter (fun (fld : field) -> f fld.field_ty) var.fields)
++            variants
++      | _ -> ()
++    in
++    let dep_graph =
 +      TypeDeclId.Map.fold
 +        (fun id (d : type_decl) acc ->
-+          TypeDeclId.TreeMap.add id (List.length d.generics.regions) acc)
-+        type_decls TypeDeclId.TreeMap.empty
-+    in
-+    let changed = ref false in
-+    let type_decls =
-+      TypeDeclId.Map.map
-+        (fun (d : type_decl) ->
-+          let next_r =
-+            ref
-+              (List.fold_left
-+                 (fun acc (rp : region_param) ->
-+                   max acc (RegionId.to_int rp.index + 1))
-+                 0 d.generics.regions)
-+          in
-+          let new_rps = ref [] in
-+          let alloc_region () =
-+            let idx = !next_r in
-+            incr next_r;
-+            changed := true;
-+            new_rps := mk_rp idx :: !new_rps;
-+            RVar (Free (RegionId.of_int idx))
-+          in
-+          let v =
++          let deps = ref TypeScc.S.empty in
++          let collect =
 +            object
-+              inherit [_] map_ty as super
++              inherit [_] iter_ty as super
 +
 +              method! visit_type_decl_ref env tref =
-+                let tref = pad_tref_regions counts tref in
++                if
++                  tref.builtin = None
++                  && TypeDeclId.Map.mem tref.id type_decls
++                then deps := TypeScc.S.add tref.id !deps;
 +                super#visit_type_decl_ref env tref
-+
-+              method! visit_RErased _ = alloc_region ()
 +            end
 +          in
-+          let kind =
-+            match d.kind with
-+            | Struct fields ->
-+                Struct
-+                  (List.map
-+                     (fun (f : field) ->
-+                       { f with field_ty = v#visit_ty () f.field_ty })
-+                     fields)
-+            | Enum variants ->
-+                Enum
-+                  (List.map
-+                     (fun (var : variant) ->
-+                       {
-+                         var with
-+                         fields =
-+                           List.map
-+                             (fun (f : field) ->
-+                               { f with field_ty = v#visit_ty () f.field_ty })
-+                             var.fields;
-+                       })
-+                     variants)
-+            | k -> k
++          iter_kind_tys (collect#visit_ty ()) d.kind;
++          (id, !deps) :: acc)
++        type_decls []
++    in
++    let sccs = TypeScc.compute dep_graph in
++    let type_decls_ref =
++      ref
++        (TypeDeclId.Map.fold
++           (fun id (d : type_decl) acc -> TypeDeclId.TreeMap.add id d acc)
++           type_decls TypeDeclId.TreeMap.empty)
++    in
++    let counts_ref =
++      ref
++        (TypeDeclId.Map.fold
++           (fun id (d : type_decl) acc ->
++             TypeDeclId.TreeMap.add id (List.length d.generics.regions) acc)
++           type_decls TypeDeclId.TreeMap.empty)
++    in
++    List.iter
++      (fun (_, scc_ids) ->
++        let scc_set =
++          List.fold_left
++            (fun acc id -> TypeDeclId.TreeSet.add id acc)
++            TypeDeclId.TreeSet.empty scc_ids
++        in
++        (* Pass 1: pad external (lower-SCC) refs and allocate fresh regions for
++           all RErased inside each decl in this SCC. *)
++        List.iter
++          (fun id ->
++            let d = TypeDeclId.TreeMap.find id !type_decls_ref in
++            let next_r =
++              ref
++                (List.fold_left
++                   (fun acc (rp : region_param) ->
++                     max acc (RegionId.to_int rp.index + 1))
++                   0 d.generics.regions)
++            in
++            let new_rps = ref [] in
++            let alloc_region () =
++              let idx = !next_r in
++              incr next_r;
++              new_rps := mk_rp idx :: !new_rps;
++              RVar (Free (RegionId.of_int idx))
++            in
++            let v =
++              object
++                inherit [_] map_ty as super
++
++                method! visit_type_decl_ref env tref =
++                  let tref =
++                    if
++                      tref.builtin = None
++                      && not (TypeDeclId.TreeSet.mem tref.id scc_set)
++                    then pad_tref_regions !counts_ref tref
++                    else tref
++                  in
++                  super#visit_type_decl_ref env tref
++
++                method! visit_RErased _ = alloc_region ()
++              end
++            in
++            let kind = map_kind_tys (v#visit_ty ()) d.kind in
++            let d' =
++              if !new_rps = [] then { d with kind }
++              else
++                {
++                  d with
++                  kind;
++                  generics =
++                    {
++                      d.generics with
++                      regions = d.generics.regions @ List.rev !new_rps;
++                    };
++                }
++            in
++            type_decls_ref := TypeDeclId.TreeMap.add id d' !type_decls_ref;
++            counts_ref :=
++              TypeDeclId.TreeMap.add id
++                (List.length d'.generics.regions)
++                !counts_ref)
++          scc_ids;
++        (* Check if any intra-SCC reference is under-padded. *)
++        let needs_intra_pad = ref false in
++        List.iter
++          (fun id ->
++            let d = TypeDeclId.TreeMap.find id !type_decls_ref in
++            let check =
++              object
++                inherit [_] iter_ty as super
++
++                method! visit_type_decl_ref env tref =
++                  if
++                    tref.builtin = None
++                    && TypeDeclId.TreeSet.mem tref.id scc_set
++                  then (
++                    match TypeDeclId.TreeMap.find_opt tref.id !counts_ref with
++                    | Some expected
++                      when List.length tref.generics.regions < expected ->
++                        needs_intra_pad := true
++                    | _ -> ());
++                  super#visit_type_decl_ref env tref
++              end
++            in
++            iter_kind_tys (check#visit_ty ()) d.kind)
++          scc_ids;
++        if !needs_intra_pad then (
++          (* Unify the SCC's region param count to [max_scc] and reuse each
++             decl's own region params for intra-SCC references. *)
++          let max_scc =
++            List.fold_left
++              (fun acc id ->
++                max acc (TypeDeclId.TreeMap.find id !counts_ref))
++              0 scc_ids
 +          in
-+          if !new_rps = [] then d
-+          else
-+            {
-+              d with
-+              kind;
-+              generics =
-+                { d.generics with regions = d.generics.regions @ List.rev !new_rps };
-+            })
++          List.iter
++            (fun id ->
++              let d = TypeDeclId.TreeMap.find id !type_decls_ref in
++              let cur = List.length d.generics.regions in
++              if cur < max_scc then (
++                let next_r =
++                  List.fold_left
++                    (fun acc (rp : region_param) ->
++                      max acc (RegionId.to_int rp.index + 1))
++                    0 d.generics.regions
++                in
++                let extra =
++                  List.init (max_scc - cur) (fun i -> mk_rp (next_r + i))
++                in
++                let d' =
++                  {
++                    d with
++                    generics =
++                      { d.generics with regions = d.generics.regions @ extra };
++                  }
++                in
++                type_decls_ref := TypeDeclId.TreeMap.add id d' !type_decls_ref;
++                counts_ref := TypeDeclId.TreeMap.add id max_scc !counts_ref))
++            scc_ids;
++          List.iter
++            (fun id ->
++              let d = TypeDeclId.TreeMap.find id !type_decls_ref in
++              let own_regions =
++                List.map
++                  (fun (rp : region_param) -> RVar (Free rp.index))
++                  d.generics.regions
++              in
++              let v =
++                object
++                  inherit [_] map_ty as super
++
++                  method! visit_type_decl_ref env tref =
++                    let tref = super#visit_type_decl_ref env tref in
++                    if
++                      tref.builtin = None
++                      && TypeDeclId.TreeSet.mem tref.id scc_set
++                    then
++                      let expected = TypeDeclId.TreeMap.find tref.id !counts_ref in
++                      let cur = List.length tref.generics.regions in
++                      if cur < expected then
++                        let pad =
++                          Collections.List.drop cur own_regions
++                          |> List.filteri (fun i _ -> i < expected - cur)
++                        in
++                        {
++                          tref with
++                          generics =
++                            {
++                              tref.generics with
++                              regions = tref.generics.regions @ pad;
++                            };
++                        }
++                      else tref
++                    else tref
++                end
++              in
++              let d' = { d with kind = map_kind_tys (v#visit_ty ()) d.kind } in
++              type_decls_ref := TypeDeclId.TreeMap.add id d' !type_decls_ref)
++            scc_ids))
++      (SCC.SccId.Map.bindings sccs.sccs);
++    let final_decls =
++      TypeDeclId.Map.map
++        (fun (d : type_decl) -> TypeDeclId.TreeMap.find d.def_id !type_decls_ref)
 +        type_decls
 +    in
-+    if !changed then fixpoint_adts type_decls
-+    else
-+      let final_counts =
-+        TypeDeclId.Map.fold
-+          (fun id (d : type_decl) acc ->
-+            TypeDeclId.TreeMap.add id (List.length d.generics.regions) acc)
-+          type_decls TypeDeclId.TreeMap.empty
-+      in
-+      (type_decls, final_counts)
++    (final_decls, !counts_ref)
 +  in
 +  let type_decls, adt_region_counts = fixpoint_adts type_decls0 in
 +  let crate = { crate with type_decls } in
@@ -2607,7 +2771,7 @@ index c1a4094b..89a17853 100644
 +    pattern_to_extract_name None name
 +  with Not_found | Failure _ -> fallback_simple_name name
 diff --git a/src/extract/ExtractTypes.ml b/src/extract/ExtractTypes.ml
-index 967f5ebc..28a33005 100644
+index 967f5ebc..d193a676 100644
 --- a/src/extract/ExtractTypes.ml
 +++ b/src/extract/ExtractTypes.ml
 @@ -339,7 +339,6 @@ let rec extract_ty (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
@@ -2730,7 +2894,7 @@ index 967f5ebc..28a33005 100644
              ctx variant_names
        | Opaque ->
            (* Nothing to do *)
-@@ -1694,6 +1710,63 @@ let extract_type_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
+@@ -1694,6 +1710,74 @@ let extract_type_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
           extract_type_decl_enum_body ctx_body fmt type_decl_group def def_name
             type_params cg_params variants
       | Opaque -> [%craise] span "Unreachable");
@@ -2759,24 +2923,35 @@ index 967f5ebc..28a33005 100644
 +                     let visited = TypeDeclId.TreeSet.add id visited in
 +                     match d.kind with
 +                     | Struct fs ->
-+                         List.for_all
-+                           (fun (f : field) ->
-+                             ty_is_decidable_eq visited f.field_ty)
-+                           fs
-+                     | Enum vs ->
-+                         List.for_all
-+                           (fun (v : variant) ->
-+                             List.for_all
-+                               (fun (f : field) ->
-+                                 ty_is_decidable_eq visited f.field_ty)
-+                               v.fields)
-+                           vs
++                         (* Accept a nested ADT only if it satisfies the same
++                            gate that emits [deriving DecidableEq]: non-opaque,
++                            non-generic, non-recursive, non-tuple Struct with
++                            qualifying fields. *)
++                         let d_is_tuple =
++                           TypesUtils.type_decl_from_decl_id_is_tuple_struct
++                             ctx.trans_ctx.type_ctx.type_infos id
++                         in
++                         let d_is_rec =
++                           match
++                             TypeDeclId.TreeMap.find_opt id
++                               ctx.trans_ctx.type_ctx.type_infos
++                           with
++                           | Some info -> info.TypesAnalysis.is_rec
++                           | None -> true
++                         in
++                         d.builtin_info = None
++                         && d.generics = empty_generic_params
++                         && (not d_is_tuple) && (not d_is_rec)
++                         && List.for_all
++                              (fun (f : field) ->
++                                ty_is_decidable_eq visited f.field_ty)
++                              fs
++                     | Enum _ -> false
 +                     | Opaque -> (
 +                         match d.builtin_info with
 +                         | Some info ->
 +                             info.extract_name = "ctutils.choice.Choice"
-+                             || info.extract_name = "Option"
-+                             || info.extract_name = "core.result.Result"
++                             || (info.extract_name = "Option" && g.types <> [])
 +                         | None -> false))
 +                 | None -> false)
 +           | _ -> false
@@ -2966,3 +3141,6 @@ index 7c47fbbd..7e849b52 100644
  let type_check_texpr (ctx : bs_ctx) (e : texpr) : unit =
    if !Config.type_check_pure_code then
      let span = ctx.span in
+-- 
+2.53.0
+

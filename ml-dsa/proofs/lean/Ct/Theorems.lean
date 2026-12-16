@@ -4,8 +4,13 @@ import Spec.Params
 /-!
 # Constant-Time Non-Interference Proofs for ML-DSA KeyGen & Sign
 
-Proves secret-independence (`CtIndep`) of control flow and memory access indices for all
-secret-bearing polynomial computations in `ml-dsa/src/`:
+**Scope / Trust Boundary**: This module proves secret-independence (`CtIndep`) of control flow
+and memory access indices over a **hand-written Lean 4 monadic leakage-trace model (`CtM`)**
+mirroring the structure of `ml-dsa/src/`. It does **not** directly parse Rust MIR or compiled
+machine code (for machine-code instruction/memory CT trace proofs over the compiled x86-64 ELF
+linked from live RustCrypto `ml-dsa`, see `lean-bin-x86/mldsa-ntt-x86/MldsaX86/CtTrace.lean`).
+
+Modeled secret-bearing polynomial computations from `ml-dsa/src/`:
 - `div_rem` (public modulus `M`, secret coefficient `x`)
 - `mod_plus_minus`, `power2round`, `high_bits_array`, `decompose_array`
 - `infinity_norm_array` (256-element branchless tree reduction)

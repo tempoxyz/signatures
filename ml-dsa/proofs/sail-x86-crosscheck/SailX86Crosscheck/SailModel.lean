@@ -3,7 +3,7 @@ Faithful Lean 4 transcription of shina-lab/sail-x86
 (commit 518a8d48c2e6b5d776c0c260022957a08e38ae05)
 for every x86-64 instruction class executed by the verified RustCrypto ML-DSA ELF kernels.
 
-Citations refer to files in /home/hand/pyramid-workspace/tools/sail-x86/model/:
+Citations refer to files in shina-lab/sail-x86 (cloned to ml-dsa/proofs/.tools/sail-x86 via setup-sail-x86.sh) under model/:
 - rflags.sail: lines 99-153, 191-222 (update_SF_ZF_PF, update_flags_add, update_flags_sub,
   update_flags_sub_no_cf, eval_cc, update_flags_logic)
 - insn_alu.sail: lines 9-53 (alu_compute: ADD, OR, AND, SUB, XOR, CMP)
