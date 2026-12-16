@@ -70,12 +70,12 @@ pub(super) fn sample<'a, S: Sampler>(seed: &[u8], entries: impl Iterator<Item = 
 }
 
 /// SHAKE instances after their input, with blocks of `RATE` bytes, stored lane-sliced.
-struct Shake<B: Backend, const RATE: usize> {
+struct Shake<B: Backend, const RATE: usize, const SECRET: bool> {
     lanes: ParLanes1600<B>,
     permute: ParLanesFn1600<B>,
 }
 
-impl<B: Backend, const RATE: usize> Shake<B, RATE> {
+impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
     /// Absorbs `seed || nonce` into the state of each lane. A lane without an entry absorbs a
     /// zero nonce.
     ///
@@ -97,12 +97,45 @@ impl<B: Backend, const RATE: usize> Shake<B, RATE> {
                 word_slot[lane] = u64::from_le_bytes(*chunk);
             }
             #[cfg(feature = "zeroize")]
-            block[..].zeroize();
+            if SECRET {
+                block[..].zeroize();
+            }
         }
 
         Self {
             lanes,
             permute: B::get_par_f1600_lanes(),
+        }
+    }
+
+    /// Permutes all lanes once and extracts `RATE` bytes for each active lane into a single
+    /// reusable L1-resident buffer of size `BUF >= RATE`, invoking `f(lane, &buf)`.
+    fn squeeze_block<const BUF: usize>(
+        &mut self,
+        active_mask: u64,
+        mut f: impl FnMut(usize, &[u8; BUF]),
+    ) {
+        const { assert!(RATE <= 200 && BUF >= RATE && RATE.is_multiple_of(8)) };
+        (self.permute)(&mut self.lanes);
+        let mut buf = [0u8; BUF];
+        let words_per_block = RATE >> 3;
+        for lane in 0..<B::ParSize1600 as Unsigned>::USIZE {
+            if (active_mask >> lane) & 1 == 0 {
+                continue;
+            }
+            for (dst, word_lane) in buf[..RATE]
+                .as_chunks_mut::<8>()
+                .0
+                .iter_mut()
+                .zip(&self.lanes[..words_per_block])
+            {
+                *dst = word_lane[lane].to_le_bytes();
+            }
+            f(lane, &buf);
+        }
+        #[cfg(feature = "zeroize")]
+        if SECRET {
+            buf[..].zeroize();
         }
     }
 
@@ -131,22 +164,24 @@ impl<B: Backend, const RATE: usize> Shake<B, RATE> {
 }
 
 #[cfg(feature = "zeroize")]
-impl<B: Backend, const RATE: usize> Drop for Shake<B, RATE> {
+impl<B: Backend, const RATE: usize, const SECRET: bool> Drop for Shake<B, RATE, SECRET> {
     fn drop(&mut self) {
-        for lane in &mut self.lanes {
-            lane.as_mut_slice().zeroize();
+        if SECRET {
+            for lane in &mut self.lanes {
+                lane.as_mut_slice().zeroize();
+            }
         }
     }
 }
 
 /// Runs `rej` over `first` and then over further blocks until every entry has 256 coefficients.
-fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize>(
+fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize, const SECRET: bool>(
     seed: &[u8],
     batch: &mut Batch<'_, B>,
     rej: impl Fn(&mut [Elem; 256], usize, &[u8]) -> usize,
 ) {
     const { assert!(FIRST.is_multiple_of(RATE)) };
-    let mut xof = Shake::<B, RATE>::new(seed, batch);
+    let mut xof = Shake::<B, RATE, SECRET>::new(seed, batch);
 
     let mut first: Array<[u8; FIRST], B::ParSize1600> = Array::from_fn(|_| [0; FIRST]);
     xof.squeeze(&mut first);
@@ -155,22 +190,27 @@ fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize>(
         None => 256,
     });
 
-    let mut block: Array<[u8; RATE], B::ParSize1600> = Array::from_fn(|_| [0; RATE]);
-    while counts.iter().any(|n| *n < 256) {
-        xof.squeeze(&mut block);
-        for ((entry, n), block) in batch.iter_mut().zip(&mut counts).zip(&block) {
-            if let Some((coeffs, _)) = entry {
-                *n = rej(coeffs, *n, block);
+    if counts.iter().any(|n| *n < 256) {
+        let mut block: Array<[u8; RATE], B::ParSize1600> = Array::from_fn(|_| [0; RATE]);
+        while counts.iter().any(|n| *n < 256) {
+            xof.squeeze(&mut block);
+            for ((entry, n), block) in batch.iter_mut().zip(&mut counts).zip(&block) {
+                if let Some((coeffs, _)) = entry {
+                    *n = rej(coeffs, *n, block);
+                }
+            }
+        }
+        #[cfg(feature = "zeroize")]
+        if SECRET {
+            for bytes in &mut block {
+                bytes[..].zeroize();
             }
         }
     }
 
     #[cfg(feature = "zeroize")]
-    {
+    if SECRET {
         for bytes in &mut first {
-            bytes[..].zeroize();
-        }
-        for bytes in &mut block {
             bytes[..].zeroize();
         }
     }
@@ -188,7 +228,42 @@ impl Sampler for RejNtt {
 
     // The XOF input is the public seed `rho`, so the data-dependent loop does not leak secrets.
     fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
-        sample_by_rejection::<B, SHAKE128_RATE, { 5 * SHAKE128_RATE }>(seed, batch, rej_ntt_coeffs);
+        let mut xof = Shake::<B, SHAKE128_RATE, false>::new(seed, batch);
+        let mut counts: Array<usize, B::ParSize1600> =
+            Array::from_fn(|lane| if batch[lane].is_some() { 0 } else { 256 });
+
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        let use_avx2 = super::avx2_cpuid::get();
+
+        // Squeeze one 168-byte block at a time into a single 176-byte L1-resident buffer
+        // (8 trailing zero bytes let AVX2 process all 7 * 24 = 168 bytes without a scalar tail).
+        loop {
+            let mut active_mask = 0u64;
+            for (lane, &n) in counts.iter().enumerate() {
+                if n < 256 {
+                    active_mask |= 1u64 << lane;
+                }
+            }
+            if active_mask == 0 {
+                break;
+            }
+            xof.squeeze_block::<{ SHAKE128_RATE + 8 }>(active_mask, |lane, buf| {
+                if let Some((coeffs, _)) = &mut batch[lane] {
+                    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+                    if use_avx2 {
+                        #[allow(unsafe_code)]
+                        {
+                            // SAFETY: AVX2 and POPCNT were checked above.
+                            counts[lane] = unsafe {
+                                super::avx2::rej_ntt_block_168(coeffs, counts[lane], buf)
+                            };
+                        }
+                        return;
+                    }
+                    counts[lane] = rej_ntt_coeffs(coeffs, counts[lane], &buf[..SHAKE128_RATE]);
+                }
+            });
+        }
     }
 }
 
@@ -205,9 +280,11 @@ impl Sampler for RejBoundedTwo {
     }
 
     fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
-        sample_by_rejection::<B, SHAKE256_RATE, { 2 * SHAKE256_RATE }>(seed, batch, |c, n, b| {
-            rej_bounded_coeffs(c, n, b, Eta::Two)
-        });
+        sample_by_rejection::<B, SHAKE256_RATE, { 2 * SHAKE256_RATE }, true>(
+            seed,
+            batch,
+            |c, n, b| rej_bounded_coeffs(c, n, b, Eta::Two),
+        );
     }
 }
 
@@ -224,9 +301,11 @@ impl Sampler for RejBoundedFour {
     }
 
     fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
-        sample_by_rejection::<B, SHAKE256_RATE, { 2 * SHAKE256_RATE }>(seed, batch, |c, n, b| {
-            rej_bounded_coeffs(c, n, b, Eta::Four)
-        });
+        sample_by_rejection::<B, SHAKE256_RATE, { 2 * SHAKE256_RATE }, true>(
+            seed,
+            batch,
+            |c, n, b| rej_bounded_coeffs(c, n, b, Eta::Four),
+        );
     }
 }
 
@@ -245,7 +324,7 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
     }
 
     fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
-        let mut xof = Shake::<B, SHAKE256_RATE>::new(seed, batch);
+        let mut xof = Shake::<B, SHAKE256_RATE, true>::new(seed, batch);
         let mut packed: Array<Array<u8, Gamma1::SampleSize>, B::ParSize1600> = Array::default();
         xof.squeeze(&mut packed);
 
@@ -343,9 +422,9 @@ mod tests {
             let batch: Batch<'_, B> = Array::from_fn(|_| None);
 
             let mut whole: Array<[u8; 3 * RATE], B::ParSize1600> = Array::from_fn(|_| [0; _]);
-            Shake::<B, RATE>::new(&seed, &batch).squeeze(&mut whole);
+            Shake::<B, RATE, false>::new(&seed, &batch).squeeze(&mut whole);
             let mut partial: Array<[u8; LEN], B::ParSize1600> = Array::from_fn(|_| [0; LEN]);
-            Shake::<B, RATE>::new(&seed, &batch).squeeze(&mut partial);
+            Shake::<B, RATE, false>::new(&seed, &batch).squeeze(&mut partial);
 
             for (partial, whole) in partial.iter().zip(&whole) {
                 assert_eq!(partial[..], whole[..LEN]);
@@ -364,7 +443,7 @@ mod tests {
         fn call_once<B: Backend>(self) {
             check_batch::<B, 32>(
                 |seed, batch| {
-                    sample_by_rejection::<B, SHAKE128_RATE, SHAKE128_RATE>(
+                    sample_by_rejection::<B, SHAKE128_RATE, SHAKE128_RATE, false>(
                         seed,
                         batch,
                         rej_ntt_coeffs,
@@ -374,7 +453,7 @@ mod tests {
             );
             check_batch::<B, 64>(
                 |seed, batch| {
-                    sample_by_rejection::<B, SHAKE256_RATE, SHAKE256_RATE>(
+                    sample_by_rejection::<B, SHAKE256_RATE, SHAKE256_RATE, true>(
                         seed,
                         batch,
                         |c, n, b| rej_bounded_coeffs(c, n, b, Eta::Four),
