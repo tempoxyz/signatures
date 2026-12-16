@@ -6,8 +6,8 @@ use crate::{
     param::{Eta, MaskSamplingSize},
 };
 use core::marker::PhantomData;
-use hybrid_array::Array;
-use keccak::{Backend, BackendClosure, Keccak, ParFn1600, ParState1600};
+use hybrid_array::{Array, typenum::Unsigned};
+use keccak::{Backend, BackendClosure, Keccak, ParLanes1600, ParLanesFn1600};
 #[cfg(feature = "zeroize")]
 use zeroize::Zeroize;
 
@@ -69,10 +69,10 @@ pub(super) fn sample<'a, S: Sampler>(seed: &[u8], entries: impl Iterator<Item = 
     });
 }
 
-/// SHAKE instances after their input, with blocks of `RATE` bytes.
+/// SHAKE instances after their input, with blocks of `RATE` bytes, stored lane-sliced.
 struct Shake<B: Backend, const RATE: usize> {
-    states: ParState1600<B>,
-    permute: ParFn1600<B>,
+    lanes: ParLanes1600<B>,
+    permute: ParLanesFn1600<B>,
 }
 
 impl<B: Backend, const RATE: usize> Shake<B, RATE> {
@@ -83,7 +83,8 @@ impl<B: Backend, const RATE: usize> Shake<B, RATE> {
     fn new(seed: &[u8], batch: &Batch<'_, B>) -> Self {
         const { assert!(RATE <= 200 && RATE.is_multiple_of(8)) };
 
-        let states = Array::from_fn(|lane| {
+        let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
+        for lane in 0..<B::ParSize1600 as Unsigned>::USIZE {
             let mut block = [0u8; 200];
             let nonce = batch[lane].as_ref().map_or([0; 2], |(_, nonce)| *nonce);
             let message = seed.iter().chain(&nonce).chain(&[0x1f]);
@@ -92,17 +93,16 @@ impl<B: Backend, const RATE: usize> Shake<B, RATE> {
             }
             block[RATE - 1] ^= 0x80;
 
-            let state = core::array::from_fn(|i| {
-                u64::from_le_bytes(core::array::from_fn(|j| block[8 * i + j]))
-            });
+            for (word_slot, chunk) in lanes.iter_mut().zip(block[..RATE].as_chunks::<8>().0) {
+                word_slot[lane] = u64::from_le_bytes(*chunk);
+            }
             #[cfg(feature = "zeroize")]
             block[..].zeroize();
-            state
-        });
+        }
 
         Self {
-            states,
-            permute: B::get_par_f1600(),
+            lanes,
+            permute: B::get_par_f1600_lanes(),
         }
     }
 
@@ -112,17 +112,17 @@ impl<B: Backend, const RATE: usize> Shake<B, RATE> {
     fn squeeze<T: AsMut<[u8]>>(&mut self, outputs: &mut Array<T, B::ParSize1600>) {
         let len = outputs.iter_mut().map(|x| x.as_mut().len()).max();
         for index in 0..len.unwrap_or(0).div_ceil(RATE) {
-            (self.permute)(&mut self.states);
+            (self.permute)(&mut self.lanes);
 
-            for (output, state) in outputs.iter_mut().zip(&self.states) {
+            for (lane, output) in outputs.iter_mut().enumerate() {
                 if let Some(block) = output.as_mut().chunks_mut(RATE).nth(index) {
                     // Whole words have a constant size, so their copies stay inline.
                     let (words, rest) = block.as_chunks_mut::<8>();
-                    for (bytes, word) in words.iter_mut().zip(state) {
-                        *bytes = word.to_le_bytes();
+                    for (bytes, word_lane) in words.iter_mut().zip(&self.lanes) {
+                        *bytes = word_lane[lane].to_le_bytes();
                     }
-                    if let Some(word) = state.get(words.len()) {
-                        rest.copy_from_slice(&word.to_le_bytes()[..rest.len()]);
+                    if let Some(word_lane) = self.lanes.get(words.len()) {
+                        rest.copy_from_slice(&word_lane[lane].to_le_bytes()[..rest.len()]);
                     }
                 }
             }
@@ -133,8 +133,8 @@ impl<B: Backend, const RATE: usize> Shake<B, RATE> {
 #[cfg(feature = "zeroize")]
 impl<B: Backend, const RATE: usize> Drop for Shake<B, RATE> {
     fn drop(&mut self) {
-        for state in &mut self.states {
-            state[..].zeroize();
+        for lane in &mut self.lanes {
+            lane.as_mut_slice().zeroize();
         }
     }
 }
@@ -269,7 +269,6 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
 mod tests {
     use super::*;
     use crate::{MlDsa44, MlDsa65, ParameterSet};
-    use hybrid_array::typenum::Unsigned;
 
     fn seed<const N: usize>(n: u8) -> [u8; N] {
         core::array::from_fn(|i| n.wrapping_mul(31).wrapping_add(i as u8))
