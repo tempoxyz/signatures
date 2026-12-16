@@ -1,0 +1,104 @@
+name: slh-dsa-proofs
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/slh-dsa-proofs.yml"
+      - "slh-dsa/src/**"
+      - "slh-dsa/Cargo.*"
+      - "slh-dsa/proofs/**"
+  push:
+    branches:
+      - master
+      - "lean/slh-dsa-proofs"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  lean-extracted:
+    name: Aeneas extracted RustCrypto slh-dsa proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install elan and Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run lean-extracted gate (patch Aeneas, build, axiom audit)
+        run: ./slh-dsa/proofs/lean-extracted/check.sh
+
+  lean-bin-x86-rustcrypto:
+    name: Live RustCrypto slh-dsa x86-64 ELF & CT trace proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust 1.99.0 (pinned by fixture.json)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.99.0
+          targets: x86_64-unknown-linux-gnu
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Setup pinned Janus x86-64 semantics
+        run: ./slh-dsa/proofs/lean-bin-x86/setup-janus.sh
+      - name: Run full slhdsa-rustcrypto gate (double-build, native test, Lean build, axioms, negative controls)
+        env:
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: python3 -I -B slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/check.py
+
+  lean-bin-x86-baselines:
+    name: Pinned rust-pq x86-64 baseline proofs & negative controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - keccak-permute
+          - sha256-shani
+          - keccak-avx512
+          - slhdsa-harness
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Setup pinned Janus x86-64 semantics
+        run: ./slh-dsa/proofs/lean-bin-x86/setup-janus.sh
+      - name: Run baseline gate & negative controls (${{ matrix.suite }})
+        run: python3 -I -B slh-dsa/proofs/lean-bin-x86/${{ matrix.suite }}/check.py
+
+  security-generators-and-lints:
+    name: Security generators, templates, Upstream & kernel-bypass lints
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify security ME2E/MReduction generators match checked-in files (Step 0)
+        run: |
+          set -euo pipefail
+          cd slh-dsa/proofs/security
+          gen="$(mktemp -d)"
+          trap 'rm -rf "$gen"' EXIT
+          mkdir -p "$gen/security" "$gen/cwd"
+          tar --exclude=.lake -cf - . | tar -xf - -C "$gen/security"
+          ( cd "$gen/security" && python3 -I ME2E/gen/gen.py && python3 -I scripts/gen_api_rom.py )
+          ( cd "$gen/cwd" && for g in gen gen_exp gen_res; do python3 -I "$gen/security/MReduction/gen/$g.py"; done )
+          diff -rq --exclude=.lake . "$gen/security"
+      - name: Verify MIdeal textual check against vendored templates (Step 0b)
+        run: python3 -I slh-dsa/proofs/security/scripts/check_ideal128s.py
+      - name: Verify Upstream staging rules (Step 0d)
+        run: ./slh-dsa/proofs/security/scripts/check-upstream.sh
+      - name: Run kernel-bypass ban across proof trees
+        run: |
+          cd slh-dsa/proofs
+          ./scripts/kernel-bypass-ban.sh lean-extracted/SlhDsaExtracted lean-extracted/SlhDsaExtracted.lean \
+            lean/ProofCommon lean/ProofCommon.lean lean-hw/CoreArchBridge lean-hw/CoreArchBridge.lean \
+            security/Link security/Reduction security/E2E security/Ideal \
+            security/MLink security/MReduction security/ME2E security/MIdeal security/Upstream security/Upstream.lean
