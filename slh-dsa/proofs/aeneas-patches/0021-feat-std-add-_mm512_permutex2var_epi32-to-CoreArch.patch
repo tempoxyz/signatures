@@ -1,0 +1,62 @@
+From b8110ac2c06004a9705a9c6caa8cefaf171fdcf5 Mon Sep 17 00:00:00 2001
+From: alpharush <87383155+0xalpharush@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 22:11:55 +0000
+Subject: [PATCH] feat(std): add _mm512_permutex2var_epi32 to CoreArch
+
+---
+ backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean    | 6 ++++++
+ backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean | 8 ++++++++
+ src/extract/ExtractBuiltinLean.ml                 | 1 +
+ 3 files changed, 15 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+index e2e8ae31..2cd503e6 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+@@ -327,6 +327,12 @@ def mm512_permutexvar_epi64 (idx a : BitVec 512) : BitVec 512 :=
+     let sel := (getLane idx 64 i).toNat % 8
+     getLane a 64 sel
+ 
++/-- Cross-lane 32-bit two-source permute (`VPERMT2D`). -/
++def mm512_permutex2var_epi32 (a idx b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i =>
++    let sel := (getLane idx 32 i).toNat % 32
++    if sel < 16 then getLane a 32 sel else getLane b 32 (sel - 16)
++
+ /-- In-lane 128-bit unpack low 32-bit lanes (`VPUNPCKLDQ`). -/
+ def mm512_unpacklo_epi32 (a b : BitVec 512) : BitVec 512 :=
+   packLanes 512 128 4 fun l =>
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+index 84c1d032..af535166 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+@@ -200,6 +200,14 @@ noncomputable def _mm512_permutexvar_epi64 (idx a : __m512i) : Result __m512i :=
+     _mm512_permutexvar_epi64 idx a ⦃ r => r = ⟨X86.mm512_permutexvar_epi64 idx.bits a.bits⟩ ⦄ := by
+   simp [_mm512_permutexvar_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
+ 
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_permutex2var_epi32"]
++noncomputable def _mm512_permutex2var_epi32 (a idx b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_permutex2var_epi32 a.bits idx.bits b.bits⟩
++
++@[step] theorem _mm512_permutex2var_epi32_spec (a idx b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_permutex2var_epi32 a idx b ⦃ r => r = ⟨X86.mm512_permutex2var_epi32 a.bits idx.bits b.bits⟩ ⦄ := by
++  simp [_mm512_permutex2var_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
+ @[rust_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi32"]
+ noncomputable def _mm512_unpacklo_epi32 (a b : __m512i) : Result __m512i := do
+   need512f; ok ⟨X86.mm512_unpacklo_epi32 a.bits b.bits⟩
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index d36f0635..2d0df957 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1731,6 +1731,7 @@ let lean_builtin_funs =
+     mk_fun "core::core_arch::x86::avx512f::_mm512_mask_xor_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_xor_epi64";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_mullo_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mullo_epi32";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_or_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_or_si512";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_permutex2var_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_permutex2var_epi32";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_permutexvar_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_permutexvar_epi64";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_rol_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_rol_epi64";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_rolv_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_rolv_epi64";
+-- 
+2.43.0
+

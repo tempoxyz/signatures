@@ -1,0 +1,10 @@
+name = "slhdsa_rustcrypto_x86"
+version = "0.1.0"
+defaultTargets = ["SlhDsaRustCrypto"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "SlhDsaRustCrypto"

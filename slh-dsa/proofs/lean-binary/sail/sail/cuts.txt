@@ -1,0 +1,24 @@
+# Functions replaced by a throwing body (see make_cuts.py).  All of them are
+# exception entry, fault reporting, or optional-feature bookkeeping that is
+# off the paths of the bridged instructions under the configuration predicates.
+AArch64_TakeException
+AArch64_Abort
+AArch64_SPAlignmentFault
+AArch64_UndefinedFault
+AArch64_AdvSIMDFPAccessTrap
+BRBEBranch
+SPEBranch
+SPESampleLoadStore
+SPEStartCounter
+AArch64_AccessIsTagChecked
+AArch64_PhysicalTag
+AArch64_CheckTag
+AArch64_TagCheckFault
+FailTransaction
+HandleExternalReadAbort
+HandleExternalWriteAbort
+SMEAccessTrap
+AuthIA
+AuthIB
+Prefetch
+GCSDataCheckException

@@ -1,0 +1,22 @@
+import SlhDsaExtracted.Proofs
+
+#print axioms SlhDsaExtracted.Proofs.shake128s_verifying_key_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_verifying_key_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_ct_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_ct_eq_refl
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_ct_eq_symm
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sig_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sk_ct_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sig_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_to_bytes_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_roundtrip
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_to_bytes_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_roundtrip
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_to_bytes_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_roundtrip
