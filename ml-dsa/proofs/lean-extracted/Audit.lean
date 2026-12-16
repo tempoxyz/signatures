@@ -1,0 +1,27 @@
+import MlDsaExtracted.Proofs
+
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_to_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_esk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_esk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_esk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_ct_eq_refl
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_ct_eq_symm
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_ct_eq_refl
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_ct_eq_refl
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_eq_matches_ct_eq
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_eq_matches_ct_eq
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_eq_matches_ct_eq
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_vk_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_vk_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_vk_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sig_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sig_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sig_c_tilde_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_c_tilde_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sig_c_tilde_exact

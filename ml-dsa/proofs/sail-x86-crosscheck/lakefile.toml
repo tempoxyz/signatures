@@ -1,0 +1,10 @@
+name = "sail_x86_crosscheck"
+version = "0.1.0"
+defaultTargets = ["SailX86Crosscheck"]
+
+[[require]]
+name = "janus"
+path = "../.tools/Janus"
+
+[[lean_lib]]
+name = "SailX86Crosscheck"

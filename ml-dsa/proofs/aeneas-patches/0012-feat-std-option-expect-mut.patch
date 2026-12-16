@@ -1,0 +1,96 @@
+From 86dcbaae7c3cdd5bb89035b1306b731e614f8e54 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 21:54:42 +0000
+Subject: [PATCH] feat(std): dispatch Option<&mut T>::expect/unwrap to
+ expect_mut/unwrap_mut
+
+---
+ backends/lean/Aeneas/Std/Core/CoreOption.lean | 31 +++++++++++++++++++
+ src/extract/Extract.ml                        | 15 +++++++--
+ 2 files changed, 44 insertions(+), 2 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Core/CoreOption.lean b/backends/lean/Aeneas/Std/Core/CoreOption.lean
+index f66ad661..2d04eb84 100644
+--- a/backends/lean/Aeneas/Std/Core/CoreOption.lean
++++ b/backends/lean/Aeneas/Std/Core/CoreOption.lean
+@@ -22,6 +22,37 @@ theorem core.option.Option.expect.spec {T : Type _} (x : Option T) (msg: Str) (h
+   expect x msg ⦃ v => x = some v ⦄ := by
+   simp only [expect, Result.ofOption]; grind
+ 
++/-- Mutable-borrow variant of `Option::expect` (`Option<&mut T>::expect`).
++    Returns the contained value along with the backward reconstruction `some`. -/
++@[expose]
++def core.option.Option.expect_mut {T : Type _} (x : Option T) (_msg : Str) :
++    Result (T × (T → Option T)) :=
++  match x with
++  | some v => ok (v, some)
++  | none => fail Error.panic
++
++@[step]
++theorem core.option.Option.expect_mut.spec {T : Type _} (x : Option T) (msg : Str) (h : x.isSome) :
++    core.option.Option.expect_mut x msg ⦃ r => x = some r.1 ∧ r.2 = some ⦄ := by
++  cases x with
++  | none => simp at h
++  | some v => simp [core.option.Option.expect_mut]
++
++/-- Mutable-borrow variant of `Option::unwrap` (`Option<&mut T>::unwrap`). -/
++@[expose]
++def core.option.Option.unwrap_mut {T : Type _} (x : Option T) :
++    Result (T × (T → Option T)) :=
++  match x with
++  | some v => ok (v, some)
++  | none => fail Error.panic
++
++@[step]
++theorem core.option.Option.unwrap_mut.spec {T : Type _} (x : Option T) (h : x.isSome) :
++    core.option.Option.unwrap_mut x ⦃ r => x = some r.1 ∧ r.2 = some ⦄ := by
++  cases x with
++  | none => simp at h
++  | some v => simp [core.option.Option.unwrap_mut]
++
+ @[expose, rust_fun "core::option::{core::option::Option<@T>}::ok_or"]
+ def core.option.Option.ok_or {T E : Type _} (x : Option T) (e : E) :
+   Result (core.result.Result T E) :=
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index 018541a6..ee88abd1 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -753,7 +753,7 @@ and extract_App (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+       (* Top-level qualifier *)
+       match (qualif.id, out_ty) with
+       | FunOrOp fun_id, _ ->
+-          extract_function_call span ctx fmt ~inside ~inside_do fun_id
++          extract_function_call span ctx fmt ~inside ~inside_do ~out_ty fun_id
+             qualif.generics args
+       | Global global_id, _ ->
+           assert (args = []);
+@@ -898,7 +898,7 @@ and extract_array_or_slice (span : Meta.span) (ctx : extraction_ctx)
+ 
+ (** Subcase of the app case: function call *)
+ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+-    (fmt : F.formatter) ~(inside : bool) ~(inside_do : bool)
++    (fmt : F.formatter) ~(inside : bool) ~(inside_do : bool) ~(out_ty : ty)
+     (fid : fun_or_op_id) (generics : generic_args) (args : texpr list) : unit =
+   [%ldebug
+     fun_or_op_id_to_string ctx fid
+@@ -991,6 +991,17 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+           F.pp_print_string fmt ("." ^ add_brackets fun_name)
+       | _ ->
+           let fun_name = ctx_get_function span fun_id ctx in
++          let fun_name =
++            match (fun_name, out_ty) with
++            | ( ("core.option.Option.expect" | "core.option.Option.unwrap"),
++                TAdt
++                  (
++                    TBuiltin TResult,
++                    { types = [ TAdt (TTuple, { types = [ _; TArrow _ ]; _ }) ]; _ }
++                  ) ) ->
++                fun_name ^ "_mut"
++            | _ -> fun_name
++          in
+           F.pp_print_string fmt fun_name);
+ 
+       (* Sanity check: HOL4 doesn't support const generics *)
+-- 
+2.43.0
+

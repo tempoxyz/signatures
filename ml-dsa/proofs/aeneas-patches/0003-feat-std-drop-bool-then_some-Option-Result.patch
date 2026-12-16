@@ -1,0 +1,516 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:03 +0000
+Subject: [PATCH] feat(std): drop, bool::then_some, Option, Result
+
+Add Lean stdlib models, @[step]/@[simp] specs, and OCaml builtin registrations for:
+- core::mem::drop
+- bool::then_some (fallible Result (Option T))
+- Option::{copied, cloned, as_ref, as_mut, and_then, map_or, map_or_else,
+  ok_or_else, unwrap_or_else, unwrap_or_default}
+- Result::{is_err, ok, err, as_ref, as_mut, and_then, unwrap_or_else,
+  unwrap_or_default}
+---
+ backends/lean/Aeneas/Std/Core/Core.lean       |   4 +
+ backends/lean/Aeneas/Std/Core/CoreOption.lean | 257 ++++++++++++++++++
+ backends/lean/Aeneas/Std/Core/CoreResult.lean | 144 ++++++++++
+ src/extract/ExtractBuiltinLean.ml             |  40 +++
+ 4 files changed, 445 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Core/Core.lean b/backends/lean/Aeneas/Std/Core/Core.lean
+index 999934ec..eaff2e1a 100644
+--- a/backends/lean/Aeneas/Std/Core/Core.lean
++++ b/backends/lean/Aeneas/Std/Core/Core.lean
+@@ -115,6 +115,10 @@ inductive core.panicking.AssertKind where
+ @[expose, rust_fun "core::clone::impls::{core::clone::Clone<&'0 @T>}::clone"]
+ def core.clone.impls.CloneShared.clone {T : Type _} (x : T) : Result T := .ok x
+ 
++/- [core::mem::drop] -/
++@[expose, simp, step_simps, rust_fun "core::mem::drop" -canFail -lift]
++def core.mem.drop {T : Type _} (_ : T) : Unit := ()
++
+ end Std
+ 
+ end Aeneas
+diff --git a/backends/lean/Aeneas/Std/Core/CoreOption.lean b/backends/lean/Aeneas/Std/Core/CoreOption.lean
+index 011fa2aa..f66ad661 100644
+--- a/backends/lean/Aeneas/Std/Core/CoreOption.lean
++++ b/backends/lean/Aeneas/Std/Core/CoreOption.lean
+@@ -1,5 +1,6 @@
+ module
+ public import Aeneas.Std.Core.Core
++public import Aeneas.Std.Core.Default
+ public import Aeneas.Std.Core.Ops
+ public import Aeneas.Std.Core.Result
+ public import Aeneas.Std.String
+@@ -157,4 +158,260 @@ theorem core.bool.Bool.then.spec {T F : Type _}
+     intro value h
+     simp [h]
+ 
++/-- `Option<&T>::copied`: copies the inner value of an `Option<&T>`. -/
++@[expose, rust_fun "core::option::{core::option::Option<&'0 @T>}::copied"]
++def core.option.OptionShared0T.copied
++  {T : Type _} (_copyInst : core.marker.Copy T) (x : Option T) : Result (Option T) :=
++  ok x
++
++@[simp]
++theorem core.option.OptionShared0T.copied_eq
++  {T : Type _} (copyInst : core.marker.Copy T) (x : Option T) :
++  core.option.OptionShared0T.copied copyInst x = ok x := rfl
++
++@[step]
++theorem core.option.OptionShared0T.copied.spec
++  {T : Type _} (copyInst : core.marker.Copy T) (x : Option T) :
++  core.option.OptionShared0T.copied copyInst x ⦃ y => y = x ⦄ := by
++  simp [core.option.OptionShared0T.copied]
++
++/-- `Option<&T>::cloned`: clones the inner value of an `Option<&T>`. -/
++@[expose, rust_fun "core::option::{core::option::Option<&'0 @T>}::cloned"]
++def core.option.OptionShared0T.cloned
++  {T : Type _} (cloneInst : core.clone.Clone T) (x : Option T) : Result (Option T) :=
++  match x with
++  | none => ok none
++  | some value => do
++      let cloned ← cloneInst.clone value
++      ok (some cloned)
++
++@[simp]
++theorem core.option.OptionShared0T.cloned_none
++  {T : Type _} (cloneInst : core.clone.Clone T) :
++  core.option.OptionShared0T.cloned cloneInst (none : Option T) = ok none := rfl
++
++@[step]
++theorem core.option.OptionShared0T.cloned.spec
++  {T : Type _} (cloneInst : core.clone.Clone T) (x : Option T) {post : T → T → Prop}
++  (hc : ∀ value, x = some value → cloneInst.clone value ⦃ post value ⦄) :
++  core.option.OptionShared0T.cloned cloneInst x ⦃ y =>
++    match x with
++    | none => y = none
++    | some value => ∃ v', y = some v' ∧ post value v' ⦄ := by
++  cases x with
++  | none => simp [core.option.OptionShared0T.cloned]
++  | some value =>
++    simp only [core.option.OptionShared0T.cloned]
++    apply WP.spec_bind (hc value rfl)
++    intro v' hv'
++    simp [hv']
++
++/-- `Option<T>::as_ref`: borrows the inner value as `Option<&T>`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::as_ref"]
++def core.option.Option.as_ref {T : Type _} (x : Option T) : Result (Option T) :=
++  ok x
++
++@[simp]
++theorem core.option.Option.as_ref_eq {T : Type _} (x : Option T) :
++  core.option.Option.as_ref x = ok x := rfl
++
++@[step]
++theorem core.option.Option.as_ref.spec {T : Type _} (x : Option T) :
++  core.option.Option.as_ref x ⦃ y => y = x ⦄ := by
++  simp [core.option.Option.as_ref]
++
++/-- `Option<T>::as_mut`: mutably borrows the inner value as `Option<&mut T>`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::as_mut"]
++def core.option.Option.as_mut {T : Type _} (x : Option T) :
++  Result ((Option T) × (Option T → Option T)) :=
++  ok (x, fun x' => x')
++
++@[step]
++theorem core.option.Option.as_mut.spec {T : Type _} (x : Option T) :
++  core.option.Option.as_mut x ⦃ y back => y = x ∧ ∀ x', back x' = x' ⦄ := by
++  simp [core.option.Option.as_mut]
++
++/-- `Option::and_then`: monadic bind on `Option`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::and_then"]
++def core.option.Option.and_then
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T (Option U))
++  (x : Option T) (f : F) : Result (Option U) :=
++  match x with
++  | none => ok none
++  | some value => fnOnce.call_once f value
++
++@[simp]
++theorem core.option.Option.and_then_none
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T (Option U)) (f : F) :
++  core.option.Option.and_then fnOnce (none : Option T) f = ok none := rfl
++
++@[simp]
++theorem core.option.Option.and_then_some
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T (Option U)) (value : T) (f : F) :
++  core.option.Option.and_then fnOnce (some value) f = fnOnce.call_once f value := rfl
++
++@[step]
++theorem core.option.Option.and_then.spec
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T (Option U))
++  (x : Option T) (f : F) {post : T → Option U → Prop}
++  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ post value ⦄) :
++  core.option.Option.and_then fnOnce x f ⦃ y =>
++    match x with
++    | none => y = none
++    | some value => post value y ⦄ := by
++  cases x with
++  | none => simp [core.option.Option.and_then]
++  | some value => exact hf value rfl
++
++/-- `Option::map_or`: returns `default` on `none`, or applies `f` on `some`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::map_or"]
++def core.option.Option.map_or
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U)
++  (x : Option T) (default : U) (f : F) : Result U :=
++  match x with
++  | none => ok default
++  | some value => fnOnce.call_once f value
++
++@[simp]
++theorem core.option.Option.map_or_none
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U) (default : U) (f : F) :
++  core.option.Option.map_or fnOnce (none : Option T) default f = ok default := rfl
++
++@[simp]
++theorem core.option.Option.map_or_some
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U) (value : T) (default : U) (f : F) :
++  core.option.Option.map_or fnOnce (some value) default f = fnOnce.call_once f value := rfl
++
++@[step]
++theorem core.option.Option.map_or.spec
++  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U)
++  (x : Option T) (default : U) (f : F) {post : T → U → Prop}
++  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ post value ⦄) :
++  core.option.Option.map_or fnOnce x default f ⦃ y =>
++    match x with
++    | none => y = default
++    | some value => post value y ⦄ := by
++  cases x with
++  | none => simp [core.option.Option.map_or]
++  | some value => exact hf value rfl
++
++/-- `Option::map_or_else`: lazily computes default on `none`, or applies `f` on `some`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::map_or_else"]
++def core.option.Option.map_or_else
++  {T U D F : Type _}
++  (fnOnceD : core.ops.function.FnOnce D Unit U)
++  (fnOnceF : core.ops.function.FnOnce F T U)
++  (x : Option T) (default : D) (f : F) : Result U :=
++  match x with
++  | none => fnOnceD.call_once default ()
++  | some value => fnOnceF.call_once f value
++
++@[step]
++theorem core.option.Option.map_or_else.spec
++  {T U D F : Type _}
++  (fnOnceD : core.ops.function.FnOnce D Unit U)
++  (fnOnceF : core.ops.function.FnOnce F T U)
++  (x : Option T) (default : D) (f : F)
++  {postD : U → Prop} {postF : T → U → Prop}
++  (hd : x = none → fnOnceD.call_once default () ⦃ postD ⦄)
++  (hf : ∀ value, x = some value → fnOnceF.call_once f value ⦃ postF value ⦄) :
++  core.option.Option.map_or_else fnOnceD fnOnceF x default f ⦃ y =>
++    match x with
++    | none => postD y
++    | some value => postF value y ⦄ := by
++  cases x with
++  | none => exact hd rfl
++  | some value => exact hf value rfl
++
++/-- `Option::ok_or_else`: converts `some v` to `Ok v` and `none` to `Err (err ())`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::ok_or_else"]
++def core.option.Option.ok_or_else
++  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F Unit E)
++  (x : Option T) (err : F) : Result (core.result.Result T E) :=
++  match x with
++  | some value => ok (.Ok value)
++  | none => do
++      let e ← fnOnce.call_once err ()
++      ok (.Err e)
++
++@[step]
++theorem core.option.Option.ok_or_else.spec
++  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F Unit E)
++  (x : Option T) (err : F) {post : E → Prop}
++  (he : x = none → fnOnce.call_once err () ⦃ post ⦄) :
++  core.option.Option.ok_or_else fnOnce x err ⦃ y =>
++    match x with
++    | some value => y = .Ok value
++    | none => ∃ e, y = .Err e ∧ post e ⦄ := by
++  cases x with
++  | some value => simp [core.option.Option.ok_or_else]
++  | none =>
++    simp only [core.option.Option.ok_or_else]
++    apply WP.spec_bind (he rfl)
++    intro e he'
++    simp [he']
++
++/-- `Option::unwrap_or_else`: returns payload of `some`, or invokes `f ()` on `none`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::unwrap_or_else"]
++def core.option.Option.unwrap_or_else
++  {T F : Type _} (fnOnce : core.ops.function.FnOnce F Unit T)
++  (x : Option T) (f : F) : Result T :=
++  match x with
++  | some value => ok value
++  | none => fnOnce.call_once f ()
++
++@[step]
++theorem core.option.Option.unwrap_or_else.spec
++  {T F : Type _} (fnOnce : core.ops.function.FnOnce F Unit T)
++  (x : Option T) (f : F) {post : T → Prop}
++  (hf : x = none → fnOnce.call_once f () ⦃ post ⦄) :
++  core.option.Option.unwrap_or_else fnOnce x f ⦃ y =>
++    match x with
++    | some value => y = value
++    | none => post y ⦄ := by
++  cases x with
++  | some value => simp [core.option.Option.unwrap_or_else]
++  | none => exact hf rfl
++
++/-- `Option::unwrap_or_default`: returns payload of `some`, or `T::default()` on `none`. -/
++@[expose, rust_fun "core::option::{core::option::Option<@T>}::unwrap_or_default"]
++def core.option.Option.unwrap_or_default
++  {T : Type _} (defaultInst : core.default.Default T) (x : Option T) : Result T :=
++  match x with
++  | some value => ok value
++  | none => defaultInst.default
++
++@[step]
++theorem core.option.Option.unwrap_or_default.spec
++  {T : Type _} (defaultInst : core.default.Default T) (x : Option T) {post : T → Prop}
++  (hd : x = none → defaultInst.default ⦃ post ⦄) :
++  core.option.Option.unwrap_or_default defaultInst x ⦃ y =>
++    match x with
++    | some value => y = value
++    | none => post y ⦄ := by
++  cases x with
++  | some value => simp [core.option.Option.unwrap_or_default]
++  | none => exact hd rfl
++
++/-- `bool::then_some`: returns `some t` on `true`, `none` on `false`. -/
++@[expose, rust_fun "core::bool::{bool}::then_some"]
++def core.bool.Bool.then_some {T : Type _} (b : Bool) (t : T) : Result (Option T) :=
++  ok (if b then some t else none)
++
++@[simp]
++theorem core.bool.Bool.then_some_true {T : Type _} (t : T) :
++  core.bool.Bool.then_some true t = ok (some t) := rfl
++
++@[simp]
++theorem core.bool.Bool.then_some_false {T : Type _} (t : T) :
++  core.bool.Bool.then_some false t = ok none := rfl
++
++@[step]
++theorem core.bool.Bool.then_some.spec {T : Type _} (b : Bool) (t : T) :
++  core.bool.Bool.then_some b t ⦃ y => y = if b then some t else none ⦄ := by
++  simp [core.bool.Bool.then_some]
++
++example : core.bool.Bool.then_some true 42 = ok (some 42) := rfl
++example : core.bool.Bool.then_some false 42 = ok none := rfl
++
+ end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Core/CoreResult.lean b/backends/lean/Aeneas/Std/Core/CoreResult.lean
+index 69c14de0..0a090d44 100644
+--- a/backends/lean/Aeneas/Std/Core/CoreResult.lean
++++ b/backends/lean/Aeneas/Std/Core/CoreResult.lean
+@@ -1,5 +1,6 @@
+ module
+ public import Aeneas.Std.Core.Ops
++public import Aeneas.Std.Core.Default
+ public import Aeneas.Std.Core.Result
+ public meta import Aeneas.Tactic.Step.Init
+ 
+@@ -110,4 +111,147 @@ theorem core.result.Result.unwrap_or_ok {T E : Type _} (value default : T) :
+ theorem core.result.Result.unwrap_or_err {T E : Type _} (error : E) (default : T) :
+   core.result.Result.unwrap_or (.Err error : core.result.Result T E) default = default := rfl
+ 
++/-- `Result::is_err`: `false` on `Ok`, `true` on `Err`. -/
++@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::is_err"]
++def core.result.Result.is_err {T E : Type _} :
++    core.result.Result T E → Std.Result Bool
++  | .Ok _ => ok false
++  | .Err _ => ok true
++
++@[simp]
++theorem core.result.Result.is_err_ok {T E : Type _} (v : T) :
++    core.result.Result.is_err (.Ok v : core.result.Result T E) = ok false := rfl
++
++@[simp]
++theorem core.result.Result.is_err_err {T E : Type _} (e : E) :
++    core.result.Result.is_err (.Err e : core.result.Result T E) = ok true := rfl
++
++/-- `Result::ok`: converts `Result<T, E>` to `Option<T>`. -/
++@[expose, step_pure_def, rust_fun "core::result::{core::result::Result<@T, @E>}::ok" -canFail]
++def core.result.Result.ok_opt {T E : Type _} : core.result.Result T E → Option T
++  | .Ok v => some v
++  | .Err _ => none
++
++@[simp]
++theorem core.result.Result.ok_opt_ok {T E : Type _} (v : T) :
++    core.result.Result.ok_opt (.Ok v : core.result.Result T E) = some v := rfl
++
++@[simp]
++theorem core.result.Result.ok_opt_err {T E : Type _} (e : E) :
++    core.result.Result.ok_opt (.Err e : core.result.Result T E) = none := rfl
++
++/-- `Result::err`: converts `Result<T, E>` to `Option<E>`. -/
++@[expose, step_pure_def, rust_fun "core::result::{core::result::Result<@T, @E>}::err" -canFail]
++def core.result.Result.err_opt {T E : Type _} : core.result.Result T E → Option E
++  | .Ok _ => none
++  | .Err e => some e
++
++@[simp]
++theorem core.result.Result.err_opt_ok {T E : Type _} (v : T) :
++    core.result.Result.err_opt (.Ok v : core.result.Result T E) = none := rfl
++
++@[simp]
++theorem core.result.Result.err_opt_err {T E : Type _} (e : E) :
++    core.result.Result.err_opt (.Err e : core.result.Result T E) = some e := rfl
++
++/-- `Result::as_ref`: borrows the inner value as `Result<&T, &E>`. -/
++@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::as_ref"]
++def core.result.Result.as_ref {T E : Type _} (x : core.result.Result T E) :
++    Std.Result (core.result.Result T E) :=
++  ok x
++
++@[step]
++theorem core.result.Result.as_ref.spec {T E : Type _} (x : core.result.Result T E) :
++    core.result.Result.as_ref x ⦃ y => y = x ⦄ := by
++  simp [core.result.Result.as_ref]
++
++/-- `Result::as_mut`: mutably borrows the inner value as `Result<&mut T, &mut E>`. -/
++@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::as_mut"]
++def core.result.Result.as_mut {T E : Type _} (x : core.result.Result T E) :
++    Std.Result ((core.result.Result T E) × (core.result.Result T E → core.result.Result T E)) :=
++  ok (x, fun x' => x')
++
++@[step]
++theorem core.result.Result.as_mut.spec {T E : Type _} (x : core.result.Result T E) :
++    core.result.Result.as_mut x ⦃ y back => y = x ∧ ∀ x', back x' = x' ⦄ := by
++  simp [core.result.Result.as_mut]
++
++/-- `Result::and_then`: monadic bind on `Result`. -/
++@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::and_then"]
++def core.result.Result.and_then
++  {T E U F : Type _} (fnOnce : core.ops.function.FnOnce F T (core.result.Result U E))
++  (x : core.result.Result T E) (f : F) : Std.Result (core.result.Result U E) :=
++  match x with
++  | .Ok value => fnOnce.call_once f value
++  | .Err error => ok (.Err error)
++
++@[simp]
++theorem core.result.Result.and_then_ok
++  {T E U F : Type _} (fnOnce : core.ops.function.FnOnce F T (core.result.Result U E))
++  (value : T) (f : F) :
++  core.result.Result.and_then fnOnce (.Ok value) f = fnOnce.call_once f value := rfl
++
++@[simp]
++theorem core.result.Result.and_then_err
++  {T E U F : Type _} (fnOnce : core.ops.function.FnOnce F T (core.result.Result U E))
++  (error : E) (f : F) :
++  core.result.Result.and_then fnOnce (.Err error : core.result.Result T E) f =
++    ok (.Err error) := rfl
++
++@[step]
++theorem core.result.Result.and_then.spec
++  {T E U F : Type _} (fnOnce : core.ops.function.FnOnce F T (core.result.Result U E))
++  (x : core.result.Result T E) (f : F) {post : T → core.result.Result U E → Prop}
++  (hf : ∀ value, x = .Ok value → fnOnce.call_once f value ⦃ post value ⦄) :
++  core.result.Result.and_then fnOnce x f ⦃ y =>
++    match x with
++    | .Ok value => post value y
++    | .Err error => y = .Err error ⦄ := by
++  cases x with
++  | Ok value => exact hf value rfl
++  | Err error => simp [core.result.Result.and_then]
++
++/-- `Result::unwrap_or_else`: returns `Ok` payload or calls `f err` on `Err`. -/
++@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_else"]
++def core.result.Result.unwrap_or_else
++  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F E T)
++  (x : core.result.Result T E) (f : F) : Std.Result T :=
++  match x with
++  | .Ok value => ok value
++  | .Err error => fnOnce.call_once f error
++
++@[step]
++theorem core.result.Result.unwrap_or_else.spec
++  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F E T)
++  (x : core.result.Result T E) (f : F) {post : E → T → Prop}
++  (hf : ∀ error, x = .Err error → fnOnce.call_once f error ⦃ post error ⦄) :
++  core.result.Result.unwrap_or_else fnOnce x f ⦃ y =>
++    match x with
++    | .Ok value => y = value
++    | .Err error => post error y ⦄ := by
++  cases x with
++  | Ok value => simp [core.result.Result.unwrap_or_else]
++  | Err error => exact hf error rfl
++
++/-- `Result::unwrap_or_default`: returns `Ok` payload or `T::default()` on `Err`. -/
++@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_default"]
++def core.result.Result.unwrap_or_default
++  {T E : Type _} (defaultInst : core.default.Default T) (x : core.result.Result T E) :
++  Std.Result T :=
++  match x with
++  | .Ok value => ok value
++  | .Err _ => defaultInst.default
++
++@[step]
++theorem core.result.Result.unwrap_or_default.spec
++  {T E : Type _} (defaultInst : core.default.Default T) (x : core.result.Result T E)
++  {post : T → Prop} (hd : (∃ e, x = .Err e) → defaultInst.default ⦃ post ⦄) :
++  core.result.Result.unwrap_or_default defaultInst x ⦃ y =>
++    match x with
++    | .Ok value => y = value
++    | .Err _ => post y ⦄ := by
++  cases x with
++  | Ok value => simp [core.result.Result.unwrap_or_default]
++  | Err error => exact hd ⟨error, rfl⟩
++
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index f1e1c7c5..f2e46907 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1474,6 +1474,46 @@ let lean_builtin_funs =
+     mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromUsizeU128.try_from";
+     (* file: "Aeneas/Std/Scalar/Fmt.lean", line: 149 *)
+     mk_fun "core::num::error::{core::fmt::Debug<core::num::error::TryFromIntError>}::fmt" "core.num.error.DebugTryFromIntError.fmt";
++    (* file: "Aeneas/Std/Core/Core.lean", line: 119 *)
++    mk_fun "core::mem::drop" "core.mem.drop" ~can_fail:false ~lift:false;
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 162 *)
++    mk_fun "core::option::{core::option::Option<&'0 @T>}::copied" "core.option.OptionShared0T.copied";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 179 *)
++    mk_fun "core::option::{core::option::Option<&'0 @T>}::cloned" "core.option.OptionShared0T.cloned";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 210 *)
++    mk_fun "core::option::{core::option::Option<@T>}::as_ref" "core.option.Option.as_ref";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 224 *)
++    mk_fun "core::option::{core::option::Option<@T>}::as_mut" "core.option.Option.as_mut";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 235 *)
++    mk_fun "core::option::{core::option::Option<@T>}::and_then" "core.option.Option.and_then";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 267 *)
++    mk_fun "core::option::{core::option::Option<@T>}::map_or" "core.option.Option.map_or";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 299 *)
++    mk_fun "core::option::{core::option::Option<@T>}::map_or_else" "core.option.Option.map_or_else";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 327 *)
++    mk_fun "core::option::{core::option::Option<@T>}::ok_or_else" "core.option.Option.ok_or_else";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 355 *)
++    mk_fun "core::option::{core::option::Option<@T>}::unwrap_or_else" "core.option.Option.unwrap_or_else";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 377 *)
++    mk_fun "core::option::{core::option::Option<@T>}::unwrap_or_default" "core.option.Option.unwrap_or_default";
++    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 397 *)
++    mk_fun "core::bool::{bool}::then_some" "core.bool.Bool.then_some";
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 115 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::is_err" "core.result.Result.is_err";
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 130 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::ok" "core.result.Result.ok_opt" ~can_fail:false;
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 144 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::err" "core.result.Result.err_opt" ~can_fail:false;
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 158 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::as_ref" "core.result.Result.as_ref";
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 169 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::as_mut" "core.result.Result.as_mut";
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 180 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::and_then" "core.result.Result.and_then";
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 215 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_else" "core.result.Result.unwrap_or_else";
++    (* file: "Aeneas/Std/Core/CoreResult.lean", line: 237 *)
++    mk_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_default" "core.result.Result.unwrap_or_default";
+   ]
+ 
+ let lean_builtin_trait_decls =

@@ -1,0 +1,36 @@
+{
+  "elf_sha256": "9404d3eacf1b25f430c69c12e7547beff98f196c17a90a16b919a24d99aa780f",
+  "load_sha256": "cbdef5cf3432001e0ceebed54adf157d96b14e2bfe290d89ddab36c408a97864",
+  "symbols": {
+    "mldsa_butterfly": {
+      "symbol_addr": "0x201280",
+      "code_bytes": 73,
+      "code_sha256": "5aa75b2cd93cf92cb8b206a7bbdc9b1bef57a08208fe5b0ce4c70778cd6f8c6f"
+    },
+    "mldsa_high_bits_44": {
+      "symbol_addr": "0x2012d0",
+      "code_bytes": 35,
+      "code_sha256": "ac83725e7e3271cdf653c3798e3078910ba3dbdd8382b698c3e1542254f8d48a"
+    },
+    "mldsa_high_bits_6587": {
+      "symbol_addr": "0x201300",
+      "code_bytes": 25,
+      "code_sha256": "faf420c1473c59c0ed3c87f171ee94358b3c3c40ae594d0b5081ec86919c0c47"
+    },
+    "mldsa_use_hint_44": {
+      "symbol_addr": "0x2013d0",
+      "code_bytes": 90,
+      "code_sha256": "d42d78c152ea90d254fea49863e5b43e5701d334ec49d20667659db4c8d20b74"
+    },
+    "mldsa_use_hint_6587": {
+      "symbol_addr": "0x201430",
+      "code_bytes": 82,
+      "code_sha256": "3d8d2b3b9cf04bdcdbda767c04eedd23a969d9fdf3aa86208f3005add2c85536"
+    },
+    "mldsa_mod_plus_minus": {
+      "symbol_addr": "0x201320",
+      "code_bytes": 69,
+      "code_sha256": "62d4a26f4050a20012be7e07da602e2ceb6d193b5a6d245a318af0cbbaf1e1de"
+    }
+  }
+}
