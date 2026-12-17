@@ -18,7 +18,7 @@ fn chain(i: usize) -> u32 {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct WotsSig<P: WotsParams>(Array<Array<u8, P::N>, P::WotsSigLen>);
+pub(crate) struct WotsSig<P: WotsParams>(pub(crate) Array<Array<u8, P::N>, P::WotsSigLen>);
 
 impl<P: WotsParams> PartialEq for WotsSig<P> {
     fn eq(&self, other: &Self) -> bool {
