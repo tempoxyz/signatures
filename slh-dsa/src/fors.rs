@@ -5,8 +5,8 @@ use typenum::Unsigned;
 
 #[derive(Clone, Debug)]
 pub(crate) struct ForsMTSig<P: ForsParams> {
-    sk: Array<u8, P::N>,
-    auth: Array<Array<u8, P::N>, P::A>,
+    pub(crate) sk: Array<u8, P::N>,
+    pub(crate) auth: Array<Array<u8, P::N>, P::A>,
 }
 
 impl<P: ForsParams> PartialEq for ForsMTSig<P> {
@@ -68,7 +68,7 @@ impl<P: ForsParams> TryFrom<&[u8]> for ForsMTSig<P> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct ForsSignature<P: ForsParams>(Array<ForsMTSig<P>, P::K>);
+pub(crate) struct ForsSignature<P: ForsParams>(pub(crate) Array<ForsMTSig<P>, P::K>);
 
 impl<P: ForsParams> PartialEq for ForsSignature<P> {
     fn eq(&self, other: &Self) -> bool {
@@ -301,7 +301,7 @@ mod tests {
         let fors = Shake128f::new_from_pk_seed(&pk_seed);
         let adrs = ForsTree::new(3, 5);
         let md = Array([3; 25]);
-        let sig = fors.fors_sign(&md, &sk_seed, &&adrs);
+        let sig = fors.fors_sign(&md, &sk_seed, &adrs);
 
         let expected = hex!(
             "2cac88fad4eeae791048fe07aa3544a9
