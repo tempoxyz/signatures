@@ -104,7 +104,7 @@ structure module_lattice.maybe_box.MaybeBox_11 where
   deriving DecidableEq
 
 /-- [ml_dsa::algebra::NttMatrix#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/algebra.rs', lines 26:0-26:55
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 26:0-26:55
     Name pattern: [ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
 @[reducible, rust_type
   "ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
@@ -112,7 +112,7 @@ def ml_dsa.algebra.NttMatrix_2 :=
   Array module_lattice.maybe_box.MaybeBox_11 8#usize
 
 /-- [ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/algebra.rs', lines 26:0-26:55
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 26:0-26:55
     Name pattern: [ml_dsa::algebra::NttMatrix<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[reducible, rust_type
   "ml_dsa::algebra::NttMatrix<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -120,7 +120,7 @@ def ml_dsa.algebra.NttMatrix :=
   Array module_lattice.maybe_box.MaybeBox_2 4#usize
 
 /-- [ml_dsa::algebra::NttMatrix#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/algebra.rs', lines 26:0-26:55
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 26:0-26:55
     Name pattern: [ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
 @[reducible, rust_type
   "ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
@@ -137,7 +137,7 @@ structure module_lattice.maybe_box.MaybeBox_15 where
   deriving DecidableEq
 
 /-- [ml_dsa::hint::Hint::<ml_dsa::MlDsa44>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/hint.rs', lines 103:0-103:25
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 101:0-101:25
     Name pattern: [ml_dsa::hint::Hint<ml_dsa::MlDsa44>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint<ml_dsa::MlDsa44>"]
 def ml_dsa.hint.Hint := module_lattice.maybe_box.MaybeBox_15
@@ -152,7 +152,7 @@ structure module_lattice.maybe_box.MaybeBox_16 where
   deriving DecidableEq
 
 /-- [ml_dsa::hint::Hint#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/hint.rs', lines 103:0-103:25
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 101:0-101:25
     Name pattern: [ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>"]
 def ml_dsa.hint.Hint_1 := module_lattice.maybe_box.MaybeBox_16
@@ -167,7 +167,7 @@ structure module_lattice.maybe_box.MaybeBox_17 where
   deriving DecidableEq
 
 /-- [ml_dsa::hint::Hint#2::<ml_dsa::MlDsa87>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/hint.rs', lines 103:0-103:25
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 101:0-101:25
     Name pattern: [ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>"]
 def ml_dsa.hint.Hint_2 := module_lattice.maybe_box.MaybeBox_17
@@ -192,7 +192,7 @@ structure module_lattice.maybe_box.MaybeBox_3 where
   deriving DecidableEq
 
 /-- [ml_dsa::Signature::<ml_dsa::MlDsa44>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 97:0-97:36
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 97:0-97:36
     Name pattern: [ml_dsa::Signature<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_type "ml_dsa::Signature<ml_dsa::MlDsa44>"]
@@ -222,7 +222,7 @@ structure module_lattice.maybe_box.MaybeBox_9 where
   deriving DecidableEq
 
 /-- [ml_dsa::Signature#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 97:0-97:36
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 97:0-97:36
     Name pattern: [ml_dsa::Signature#1<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_type "ml_dsa::Signature#1<ml_dsa::MlDsa65>"]
@@ -252,7 +252,7 @@ structure module_lattice.maybe_box.MaybeBox_14 where
   deriving DecidableEq
 
 /-- [ml_dsa::Signature#2::<ml_dsa::MlDsa87>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 97:0-97:36
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 97:0-97:36
     Name pattern: [ml_dsa::Signature#2<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_type "ml_dsa::Signature#2<ml_dsa::MlDsa87>"]
@@ -263,7 +263,7 @@ structure ml_dsa.Signature_2 where
   deriving DecidableEq
 
 /-- [ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa44>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 238:0-238:45
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 250:0-250:45
     Name pattern: [ml_dsa::signing::ExpandedSigningKey<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_type "ml_dsa::signing::ExpandedSigningKey<ml_dsa::MlDsa44>"]
@@ -300,7 +300,7 @@ structure module_lattice.maybe_box.MaybeBox_1 where
   deriving DecidableEq
 
 /-- [ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 40:0-40:37
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 40:0-40:37
     Name pattern: [ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_type "ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>"]
@@ -328,7 +328,7 @@ def module_lattice.algebra.Vector_2 :=
   Array module_lattice.algebra.Polynomial 6#usize
 
 /-- [ml_dsa::signing::ExpandedSigningKey#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 238:0-238:45
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 250:0-250:45
     Name pattern: [ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_type "ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>"]
@@ -356,7 +356,7 @@ structure module_lattice.maybe_box.MaybeBox_5 where
   deriving DecidableEq
 
 /-- [ml_dsa::signing::SigningKey#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 40:0-40:37
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 40:0-40:37
     Name pattern: [ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_type "ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>"]
@@ -384,7 +384,7 @@ def module_lattice.algebra.Vector_4 :=
   Array module_lattice.algebra.Polynomial 8#usize
 
 /-- [ml_dsa::signing::ExpandedSigningKey#2::<ml_dsa::MlDsa87>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 238:0-238:45
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 250:0-250:45
     Name pattern: [ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_type "ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>"]
@@ -412,7 +412,7 @@ structure module_lattice.maybe_box.MaybeBox_10 where
   deriving DecidableEq
 
 /-- [ml_dsa::signing::SigningKey#2::<ml_dsa::MlDsa87>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 40:0-40:37
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 40:0-40:37
     Name pattern: [ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_type "ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>"]
@@ -422,7 +422,7 @@ structure ml_dsa.signing.SigningKey_2 where
   deriving DecidableEq
 
 /-- [ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 33:0-33:41
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 33:0-33:41
     Name pattern: [ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>] -/
 @[rust_type "ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>"]
 structure ml_dsa.verifying.PrecomputedValues where
@@ -442,7 +442,7 @@ structure module_lattice.maybe_box.MaybeBox_4 where
   deriving DecidableEq
 
 /-- [ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa44>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 19:0-19:40
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 19:0-19:40
     Name pattern: [ml_dsa::verifying::VerifyingKey<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_type "ml_dsa::verifying::VerifyingKey<ml_dsa::MlDsa44>"]
@@ -453,7 +453,7 @@ structure ml_dsa.verifying.VerifyingKey where
   deriving DecidableEq
 
 /-- [ml_dsa::verifying::PrecomputedValues#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 33:0-33:41
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 33:0-33:41
     Name pattern: [ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>] -/
 @[rust_type "ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>"]
 structure ml_dsa.verifying.PrecomputedValues_1 where
@@ -483,7 +483,7 @@ structure module_lattice.maybe_box.MaybeBox_7 where
   deriving DecidableEq
 
 /-- [ml_dsa::verifying::VerifyingKey#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 19:0-19:40
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 19:0-19:40
     Name pattern: [ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_type "ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>"]
@@ -494,7 +494,7 @@ structure ml_dsa.verifying.VerifyingKey_1 where
   deriving DecidableEq
 
 /-- [ml_dsa::verifying::PrecomputedValues#2::<ml_dsa::MlDsa87>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 33:0-33:41
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 33:0-33:41
     Name pattern: [ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>] -/
 @[rust_type "ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>"]
 structure ml_dsa.verifying.PrecomputedValues_2 where
@@ -524,7 +524,7 @@ structure module_lattice.maybe_box.MaybeBox_12 where
   deriving DecidableEq
 
 /-- [ml_dsa::verifying::VerifyingKey#2::<ml_dsa::MlDsa87>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 19:0-19:40
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 19:0-19:40
     Name pattern: [ml_dsa::verifying::VerifyingKey#2<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_type "ml_dsa::verifying::VerifyingKey#2<ml_dsa::MlDsa87>"]

@@ -19,13 +19,10 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace ml_dsa_extract_harness
 
 /-- [ml_dsa::algebra::{impl core::cmp::PartialEq<ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>> for ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::eq::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/algebra.rs', lines 25:23-25:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 25:23-25:32
     Name pattern: [ml_dsa::algebra::{core::cmp::PartialEq<ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>, ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>}::eq<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Visibility: public -/
 @[rust_fun
@@ -38,7 +35,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::algebra::{impl core::cmp::PartialEq<ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>> for ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::eq::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/algebra.rs', lines 25:23-25:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 25:23-25:32
     Name pattern: [ml_dsa::algebra::{core::cmp::PartialEq<ml_dsa::algebra::NttMatrix<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>, ml_dsa::algebra::NttMatrix<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>}::eq<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_fun
@@ -51,7 +48,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::algebra::{impl core::cmp::PartialEq<ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>> for ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::eq::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/algebra.rs', lines 25:23-25:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 25:23-25:32
     Name pattern: [ml_dsa::algebra::{core::cmp::PartialEq<ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::eq<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
     Visibility: public -/
 @[rust_fun
@@ -78,7 +75,7 @@ def
   Aeneas.Std.Mono.ha_eq self.inner other.inner
 
 /-- [ml_dsa::hint::{impl core::cmp::PartialEq<ml_dsa::hint::Hint::<ml_dsa::MlDsa44>> for ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/hint.rs', lines 102:16-102:25
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 100:16-100:25
     Name pattern: [ml_dsa::hint::{core::cmp::PartialEq<ml_dsa::hint::Hint<ml_dsa::MlDsa44>, ml_dsa::hint::Hint<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -103,7 +100,7 @@ def
   Aeneas.Std.Mono.ha_eq self.inner other.inner
 
 /-- [ml_dsa::hint::{impl core::cmp::PartialEq<ml_dsa::hint::Hint::<ml_dsa::MlDsa65>> for ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/hint.rs', lines 102:16-102:25
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 100:16-100:25
     Name pattern: [ml_dsa::hint::{core::cmp::PartialEq<ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>, ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -128,7 +125,7 @@ def
   Aeneas.Std.Mono.ha_eq self.inner other.inner
 
 /-- [ml_dsa::hint::{impl core::cmp::PartialEq<ml_dsa::hint::Hint::<ml_dsa::MlDsa87>> for ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/hint.rs', lines 102:16-102:25
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 100:16-100:25
     Name pattern: [ml_dsa::hint::{core::cmp::PartialEq<ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>, ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -168,7 +165,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::{impl core::cmp::PartialEq<ml_dsa::Signature::<ml_dsa::MlDsa44>> for ml_dsa::Signature::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 96:23-96:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 96:23-96:32
     Name pattern: [ml_dsa::{core::cmp::PartialEq<ml_dsa::Signature<ml_dsa::MlDsa44>, ml_dsa::Signature<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -216,7 +213,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::{impl core::cmp::PartialEq<ml_dsa::Signature::<ml_dsa::MlDsa65>> for ml_dsa::Signature::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 96:23-96:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 96:23-96:32
     Name pattern: [ml_dsa::{core::cmp::PartialEq<ml_dsa::Signature#1<ml_dsa::MlDsa65>, ml_dsa::Signature#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -265,7 +262,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::{impl core::cmp::PartialEq<ml_dsa::Signature::<ml_dsa::MlDsa87>> for ml_dsa::Signature::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 96:23-96:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 96:23-96:32
     Name pattern: [ml_dsa::{core::cmp::PartialEq<ml_dsa::Signature#2<ml_dsa::MlDsa87>, ml_dsa::Signature#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -285,7 +282,7 @@ def ml_dsa.Signature_2.Insts.CoreCmpPartialEqSignature_2MlDsa87.eq
   else ok false
 
 /-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa44>}::c_tilde::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 130:4-130:50
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 130:4-130:50
     Name pattern: [ml_dsa::{ml_dsa::Signature<ml_dsa::MlDsa44>}::c_tilde<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -295,7 +292,7 @@ def ml_dsa.SignatureMlDsa44.c_tilde
   ok self.c_tilde
 
 /-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa65>}::c_tilde::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 130:4-130:50
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 130:4-130:50
     Name pattern: [ml_dsa::{ml_dsa::Signature#1<ml_dsa::MlDsa65>}::c_tilde<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -305,7 +302,7 @@ def ml_dsa.Signature_1MlDsa65.c_tilde
   ok self.c_tilde
 
 /-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa87>}::c_tilde::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/lib.rs', lines 130:4-130:50
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 130:4-130:50
     Name pattern: [ml_dsa::{ml_dsa::Signature#2<ml_dsa::MlDsa87>}::c_tilde<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -326,8 +323,38 @@ def module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref
   := do
   ok self.inner
 
+/-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::as_seed::<ml_dsa::MlDsa44>]:
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 117:4-117:34
+    Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::as_seed<ml_dsa::MlDsa44>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::as_seed<ml_dsa::MlDsa44>"]
+def ml_dsa.signing.SigningKeyMlDsa44.as_seed
+  (self : ml_dsa.signing.SigningKey) : Result (Array Std.U8 32#usize) := do
+  module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
+
+/-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::as_seed::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 117:4-117:34
+    Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::as_seed<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::as_seed<ml_dsa::MlDsa65>"]
+def ml_dsa.signing.SigningKey_1MlDsa65.as_seed
+  (self : ml_dsa.signing.SigningKey_1) : Result (Array Std.U8 32#usize) := do
+  module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
+
+/-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::as_seed::<ml_dsa::MlDsa87>]:
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 117:4-117:34
+    Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::as_seed<ml_dsa::MlDsa87>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::as_seed<ml_dsa::MlDsa87>"]
+def ml_dsa.signing.SigningKey_2MlDsa87.as_seed
+  (self : ml_dsa.signing.SigningKey_2) : Result (Array Std.U8 32#usize) := do
+  module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
+
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::to_seed::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 118:4-118:33
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 130:4-130:33
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::to_seed<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -337,7 +364,7 @@ def ml_dsa.signing.SigningKeyMlDsa44.to_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::to_seed::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 118:4-118:33
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 130:4-130:33
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::to_seed<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -347,7 +374,7 @@ def ml_dsa.signing.SigningKey_1MlDsa65.to_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::to_seed::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 118:4-118:33
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 130:4-130:33
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::to_seed<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -368,6 +395,69 @@ def module_lattice.maybe_box.MaybeBox.Insts.CoreOpsDerefDeref.deref
   := do
   ok self.inner
 
+/-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::expanded_key::<ml_dsa::MlDsa44>]:
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 137:4-137:56
+    Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::expanded_key<ml_dsa::MlDsa44>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::expanded_key<ml_dsa::MlDsa44>"]
+def ml_dsa.signing.SigningKeyMlDsa44.expanded_key
+  (self : ml_dsa.signing.SigningKey) :
+  Result ml_dsa.signing.ExpandedSigningKey
+  := do
+  module_lattice.maybe_box.MaybeBox.Insts.CoreOpsDerefDeref.deref
+    self.expanded_key
+
+/-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>>}::deref::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 47:4-47:36
+    Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#5<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>>}::deref<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#5<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>>}::deref<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>"]
+def module_lattice.maybe_box.MaybeBox_5.Insts.CoreOpsDerefDeref.deref
+  (self : module_lattice.maybe_box.MaybeBox_5) :
+  Result ml_dsa.signing.ExpandedSigningKey_1
+  := do
+  ok self.inner
+
+/-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::expanded_key::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 137:4-137:56
+    Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::expanded_key<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::expanded_key<ml_dsa::MlDsa65>"]
+def ml_dsa.signing.SigningKey_1MlDsa65.expanded_key
+  (self : ml_dsa.signing.SigningKey_1) :
+  Result ml_dsa.signing.ExpandedSigningKey_1
+  := do
+  module_lattice.maybe_box.MaybeBox_5.Insts.CoreOpsDerefDeref.deref
+    self.expanded_key
+
+/-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>>}::deref::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 47:4-47:36
+    Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#10<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>>}::deref<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#10<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>>}::deref<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>"]
+def module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
+  (self : module_lattice.maybe_box.MaybeBox_10) :
+  Result ml_dsa.signing.ExpandedSigningKey_2
+  := do
+  ok self.inner
+
+/-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::expanded_key::<ml_dsa::MlDsa87>]:
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 137:4-137:56
+    Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::expanded_key<ml_dsa::MlDsa87>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::expanded_key<ml_dsa::MlDsa87>"]
+def ml_dsa.signing.SigningKey_2MlDsa87.expanded_key
+  (self : ml_dsa.signing.SigningKey_2) :
+  Result ml_dsa.signing.ExpandedSigningKey_2
+  := do
+  module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
+    self.expanded_key
+
 /-- [module_lattice::algebra::{impl ctutils::traits::ct_eq::CtEq<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::ct_eq::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 325:4-325:43
     Name pattern: [module_lattice::algebra::{ctutils::traits::ct_eq::CtEq<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>, module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>}::ct_eq<ml_dsa::algebra::BaseField, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]
@@ -385,7 +475,7 @@ def
   Aeneas.Std.Mono.slice_ct_eq s s1
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa44>> for ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa44>}::ct_eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 643:4-643:43
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 706:4-706:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey<ml_dsa::MlDsa44>, ml_dsa::signing::ExpandedSigningKey<ml_dsa::MlDsa44>>}::ct_eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -415,7 +505,7 @@ def
   Aeneas.Std.Mono.choice_and c8 c9
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::ct_eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 218:4-218:43
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 230:4-230:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>, ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>>}::ct_eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -443,7 +533,7 @@ def
   Aeneas.Std.Mono.choice_and c c1
 
 /-- [ml_dsa::signing::{impl core::cmp::PartialEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 212:4-212:38
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 224:4-224:38
     Name pattern: [ml_dsa::signing::{core::cmp::PartialEq<ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>, ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -456,18 +546,6 @@ def ml_dsa.signing.SigningKey.Insts.CoreCmpPartialEqSigningKeyMlDsa44.eq
     ml_dsa.signing.SigningKey.Insts.CtutilsTraitsCt_eqCtEqSigningKeyMlDsa44.ct_eq
       self other
   Aeneas.Std.Mono.into c
-
-/-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>>}::deref::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>>]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 47:4-47:36
-    Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#5<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>>}::deref<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>]
-    Visibility: public -/
-@[rust_fun
-  "module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#5<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>>}::deref<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>"]
-def module_lattice.maybe_box.MaybeBox_5.Insts.CoreOpsDerefDeref.deref
-  (self : module_lattice.maybe_box.MaybeBox_5) :
-  Result ml_dsa.signing.ExpandedSigningKey_1
-  := do
-  ok self.inner
 
 /-- [module_lattice::algebra::{impl ctutils::traits::ct_eq::CtEq<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::ct_eq::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 325:4-325:43
@@ -502,7 +580,7 @@ def
   Aeneas.Std.Mono.slice_ct_eq s s1
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>> for ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>}::ct_eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 643:4-643:43
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 706:4-706:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>, ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>}::ct_eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -532,7 +610,7 @@ def
   Aeneas.Std.Mono.choice_and c8 c9
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::ct_eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 218:4-218:43
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 230:4-230:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>, ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>>}::ct_eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -560,7 +638,7 @@ def
   Aeneas.Std.Mono.choice_and c c1
 
 /-- [ml_dsa::signing::{impl core::cmp::PartialEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 212:4-212:38
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 224:4-224:38
     Name pattern: [ml_dsa::signing::{core::cmp::PartialEq<ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>, ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -573,18 +651,6 @@ def ml_dsa.signing.SigningKey_1.Insts.CoreCmpPartialEqSigningKey_1MlDsa65.eq
     ml_dsa.signing.SigningKey_1.Insts.CtutilsTraitsCt_eqCtEqSigningKey_1MlDsa65.ct_eq
       self other
   Aeneas.Std.Mono.into c
-
-/-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>>}::deref::<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>>]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 47:4-47:36
-    Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#10<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>>}::deref<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>]
-    Visibility: public -/
-@[rust_fun
-  "module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#10<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>>}::deref<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>"]
-def module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
-  (self : module_lattice.maybe_box.MaybeBox_10) :
-  Result ml_dsa.signing.ExpandedSigningKey_2
-  := do
-  ok self.inner
 
 /-- [module_lattice::algebra::{impl ctutils::traits::ct_eq::CtEq<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::ct_eq::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 325:4-325:43
@@ -619,7 +685,7 @@ def
   Aeneas.Std.Mono.slice_ct_eq s s1
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>> for ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>}::ct_eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 643:4-643:43
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 706:4-706:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>, ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>}::ct_eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -649,7 +715,7 @@ def
   Aeneas.Std.Mono.choice_and c8 c9
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::ct_eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 218:4-218:43
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 230:4-230:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>, ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>>}::ct_eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -677,7 +743,7 @@ def
   Aeneas.Std.Mono.choice_and c c1
 
 /-- [ml_dsa::signing::{impl core::cmp::PartialEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/signing.rs', lines 212:4-212:38
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 224:4-224:38
     Name pattern: [ml_dsa::signing::{core::cmp::PartialEq<ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>, ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -706,7 +772,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>> for ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 32:23-32:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 32:23-32:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>, ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -746,7 +812,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa44>> for ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 18:23-18:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 18:23-18:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey<ml_dsa::MlDsa44>, ml_dsa::verifying::VerifyingKey<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -784,7 +850,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>> for ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 32:23-32:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 32:23-32:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>, ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -853,7 +919,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa65>> for ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 18:23-18:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 18:23-18:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>, ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -892,7 +958,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>> for ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 32:23-32:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 32:23-32:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>, ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -961,7 +1027,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa87>> for ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/wt/sig-ml-dsa/ml-dsa/src/verifying.rs', lines 18:23-18:32
+    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 18:23-18:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey#2<ml_dsa::MlDsa87>, ml_dsa::verifying::VerifyingKey#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -992,8 +1058,24 @@ def ml_dsa_44_sk_to_seed
   (sk : ml_dsa.signing.SigningKey) : Result (Array Std.U8 32#usize) := do
   ml_dsa.signing.SigningKeyMlDsa44.to_seed sk
 
-/-- [ml_dsa_extract_harness::ml_dsa_44_sk_ct_eq]:
+/-- [ml_dsa_extract_harness::ml_dsa_44_sk_as_seed]:
     Source: 'src/lib.rs', lines 10:0-12:1
+    Visibility: public -/
+def ml_dsa_44_sk_as_seed
+  (sk : ml_dsa.signing.SigningKey) : Result (Array Std.U8 32#usize) := do
+  ml_dsa.signing.SigningKeyMlDsa44.as_seed sk
+
+/-- [ml_dsa_extract_harness::ml_dsa_44_sk_expanded_key]:
+    Source: 'src/lib.rs', lines 13:0-15:1
+    Visibility: public -/
+def ml_dsa_44_sk_expanded_key
+  (sk : ml_dsa.signing.SigningKey) :
+  Result ml_dsa.signing.ExpandedSigningKey
+  := do
+  ml_dsa.signing.SigningKeyMlDsa44.expanded_key sk
+
+/-- [ml_dsa_extract_harness::ml_dsa_44_sk_ct_eq]:
+    Source: 'src/lib.rs', lines 16:0-18:1
     Visibility: public -/
 def ml_dsa_44_sk_ct_eq
   (a : ml_dsa.signing.SigningKey) (b : ml_dsa.signing.SigningKey) :
@@ -1003,7 +1085,7 @@ def ml_dsa_44_sk_ct_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_44_sk_eq]:
-    Source: 'src/lib.rs', lines 13:0-15:1
+    Source: 'src/lib.rs', lines 19:0-21:1
     Visibility: public -/
 def ml_dsa_44_sk_eq
   (a : ml_dsa.signing.SigningKey) (b : ml_dsa.signing.SigningKey) :
@@ -1012,7 +1094,7 @@ def ml_dsa_44_sk_eq
   ml_dsa.signing.SigningKey.Insts.CoreCmpPartialEqSigningKeyMlDsa44.eq a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_44_esk_ct_eq]:
-    Source: 'src/lib.rs', lines 16:0-21:1
+    Source: 'src/lib.rs', lines 22:0-27:1
     Visibility: public -/
 def ml_dsa_44_esk_ct_eq
   (a : ml_dsa.signing.ExpandedSigningKey)
@@ -1023,7 +1105,7 @@ def ml_dsa_44_esk_ct_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_44_vk_eq]:
-    Source: 'src/lib.rs', lines 22:0-24:1
+    Source: 'src/lib.rs', lines 28:0-30:1
     Visibility: public -/
 def ml_dsa_44_vk_eq
   (a : ml_dsa.verifying.VerifyingKey) (b : ml_dsa.verifying.VerifyingKey) :
@@ -1033,28 +1115,44 @@ def ml_dsa_44_vk_eq
     b
 
 /-- [ml_dsa_extract_harness::ml_dsa_44_sig_eq]:
-    Source: 'src/lib.rs', lines 25:0-27:1
+    Source: 'src/lib.rs', lines 31:0-33:1
     Visibility: public -/
 def ml_dsa_44_sig_eq
   (a : ml_dsa.Signature) (b : ml_dsa.Signature) : Result Bool := do
   ml_dsa.Signature.Insts.CoreCmpPartialEqSignatureMlDsa44.eq a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_44_sig_c_tilde]:
-    Source: 'src/lib.rs', lines 28:0-30:1
+    Source: 'src/lib.rs', lines 34:0-36:1
     Visibility: public -/
 def ml_dsa_44_sig_c_tilde
   (sig : ml_dsa.Signature) : Result (Array Std.U8 32#usize) := do
   ml_dsa.SignatureMlDsa44.c_tilde sig
 
 /-- [ml_dsa_extract_harness::ml_dsa_65_sk_to_seed]:
-    Source: 'src/lib.rs', lines 32:0-34:1
+    Source: 'src/lib.rs', lines 38:0-40:1
     Visibility: public -/
 def ml_dsa_65_sk_to_seed
   (sk : ml_dsa.signing.SigningKey_1) : Result (Array Std.U8 32#usize) := do
   ml_dsa.signing.SigningKey_1MlDsa65.to_seed sk
 
+/-- [ml_dsa_extract_harness::ml_dsa_65_sk_as_seed]:
+    Source: 'src/lib.rs', lines 41:0-43:1
+    Visibility: public -/
+def ml_dsa_65_sk_as_seed
+  (sk : ml_dsa.signing.SigningKey_1) : Result (Array Std.U8 32#usize) := do
+  ml_dsa.signing.SigningKey_1MlDsa65.as_seed sk
+
+/-- [ml_dsa_extract_harness::ml_dsa_65_sk_expanded_key]:
+    Source: 'src/lib.rs', lines 44:0-46:1
+    Visibility: public -/
+def ml_dsa_65_sk_expanded_key
+  (sk : ml_dsa.signing.SigningKey_1) :
+  Result ml_dsa.signing.ExpandedSigningKey_1
+  := do
+  ml_dsa.signing.SigningKey_1MlDsa65.expanded_key sk
+
 /-- [ml_dsa_extract_harness::ml_dsa_65_sk_ct_eq]:
-    Source: 'src/lib.rs', lines 35:0-37:1
+    Source: 'src/lib.rs', lines 47:0-49:1
     Visibility: public -/
 def ml_dsa_65_sk_ct_eq
   (a : ml_dsa.signing.SigningKey_1) (b : ml_dsa.signing.SigningKey_1) :
@@ -1064,7 +1162,7 @@ def ml_dsa_65_sk_ct_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_65_sk_eq]:
-    Source: 'src/lib.rs', lines 38:0-40:1
+    Source: 'src/lib.rs', lines 50:0-52:1
     Visibility: public -/
 def ml_dsa_65_sk_eq
   (a : ml_dsa.signing.SigningKey_1) (b : ml_dsa.signing.SigningKey_1) :
@@ -1073,7 +1171,7 @@ def ml_dsa_65_sk_eq
   ml_dsa.signing.SigningKey_1.Insts.CoreCmpPartialEqSigningKey_1MlDsa65.eq a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_65_esk_ct_eq]:
-    Source: 'src/lib.rs', lines 41:0-46:1
+    Source: 'src/lib.rs', lines 53:0-58:1
     Visibility: public -/
 def ml_dsa_65_esk_ct_eq
   (a : ml_dsa.signing.ExpandedSigningKey_1)
@@ -1084,7 +1182,7 @@ def ml_dsa_65_esk_ct_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_65_vk_eq]:
-    Source: 'src/lib.rs', lines 47:0-49:1
+    Source: 'src/lib.rs', lines 59:0-61:1
     Visibility: public -/
 def ml_dsa_65_vk_eq
   (a : ml_dsa.verifying.VerifyingKey_1) (b : ml_dsa.verifying.VerifyingKey_1) :
@@ -1094,28 +1192,44 @@ def ml_dsa_65_vk_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_65_sig_eq]:
-    Source: 'src/lib.rs', lines 50:0-52:1
+    Source: 'src/lib.rs', lines 62:0-64:1
     Visibility: public -/
 def ml_dsa_65_sig_eq
   (a : ml_dsa.Signature_1) (b : ml_dsa.Signature_1) : Result Bool := do
   ml_dsa.Signature_1.Insts.CoreCmpPartialEqSignature_1MlDsa65.eq a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_65_sig_c_tilde]:
-    Source: 'src/lib.rs', lines 53:0-55:1
+    Source: 'src/lib.rs', lines 65:0-67:1
     Visibility: public -/
 def ml_dsa_65_sig_c_tilde
   (sig : ml_dsa.Signature_1) : Result (Array Std.U8 48#usize) := do
   ml_dsa.Signature_1MlDsa65.c_tilde sig
 
 /-- [ml_dsa_extract_harness::ml_dsa_87_sk_to_seed]:
-    Source: 'src/lib.rs', lines 57:0-59:1
+    Source: 'src/lib.rs', lines 69:0-71:1
     Visibility: public -/
 def ml_dsa_87_sk_to_seed
   (sk : ml_dsa.signing.SigningKey_2) : Result (Array Std.U8 32#usize) := do
   ml_dsa.signing.SigningKey_2MlDsa87.to_seed sk
 
+/-- [ml_dsa_extract_harness::ml_dsa_87_sk_as_seed]:
+    Source: 'src/lib.rs', lines 72:0-74:1
+    Visibility: public -/
+def ml_dsa_87_sk_as_seed
+  (sk : ml_dsa.signing.SigningKey_2) : Result (Array Std.U8 32#usize) := do
+  ml_dsa.signing.SigningKey_2MlDsa87.as_seed sk
+
+/-- [ml_dsa_extract_harness::ml_dsa_87_sk_expanded_key]:
+    Source: 'src/lib.rs', lines 75:0-77:1
+    Visibility: public -/
+def ml_dsa_87_sk_expanded_key
+  (sk : ml_dsa.signing.SigningKey_2) :
+  Result ml_dsa.signing.ExpandedSigningKey_2
+  := do
+  ml_dsa.signing.SigningKey_2MlDsa87.expanded_key sk
+
 /-- [ml_dsa_extract_harness::ml_dsa_87_sk_ct_eq]:
-    Source: 'src/lib.rs', lines 60:0-62:1
+    Source: 'src/lib.rs', lines 78:0-80:1
     Visibility: public -/
 def ml_dsa_87_sk_ct_eq
   (a : ml_dsa.signing.SigningKey_2) (b : ml_dsa.signing.SigningKey_2) :
@@ -1125,7 +1239,7 @@ def ml_dsa_87_sk_ct_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_87_sk_eq]:
-    Source: 'src/lib.rs', lines 63:0-65:1
+    Source: 'src/lib.rs', lines 81:0-83:1
     Visibility: public -/
 def ml_dsa_87_sk_eq
   (a : ml_dsa.signing.SigningKey_2) (b : ml_dsa.signing.SigningKey_2) :
@@ -1134,7 +1248,7 @@ def ml_dsa_87_sk_eq
   ml_dsa.signing.SigningKey_2.Insts.CoreCmpPartialEqSigningKey_2MlDsa87.eq a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_87_esk_ct_eq]:
-    Source: 'src/lib.rs', lines 66:0-71:1
+    Source: 'src/lib.rs', lines 84:0-89:1
     Visibility: public -/
 def ml_dsa_87_esk_ct_eq
   (a : ml_dsa.signing.ExpandedSigningKey_2)
@@ -1145,7 +1259,7 @@ def ml_dsa_87_esk_ct_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_87_vk_eq]:
-    Source: 'src/lib.rs', lines 72:0-74:1
+    Source: 'src/lib.rs', lines 90:0-92:1
     Visibility: public -/
 def ml_dsa_87_vk_eq
   (a : ml_dsa.verifying.VerifyingKey_2) (b : ml_dsa.verifying.VerifyingKey_2) :
@@ -1155,14 +1269,14 @@ def ml_dsa_87_vk_eq
     a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_87_sig_eq]:
-    Source: 'src/lib.rs', lines 75:0-77:1
+    Source: 'src/lib.rs', lines 93:0-95:1
     Visibility: public -/
 def ml_dsa_87_sig_eq
   (a : ml_dsa.Signature_2) (b : ml_dsa.Signature_2) : Result Bool := do
   ml_dsa.Signature_2.Insts.CoreCmpPartialEqSignature_2MlDsa87.eq a b
 
 /-- [ml_dsa_extract_harness::ml_dsa_87_sig_c_tilde]:
-    Source: 'src/lib.rs', lines 78:0-80:1
+    Source: 'src/lib.rs', lines 96:0-98:1
     Visibility: public -/
 def ml_dsa_87_sig_c_tilde
   (sig : ml_dsa.Signature_2) : Result (Array Std.U8 64#usize) := do

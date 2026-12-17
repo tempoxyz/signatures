@@ -69,4 +69,20 @@ fn mldsa_decode_rejects_malformed_and_never_panics() {
     let vk_bytes = vk.encode();
     let vk2 = VerifyingKey::<MlDsa44>::decode(&vk_bytes);
     assert_eq!(vk2.encode(), vk_bytes);
+
+    // 6. ExpandedSigningKey::try_from_expanded validates tr and t0 binding
+    #[allow(deprecated)]
+    let exp = sk.to_expanded();
+    assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&exp).is_some());
+
+    // Tamper with tr (bytes 64..128) -> must reject
+    let mut bad_tr = exp.clone();
+    bad_tr[64] ^= 0x01;
+    assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&bad_tr).is_none());
+
+    // Tamper with t0 (last byte) -> must reject
+    let mut bad_t0 = exp.clone();
+    let last = bad_t0.len() - 1;
+    bad_t0[last] ^= 0x01;
+    assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&bad_t0).is_none());
 }

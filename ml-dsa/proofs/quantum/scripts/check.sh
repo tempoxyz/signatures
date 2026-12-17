@@ -46,6 +46,12 @@ import PQ
 #print axioms MldsaQuantum.PQ.pq_mldsa44_commit_preimage_bound
 #print axioms MldsaQuantum.PQ.pq_mldsa65_commit_preimage_bound
 #print axioms MldsaQuantum.PQ.pq_mldsa87_commit_preimage_bound
+#print axioms MldsaQuantum.PQ.mldsa_fiat_shamir_adaptive_reprogramming_le
+#print axioms MldsaQuantum.PQ.mldsa_fiat_shamir_q_round_reprogramming_le
+#print axioms MldsaQuantum.PQ.mldsaKeyRecoveryAdvantage_le_unforgeable
+#print axioms MldsaQuantum.PQ.pq_key_recovery_mldsa44
+#print axioms MldsaQuantum.PQ.pq_key_recovery_mldsa65
+#print axioms MldsaQuantum.PQ.pq_key_recovery_mldsa87
 EOF
 OUT="$(lake env lean "$TMP")"
 echo "$OUT"
@@ -67,6 +73,12 @@ theorems = [
     'MldsaQuantum.PQ.pq_mldsa44_commit_preimage_bound',
     'MldsaQuantum.PQ.pq_mldsa65_commit_preimage_bound',
     'MldsaQuantum.PQ.pq_mldsa87_commit_preimage_bound',
+    'MldsaQuantum.PQ.mldsa_fiat_shamir_adaptive_reprogramming_le',
+    'MldsaQuantum.PQ.mldsa_fiat_shamir_q_round_reprogramming_le',
+    'MldsaQuantum.PQ.mldsaKeyRecoveryAdvantage_le_unforgeable',
+    'MldsaQuantum.PQ.pq_key_recovery_mldsa44',
+    'MldsaQuantum.PQ.pq_key_recovery_mldsa65',
+    'MldsaQuantum.PQ.pq_key_recovery_mldsa87',
 ]
 for t in theorems:
     m = re.search(r"'%s' depends on axioms: \[(.*?)\]" % re.escape(t), out)

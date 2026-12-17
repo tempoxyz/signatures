@@ -502,6 +502,56 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
     ///
     /// To avoid panics, use [`ExpandedSigningKey::from_seed`] instead.
     /// </div>
+    /// Decode an expanded signing key and verify internal consistency against FIPS 204:
+    /// checks canonical `s1`/`s2`/`t0` encodings, recomputes `t = A·s1 + s2`, verifies
+    /// `t0 == Power2Round(t).1`, and verifies `tr == H(encode(rho, t1))`.
+    ///
+    /// Returns `None` if any component is malformed or inconsistent.
+    #[must_use]
+    pub fn try_from_expanded(enc: &ExpandedSigningKeyBytes<P>) -> Option<Self>
+    where
+        P: MlDsaParams,
+    {
+        let (rho, K, tr, s1_enc, s2_enc, t0_enc) = P::split_sk(enc);
+        let s1 = P::decode_s1(s1_enc);
+        let s2 = P::decode_s2(s2_enc);
+        let t0 = P::decode_t0(t0_enc);
+
+        if P::encode_s1(&s1) != *s1_enc
+            || P::encode_s2(&s2) != *s2_enc
+            || P::encode_t0(&t0) != *t0_enc
+        {
+            return None;
+        }
+
+        let A_hat = expand_a::<P::K, P::L>(rho);
+        let s1_hat = s1.ntt();
+        let t = &(&A_hat * &s1_hat).ntt_inverse() + &s2;
+        let (t1, t0_calc) = t.power2round();
+        if t0 != t0_calc {
+            return None;
+        }
+
+        let vk_enc = VerifyingKey::<P>::encode_internal(rho, &t1);
+        let tr_calc: B64 = H::default().absorb(&vk_enc).squeeze_new();
+        if bool::from(tr.ct_ne(&tr_calc)) {
+            return None;
+        }
+
+        Some(Self::new(
+            rho.clone(),
+            K.clone(),
+            tr.clone(),
+            s1,
+            s2,
+            t0,
+            A_hat,
+        ))
+    }
+
+    /// DEPRECATED: decode the key from an expanded byte array without validating `tr` or `t0`.
+    /// Prefer [`Self::try_from_expanded`] for untrusted expanded key bytes, or
+    /// [`Self::from_seed`] for seed-based keys.
     // Algorithm 25 skDecode
     #[deprecated(since = "0.1.0", note = "use `ExpandedSigningKey::from_seed` instead")]
     pub fn from_expanded(enc: &ExpandedSigningKeyBytes<P>) -> Self
@@ -699,6 +749,8 @@ fn signing_nonces<P: MlDsaParams>() -> impl Iterator<Item = u16> {
 mod tests {
     use super::*;
     use crate::{MlDsa44, MlDsa65, MlDsa87};
+    use hybrid_array::Array;
+    use module_lattice::ArraySize;
 
     fn check_signing_nonces<P: MlDsaParams>(expected_last: u16, expected_count: usize) {
         let mut count = 0;
@@ -717,6 +769,70 @@ mod tests {
 
         // Exercise ExpandMask at the final permitted nonce base.
         let _ = expand_mask::<P::L, P::Gamma1>(&B64::default(), expected_last);
+    }
+
+    fn setup_key<P: MlDsaParams>() -> ExpandedSigningKey<P> {
+        ExpandedSigningKey::from_seed(&Array::from_fn(|i| u8::try_from(i).unwrap()))
+    }
+
+    fn recover_mask<P: MlDsaParams>(
+        key: &ExpandedSigningKey<P>,
+        signature: &Signature<P>,
+    ) -> Vector<P::L> {
+        let c_hat = sample_in_ball(&signature.c_tilde, P::TAU).ntt();
+        let cs1 = (&c_hat * &key.s1_hat).ntt_inverse();
+        let y = &*signature.z - &cs1;
+        assert!(y.infinity_norm() <= P::Gamma1::U32);
+        y
+    }
+
+    fn count_shared_polynomials<K: ArraySize>(a: &Vector<K>, b: &Vector<K>) -> usize {
+        a.0.iter().zip(b.0.iter()).filter(|(a, b)| a == b).count()
+    }
+
+    fn check_masks_differ<P: MlDsaParams>() {
+        let key = setup_key::<P>();
+        let rnd = B32::default();
+        let other_rnd = Array::from_fn(|_| 1);
+        let first = recover_mask(&key, &key.sign_internal(&[b"first"], &rnd));
+        let second = recover_mask(&key, &key.sign_internal(&[b"second"], &rnd));
+        let hedged = recover_mask(&key, &key.sign_internal(&[b"first"], &other_rnd));
+
+        assert_eq!(count_shared_polynomials(&first, &second), 0);
+        assert_eq!(count_shared_polynomials(&first, &hedged), 0);
+    }
+
+    fn check_mask_coefficients_do_not_repeat<P: MlDsaParams>() {
+        let key = setup_key::<P>();
+        let y = recover_mask(&key, &key.sign_internal(&[b"message"], &B32::default()));
+
+        for polynomial in y.0.iter() {
+            let coefficients = polynomial.0.as_slice();
+            for distance in [1, 2] {
+                let repeats = coefficients
+                    .iter()
+                    .zip(coefficients.iter().skip(distance))
+                    .filter(|(a, b)| a == b)
+                    .count();
+                assert!(repeats < 4, "{repeats} at distance {distance}");
+            }
+            let zeros = coefficients.iter().filter(|x| x.0 == 0).count();
+            assert!(zeros < 4, "{zeros}");
+        }
+    }
+
+    #[test]
+    fn masks_differ_between_messages_and_between_randomness() {
+        check_masks_differ::<MlDsa44>();
+        check_masks_differ::<MlDsa65>();
+        check_masks_differ::<MlDsa87>();
+    }
+
+    #[test]
+    fn mask_coefficients_do_not_repeat() {
+        check_mask_coefficients_do_not_repeat::<MlDsa44>();
+        check_mask_coefficients_do_not_repeat::<MlDsa65>();
+        check_mask_coefficients_do_not_repeat::<MlDsa87>();
     }
 
     #[test]

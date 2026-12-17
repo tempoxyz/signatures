@@ -25,3 +25,12 @@ import MlDsaExtracted.Proofs
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sig_c_tilde_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_c_tilde_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_87_sig_c_tilde_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_as_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_as_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_as_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_as_seed_eq_to_seed
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_as_seed_eq_to_seed
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_as_seed_eq_to_seed
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_expanded_key_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_expanded_key_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_expanded_key_exact

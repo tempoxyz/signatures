@@ -430,4 +430,34 @@ theorem ml_dsa_65_sig_c_tilde_exact (sig : ml_dsa.Signature_1) :
 theorem ml_dsa_87_sig_c_tilde_exact (sig : ml_dsa.Signature_2) :
     ml_dsa_87_sig_c_tilde sig = ok sig.c_tilde := rfl
 
+/-- 23. ml_dsa_44/65/87_sk_as_seed return the exact borrowed seed without panic. -/
+theorem ml_dsa_44_sk_as_seed_exact (sk : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_as_seed sk = ok sk.seed.inner := rfl
+
+theorem ml_dsa_65_sk_as_seed_exact (sk : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_as_seed sk = ok sk.seed.inner := rfl
+
+theorem ml_dsa_87_sk_as_seed_exact (sk : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_as_seed sk = ok sk.seed.inner := rfl
+
+/-- 24. ml_dsa_44/65/87_sk_as_seed agree identically with ml_dsa_44/65/87_sk_to_seed. -/
+theorem ml_dsa_44_sk_as_seed_eq_to_seed (sk : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_as_seed sk = ml_dsa_44_sk_to_seed sk := rfl
+
+theorem ml_dsa_65_sk_as_seed_eq_to_seed (sk : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_as_seed sk = ml_dsa_65_sk_to_seed sk := rfl
+
+theorem ml_dsa_87_sk_as_seed_eq_to_seed (sk : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_as_seed sk = ml_dsa_87_sk_to_seed sk := rfl
+
+/-- 25. ml_dsa_44/65/87_sk_expanded_key project the exact expanded signing key without panic. -/
+theorem ml_dsa_44_sk_expanded_key_exact (sk : ml_dsa.signing.SigningKey) :
+    ml_dsa_44_sk_expanded_key sk = ok sk.expanded_key.inner := rfl
+
+theorem ml_dsa_65_sk_expanded_key_exact (sk : ml_dsa.signing.SigningKey_1) :
+    ml_dsa_65_sk_expanded_key sk = ok sk.expanded_key.inner := rfl
+
+theorem ml_dsa_87_sk_expanded_key_exact (sk : ml_dsa.signing.SigningKey_2) :
+    ml_dsa_87_sk_expanded_key sk = ok sk.expanded_key.inner := rfl
+
 end MlDsaExtracted.Proofs

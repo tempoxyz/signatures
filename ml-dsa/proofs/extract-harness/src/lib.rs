@@ -7,6 +7,12 @@ use ml_dsa::{
 pub fn ml_dsa_44_sk_to_seed(sk: &SigningKey<MlDsa44>) -> Seed {
     sk.to_seed()
 }
+pub fn ml_dsa_44_sk_as_seed(sk: &SigningKey<MlDsa44>) -> &Seed {
+    sk.as_seed()
+}
+pub fn ml_dsa_44_sk_expanded_key(sk: &SigningKey<MlDsa44>) -> &ExpandedSigningKey<MlDsa44> {
+    sk.expanded_key()
+}
 pub fn ml_dsa_44_sk_ct_eq(a: &SigningKey<MlDsa44>, b: &SigningKey<MlDsa44>) -> Choice {
     a.ct_eq(b)
 }
@@ -32,6 +38,12 @@ pub fn ml_dsa_44_sig_c_tilde(sig: &Signature<MlDsa44>) -> [u8; 32] {
 pub fn ml_dsa_65_sk_to_seed(sk: &SigningKey<MlDsa65>) -> Seed {
     sk.to_seed()
 }
+pub fn ml_dsa_65_sk_as_seed(sk: &SigningKey<MlDsa65>) -> &Seed {
+    sk.as_seed()
+}
+pub fn ml_dsa_65_sk_expanded_key(sk: &SigningKey<MlDsa65>) -> &ExpandedSigningKey<MlDsa65> {
+    sk.expanded_key()
+}
 pub fn ml_dsa_65_sk_ct_eq(a: &SigningKey<MlDsa65>, b: &SigningKey<MlDsa65>) -> Choice {
     a.ct_eq(b)
 }
@@ -56,6 +68,12 @@ pub fn ml_dsa_65_sig_c_tilde(sig: &Signature<MlDsa65>) -> [u8; 48] {
 
 pub fn ml_dsa_87_sk_to_seed(sk: &SigningKey<MlDsa87>) -> Seed {
     sk.to_seed()
+}
+pub fn ml_dsa_87_sk_as_seed(sk: &SigningKey<MlDsa87>) -> &Seed {
+    sk.as_seed()
+}
+pub fn ml_dsa_87_sk_expanded_key(sk: &SigningKey<MlDsa87>) -> &ExpandedSigningKey<MlDsa87> {
+    sk.expanded_key()
 }
 pub fn ml_dsa_87_sk_ct_eq(a: &SigningKey<MlDsa87>, b: &SigningKey<MlDsa87>) -> Choice {
     a.ct_eq(b)
