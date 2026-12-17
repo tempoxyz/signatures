@@ -134,6 +134,71 @@ pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
             }
         }
     }
+
+    /// Batched `f` across independent `PK.seed`s and addresses, in place.
+    #[cfg(feature = "alloc")]
+    fn batch_f<A: Address>(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[A],
+        vals: &mut [Array<u8, Self::N>],
+    ) {
+        for ((pk_seed, adrs), val) in pk_seeds.iter().zip(adrs).zip(vals) {
+            let suite = Self::new_from_pk_seed(pk_seed);
+            *val = suite.f(adrs, val);
+        }
+    }
+
+    /// Batched `h` across independent `PK.seed`s and addresses.
+    #[cfg(feature = "alloc")]
+    fn batch_h<A: Address>(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[A],
+        pairs: &[Array<u8, Self::N>],
+        out: &mut [Array<u8, Self::N>],
+    ) {
+        for (((pk_seed, adrs), pair), out) in pk_seeds
+            .iter()
+            .zip(adrs)
+            .zip(pairs.chunks_exact(2))
+            .zip(out)
+        {
+            let suite = Self::new_from_pk_seed(pk_seed);
+            *out = suite.h(adrs, &pair[0], &pair[1]);
+        }
+    }
+
+    /// Batched `t` across independent `PK.seed`s and addresses.
+    #[cfg(feature = "alloc")]
+    fn batch_t<A: Address, L: ArraySize>(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[A],
+        vals: &[Array<Array<u8, Self::N>, L>],
+        out: &mut [Array<u8, Self::N>],
+    ) {
+        for (((pk_seed, adrs), val), out) in pk_seeds.iter().zip(adrs).zip(vals).zip(out) {
+            let suite = Self::new_from_pk_seed(pk_seed);
+            *out = suite.t(adrs, val);
+        }
+    }
+
+    /// Batched WOTS+ chaining across independent `PK.seed`s and addresses.
+    #[cfg(feature = "alloc")]
+    fn batch_f_chains(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[WotsHash],
+        vals: &mut [Array<u8, Self::N>],
+        start: &[u32],
+        steps: &[u32],
+    ) {
+        for i in 0..vals.len() {
+            let suite = Self::new_from_pk_seed(pk_seeds[i]);
+            let mut a = adrs[i].clone();
+            for j in start[i]..start[i] + steps[i] {
+                a.hash_adrs.set(j);
+                vals[i] = suite.f(&a, &vals[i]);
+            }
+        }
+    }
 }
 
 #[cfg(test)]
