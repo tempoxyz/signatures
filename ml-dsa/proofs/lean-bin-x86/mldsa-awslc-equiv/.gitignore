@@ -1,0 +1,7 @@
+.lake/
+*.elf
+*.o
+target/
+target-*/
+sign_verify_equiv/Cargo.lock
+__pycache__/
