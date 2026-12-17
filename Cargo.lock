@@ -692,8 +692,7 @@ dependencies = [
 [[package]]
 name = "keccak"
 version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e02f1e37c90b7e3bbc99980de74d43c7e4c926069ab6265c66237d9b1e90fa8"
+source = "git+https://github.com/tempoxyz/sponges.git?branch=keccak%2Ffirst-block#9ea7f7766d7ee2aff1228ad57e61b3bdfd9bb597"
 dependencies = [
  "cfg-if",
  "cpufeatures",
