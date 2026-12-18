@@ -52,6 +52,11 @@ import PQ
 #print axioms MldsaQuantum.PQ.pq_key_recovery_mldsa44
 #print axioms MldsaQuantum.PQ.pq_key_recovery_mldsa65
 #print axioms MldsaQuantum.PQ.pq_key_recovery_mldsa87
+#print axioms MldsaQuantum.PQ.qrom_euf_cma_reprogramming_le
+#print axioms MldsaQuantum.PQ.qrom_euf_cma_mean_bound_le
+#print axioms MldsaQuantum.PQ.qrom_euf_cma_mldsa44
+#print axioms MldsaQuantum.PQ.qrom_euf_cma_mldsa65
+#print axioms MldsaQuantum.PQ.qrom_euf_cma_mldsa87
 EOF
 OUT="$(lake env lean "$TMP")"
 echo "$OUT"
@@ -79,6 +84,11 @@ theorems = [
     'MldsaQuantum.PQ.pq_key_recovery_mldsa44',
     'MldsaQuantum.PQ.pq_key_recovery_mldsa65',
     'MldsaQuantum.PQ.pq_key_recovery_mldsa87',
+    'MldsaQuantum.PQ.qrom_euf_cma_reprogramming_le',
+    'MldsaQuantum.PQ.qrom_euf_cma_mean_bound_le',
+    'MldsaQuantum.PQ.qrom_euf_cma_mldsa44',
+    'MldsaQuantum.PQ.qrom_euf_cma_mldsa65',
+    'MldsaQuantum.PQ.qrom_euf_cma_mldsa87',
 ]
 for t in theorems:
     m = re.search(r"'%s' depends on axioms: \[(.*?)\]" % re.escape(t), out)

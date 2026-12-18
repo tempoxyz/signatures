@@ -460,4 +460,92 @@ theorem ml_dsa_65_sk_expanded_key_exact (sk : ml_dsa.signing.SigningKey_1) :
 theorem ml_dsa_87_sk_expanded_key_exact (sk : ml_dsa.signing.SigningKey_2) :
     ml_dsa_87_sk_expanded_key sk = ok sk.expanded_key.inner := rfl
 
+/-! ## Live FIPS 204 Arithmetic Kernel Theorems on Extracted Rust MIR -/
+
+/-- 26. Extracted `Elem::infinity_norm` never panics on canonical field elements `x < q`
+and computes the exact FIPS 204 centered norm `|x mod± q|`. -/
+theorem ml_dsa_elem_infinity_norm_exact (x : Std.U32) (hx : x.val < 8380417) :
+    ml_dsa_elem_infinity_norm x =
+      ok (if x.val ≤ 4190208 then x else ⟨BitVec.ofNat 32 (8380417 - x.val)⟩) := by
+  unfold ml_dsa_elem_infinity_norm ml_dsa.proof_harness.elem_infinity_norm
+    module_lattice.algebra.ElemBaseField.new
+    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
+    ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q
+    U32.Insts.CtutilsTraitsCt_gtCtGt.ct_gt
+    Aeneas.Std.Mono.choice_not Aeneas.Std.Mono.u32_ct_select
+  have hsub : (8380417#u32 - x : Result Std.U32) = ok ⟨BitVec.ofNat 32 (8380417 - x.val)⟩ := by
+    have hlt : ¬ ((8380417#u32).val < x.val) := by change ¬ (8380417 < x.val); omega
+    simp only [HSub.hSub, Sub.sub, UScalar.sub, hlt, ↓reduceIte]
+    rfl
+  simp only [massert, bind_ok, lift,
+    show Std.U32.wrapping_shr 8380417#u32 1#u32 = 4190208#u32 from rfl,
+    hsub]
+  by_cases h : x.val ≤ 4190208
+  · simp [h]
+  · simp [h]
+
+/-- 27. Extracted `Elem::infinity_norm` output is always bounded by `(q - 1) / 2 = 4190208`. -/
+theorem ml_dsa_elem_infinity_norm_le_half_q (x : Std.U32) (hx : x.val < 8380417) :
+    ∃ v, ml_dsa_elem_infinity_norm x = ok v ∧ v.val ≤ 4190208 := by
+  rw [ml_dsa_elem_infinity_norm_exact x hx]
+  refine ⟨_, rfl, ?_⟩
+  by_cases h : x.val ≤ 4190208
+  · simp [h]
+  · simp only [h, ↓reduceIte]
+    change (BitVec.ofNat 32 (8380417 - x.val)).toNat ≤ 4190208
+    rw [BitVec.toNat_ofNat]
+    omega
+
+private theorem result_bind_fst {α β : Type} (m : Result (α × β)) :
+    (do let (e, _) ← m; ok e) = Prod.fst <$> (do let (r1, r0) ← m; ok (r1, r0)) := by
+  have hm : (do let (r1, r0) ← m; ok (r1, r0)) = m := bind_pure m
+  rw [hm, map_eq_pure_bind]
+  rfl
+
+private theorem result_bind_snd {α β : Type} (m : Result (α × β)) :
+    (do let (_, e) ← m; ok e) = Prod.snd <$> (do let (r1, r0) ← m; ok (r1, r0)) := by
+  have hm : (do let (r1, r0) ← m; ok (r1, r0)) = m := bind_pure m
+  rw [hm, map_eq_pure_bind]
+  rfl
+
+/-- 28. Extracted `Elem::high_bits` and `Elem::low_bits` for ML-DSA-44 (`2γ₂ = 190464`)
+return the exact first and second projections of extracted `Elem::decompose`. -/
+theorem ml_dsa_elem_high_bits_44_eq_decompose_fst (x : Std.U32) :
+    ml_dsa_elem_high_bits_44 x = Prod.fst <$> ml_dsa_elem_decompose_44 x := by
+  unfold ml_dsa_elem_high_bits_44 ml_dsa_elem_decompose_44
+    ml_dsa.proof_harness.elem_high_bits_44 ml_dsa.proof_harness.elem_decompose_44
+    module_lattice.algebra.ElemBaseField.new
+    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits
+  simp only [bind_ok]
+  exact result_bind_fst _
+
+theorem ml_dsa_elem_low_bits_44_eq_decompose_snd (x : Std.U32) :
+    ml_dsa_elem_low_bits_44 x = Prod.snd <$> ml_dsa_elem_decompose_44 x := by
+  unfold ml_dsa_elem_low_bits_44 ml_dsa_elem_decompose_44
+    ml_dsa.proof_harness.elem_low_bits_44 ml_dsa.proof_harness.elem_decompose_44
+    module_lattice.algebra.ElemBaseField.new
+    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits
+  simp only [bind_ok]
+  exact result_bind_snd _
+
+/-- 29. Extracted `Elem::high_bits` and `Elem::low_bits` for ML-DSA-65/87 (`2γ₂ = 523776`)
+return the exact first and second projections of extracted `Elem::decompose`. -/
+theorem ml_dsa_elem_high_bits_65_87_eq_decompose_fst (x : Std.U32) :
+    ml_dsa_elem_high_bits_65_87 x = Prod.fst <$> ml_dsa_elem_decompose_65_87 x := by
+  unfold ml_dsa_elem_high_bits_65_87 ml_dsa_elem_decompose_65_87
+    ml_dsa.proof_harness.elem_high_bits_65_87 ml_dsa.proof_harness.elem_decompose_65_87
+    module_lattice.algebra.ElemBaseField.new
+    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits_1
+  simp only [bind_ok]
+  exact result_bind_fst _
+
+theorem ml_dsa_elem_low_bits_65_87_eq_decompose_snd (x : Std.U32) :
+    ml_dsa_elem_low_bits_65_87 x = Prod.snd <$> ml_dsa_elem_decompose_65_87 x := by
+  unfold ml_dsa_elem_low_bits_65_87 ml_dsa_elem_decompose_65_87
+    ml_dsa.proof_harness.elem_low_bits_65_87 ml_dsa.proof_harness.elem_decompose_65_87
+    module_lattice.algebra.ElemBaseField.new
+    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits_1
+  simp only [bind_ok]
+  exact result_bind_snd _
+
 end MlDsaExtracted.Proofs

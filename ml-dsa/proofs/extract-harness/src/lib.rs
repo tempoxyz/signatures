@@ -96,3 +96,28 @@ pub fn ml_dsa_87_sig_eq(a: &Signature<MlDsa87>, b: &Signature<MlDsa87>) -> bool 
 pub fn ml_dsa_87_sig_c_tilde(sig: &Signature<MlDsa87>) -> [u8; 64] {
     sig.c_tilde().0
 }
+
+pub fn ml_dsa_elem_infinity_norm(x: u32) -> u32 {
+    ml_dsa::proof_harness::elem_infinity_norm(x)
+}
+pub fn ml_dsa_elem_power2round(x: u32) -> (u32, u32) {
+    ml_dsa::proof_harness::elem_power2round(x)
+}
+pub fn ml_dsa_elem_decompose_44(x: u32) -> (u32, u32) {
+    ml_dsa::proof_harness::elem_decompose_44(x)
+}
+pub fn ml_dsa_elem_decompose_65_87(x: u32) -> (u32, u32) {
+    ml_dsa::proof_harness::elem_decompose_65_87(x)
+}
+pub fn ml_dsa_elem_high_bits_44(x: u32) -> u32 {
+    ml_dsa::proof_harness::elem_high_bits_44(x)
+}
+pub fn ml_dsa_elem_high_bits_65_87(x: u32) -> u32 {
+    ml_dsa::proof_harness::elem_high_bits_65_87(x)
+}
+pub fn ml_dsa_elem_low_bits_44(x: u32) -> u32 {
+    ml_dsa::proof_harness::elem_low_bits_44(x)
+}
+pub fn ml_dsa_elem_low_bits_65_87(x: u32) -> u32 {
+    ml_dsa::proof_harness::elem_low_bits_65_87(x)
+}

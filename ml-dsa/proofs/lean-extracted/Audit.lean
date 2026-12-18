@@ -34,3 +34,9 @@ import MlDsaExtracted.Proofs
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_expanded_key_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_expanded_key_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_expanded_key_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_infinity_norm_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_infinity_norm_le_half_q
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_high_bits_44_eq_decompose_fst
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_low_bits_44_eq_decompose_snd
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_high_bits_65_87_eq_decompose_fst
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_low_bits_65_87_eq_decompose_snd
