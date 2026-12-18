@@ -1,0 +1,11 @@
+{
+  "symbol": "_RNvNtNtCs_6slhdsa8shake25610stream_x866absorb",
+  "symbol_addr": "0x2023c0",
+  "code_bytes": 1172,
+  "instructions": 180,
+  "load_sha256": "9dc57c5d3b730611fe14c2763c7b2ddf63b01d03d78c528daa974afa617b6cd1",
+  "code_sha256": "ab144cd6b35d4931af557a834ec76bf8f50695f8f61ab180d355bd245c11ea7f",
+  "rodata_addr": "0x2001c0",
+  "rodata_bytes": 1792,
+  "rodata_sha256": "3a0910033817a937b0b6803b2b4c538cf466d8eece71fabc7cbdc7552b53da1a"
+}

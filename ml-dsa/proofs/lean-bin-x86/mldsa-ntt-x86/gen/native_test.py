@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Run all 6 exported ML-DSA ELF kernels natively and compare against FIPS 204 Python references."""
+import ctypes, mmap, os, random, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elfinfo import load_elf
+
+Q = 8380417
+QINV = 58728449
+TWO_GAMMA2_44 = 190464
+TWO_GAMMA2_6587 = 523776
+GAMMA2_44 = TWO_GAMMA2_44 // 2
+GAMMA2_6587 = TWO_GAMMA2_6587 // 2
+POW2D = 1 << 13
+
+def u32(x): return x & 0xffffffff
+def s32(x):
+    x &= 0xffffffff
+    return x - 0x100000000 if x >= 0x80000000 else x
+def s64(x):
+    x &= 0xffffffffffffffff
+    return x - 0x10000000000000000 if x >= 0x8000000000000000 else x
+
+def montgomery_reduce(a):
+    t = s32(s32(a) * QINV)
+    return s32(s64(a - t * Q) >> 32)
+
+def reduce32(a):
+    t = s32(a + (1 << 22)) >> 23
+    return s32(a - t * Q)
+
+def butterfly_ref(u, v, zeta):
+    t = montgomery_reduce(s64(zeta * v))
+    hi = s32(u + t)
+    lo = s32(u - t)
+    return hi, lo, reduce32(hi)
+
+def high_bits_44_ref(x):
+    a1 = u32(x + 127) >> 7
+    r1 = u32(u32(a1 * 11275) + (1 << 23)) >> 24
+    wrap = u32(s32(u32(43 - r1)) >> 31)
+    return r1 ^ (wrap & r1)
+
+def high_bits_6587_ref(x):
+    a1 = u32(x + 127) >> 7
+    r1 = u32(u32(a1 * 1025) + (1 << 21)) >> 22
+    return r1 & 15
+
+def use_hint_44_ref(h, r):
+    r1 = high_bits_44_ref(r)
+    r0 = u32(r - u32(r1 * TWO_GAMMA2_44))
+    neg = u32(s32(r0) >> 31)
+    r0 = u32(r0 + (neg & Q))
+    hinted = h & 1
+    up = 1 if u32(r0 - 1) < GAMMA2_44 else 0
+    moved = u32(r1 + u32(hinted * u32(up + u32(u32(1 - up) * 43))))
+    return u32(moved - u32(44 * (1 if moved >= 44 else 0)))
+
+def use_hint_6587_ref(h, r):
+    r1 = high_bits_6587_ref(r)
+    r0 = u32(r - u32(r1 * TWO_GAMMA2_6587))
+    neg = u32(s32(r0) >> 31)
+    r0 = u32(r0 + (neg & Q))
+    hinted = h & 1
+    up = 1 if u32(r0 - 1) < GAMMA2_6587 else 0
+    moved = u32(r1 + u32(hinted * u32(up + u32(u32(1 - up) * 15))))
+    return u32(moved - u32(16 * (1 if moved >= 16 else 0)))
+
+def mod_plus_minus_ref(x):
+    raw_mod = x & (POW2D - 1)
+    if raw_mod <= (POW2D >> 1):
+        return raw_mod
+    return u32(raw_mod + Q - POW2D)
+
+def load_fn(code, ctype):
+    buf = mmap.mmap(-1, 4096, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC)
+    buf.write(code)
+    addr = ctypes.addressof(ctypes.c_char.from_buffer(buf))
+    return buf, ctype(addr)
+
+def main():
+    elf = sys.argv[1]
+    n = int(sys.argv[2]) if len(sys.argv) > 2 else 10000
+    info = load_elf(elf)
+    syms = info['symbols']
+
+    b1, fn_bf = load_fn(syms['mldsa_butterfly']['code'],
+                        ctypes.CFUNCTYPE(ctypes.c_int32, ctypes.c_int32, ctypes.c_int32, ctypes.c_int32,
+                                         ctypes.POINTER(ctypes.c_int32)))
+    b2, fn_hb44 = load_fn(syms['mldsa_high_bits_44']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32))
+    b3, fn_hb6587 = load_fn(syms['mldsa_high_bits_6587']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32))
+    b4, fn_uh44 = load_fn(syms['mldsa_use_hint_44']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32))
+    b5, fn_uh6587 = load_fn(syms['mldsa_use_hint_6587']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32))
+    b6, fn_mpm = load_fn(syms['mldsa_mod_plus_minus']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32))
+    _keepalive = (b1, b2, b3, b4, b5, b6)
+
+    rng = random.Random(0x204_8380417)
+    edge_bf = [
+        (0, 0, 0), (1, 1, 1753), (Q - 1, Q - 1, 1753), (-Q + 1, Q - 1, -1753),
+        (0x7fffffff, 0x7fffffff, 0x7fffffff), (-0x80000000, -0x80000000, -0x80000000),
+        (4 * Q, -4 * Q, 25847),
+    ]
+    out = (ctypes.c_int32 * 2)()
+    for u, v, z in edge_bf + [(rng.randint(-8 * Q, 8 * Q), rng.randint(-8 * Q, 8 * Q), rng.randint(-Q, Q)) for _ in range(n)]:
+        ret = fn_bf(u, v, z, out)
+        assert (out[0], out[1], ret) == butterfly_ref(u, v, z)
+
+    edge_u32 = [0, 1, 127, 128, GAMMA2_44 - 1, GAMMA2_44, GAMMA2_44 + 1,
+                GAMMA2_6587 - 1, GAMMA2_6587, GAMMA2_6587 + 1,
+                Q - 2, Q - 1, Q, 0x7fffffff, 0xffffffff]
+    samples = edge_u32 + [rng.randint(0, Q - 1) for _ in range(n)] + [rng.randint(0, 0xffffffff) for _ in range(1000)]
+    for x in samples:
+        assert fn_hb44(x) == high_bits_44_ref(x), f"hb44 mismatch at {x}"
+        assert fn_hb6587(x) == high_bits_6587_ref(x), f"hb6587 mismatch at {x}"
+
+    for x in samples:
+        for h in (0, 1, 2, 3, 0xffffffff):
+            assert fn_uh44(h, x) == use_hint_44_ref(h, x), f"uh44 mismatch at ({h}, {x})"
+            assert fn_uh6587(h, x) == use_hint_6587_ref(h, x), f"uh6587 mismatch at ({h}, {x})"
+
+    for x in list(range(POW2D)) + samples:
+        assert fn_mpm(x) == mod_plus_minus_ref(x), f"mpm mismatch at {x}"
+
+    total = len(edge_bf) + n + 2 * len(samples) + 2 * 5 * len(samples) + POW2D + len(samples)
+    print(f"native_test: 6 kernels, {total} cases matched FIPS 204 reference")
+
+if __name__ == '__main__':
+    main()

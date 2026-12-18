@@ -1,0 +1,12 @@
+[workspace]
+
+[package]
+name = "mldsa-awslc-sign-verify-equiv"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ml-dsa = { path = "../../../..", default-features = false, features = ["alloc"] }
+
+[patch.crates-io]
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "v2/keccak/first-block" }

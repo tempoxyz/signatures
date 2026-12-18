@@ -1,0 +1,23 @@
+[workspace]
+
+[package]
+name = "mldsa-ntt-x86-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ml-dsa = { path = "../../../..", default-features = false }
+module-lattice = { version = "0.2.6", default-features = false, features = ["ctutils"] }
+ctutils = { version = "0.4.7", default-features = false }
+
+[patch.crates-io]
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "keccak/first-block" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+overflow-checks = false

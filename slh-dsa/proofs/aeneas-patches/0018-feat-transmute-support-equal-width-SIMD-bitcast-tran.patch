@@ -1,0 +1,129 @@
+From a9fdd8e32cbf1a26a3a89d2348a2c2f3d0301655 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 18:58:18 +0000
+Subject: [PATCH 18/20] feat(transmute): support equal-width SIMD bitcast
+ transmutes
+
+---
+ src/extract/Extract.ml                    | 11 +++++++
+ src/interp/InterpExpressions.ml           |  1 +
+ src/pure/PrintPure.ml                     |  1 +
+ src/pure/Pure.ml                          |  3 ++
+ src/symbolic/SymbolicToPureExpressions.ml | 37 +++++++++++++++++++++++
+ 5 files changed, 53 insertions(+)
+
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index a608b3a6..e84a22ee 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -419,6 +419,8 @@ let extract_cast_kind_hol4 (span : Meta.span)
+       if inside then F.pp_print_string fmt ")"
+   | CastRawPtr _ ->
+       [%craise] span "Raw pointer casts are not implemented for HOL4"
++  | CastSimdBitcast ->
++      [%craise] span "SIMD bitcast transmutes are not implemented for HOL4"
+ 
+ (** Extract a cast when the backend is not HOL4 (which receives a special
+     treatment) *)
+@@ -542,6 +544,15 @@ let extract_cast_kind_gen (span : Meta.span)
+       F.pp_print_space fmt ();
+       extract_expr ~inside:true arg;
+       if inside then F.pp_print_string fmt ")"
++  | CastSimdBitcast ->
++      [%cassert] span
++        (backend () = Lean)
++        "SIMD bitcast transmutes are only supported in the Lean backend";
++      if inside then F.pp_print_string fmt "(";
++      F.pp_print_string fmt "CoreArch.bitcast";
++      F.pp_print_space fmt ();
++      extract_expr ~inside:true arg;
++      if inside then F.pp_print_string fmt ")"
+ 
+ let extract_cast_kind (span : Meta.span)
+     (extract_expr : inside:bool -> texpr -> unit) (fmt : F.formatter)
+diff --git a/src/interp/InterpExpressions.ml b/src/interp/InterpExpressions.ml
+index b7ef879f..d1100eec 100644
+--- a/src/interp/InterpExpressions.ml
++++ b/src/interp/InterpExpressions.ml
+@@ -990,6 +990,7 @@ let eval_unary_op_symbolic (config : config) (span : Meta.span) (unop : unop)
+             let _ = cast_unsize_to_modified_fields span ctx ty0 ty1 in
+             ty1
+         | Cast (CastRawPtr tgt_ty), _ -> tgt_ty
++        | Cast (CastTransmute tgt_ty), _ when !Config.core_arch -> tgt_ty
+         | _ ->
+             [%craise] span
+               ("Invalid input for unop: " ^ unop_to_string ctx unop ^ " on "
+diff --git a/src/pure/PrintPure.ml b/src/pure/PrintPure.ml
+index e88224c6..4798e905 100644
+--- a/src/pure/PrintPure.ml
++++ b/src/pure/PrintPure.ml
+@@ -900,6 +900,7 @@ let cast_kind_to_string (env : fmt_env) (kind : cast_kind) : string =
+                  mk_generic_args_from_types [ TLiteral ty ] ))
+         in
+         (mk src src_mut, mk tgt tgt_mut)
++    | CastSimdBitcast -> ("simd_bitcast", "simd_bitcast")
+   in
+   "cast<" ^ src ^ "," ^ tgt ^ ">"
+ 
+diff --git a/src/pure/Pure.ml b/src/pure/Pure.ml
+index 5f78d1e9..e68ad112 100644
+--- a/src/pure/Pure.ml
++++ b/src/pure/Pure.ml
+@@ -1220,6 +1220,9 @@ and cast_kind =
+   | CastRawPtr of (literal_type * mutability) * (literal_type * mutability)
+       (** When casting between raw pointers, we only support a subset of casts
+       *)
++  | CastSimdBitcast
++      (** Equal-byte-width bit-preserving cast between [Copy] SIMD/scalar/array
++          types, lowered to [CoreArch.bitcast] in Lean under [-core-arch]. *)
+ 
+ and fn_ptr_kind =
+   | FunId of fun_decl_id
+diff --git a/src/symbolic/SymbolicToPureExpressions.ml b/src/symbolic/SymbolicToPureExpressions.ml
+index a74eabf0..90c61e87 100644
+--- a/src/symbolic/SymbolicToPureExpressions.ml
++++ b/src/symbolic/SymbolicToPureExpressions.ml
+@@ -622,6 +622,43 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+               (* We shouldn't get there: this case should have been detected before
+                and handled in [translate_cast_unsize] *)
+               [%internal_error] ctx.span
++          | CastTransmute tgt_ty when !Config.core_arch ->
++              let rec bitcast_byte_width (ty : T.ty) : int option =
++                match ty with
++                | T.TScalar (V.TInteger (V.Signed V.I8 | V.Unsigned V.U8)) -> Some 1
++                | T.TScalar (V.TInteger (V.Signed V.I16 | V.Unsigned V.U16)) -> Some 2
++                | T.TScalar (V.TInteger (V.Signed V.I32 | V.Unsigned V.U32)) -> Some 4
++                | T.TScalar (V.TInteger (V.Signed V.I64 | V.Unsigned V.U64)) -> Some 8
++                | T.TArray (elem_ty, { kind = T.CInteger (V.UnsignedInteger (V.Usize, n)); _ }, _) -> (
++                    match bitcast_byte_width elem_ty with
++                    | Some w when Z.geq n Z.zero && Z.fits_int n ->
++                        Some (w * Z.to_int n)
++                    | _ -> None)
++                | T.TAdt { id; generics = _; builtin = None } -> (
++                    let decl = bs_ctx_lookup_llbc_type_decl id ctx in
++                    let nm = name_to_string ctx decl.item_meta.name in
++                    let ends_with suf =
++                      let sl = String.length suf and nl = String.length nm in
++                      nl >= sl && String.sub nm (nl - sl) sl = suf
++                    in
++                    if ends_with "::uint8x8_t" || ends_with "::uint64x1_t" then Some 8
++                    else if
++                      ends_with "::uint8x16_t" || ends_with "::uint16x8_t"
++                      || ends_with "::uint32x4_t" || ends_with "::uint64x2_t"
++                      || ends_with "::__m128i"
++                    then Some 16
++                    else if ends_with "::__m256i" then Some 32
++                    else if ends_with "::__m512i" then Some 64
++                    else None)
++                | _ -> None
++              in
++              begin
++                match (bitcast_byte_width arg_ty, bitcast_byte_width tgt_ty) with
++                | Some w1, Some w2 when w1 = w2 -> (CastSimdBitcast, true)
++                | _ ->
++                    [%craise] ctx.span
++                      "Unsupported: transmute (only equal-byte-width Copy SIMD/scalar/array bitcasts are supported under -core-arch)"
++              end
+           | CastTransmute _ -> [%craise] ctx.span "Unsupported: transmute"
+           | CastBoxDerefTransmute _ ->
+               [%craise] ctx.span

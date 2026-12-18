@@ -1,0 +1,18 @@
+[package]
+name = "keccak-driver"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+# Pinned rust-pq AArch64 baseline: the verified ELF is checked into ../bin/keccak-driver.elf
+# (sha256 8a20c03b3bef14a3771af25a5ef400051e352426fc2fc6cac4f4fffb223b7494).
+# Rebuilding from source requires an external rust-pq checkout at ../../rust.
+[dependencies]
+slhdsa = { path = "../../rust", features = ["platform-sha2", "hazmat"] }
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+panic = "abort"

@@ -1,0 +1,16 @@
+{
+  "symbol": "_RNvNtCs_6slhdsa8shake2567permute",
+  "demangled": "slhdsa::shake256::permute",
+  "elf": "fixture/target/x86_64-unknown-linux-gnu/release/keccak-permute-x86-fixture",
+  "load_sha256": "088df174a2c8ff479c76a9f4cf4da0213aad4f84163028cf5de59f877c5f2f48",
+  "symbol_addr": "0x201680",
+  "code_bytes": 1382,
+  "code_sha256": "286f0f2fb71ffb01b795e84ad6b5524c120addbb22c9374756abac8bc921df94",
+  "instructions": 348,
+  "rodata_addr": "0x2001c8",
+  "rodata_bytes": 192,
+  "rodata_sha256": "f8e6964adffc257265537256d21e93496a17b9271dc5d64f40869eeeaaff6fbb",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "janus_rev": "119fcccaf1e89c5599a0507948c2ff8a45bd4e47"
+}

@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "ml-dsa-extract-harness"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ctutils = { version = "0.4.7", default-features = false }
+ml-dsa = { path = "../..", default-features = false, features = ["proof-harness"] }
+
+[patch.crates-io]
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "keccak/first-block" }

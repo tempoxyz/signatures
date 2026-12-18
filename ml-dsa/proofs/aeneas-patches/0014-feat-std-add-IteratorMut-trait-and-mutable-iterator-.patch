@@ -1,0 +1,327 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 01:44:55 +0000
+Subject: [PATCH 14/16] feat(std): add IteratorMut trait and mutable iterator
+ adapter models
+
+---
+ backends/lean/Aeneas/Std/Core/Iter.lean | 182 ++++++++++++++++++++++++
+ backends/lean/Aeneas/Std/SliceIter.lean |  18 +++
+ src/extract/Extract.ml                  |  24 +++-
+ src/extract/ExtractBuiltinLean.ml       |   3 +
+ src/extract/ExtractTypes.ml             |  35 +++++
+ 5 files changed, 255 insertions(+), 7 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Core/Iter.lean b/backends/lean/Aeneas/Std/Core/Iter.lean
+index 0098bae5..62fe4490 100644
+--- a/backends/lean/Aeneas/Std/Core/Iter.lean
++++ b/backends/lean/Aeneas/Std/Core/Iter.lean
+@@ -1342,3 +1342,185 @@ def core.iter.traits.iterator.Iterator.sum.default
+   (SumInst : core.iter.traits.accum.Sum S Item)
+   (self : Self) : Result S :=
+   SumInst.sum IterInst self
++
++
++-- ============================================================================
++-- Mutable-region Iterator trait and adapters (IteratorMut)
++-- ============================================================================
++
++/-- Mutable-region variant of Iterator for iterators whose Item carries a
++    mutable borrow (such as IterMut, ChunksMut, ChunksExactMut), where
++    next returns a backward function giving back the updated item. -/
++structure core.iter.traits.iterator.IteratorMut (Self : Type u) (Self_Item : Type v) where
++  next : Self → Result ((Option Self_Item) × Self × (Self → Option Self_Item → Self))
++
++def core.iter.traits.iterator.Iterator.enumerate.trait_default_mut
++    {Self Item : Type _}
++    (_IteratorInst : core.iter.traits.iterator.IteratorMut Self Item)
++    (self : Self) :
++    Result (core.iter.adapters.enumerate.Enumerate Self ×
++      (core.iter.adapters.enumerate.Enumerate Self → Self)) :=
++  ok ({ iter := self, count := 0#usize }, fun e => e.iter)
++
++@[step]
++theorem core.iter.traits.iterator.Iterator.enumerate.trait_default_mut.spec
++    {Self Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut Self Item)
++    (self : Self) :
++    core.iter.traits.iterator.Iterator.enumerate.trait_default_mut IteratorInst self
++    ⦃ p => p.1 = { iter := self, count := 0#usize } ∧ ∀ e, p.2 e = e.iter ⦄ := by
++  unfold core.iter.traits.iterator.Iterator.enumerate.trait_default_mut
++  simp
++
++def core.iter.adapters.enumerate.IteratorEnumerate.next_mut
++    {I Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut I Item)
++    (self : core.iter.adapters.enumerate.Enumerate I) :
++    Result ((Option (Usize × Item)) × (core.iter.adapters.enumerate.Enumerate I) ×
++      (core.iter.adapters.enumerate.Enumerate I → Option (Usize × Item) →
++        core.iter.adapters.enumerate.Enumerate I)) := do
++  let (opt, iter', back) ← IteratorInst.next self.iter
++  match opt with
++  | none =>
++      ok (none, { iter := iter', count := self.count },
++          fun e' _ => { e' with iter := back e'.iter none })
++  | some a => do
++      let count' ← self.count + 1#usize
++      ok (some (self.count, a), { iter := iter', count := count' },
++          fun e' oy => { e' with iter := back e'.iter (oy.map Prod.snd) })
++
++@[reducible]
++def core.iter.traits.iterator.IteratorMutEnumerate
++    {I Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut I Item) :
++    core.iter.traits.iterator.IteratorMut (core.iter.adapters.enumerate.Enumerate I) (Usize × Item) := {
++  next := core.iter.adapters.enumerate.IteratorEnumerate.next_mut IteratorInst
++}
++
++def core.iter.traits.iterator.Iterator.take.trait_default_mut
++    {Self Item : Type _}
++    (_IteratorInst : core.iter.traits.iterator.IteratorMut Self Item)
++    (self : Self) (n : Usize) :
++    Result (core.iter.adapters.take.Take Self ×
++      (core.iter.adapters.take.Take Self → Self)) :=
++  ok (⟨self, n⟩, fun t => t.iter)
++
++@[step]
++theorem core.iter.traits.iterator.Iterator.take.trait_default_mut.spec
++    {Self Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut Self Item)
++    (self : Self) (n : Usize) :
++    core.iter.traits.iterator.Iterator.take.trait_default_mut IteratorInst self n
++    ⦃ p => p.1 = ⟨self, n⟩ ∧ ∀ t, p.2 t = t.iter ⦄ := by
++  unfold core.iter.traits.iterator.Iterator.take.trait_default_mut
++  simp
++
++def core.iter.adapters.take.IteratorTake.next_mut
++    {I Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut I Item)
++    (self : core.iter.adapters.take.Take I) :
++    Result ((Option Item) × (core.iter.adapters.take.Take I) ×
++      (core.iter.adapters.take.Take I → Option Item → core.iter.adapters.take.Take I)) :=
++  if self.n.val = 0 then
++    ok (none, self, fun t' _ => t')
++  else do
++    let n' ← self.n - 1#usize
++    let (opt, iter', back) ← IteratorInst.next self.iter
++    ok (opt, { iter := iter', n := n' },
++        fun t' oy => { t' with iter := back t'.iter oy })
++
++@[reducible]
++def core.iter.traits.iterator.IteratorMutTake
++    {I Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut I Item) :
++    core.iter.traits.iterator.IteratorMut (core.iter.adapters.take.Take I) Item := {
++  next := core.iter.adapters.take.IteratorTake.next_mut IteratorInst
++}
++
++def core.iter.adapters.step_by.skipN_mut
++    {I Item : Type _}
++    (iterInst : core.iter.traits.iterator.IteratorMut I Item)
++    (iter : I) : (n : Nat) → Result (I × (I → I))
++  | 0 => ok (iter, id)
++  | n + 1 => do
++      let (opt, iter', back) ← iterInst.next iter
++      match opt with
++      | none => ok (iter', fun it' => back it' none)
++      | some x => do
++          let (iter'', backRest) ← core.iter.adapters.step_by.skipN_mut iterInst iter' n
++          ok (iter'', fun it' => back (backRest it') (some x))
++
++def core.iter.traits.iterator.Iterator.skip.default_mut
++    {Self Item : Type _}
++    (_IteratorInst : core.iter.traits.iterator.IteratorMut Self Item)
++    (self : Self) (n : Usize) :
++    Result (core.iter.adapters.skip.Skip Self ×
++      (core.iter.adapters.skip.Skip Self → Self)) :=
++  ok (⟨self, n⟩, fun s => s.iter)
++
++@[step]
++theorem core.iter.traits.iterator.Iterator.skip.default_mut.spec
++    {Self Item : Type _}
++    (IteratorInst : core.iter.traits.iterator.IteratorMut Self Item)
++    (self : Self) (n : Usize) :
++    core.iter.traits.iterator.Iterator.skip.default_mut IteratorInst self n
++    ⦃ p => p.1 = ⟨self, n⟩ ∧ ∀ s, p.2 s = s.iter ⦄ := by
++  unfold core.iter.traits.iterator.Iterator.skip.default_mut
++  simp
++
++def core.iter.adapters.skip.Skip.Insts.CoreIterTraitsIteratorIterator.next_mut
++    {I Item : Type _}
++    (IterInst : core.iter.traits.iterator.IteratorMut I Item)
++    (self : core.iter.adapters.skip.Skip I) :
++    Result ((Option Item) × (core.iter.adapters.skip.Skip I) ×
++      (core.iter.adapters.skip.Skip I → Option Item → core.iter.adapters.skip.Skip I)) := do
++  let (iter, backSkip) ← core.iter.adapters.step_by.skipN_mut IterInst self.iter self.n.val
++  let (o, iter', backNext) ← IterInst.next iter
++  ok (o, ⟨iter', 0#usize⟩, fun s' oy => ⟨backSkip (backNext s'.iter oy), s'.n⟩)
++
++@[reducible]
++def core.iter.traits.iterator.IteratorMutSkip
++    {I Item : Type _}
++    (IterInst : core.iter.traits.iterator.IteratorMut I Item) :
++    core.iter.traits.iterator.IteratorMut (core.iter.adapters.skip.Skip I) Item := {
++  next := core.iter.adapters.skip.Skip.Insts.CoreIterTraitsIteratorIterator.next_mut IterInst
++}
++
++def core.iter.traits.iterator.Iterator.zip.trait_default_mut
++    {Self U Item0 Item1 IntoIter : Type _}
++    (_IteratorInst : core.iter.traits.iterator.IteratorMut Self Item0)
++    (IntoIterInst : core.iter.traits.collect.IntoIterator U Item1 IntoIter)
++    (self : Self) (other : U) :
++    Result (core.iter.adapters.zip.Zip Self IntoIter ×
++      (core.iter.adapters.zip.Zip Self IntoIter → Self)) := do
++  let b ← IntoIterInst.into_iter other
++  ok (⟨self, b⟩, fun z => z.fst)
++
++def core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next_mut
++    {A B Item_A Item_B : Type _}
++    (IA : core.iter.traits.iterator.IteratorMut A Item_A)
++    (IB : core.iter.traits.iterator.Iterator B Item_B)
++    (z : core.iter.adapters.zip.Zip A B) :
++    Result ((Option (Item_A × Item_B)) × core.iter.adapters.zip.Zip A B ×
++      (core.iter.adapters.zip.Zip A B → Option (Item_A × Item_B) →
++        core.iter.adapters.zip.Zip A B)) := do
++  let (oa, a', backA) ← IA.next z.fst
++  match oa with
++  | none =>
++      ok (none, ⟨a', z.snd⟩, fun z' _ => ⟨backA z'.fst none, z'.snd⟩)
++  | some a => do
++      let (ob, b') ← IB.next z.snd
++      match ob with
++      | none =>
++          ok (none, ⟨a', b'⟩, fun z' _ => ⟨backA z'.fst (some a), z'.snd⟩)
++      | some b =>
++          ok (some (a, b), ⟨a', b'⟩, fun z' oy => ⟨backA z'.fst (oy.map Prod.fst), z'.snd⟩)
++
++@[reducible]
++def core.iter.traits.iterator.IteratorMutZip
++    {A B Item_A Item_B : Type _}
++    (IA : core.iter.traits.iterator.IteratorMut A Item_A)
++    (IB : core.iter.traits.iterator.Iterator B Item_B) :
++    core.iter.traits.iterator.IteratorMut (core.iter.adapters.zip.Zip A B) (Item_A × Item_B) := {
++  next := core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next_mut IA IB
++}
+diff --git a/backends/lean/Aeneas/Std/SliceIter.lean b/backends/lean/Aeneas/Std/SliceIter.lean
+index 70ba9ce6..bfc898c7 100644
+--- a/backends/lean/Aeneas/Std/SliceIter.lean
++++ b/backends/lean/Aeneas/Std/SliceIter.lean
+@@ -810,4 +810,22 @@ example :
+ 
+ end core.slice
+ 
++@[reducible]
++def core.iter.traits.iterator.IteratorMutSliceIterMut (T : Type _) :
++    core.iter.traits.iterator.IteratorMut (core.slice.iter.IterMut T) T := {
++  next := core.slice.iter.IteratorIterMut.next
++}
++
++@[reducible]
++def core.iter.traits.iterator.IteratorMutChunksMut (T : Type _) :
++    core.iter.traits.iterator.IteratorMut (core.slice.iter.ChunksMut T) (Slice T) := {
++  next := core.slice.iter.IteratorChunksMut.next
++}
++
++@[reducible]
++def core.iter.traits.iterator.IteratorMutChunksExactMut (T : Type _) :
++    core.iter.traits.iterator.IteratorMut (core.slice.iter.ChunksExactMut T) (Slice T) := {
++  next := core.slice.iter.IteratorChunksExactMut.next
++}
++
+ end Aeneas.Std
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index ee88abd1..c2dc06e0 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -992,13 +992,23 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+       | _ ->
+           let fun_name = ctx_get_function span fun_id ctx in
+           let fun_name =
+-            match (fun_name, out_ty) with
+-            | ( ("core.option.Option.expect" | "core.option.Option.unwrap"),
+-                TAdt
+-                  (
+-                    TBuiltin TResult,
+-                    { types = [ TAdt (TTuple, { types = [ _; TArrow _ ]; _ }) ]; _ }
+-                  ) ) ->
++            let rec ty_has_arrow = function
++              | TArrow _ -> true
++              | TAdt (_, g) -> List.exists ty_has_arrow g.types
++              | _ -> false
++            in
++            match fun_name with
++            | "core.option.Option.expect"
++            | "core.option.Option.unwrap"
++            | "core.iter.traits.iterator.Iterator.enumerate.trait_default"
++            | "core.iter.adapters.enumerate.IteratorEnumerate.next"
++            | "core.iter.traits.iterator.Iterator.take.trait_default"
++            | "core.iter.adapters.take.IteratorTake.next"
++            | "core.iter.traits.iterator.Iterator.skip.default"
++            | "core.iter.adapters.skip.Skip.Insts.CoreIterTraitsIteratorIterator.next"
++            | "core.iter.traits.iterator.Iterator.zip.trait_default"
++            | "core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next"
++              when backend () = Lean && ty_has_arrow out_ty ->
+                 fun_name ^ "_mut"
+             | _ -> fun_name
+           in
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 0d48cd39..70a94c8a 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -2148,6 +2148,9 @@ let lean_builtin_trait_impls =
+     mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>" "core.slice.iter.ChunksExact.Insts.CoreIterTraitsDoubleEndedIterator";
+     (* file: "Aeneas/Std/SliceIter.lean", line: 648 *)
+     mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>" "core.iter.traits.iterator.IteratorChunks";
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::IterMut<'a, @T>, &'a mut @T>" "core.iter.traits.iterator.IteratorMutSliceIterMut";
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::ChunksMut<'a, @T>, &'a mut [@T]>" "core.iter.traits.iterator.IteratorMutChunksMut";
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::ChunksExactMut<'a, @T>, &'a mut [@T]>" "core.iter.traits.iterator.IteratorMutChunksExactMut";
+     (* file: "Aeneas/Std/SliceIter.lean", line: 671 *)
+     mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>" "core.slice.iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator";
+     (* file: "Aeneas/Std/RangeIter.lean", line: 581 *)
+diff --git a/src/extract/ExtractTypes.ml b/src/extract/ExtractTypes.ml
+index b4a90513..967f5ebc 100644
+--- a/src/extract/ExtractTypes.ml
++++ b/src/extract/ExtractTypes.ml
+@@ -625,7 +625,42 @@ and extract_trait_instance_id (span : Meta.span) (ctx : extraction_ctx)
+           F.pp_print_string fmt "/- Unexpected occurrence of Self -/"
+       | _ -> F.pp_print_string fmt "ERROR(\"Unexpected Self\")")
+   | TraitImpl (id, generics) ->
++      let rec is_mut_iter_trait_ref (tr : trait_ref) : bool =
++        match tr.trait_id with
++        | TraitImpl (tid, g) -> (
++            match ctx_get_trait_impl span tid ctx with
++            | "core.iter.traits.iterator.IteratorMutSliceIterMut"
++            | "core.iter.traits.iterator.IteratorMutChunksMut"
++            | "core.iter.traits.iterator.IteratorMutChunksExactMut" -> true
++            | "core.iter.traits.iterator.IteratorEnumerate"
++            | "core.iter.traits.iterator.IteratorTake"
++            | "core.iter.traits.iterator.IteratorSkip"
++            | "core.iter.traits.iterator.IteratorZip" -> (
++                match g.trait_refs with
++                | first :: _ -> is_mut_iter_trait_ref first
++                | [] -> false)
++            | _ -> false)
++        | _ -> false
++      in
+       let name = ctx_get_trait_impl span id ctx in
++      let name =
++        if backend () = Lean then
++          match (name, generics.trait_refs) with
++          | "core.iter.traits.iterator.IteratorEnumerate", first :: _
++            when is_mut_iter_trait_ref first ->
++              "core.iter.traits.iterator.IteratorMutEnumerate"
++          | "core.iter.traits.iterator.IteratorTake", first :: _
++            when is_mut_iter_trait_ref first ->
++              "core.iter.traits.iterator.IteratorMutTake"
++          | "core.iter.traits.iterator.IteratorSkip", first :: _
++            when is_mut_iter_trait_ref first ->
++              "core.iter.traits.iterator.IteratorMutSkip"
++          | "core.iter.traits.iterator.IteratorZip", first :: _
++            when is_mut_iter_trait_ref first ->
++              "core.iter.traits.iterator.IteratorMutZip"
++          | _ -> name
++        else name
++      in
+       (* Lookup the the information about the explicit/implicit parameters. *)
+       let explicit =
+         match TraitImplId.Map.find_opt id ctx.trans_trait_impls with

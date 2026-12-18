@@ -2,15 +2,14 @@
 
 use crate::{
     B32, B64, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature,
-    algebra::{Elem, NttMatrix, NttVector, Vector},
+    algebra::{Elem, NttMatrix, NttVector, Polynomial, Vector},
     crypto::H,
     ntt::{Ntt, NttInverse},
-    param::ParameterSet,
-    param::VerifyingKeySize,
+    param::{ParameterSet, SpecD, VerifyingKeySize},
     sampling::{expand_a, sample_in_ball},
 };
 use common::{Key, KeyExport, KeyInit, KeySizeUser};
-use hybrid_array::Array;
+use hybrid_array::{Array, typenum::Unsigned};
 use module_lattice::MaybeBox;
 use shake::Shake256;
 use signature::{DigestVerifier, Error, MultipartVerifier};
@@ -44,7 +43,16 @@ struct PrecomputedValues<P: ParameterSet> {
 
 impl<P: MlDsaParams> PrecomputedValues<P> {
     fn new(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
-        let t1_2d_hat = (Elem::new(1 << 13) * t1).ntt();
+        // The coefficients of `t1` are below 2^10, so `t1 * 2^d` stays below `q` for d = 13 and
+        // needs no reduction.
+        let t1_2d: Vector<P::K> = Vector::new(
+            t1.0.iter()
+                .map(|f| {
+                    Polynomial::new(f.0.iter().map(|x| Elem::new(x.0 << SpecD::U32)).collect())
+                })
+                .collect(),
+        );
+        let t1_2d_hat = t1_2d.ntt();
 
         Self {
             A_hat,
@@ -117,11 +125,12 @@ impl<P: MlDsaParams> VerifyingKey<P> {
 
         let z_hat = sigma.z.ntt();
         let c_hat = c.ntt();
-        let Az_hat = &self.precomputed_values.A_hat * &z_hat;
-        // Reconstruct one polynomial at a time to avoid two temporary K-vectors.
+        // Reconstruct one polynomial at a time to avoid temporary K-vectors.
         let mut w1p = Vector::new(Array::from_fn(|i| {
-            let ct1_2d_hat = &c_hat * &self.precomputed_values.t1_2d_hat.0[i];
-            (&Az_hat.0[i] - &ct1_2d_hat).ntt_inverse()
+            self.precomputed_values
+                .A_hat
+                .mul_sub_row(i, &z_hat, &c_hat, &self.precomputed_values.t1_2d_hat.0[i])
+                .ntt_inverse()
         }));
         sigma.h.use_hint(&mut w1p);
 

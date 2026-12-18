@@ -1,0 +1,435 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:07 +0000
+Subject: [PATCH] feat(std): Iterator adapters and consumers
+
+Add Lean stdlib models, Iterator instances, and OCaml builtin registrations for
+Zip, Rev, TakeWhile, Map, Chain, Skip, Copied, Cloned, and Iterator::{map,
+chain, skip, copied, cloned, fold, for_each, sum}.
+---
+ backends/lean/Aeneas/Std/Core/Iter.lean | 341 ++++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml       |  50 ++++
+ 2 files changed, 391 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Core/Iter.lean b/backends/lean/Aeneas/Std/Core/Iter.lean
+index 3dc17a21..0098bae5 100644
+--- a/backends/lean/Aeneas/Std/Core/Iter.lean
++++ b/backends/lean/Aeneas/Std/Core/Iter.lean
+@@ -1001,3 +1001,344 @@ def core.ops.range.RangeInclusive.Insts.CoreIterTraitsDoubleEndedIterator.next_b
+ structure core.iter.adapters.map.Map (I : Type u) (F : Type v) where
+   iter : I
+   f : F
++
++-- ============================================================================
++-- Missing Iterator trait impls for existing adapters (Zip, Rev, TakeWhile)
++-- ============================================================================
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::zip::Zip<@A, @B>, (@Clause0_Item, @Clause1_Item)>"]
++impl_def core.iter.traits.iterator.IteratorZip
++  {A B Item_A Item_B : Type _}
++  (IA : core.iter.traits.iterator.Iterator A Item_A)
++  (IB : core.iter.traits.iterator.Iterator B Item_B) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.zip.Zip A B) (Item_A × Item_B) := {
++  next := core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next IA IB
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorZip IA IB)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorZip IA IB)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorZip IA IB)
++}
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::rev::Rev<@I>, @Clause0_Clause0_Item>"]
++impl_def core.iter.traits.iterator.IteratorRev
++  {I Item : Type _}
++  (DEInst : core.iter.traits.double_ended.DoubleEndedIterator I Item) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.rev.Rev I) Item := {
++  next := core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next DEInst
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorRev DEInst)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorRev DEInst)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorRev DEInst)
++}
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::take_while::TakeWhile<@I, @P>, @Clause0_Item>"]
++impl_def core.iter.traits.iterator.IteratorTakeWhile
++  {I P Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I Item)
++  (PredInst : core.ops.function.FnMut P Item Bool) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.take_while.TakeWhile I P) Item := {
++  next := core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator.next IterInst PredInst
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorTakeWhile IterInst PredInst)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorTakeWhile IterInst PredInst)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorTakeWhile IterInst PredInst)
++}
++
++-- ============================================================================
++-- Iterator::map and Map
++-- ============================================================================
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::map"]
++def core.iter.traits.iterator.Iterator.map.default
++  {Self B F Clause0_Item : Type _}
++  (_IteratorInst : core.iter.traits.iterator.Iterator Self Clause0_Item)
++  (_FnMutInst : core.ops.function.FnMut F Clause0_Item B)
++  (self : Self) (f : F) :
++  Result (core.iter.adapters.map.Map Self F) :=
++  ok ⟨self, f⟩
++
++@[rust_fun
++  "core::iter::adapters::map::{core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>}::next"]
++def core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next
++  {B I F Clause0_Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I Clause0_Item)
++  (FnMutInst : core.ops.function.FnMut F Clause0_Item B)
++  (self : core.iter.adapters.map.Map I F) :
++  Result ((Option B) × (core.iter.adapters.map.Map I F)) := do
++  let (o, it) ← IterInst.next self.iter
++  match o with
++  | none => ok (none, ⟨it, self.f⟩)
++  | some x => do
++      let (y, f') ← FnMutInst.call_mut self.f x
++      ok (some y, ⟨it, f'⟩)
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>"]
++impl_def core.iter.traits.iterator.IteratorMap
++  {B I F Clause0_Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I Clause0_Item)
++  (FnMutInst : core.ops.function.FnMut F Clause0_Item B) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.map.Map I F) B := {
++  next := core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next IterInst FnMutInst
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorMap IterInst FnMutInst)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorMap IterInst FnMutInst)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorMap IterInst FnMutInst)
++}
++
++-- ============================================================================
++-- Iterator::chain and Chain
++-- ============================================================================
++
++@[rust_type "core::iter::adapters::chain::Chain" (body := .opaque)]
++structure core.iter.adapters.chain.Chain (A : Type u) (B : Type v) where
++  a : Option A
++  b : Option B
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::chain"]
++def core.iter.traits.iterator.Iterator.chain.default
++  {Self U Clause0_Item IntoIter : Type _}
++  (_IteratorInst : core.iter.traits.iterator.Iterator Self Clause0_Item)
++  (IntoIterInst : core.iter.traits.collect.IntoIterator U Clause0_Item IntoIter)
++  (self : Self) (other : U) :
++  Result (core.iter.adapters.chain.Chain Self IntoIter) := do
++  let b ← IntoIterInst.into_iter other
++  ok ⟨some self, some b⟩
++
++@[rust_fun
++  "core::iter::adapters::chain::{core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>}::next"]
++def core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next
++  {A B Item : Type _}
++  (IA : core.iter.traits.iterator.Iterator A Item)
++  (IB : core.iter.traits.iterator.Iterator B Item)
++  (self : core.iter.adapters.chain.Chain A B) :
++  Result ((Option Item) × (core.iter.adapters.chain.Chain A B)) := do
++  match self.a with
++  | some a =>
++      let (oa, a') ← IA.next a
++      match oa with
++      | some x => ok (some x, ⟨some a', self.b⟩)
++      | none =>
++          match self.b with
++          | none => ok (none, ⟨none, none⟩)
++          | some b =>
++              let (ob, b') ← IB.next b
++              ok (ob, ⟨none, some b'⟩)
++  | none =>
++      match self.b with
++      | none => ok (none, ⟨none, none⟩)
++      | some b =>
++          let (ob, b') ← IB.next b
++          ok (ob, ⟨none, some b'⟩)
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>"]
++impl_def core.iter.traits.iterator.IteratorChain
++  {A B Item : Type _}
++  (IA : core.iter.traits.iterator.Iterator A Item)
++  (IB : core.iter.traits.iterator.Iterator B Item) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.chain.Chain A B) Item := {
++  next := core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next IA IB
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorChain IA IB)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorChain IA IB)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorChain IA IB)
++}
++
++-- ============================================================================
++-- Iterator::skip and Skip
++-- ============================================================================
++
++@[rust_type "core::iter::adapters::skip::Skip" (body := .opaque)]
++structure core.iter.adapters.skip.Skip (I : Type u) where
++  iter : I
++  n : Usize
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::skip"]
++def core.iter.traits.iterator.Iterator.skip.default
++  {Self Item : Type _}
++  (_IteratorInst : core.iter.traits.iterator.Iterator Self Item)
++  (self : Self) (n : Usize) :
++  Result (core.iter.adapters.skip.Skip Self) :=
++  ok ⟨self, n⟩
++
++@[rust_fun
++  "core::iter::adapters::skip::{core::iter::traits::iterator::Iterator<core::iter::adapters::skip::Skip<@I>, @Clause0_Item>}::next"]
++def core.iter.adapters.skip.Skip.Insts.CoreIterTraitsIteratorIterator.next
++  {I Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I Item)
++  (self : core.iter.adapters.skip.Skip I) :
++  Result ((Option Item) × (core.iter.adapters.skip.Skip I)) := do
++  let iter ← core.iter.adapters.step_by.skipN IterInst self.iter self.n.val
++  let (o, iter') ← IterInst.next iter
++  ok (o, ⟨iter', 0#usize⟩)
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::skip::Skip<@I>, @Clause0_Item>"]
++impl_def core.iter.traits.iterator.IteratorSkip
++  {I Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I Item) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.skip.Skip I) Item := {
++  next := core.iter.adapters.skip.Skip.Insts.CoreIterTraitsIteratorIterator.next IterInst
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorSkip IterInst)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorSkip IterInst)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorSkip IterInst)
++}
++
++-- ============================================================================
++-- Iterator::copied / Copied and Iterator::cloned / Cloned
++-- ============================================================================
++
++@[rust_type "core::iter::adapters::copied::Copied" (body := .opaque)]
++structure core.iter.adapters.copied.Copied (I : Type u) where
++  it : I
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::copied"]
++def core.iter.traits.iterator.Iterator.copied.default
++  {Self T : Type _}
++  (_IteratorInst : core.iter.traits.iterator.Iterator Self T)
++  (_CopyInst : core.marker.Copy T)
++  (self : Self) :
++  Result (core.iter.adapters.copied.Copied Self) :=
++  ok ⟨self⟩
++
++@[rust_fun
++  "core::iter::adapters::copied::{core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>}::next"]
++def core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next
++  {I T : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I T)
++  (_CopyInst : core.marker.Copy T)
++  (self : core.iter.adapters.copied.Copied I) :
++  Result ((Option T) × (core.iter.adapters.copied.Copied I)) := do
++  let (o, it') ← IterInst.next self.it
++  ok (o, ⟨it'⟩)
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>"]
++impl_def core.iter.traits.iterator.IteratorCopied
++  {I T : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I T)
++  (CopyInst : core.marker.Copy T) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.copied.Copied I) T := {
++  next := core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next IterInst CopyInst
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorCopied IterInst CopyInst)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorCopied IterInst CopyInst)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorCopied IterInst CopyInst)
++}
++
++@[rust_type "core::iter::adapters::cloned::Cloned" (body := .opaque)]
++structure core.iter.adapters.cloned.Cloned (I : Type u) where
++  it : I
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::cloned"]
++def core.iter.traits.iterator.Iterator.cloned.default
++  {Self T : Type _}
++  (_IteratorInst : core.iter.traits.iterator.Iterator Self T)
++  (_CloneInst : core.clone.Clone T)
++  (self : Self) :
++  Result (core.iter.adapters.cloned.Cloned Self) :=
++  ok ⟨self⟩
++
++@[rust_fun
++  "core::iter::adapters::cloned::{core::iter::traits::iterator::Iterator<core::iter::adapters::cloned::Cloned<@I>, @T>}::next"]
++def core.iter.adapters.cloned.Cloned.Insts.CoreIterTraitsIteratorIterator.next
++  {I T : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I T)
++  (CloneInst : core.clone.Clone T)
++  (self : core.iter.adapters.cloned.Cloned I) :
++  Result ((Option T) × (core.iter.adapters.cloned.Cloned I)) := do
++  let (o, it') ← IterInst.next self.it
++  match o with
++  | none => ok (none, ⟨it'⟩)
++  | some x => do
++      let x' ← CloneInst.clone x
++      ok (some x', ⟨it'⟩)
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::iter::adapters::cloned::Cloned<@I>, @T>"]
++impl_def core.iter.traits.iterator.IteratorCloned
++  {I T : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator I T)
++  (CloneInst : core.clone.Clone T) :
++  core.iter.traits.iterator.Iterator (core.iter.adapters.cloned.Cloned I) T := {
++  next := core.iter.adapters.cloned.Cloned.Insts.CoreIterTraitsIteratorIterator.next IterInst CloneInst
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorCloned IterInst CloneInst)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorCloned IterInst CloneInst)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorCloned IterInst CloneInst)
++}
++
++-- ============================================================================
++-- Iterator::fold, Iterator::for_each, Iterator::sum
++-- ============================================================================
++
++def core.iter.traits.iterator.Iterator.fold.loop
++  {Self B F Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator Self Item)
++  (FnMutInst : core.ops.function.FnMut F (B × Item) B)
++  (self : Self) (acc : B) (f : F) : Result B := do
++  let (o, self') ← IterInst.next self
++  match o with
++  | none => ok acc
++  | some x => do
++      let (acc', f') ← FnMutInst.call_mut f (acc, x)
++      core.iter.traits.iterator.Iterator.fold.loop IterInst FnMutInst self' acc' f'
++partial_fixpoint
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::fold"]
++def core.iter.traits.iterator.Iterator.fold.default
++  {Self B F Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator Self Item)
++  (FnMutInst : core.ops.function.FnMut F (B × Item) B)
++  (self : Self) (init : B) (f : F) : Result B :=
++  core.iter.traits.iterator.Iterator.fold.loop IterInst FnMutInst self init f
++
++def core.iter.traits.iterator.Iterator.for_each.loop
++  {Self F Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator Self Item)
++  (FnMutInst : core.ops.function.FnMut F Item Unit)
++  (self : Self) (f : F) : Result Unit := do
++  let (o, self') ← IterInst.next self
++  match o with
++  | none => ok ()
++  | some x => do
++      let (_, f') ← FnMutInst.call_mut f x
++      core.iter.traits.iterator.Iterator.for_each.loop IterInst FnMutInst self' f'
++partial_fixpoint
++
++@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::for_each"]
++def core.iter.traits.iterator.Iterator.for_each.default
++  {Self F Item : Type _}
++  (IterInst : core.iter.traits.iterator.Iterator Self Item)
++  (FnMutInst : core.ops.function.FnMut F Item Unit)
++  (self : Self) (f : F) : Result Unit :=
++  core.iter.traits.iterator.Iterator.for_each.loop IterInst FnMutInst self f
++
++@[rust_fun "core::iter::traits::iterator::Iterator::sum"]
++def core.iter.traits.iterator.Iterator.sum.default
++  {Self S Item : Type}
++  (IterInst : core.iter.traits.iterator.Iterator Self Item)
++  (SumInst : core.iter.traits.accum.Sum S Item)
++  (self : Self) : Result S :=
++  SumInst.sum IterInst self
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index a462704d..cf62d5c1 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -191,6 +191,14 @@ let lean_builtin_types =
+     mk_type "core::sync::atomic::AtomicBool" "core.sync.atomic.AtomicBool";
+     (* file: "Aeneas/Std/Core/Atomic.lean", line: 12 *)
+     mk_type "core::sync::atomic::AtomicU32" "core.sync.atomic.AtomicU32";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1104 *)
++    mk_type "core::iter::adapters::chain::Chain" "core.iter.adapters.chain.Chain";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1165 *)
++    mk_type "core::iter::adapters::skip::Skip" "core.iter.adapters.skip.Skip";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1208 *)
++    mk_type "core::iter::adapters::copied::Copied" "core.iter.adapters.copied.Copied";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1248 *)
++    mk_type "core::iter::adapters::cloned::Cloned" "core.iter.adapters.cloned.Cloned";
+   ]
+ 
+ let lean_builtin_consts = []
+@@ -1570,6 +1578,32 @@ let lean_builtin_funs =
+     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate" "alloc.vec.Vec.truncate" ~keep_params:(Some [ true; false ]);
+     (* file: "Aeneas/Std/Alloc/Vec.lean", line: 700 *)
+     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::pop" "alloc.vec.Vec.pop" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1060 *)
++    mk_fun "core::iter::traits::iterator::Iterator::map" "core.iter.traits.iterator.Iterator.map.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1069 *)
++    mk_fun "core::iter::adapters::map::{core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>}::next" "core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1109 *)
++    mk_fun "core::iter::traits::iterator::Iterator::chain" "core.iter.traits.iterator.Iterator.chain.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1119 *)
++    mk_fun "core::iter::adapters::chain::{core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>}::next" "core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1170 *)
++    mk_fun "core::iter::traits::iterator::Iterator::skip" "core.iter.traits.iterator.Iterator.skip.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1178 *)
++    mk_fun "core::iter::adapters::skip::{core::iter::traits::iterator::Iterator<core::iter::adapters::skip::Skip<@I>, @Clause0_Item>}::next" "core.iter.adapters.skip.Skip.Insts.CoreIterTraitsIteratorIterator.next";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1212 *)
++    mk_fun "core::iter::traits::iterator::Iterator::copied" "core.iter.traits.iterator.Iterator.copied.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1221 *)
++    mk_fun "core::iter::adapters::copied::{core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>}::next" "core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1252 *)
++    mk_fun "core::iter::traits::iterator::Iterator::cloned" "core.iter.traits.iterator.Iterator.cloned.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1261 *)
++    mk_fun "core::iter::adapters::cloned::{core::iter::traits::iterator::Iterator<core::iter::adapters::cloned::Cloned<@I>, @T>}::next" "core.iter.adapters.cloned.Cloned.Insts.CoreIterTraitsIteratorIterator.next";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1309 *)
++    mk_fun "core::iter::traits::iterator::Iterator::fold" "core.iter.traits.iterator.Iterator.fold.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1330 *)
++    mk_fun "core::iter::traits::iterator::Iterator::for_each" "core.iter.traits.iterator.Iterator.for_each.default";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1338 *)
++    mk_fun "core::iter::traits::iterator::Iterator::sum" "core.iter.traits.iterator.Iterator.sum.default";
+   ]
+ 
+ let lean_builtin_trait_decls =
+@@ -2045,4 +2079,20 @@ let lean_builtin_trait_impls =
+       "core.slice.index.SliceIndexUsizeSlice";
+     (* file: "Aeneas/Std/Scalar/Fmt.lean", line: 156 *)
+     mk_trait_impl "core::fmt::Debug<core::num::error::TryFromIntError>" "core.num.error.DebugTryFromIntError";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1009 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::zip::Zip<@A, @B>, (@Clause0_Item, @Clause1_Item)>" "core.iter.traits.iterator.IteratorZip";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1025 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::rev::Rev<@I>, @Clause0_Clause0_Item>" "core.iter.traits.iterator.IteratorRev";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1040 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::take_while::TakeWhile<@I, @P>, @Clause0_Item>" "core.iter.traits.iterator.IteratorTakeWhile";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1084 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>" "core.iter.traits.iterator.IteratorMap";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1145 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>" "core.iter.traits.iterator.IteratorChain";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1189 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::skip::Skip<@I>, @Clause0_Item>" "core.iter.traits.iterator.IteratorSkip";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1232 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>" "core.iter.traits.iterator.IteratorCopied";
++    (* file: "Aeneas/Std/Core/Iter.lean", line: 1276 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::cloned::Cloned<@I>, @T>" "core.iter.traits.iterator.IteratorCloned";
+   ]
