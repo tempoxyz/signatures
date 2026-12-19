@@ -1,4 +1,7 @@
 import MlDsaExtracted.Proofs
+import MlDsaExtracted.DecodeSpec
+import MlDsaExtracted.HintDecodeSpec
+import MlDsaExtracted.SigDecodeSpec
 
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
@@ -43,3 +46,17 @@ import MlDsaExtracted.Proofs
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_try_from_bad_len
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_decode_rejects_bad_hint
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_decode_rejects_large_z_norm
+#print axioms MlDsaExtracted.DecodeSpec.simple_bit_unpack_refines_vcvio
+#print axioms MlDsaExtracted.DecodeSpec.decode_t1_refines_vcvio
+#print axioms MlDsaExtracted.DecodeSpec.ml_dsa_65_vk_try_from_bad_len
+#print axioms MlDsaExtracted.DecodeSpec.ml_dsa_65_vk_try_from_some_refines_vcvio
+#print axioms MlDsaExtracted.HintDecodeSpec.rust_hint_bit_unpack_spec
+#print axioms MlDsaExtracted.HintDecodeSpec.vcvio_hint_bit_unpack_spec
+#print axioms MlDsaExtracted.HintDecodeSpec.hint_bit_unpack_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.poly_z_unpack_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.decode_z_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.infinity_norm_chunk_spec
+#print axioms MlDsaExtracted.SigDecodeSpec.poly_infinity_norm_spec
+#print axioms MlDsaExtracted.SigDecodeSpec.vec_infinity_norm_spec
+#print axioms MlDsaExtracted.SigDecodeSpec.ml_dsa_65_sig_try_from_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.ml_dsa_65_sig_decode_vs_vcvio_divergence

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproducible Charon + Aeneas Lean 4 extraction for slh-dsa/proofs/extract-harness.
-# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0029.
+# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0032.
 # Usage:
 #   ./slh-dsa/proofs/scripts/extract.sh            # regenerate SlhDsaExtracted/{Types,Funs}.lean
 #   ./slh-dsa/proofs/scripts/extract.sh --check    # regenerate into tmpdir and fail on diff

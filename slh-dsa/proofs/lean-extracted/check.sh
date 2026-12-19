@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Self-contained gate for slh-dsa/proofs/lean-extracted (live RustCrypto slh-dsa
-# Charon+Aeneas Lean 4 extraction and 20 proofs).
+# Charon+Aeneas Lean 4 extraction and audited proofs).
 #
-# 1. Applies aeneas-patches/*.patch to pinned Aeneas in ../.tools/aeneas (if needed);
+# 1. Applies aeneas-patches/0001..0032*.patch to pinned Aeneas in ../.tools/aeneas (if needed);
+# 1b. Runs ../scripts/extract.sh --check when Charon+Aeneas binaries are available (or REQUIRE_EXTRACT_CHECK=1);
 # 2. Scans SlhDsaExtracted/ for forbidden tokens and kernel bypasses;
 # 3. Builds SlhDsaExtracted with Lake (0 errors, 0 sorry warnings);
-# 4. Audits #print axioms on all 20 theorems in Audit.lean strictly within
+# 4. Audits #print axioms on all theorems in Audit.lean strictly within
 #    {propext, Classical.choice, Quot.sound}.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -22,6 +23,20 @@ else
 fi
 
 cd "$SCRIPT_DIR"
+
+CHARON_BIN="${CHARON:-$PROOFS_DIR/.tools/aeneas/charon/bin/charon}"
+AENEAS_BIN="${AENEAS:-$PROOFS_DIR/.tools/aeneas/bin/aeneas}"
+if [ "${SKIP_EXTRACT_CHECK:-0}" != "1" ]; then
+  if [ -x "$CHARON_BIN" ] && [ -x "$AENEAS_BIN" ]; then
+    echo "== 1b. Extraction drift check (../scripts/extract.sh --check) =="
+    bash "$PROOFS_DIR/scripts/extract.sh" --check
+  elif [ "${REQUIRE_EXTRACT_CHECK:-0}" = "1" ]; then
+    echo "FAIL: REQUIRE_EXTRACT_CHECK=1 but Charon ($CHARON_BIN) or Aeneas ($AENEAS_BIN) not found" >&2
+    exit 1
+  else
+    echo "== 1b. Skipping extract.sh --check (Charon/Aeneas binaries not present; set REQUIRE_EXTRACT_CHECK=1 to enforce) =="
+  fi
+fi
 
 echo "== 2. Forbidden constructs & kernel-bypass ban =="
 "$PROOFS_DIR/scripts/kernel-bypass-ban.sh" SlhDsaExtracted SlhDsaExtracted.lean Audit.lean

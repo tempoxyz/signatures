@@ -1,4 +1,5 @@
 import SlhDsaExtracted.Proofs
+import SlhDsaExtracted.DecodeSpec
 
 #print axioms SlhDsaExtracted.Proofs.shake128s_verifying_key_exact
 #print axioms SlhDsaExtracted.Proofs.sha2_128s_verifying_key_exact
@@ -23,3 +24,9 @@ import SlhDsaExtracted.Proofs
 #print axioms SlhDsaExtracted.Proofs.shake128s_sig_try_from_bad_len
 #print axioms SlhDsaExtracted.Proofs.sha2_128s_sig_try_from_bad_len
 #print axioms SlhDsaExtracted.Proofs.shake128s_verify_rejects_oversized_ctx
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_vk_try_from_panic_free
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_vk_try_from_refines_vcvio
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_vk_try_from_rejects_iff_vcvio
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_sig_try_from_panic_free
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_sig_try_from_refines_vcvio
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_sig_try_from_rejects_iff_vcvio

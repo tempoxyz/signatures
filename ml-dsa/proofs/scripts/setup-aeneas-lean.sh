@@ -1,6 +1,6 @@
 #!/bin/sh
 # Clone upstream Aeneas at its pinned base commit into .tools/aeneas, apply
-# aeneas-patches/0001..0029*.patch, and build the Aeneas Lean stdlib.
+# aeneas-patches/0001..0032*.patch, and build the Aeneas Lean stdlib.
 set -eu
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.elan/bin:$PATH"

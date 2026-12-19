@@ -1,9 +1,10 @@
 #!/bin/sh
 # Self-contained verification for ml-dsa/proofs/lean-extracted/:
-# 1. Ensures pinned Aeneas + patches 0001..0029 are ready under ../.tools/aeneas.
-# 2. Scans MlDsaExtracted for forbidden tokens (comment-stripped).
-# 3. Builds MlDsaExtracted with lake build.
-# 4. Runs Audit.lean and verifies every #print axioms line uses only standard Lean axioms.
+# 1. Ensures pinned Aeneas + patches 0001..0032 are ready under ../.tools/aeneas.
+# 2. Runs ../scripts/extract.sh --check when Charon+Aeneas binaries are available (or REQUIRE_EXTRACT_CHECK=1).
+# 3. Scans MlDsaExtracted for forbidden tokens (comment-stripped).
+# 4. Builds MlDsaExtracted with lake build.
+# 5. Runs Audit.lean and verifies every #print axioms line uses only standard Lean axioms.
 set -eu
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.cargo/bin:$PATH"
@@ -11,6 +12,20 @@ export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.cargo/bin:$PATH"
 if [ ! -f ../.tools/aeneas/backends/lean/Aeneas/Std/Mono.lean ] \
    || [ ! -d ../.tools/aeneas/backends/lean/Aeneas/Std/CoreArch ]; then
   sh ../scripts/setup-aeneas-lean.sh
+fi
+
+CHARON_BIN="${CHARON:-../.tools/aeneas/charon/bin/charon}"
+AENEAS_BIN="${AENEAS:-../.tools/aeneas/bin/aeneas}"
+if [ "${SKIP_EXTRACT_CHECK:-0}" != "1" ]; then
+  if [ -x "$CHARON_BIN" ] && [ -x "$AENEAS_BIN" ]; then
+    echo "=== 0. Verifying extraction drift (../scripts/extract.sh --check) ==="
+    bash ../scripts/extract.sh --check
+  elif [ "${REQUIRE_EXTRACT_CHECK:-0}" = "1" ]; then
+    echo "ERROR: REQUIRE_EXTRACT_CHECK=1 but Charon ($CHARON_BIN) or Aeneas ($AENEAS_BIN) not found" >&2
+    exit 1
+  else
+    echo "=== 0. Skipping extract.sh --check (Charon/Aeneas binaries not present; set REQUIRE_EXTRACT_CHECK=1 to enforce) ==="
+  fi
 fi
 
 echo "=== 1. Scanning lean-extracted for forbidden tokens ==="

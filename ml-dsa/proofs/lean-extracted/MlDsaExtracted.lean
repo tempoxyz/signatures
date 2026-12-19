@@ -1,3 +1,7 @@
 import MlDsaExtracted.Types
 import MlDsaExtracted.Funs
 import MlDsaExtracted.Proofs
+import MlDsaExtracted.VcvioEncodingBridge
+import MlDsaExtracted.DecodeSpec
+import MlDsaExtracted.HintDecodeSpec
+import MlDsaExtracted.SigDecodeSpec

@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - pq/main
       - "lean/slh-dsa-proofs"
 
 concurrency:
