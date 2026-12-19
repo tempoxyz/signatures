@@ -125,3 +125,32 @@ pub fn ml_dsa_elem_low_bits_65_87(x: u32) -> u32 {
 pub fn ml_dsa_65_sig_try_from(bytes: &[u8]) -> Option<Signature<MlDsa65>> {
     Signature::<MlDsa65>::try_from(bytes).ok()
 }
+
+pub fn ml_dsa_65_vk_try_from(pk_bytes: &[u8]) -> Option<VerifyingKey<MlDsa65>> {
+    match ml_dsa::EncodedVerifyingKey::<MlDsa65>::try_from(pk_bytes) {
+        Ok(enc) => Some(VerifyingKey::<MlDsa65>::decode(&enc)),
+        Err(_) => None,
+    }
+}
+
+pub fn ml_dsa_65_verify_internal(
+    vk: &VerifyingKey<MlDsa65>,
+    m: &[u8],
+    sig: &Signature<MlDsa65>,
+) -> bool {
+    vk.verify_internal(m, sig)
+}
+
+pub fn ml_dsa_65_verify_internal_bytes(
+    pk_bytes: &[u8],
+    msg: &[u8],
+    sig_bytes: &[u8],
+) -> bool {
+    let Some(vk) = ml_dsa_65_vk_try_from(pk_bytes) else {
+        return false;
+    };
+    let Some(sig) = ml_dsa_65_sig_try_from(sig_bytes) else {
+        return false;
+    };
+    vk.verify_internal(msg, &sig)
+}

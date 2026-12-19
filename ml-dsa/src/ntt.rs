@@ -38,7 +38,8 @@ mod neon;
 fn dot_minus_portable(
     a: &[NttPolynomial],
     b: &[NttPolynomial],
-    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+    minus_c: Option<&NttPolynomial>,
+    minus_d: Option<&NttPolynomial>,
 ) -> NttPolynomial {
     const R2: i32 = BaseField::MONTGOMERY.r2();
     const R2_QINV: i32 = BaseField::MONTGOMERY.qinv_multiple(R2);
@@ -57,11 +58,15 @@ fn dot_minus_portable(
             acc[j] += montgomery::montgomery_reduce::<BaseField>(wide);
         }
     }
-    if let Some((c, d)) = minus {
-        for j in 0..256 {
-            let wide =
-                <i32 as Lane>::widening_mul(montgomery::signed(c.0[j]), montgomery::signed(d.0[j]));
-            acc[j] -= montgomery::montgomery_reduce::<BaseField>(wide);
+    if let Some(c) = minus_c {
+        if let Some(d) = minus_d {
+            for j in 0..256 {
+                let wide = <i32 as Lane>::widening_mul(
+                    montgomery::signed(c.0[j]),
+                    montgomery::signed(d.0[j]),
+                );
+                acc[j] -= montgomery::montgomery_reduce::<BaseField>(wide);
+            }
         }
     }
     for j in 0..256 {
@@ -75,7 +80,8 @@ fn dot_minus_portable(
 pub(crate) fn dot_minus(
     a: &[NttPolynomial],
     b: &[NttPolynomial],
-    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+    minus_c: Option<&NttPolynomial>,
+    minus_d: Option<&NttPolynomial>,
 ) -> NttPolynomial {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if avx2_cpuid::get() {
@@ -83,9 +89,9 @@ pub(crate) fn dot_minus(
         assert!(a.len() < montgomery::pointwise_max_terms::<BaseField>());
         #[allow(unsafe_code)]
         // SAFETY: AVX2 support was detected above.
-        return unsafe { avx2::dot_minus(a, b, minus) };
+        return unsafe { avx2::dot_minus(a, b, minus_c, minus_d) };
     }
-    dot_minus_portable(a, b, minus)
+    dot_minus_portable(a, b, minus_c, minus_d)
 }
 
 /// Whether the CPU supports AVX2.
@@ -154,7 +160,11 @@ impl<K: ArraySize> Ntt for Vector<K> {
     type Output = NttVector<K>;
 
     fn ntt(&self) -> Self::Output {
-        NttVector::new(self.0.iter().map(Polynomial::ntt).collect())
+        let mut out = NttVector::<K>::default();
+        for i in 0..K::USIZE {
+            out.0[i] = self.0[i].ntt();
+        }
+        out
     }
 }
 
@@ -206,7 +216,7 @@ impl FullySplitNtt for BaseField {}
 impl MultiplyNtt for BaseField {
     // Algorithm 45 MultiplyNTT
     fn multiply_ntt(lhs: &NttPolynomial, rhs: &NttPolynomial) -> NttPolynomial {
-        dot_minus(slice::from_ref(lhs), slice::from_ref(rhs), None)
+        dot_minus(slice::from_ref(lhs), slice::from_ref(rhs), None, None)
     }
 }
 
@@ -291,8 +301,8 @@ mod test {
         for start in 0..8 {
             for len in 0..8 {
                 let (a, b) = (&f[start..start + len], &f[start + 1..start + 1 + len]);
-                for minus in [None, Some((&f[start + 7], &f[start + 8]))] {
-                    assert_eq!(dot_minus(a, b, minus), dot_minus_portable(a, b, minus));
+                for (mc, md) in [(None, None), (Some(&f[start + 7]), Some(&f[start + 8]))] {
+                    assert_eq!(dot_minus(a, b, mc, md), dot_minus_portable(a, b, mc, md));
                 }
             }
         }

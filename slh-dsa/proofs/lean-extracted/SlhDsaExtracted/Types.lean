@@ -2,6 +2,7 @@
 -- [slh_dsa_extract_harness]: type definitions
 module
 public import Aeneas
+public import SlhDsaExtracted.TypesExternal
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -19,6 +20,22 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 
 namespace slh_dsa_extract_harness
+
+/-- [core::marker::PhantomData::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
+    Source: '/rustc/library/core/src/marker.rs', lines 811:0-811:39
+    Name pattern: [core::marker::PhantomData<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
+    Visibility: public -/
+@[reducible, rust_type
+  "core::marker::PhantomData<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def core.marker.PhantomData := Unit
+
+/-- [core::marker::PhantomData#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
+    Source: '/rustc/library/core/src/marker.rs', lines 811:0-811:39
+    Name pattern: [core::marker::PhantomData#1<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
+    Visibility: public -/
+@[reducible, rust_type
+  "core::marker::PhantomData#1<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
+def core.marker.PhantomData_1 := Unit
 
 /-- [slh_dsa::verifying_key::PkSeed::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/verifying_key.rs', lines 26:0-26:38
@@ -146,6 +163,23 @@ instance : Aeneas.Std.Mono.MonoDefault slh_dsa.xmss.XmssSig_1 where
     let __f1 ← Aeneas.Std.Mono.MonoDefault.default
     ok { sig := __f0, auth := __f1 }
 
+/-- [slh_dsa::hashes::shake::Lane]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hashes/shake.rs', lines 251:0-251:11
+    Name pattern: [slh_dsa::hashes::shake::Lane] -/
+@[rust_type "slh_dsa::hashes::shake::Lane"]
+structure slh_dsa.hashes.shake.Lane where
+  chain : Std.Usize
+  hash : Std.U32
+  left : Std.U32
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.hashes.shake.Lane where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { chain := __f0, hash := __f1, left := __f2 }
+
 /-- [slh_dsa::signing_key::SkPrf::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signing_key.rs', lines 53:0-53:37
     Name pattern: [slh_dsa::signing_key::SkPrf<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
@@ -263,5 +297,248 @@ instance : Aeneas.Std.Mono.MonoDefault slh_dsa.signature_encoding.Signature_1 wh
     let __f1 ← Aeneas.Std.Mono.MonoDefault.default
     let __f2 ← Aeneas.Std.Mono.MonoDefault.default
     ok { randomizer := __f0, fors_sig := __f1, ht_sig := __f2 }
+
+/-- [shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 168:31-168:38
+    Name pattern: [shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<136>] -/
+@[rust_type
+  "shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<136>"
+  (mutRegions := #[0, 1, 2])]
+def shake.XofReaderShakeReader136.read.closure :=
+  Array Std.U64 25#usize × sponge_cursor.SpongeCursor × Slice Std.U8
+
+/-- [keccak::Keccak]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 64:0-64:17
+    Name pattern: [keccak::Keccak]
+    Visibility: public -/
+@[reducible, rust_type "keccak::Keccak"]
+def keccak.Keccak := Unit
+
+/-- [shake::ShakeReader::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 159:0-159:41
+    Name pattern: [shake::ShakeReader<136>]
+    Visibility: public -/
+@[rust_type "shake::ShakeReader<136>"]
+structure shake.ShakeReader where
+  state : Array Std.U64 25#usize
+  cursor : sponge_cursor.SpongeCursor
+  keccak : keccak.Keccak
+
+/-- [keccak::{keccak::Keccak}::with_p1600::Closure#1::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, 24usize>]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 232:8-232:62
+    Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>] -/
+@[reducible, rust_type
+  "keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>"
+  (mutRegions := #[0, 1, 2])]
+def keccak.Keccak.with_p1600.Closure_1 :=
+  shake.XofReaderShakeReader136.read.closure
+
+/-- [shake::Shake::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 36:0-36:35
+    Name pattern: [shake::Shake<136>]
+    Visibility: public -/
+@[rust_type "shake::Shake<136>"]
+structure shake.Shake where
+  state : Array Std.U64 25#usize
+  cursor : sponge_cursor.SpongeCursor
+  keccak : keccak.Keccak
+
+/-- [shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 60:31-60:38
+    Name pattern: [shake::{digest::Update<shake::Shake<136>>}::update::closure<136>] -/
+@[rust_type "shake::{digest::Update<shake::Shake<136>>}::update::closure<136>"
+  (mutRegions := #[0, 1])]
+def shake.UpdateShake136.update.closure :=
+  Array Std.U64 25#usize × sponge_cursor.SpongeCursor × Slice Std.U8
+
+/-- [keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, 24usize>]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 232:8-232:62
+    Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>] -/
+@[reducible, rust_type
+  "keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>"
+  (mutRegions := #[0, 1])]
+def keccak.Keccak.with_p1600.Closure := shake.UpdateShake136.update.closure
+
+/-- [slh_dsa::address::WotsHash]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/address.rs', lines 46:0-46:26
+    Name pattern: [slh_dsa::address::WotsHash] -/
+@[rust_type "slh_dsa::address::WotsHash"]
+structure slh_dsa.address.WotsHash where
+  layer_adrs : zerocopy.byteorder.U32
+  tree_adrs_high : zerocopy.byteorder.U32
+  tree_adrs_low : zerocopy.byteorder.U64
+  type_const : zerocopy.byteorder.U32
+  key_pair_adrs : zerocopy.byteorder.U32
+  chain_adrs : zerocopy.byteorder.U32
+  hash_adrs : zerocopy.byteorder.U32
+
+/-- [slh_dsa::wots::WotsParams::wots_pk_from_sig::{closure}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/wots.rs', lines 203:12-203:21
+    Name pattern: [slh_dsa::wots::WotsParams::wots_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::wots::WotsParams::wots_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.wots.WotsParams.wots_pk_from_sig.closure := Unit
+
+/-- [slh_dsa::hashes::shake::Chains::<'_, '_, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, slh_dsa::wots::WotsParams::wots_pk_from_sig::{closure}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hashes/shake.rs', lines 263:0-263:38
+    Name pattern: [slh_dsa::hashes::shake::Chains<'_, '_, typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, slh_dsa::wots::WotsParams::wots_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>>] -/
+@[rust_type
+  "slh_dsa::hashes::shake::Chains<'_, '_, typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, slh_dsa::wots::WotsParams::wots_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>>"
+  (mutRegions := #[2])]
+structure slh_dsa.hashes.shake.Chains where
+  pk_seed : Array Std.U64 4#usize
+  adrs : slh_dsa.address.WotsHash
+  «at» : slh_dsa.wots.WotsParams.wots_pk_from_sig.closure
+  vals : Slice (Array Std.U8 16#usize)
+  start : Slice Std.U32
+  steps : Slice Std.U32
+
+/-- [slh_dsa::address::WotsPk]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/address.rs', lines 58:0-58:24
+    Name pattern: [slh_dsa::address::WotsPk] -/
+@[rust_type "slh_dsa::address::WotsPk"]
+structure slh_dsa.address.WotsPk where
+  layer_adrs : zerocopy.byteorder.U32
+  tree_adrs_high : zerocopy.byteorder.U32
+  tree_adrs_low : zerocopy.byteorder.U64
+  type_const : zerocopy.byteorder.U32
+  key_pair_adrs : zerocopy.byteorder.U32
+  padding : zerocopy.byteorder.U64
+
+/-- [slh_dsa::address::HashTree]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/address.rs', lines 69:0-69:26
+    Name pattern: [slh_dsa::address::HashTree] -/
+@[rust_type "slh_dsa::address::HashTree"]
+structure slh_dsa.address.HashTree where
+  layer_adrs : zerocopy.byteorder.U32
+  tree_adrs_high : zerocopy.byteorder.U32
+  tree_adrs_low : zerocopy.byteorder.U64
+  type_const : zerocopy.byteorder.U32
+  padding : zerocopy.byteorder.U32
+  tree_height : zerocopy.byteorder.U32
+  tree_index : zerocopy.byteorder.U32
+
+/-- [slh_dsa::address::ForsTree]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/address.rs', lines 81:0-81:26
+    Name pattern: [slh_dsa::address::ForsTree] -/
+@[rust_type "slh_dsa::address::ForsTree"]
+structure slh_dsa.address.ForsTree where
+  layer_adrs : zerocopy.byteorder.U32
+  tree_adrs_high : zerocopy.byteorder.U32
+  tree_adrs_low : zerocopy.byteorder.U64
+  type_const : zerocopy.byteorder.U32
+  key_pair_adrs : zerocopy.byteorder.U32
+  tree_height : zerocopy.byteorder.U32
+  tree_index : zerocopy.byteorder.U32
+
+/-- [slh_dsa::address::ForsRoots]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/address.rs', lines 93:0-93:27
+    Name pattern: [slh_dsa::address::ForsRoots] -/
+@[rust_type "slh_dsa::address::ForsRoots"]
+structure slh_dsa.address.ForsRoots where
+  layer_adrs : zerocopy.byteorder.U32
+  tree_adrs_high : zerocopy.byteorder.U32
+  tree_adrs_low : zerocopy.byteorder.U64
+  type_const : zerocopy.byteorder.U32
+  key_pair_adrs : zerocopy.byteorder.U32
+  padding : zerocopy.byteorder.U64
+
+/-- [slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hashes/shake.rs', lines 639:0-639:22
+    Name pattern: [slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
+    Visibility: public -/
+@[rust_type
+  "slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
+structure slh_dsa.hashes.shake.Shake where
+  _n : core.marker.PhantomData
+  _m : core.marker.PhantomData_1
+  pk_seed : Array Std.U64 4#usize
+  keccak : keccak.Keccak
+
+/-- [slh_dsa::fors::ForsParams::fors_pk_from_sig::{closure}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 252:19-252:32
+    Name pattern: [slh_dsa::fors::ForsParams::fors_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::fors::ForsParams::fors_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.fors.ForsParams.fors_pk_from_sig.closure := Array Std.U16 14#usize
+
+/-- [slh_dsa::fors::ForsParams::fors_pk_from_sig::{closure#2}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 281:16-281:28
+    Name pattern: [slh_dsa::fors::ForsParams::fors_pk_from_sig::closure#2<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[rust_type
+  "slh_dsa::fors::ForsParams::fors_pk_from_sig::closure#2<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.fors.ForsParams.fors_pk_from_sig.closure_2 :=
+  slh_dsa.fors.ForsParams.fors_pk_from_sig.closure × Std.U32
+
+/-- [slh_dsa::fors::ForsParams::fors_pk_from_sig::{closure#1}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 262:12-262:24
+    Name pattern: [slh_dsa::fors::ForsParams::fors_pk_from_sig::closure#1<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::fors::ForsParams::fors_pk_from_sig::closure#1<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.fors.ForsParams.fors_pk_from_sig.closure_1 :=
+  slh_dsa.fors.ForsParams.fors_pk_from_sig.closure
+
+/-- Trait declaration: [digest::Update]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.11.3/src/lib.rs', lines 80:0-80:16
+    Name pattern: [digest::Update]
+    Visibility: public -/
+@[rust_trait "digest::Update"]
+structure digest.Update (Self : Type _) where
+
+/-- Trait declaration: [digest::ExtendableOutput]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/digest-0.11.3/src/lib.rs', lines 144:0-144:42
+    Name pattern: [digest::ExtendableOutput]
+    Visibility: public -/
+@[rust_trait "digest::ExtendableOutput" (parentClauses := ["UpdateInst"])]
+structure digest.ExtendableOutput (Self : Type _) where
+  UpdateInst : digest.Update Self
+
+/-- Trait declaration: [zerocopy::IntoBytes]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.66/src/lib.rs', lines 6053:0-6053:26
+    Name pattern: [zerocopy::IntoBytes]
+    Visibility: public -/
+@[rust_trait "zerocopy::IntoBytes"]
+structure zerocopy.IntoBytes (Self : Type _) where
+
+/-- Trait declaration: [slh_dsa::hashes::HashSuite]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hashes.rs', lines 21:0-21:63
+    Name pattern: [slh_dsa::hashes::HashSuite] -/
+@[rust_trait "slh_dsa::hashes::HashSuite"
+  (parentClauses := ["corecloneCloneInst", "corefmtDebugInst"])]
+structure slh_dsa.hashes.HashSuite (Self : Type _) where
+  corecloneCloneInst : core.clone.Clone Self
+  corefmtDebugInst : core.fmt.Debug Self
+
+/-- Trait declaration: [slh_dsa::wots::WotsParams]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/wots.rs', lines 72:0-72:38
+    Name pattern: [slh_dsa::wots::WotsParams] -/
+@[rust_trait "slh_dsa::wots::WotsParams"
+  (parentClauses := ["hashesHashSuiteInst"])]
+structure slh_dsa.wots.WotsParams (Self : Type _) where
+  hashesHashSuiteInst : slh_dsa.hashes.HashSuite Self
+
+/-- Trait declaration: [slh_dsa::xmss::XmssParams]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/xmss.rs', lines 74:0-74:47
+    Name pattern: [slh_dsa::xmss::XmssParams] -/
+@[rust_trait "slh_dsa::xmss::XmssParams"
+  (parentClauses := ["wotsWotsParamsInst"])]
+structure slh_dsa.xmss.XmssParams (Self : Type _) where
+  wotsWotsParamsInst : slh_dsa.wots.WotsParams Self
+
+/-- Trait declaration: [slh_dsa::hypertree::HypertreeParams]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hypertree.rs', lines 62:0-62:52
+    Name pattern: [slh_dsa::hypertree::HypertreeParams] -/
+@[rust_trait "slh_dsa::hypertree::HypertreeParams"
+  (parentClauses := ["xmssXmssParamsInst"])]
+structure slh_dsa.hypertree.HypertreeParams (Self : Type _) where
+  xmssXmssParamsInst : slh_dsa.xmss.XmssParams Self
+
+/-- Trait declaration: [slh_dsa::fors::ForsParams]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 140:0-140:44
+    Name pattern: [slh_dsa::fors::ForsParams] -/
+@[rust_trait "slh_dsa::fors::ForsParams"
+  (parentClauses := ["hypertreeHypertreeParamsInst"])]
+structure slh_dsa.fors.ForsParams (Self : Type _) where
+  hypertreeHypertreeParamsInst : slh_dsa.hypertree.HypertreeParams Self
 
 end slh_dsa_extract_harness

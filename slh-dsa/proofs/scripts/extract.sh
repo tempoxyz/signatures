@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 (
   cd "$HARNESS_DIR"
-  "$CHARON" cargo \
+  RUSTFLAGS='--cfg keccak_backend="soft"' "$CHARON" cargo \
     --monomorphize \
     --start-from-pub \
     --lift-associated-types '*' \
@@ -39,17 +39,18 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     --remove-adt-clauses \
     --unbind-item-vars \
     --deallocate-all-locals \
-    --include slh_dsa --include keccak --include shake --include signature \
+    --include slh_dsa --include keccak --include shake --include signature --include digest \
     --opaque ctutils \
     --opaque sponge_cursor \
     --dest-file "$TMP_DIR/slh_dsa_extract_harness.llbc" \
-    -- --release --lib
+    -- --lib
 )
 
-"$AENEAS" -backend lean -split-files -dest "$TMP_DIR/out" "$TMP_DIR/slh_dsa_extract_harness.llbc"
+"$AENEAS" -backend lean -core-arch -split-files -dest "$TMP_DIR/out" "$TMP_DIR/slh_dsa_extract_harness.llbc"
 
-# Align module import prefix with SlhDsaExtracted
-sed -i 's/SlhDsaExtractHarness\./SlhDsaExtracted./g' "$TMP_DIR/out/Funs.lean"
+# Align module import prefix with SlhDsaExtracted and disambiguate shake.Shake from slh_dsa.hashes.shake.Shake
+sed -i 's/SlhDsaExtractHarness\./SlhDsaExtracted./g' "$TMP_DIR/out/Types.lean" "$TMP_DIR/out/Funs.lean"
+sed -i 's/\([^.]\)shake\.Shake/\1_root_.slh_dsa_extract_harness.shake.Shake/g' "$TMP_DIR/out/Funs.lean"
 
 if [ "${1:-}" = "--check" ]; then
   diff -u "$OUT_DIR/Types.lean" "$TMP_DIR/out/Types.lean"

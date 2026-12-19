@@ -325,7 +325,7 @@ where
     }
 
     fn decode_t1(enc: &EncodedT1<Self>) -> Vector<Self::K> {
-        Encode::<BitlenQMinusD>::decode(enc)
+        crate::encode::simple_bit_unpack_vec::<BitlenQMinusD, Self::K>(enc)
     }
 
     fn concat_vk(rho: B32, t1: EncodedT1<Self>) -> EncodedVerifyingKey<Self> {

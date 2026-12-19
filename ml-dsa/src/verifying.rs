@@ -45,13 +45,12 @@ impl<P: MlDsaParams> PrecomputedValues<P> {
     fn new(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
         // The coefficients of `t1` are below 2^10, so `t1 * 2^d` stays below `q` for d = 13 and
         // needs no reduction.
-        let t1_2d: Vector<P::K> = Vector::new(
-            t1.0.iter()
-                .map(|f| {
-                    Polynomial::new(f.0.iter().map(|x| Elem::new(x.0 << SpecD::U32)).collect())
-                })
-                .collect(),
-        );
+        let mut t1_2d = Vector::<P::K>::default();
+        for i in 0..P::K::USIZE {
+            for j in 0..256 {
+                t1_2d.0[i].0[j] = Elem::new(t1.0[i].0[j].0 << SpecD::U32);
+            }
+        }
         let t1_2d_hat = t1_2d.ntt();
 
         Self {
@@ -126,12 +125,14 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         let z_hat = sigma.z.ntt();
         let c_hat = c.ntt();
         // Reconstruct one polynomial at a time to avoid temporary K-vectors.
-        let mut w1p = Vector::new(Array::from_fn(|i| {
-            self.precomputed_values
+        let mut w1p = Vector::<P::K>::default();
+        for i in 0..P::K::USIZE {
+            w1p.0[i] = self
+                .precomputed_values
                 .A_hat
                 .mul_sub_row(i, &z_hat, &c_hat, &self.precomputed_values.t1_2d_hat.0[i])
-                .ntt_inverse()
-        }));
+                .ntt_inverse();
+        }
         sigma.h.use_hint(&mut w1p);
 
         let w1p_tilde = P::encode_w1(&w1p);

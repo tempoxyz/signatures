@@ -65,13 +65,13 @@ fn use_hint_inline<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomia
     let m = (BaseField::Q - 1) / TwoGamma2::U32;
     let gamma2 = TwoGamma2::U32 / 2;
     let (r1, r0) = decompose_array_inline::<TwoGamma2>(r.0.as_ref());
-    for (j, coeff) in r.0.iter_mut().enumerate() {
+    for j in 0..256 {
         let hinted = u32::from(h[j]);
         // r0 in (0, gamma2].
         let up = u32::from(r0[j].wrapping_sub(1) < gamma2);
         // r1 + 1 or r1 - 1, mod m.
         let moved = r1[j] + hinted * (up + (1 - up) * (m - 1));
-        *coeff = Elem::new(moved - m * u32::from(moved >= m));
+        r.0[j] = Elem::new(moved - m * u32::from(moved >= m));
     }
 }
 

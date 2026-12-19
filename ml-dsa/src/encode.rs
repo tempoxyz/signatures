@@ -74,6 +74,25 @@ pub(crate) fn simple_bit_unpack<D: EncodingSize>(
     poly
 }
 
+/// Plain-loop FIPS 204 Algorithm 18 `SimpleBitUnpack` for a polynomial vector.
+pub(crate) fn simple_bit_unpack_vec<D, K>(
+    enc: &Array<u8, <D as VectorEncodingSize<K>>::EncodedVectorSize>,
+) -> Vector<K>
+where
+    D: VectorEncodingSize<K>,
+    K: ArraySize,
+{
+    let poly_bytes = D::EncodedPolynomialSize::USIZE;
+    let mut out = Vector::<K>::default();
+    for i in 0..K::USIZE {
+        let off = i * poly_bytes;
+        let mut poly_enc = Array::<u8, D::EncodedPolynomialSize>::default();
+        poly_enc.copy_from_slice(&enc[off..off + poly_bytes]);
+        out.0[i] = simple_bit_unpack::<D>(&poly_enc);
+    }
+    out
+}
+
 /// A pair of integers that describes a range
 pub trait RangeEncodingSize {
     type Min: Unsigned;

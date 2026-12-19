@@ -2,6 +2,7 @@
 -- [ml_dsa_extract_harness]: type definitions
 module
 public import Aeneas
+public import MlDsaExtracted.TypesExternal
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -28,6 +29,144 @@ namespace ml_dsa_extract_harness
   "module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>"]
 def module_lattice.algebra.Elem := Std.U32
 
+/-- [module_lattice::montgomery::ntt::{closure}::<ml_dsa::algebra::BaseField, 256usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 519:53-519:56
+    Name pattern: [module_lattice::montgomery::ntt::closure<ml_dsa::algebra::BaseField, 256>] -/
+@[reducible, rust_type
+  "module_lattice::montgomery::ntt::closure<ml_dsa::algebra::BaseField, 256>"]
+def module_lattice.montgomery.ntt.closure :=
+  Array module_lattice.algebra.Elem 256#usize
+
+/-- [module_lattice::montgomery::ntt_inverse::{closure}::<ml_dsa::algebra::BaseField, 256usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 581:53-581:56
+    Name pattern: [module_lattice::montgomery::ntt_inverse::closure<ml_dsa::algebra::BaseField, 256>] -/
+@[reducible, rust_type
+  "module_lattice::montgomery::ntt_inverse::closure<ml_dsa::algebra::BaseField, 256>"]
+def module_lattice.montgomery.ntt_inverse.closure :=
+  Array module_lattice.algebra.Elem 256#usize
+
+/-- [ml_dsa::ntt::avx2::load::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 144:45-144:48
+    Name pattern: [ml_dsa::ntt::avx2::load::closure] -/
+@[reducible, rust_type "ml_dsa::ntt::avx2::load::closure"]
+def ml_dsa.ntt.avx2.load.closure := Array module_lattice.algebra.Elem 256#usize
+
+/-- [module_lattice::montgomery::canonicalize::{closure}::<ml_dsa::algebra::BaseField>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 445:57-445:60
+    Name pattern: [module_lattice::montgomery::canonicalize::closure<ml_dsa::algebra::BaseField>] -/
+@[reducible, rust_type
+  "module_lattice::montgomery::canonicalize::closure<ml_dsa::algebra::BaseField>"]
+def module_lattice.montgomery.canonicalize.closure := Array Std.I32 256#usize
+
+/-- [module_lattice::algebra::NttPolynomial::<ml_dsa::algebra::BaseField>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 343:0-343:34
+    Name pattern: [module_lattice::algebra::NttPolynomial<ml_dsa::algebra::BaseField>]
+    Visibility: public -/
+@[reducible, rust_type
+  "module_lattice::algebra::NttPolynomial<ml_dsa::algebra::BaseField>"]
+def module_lattice.algebra.NttPolynomial :=
+  Array module_lattice.algebra.Elem 256#usize
+
+/-- [ml_dsa::ntt::avx2::coefficients::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 423:47-423:50
+    Name pattern: [ml_dsa::ntt::avx2::coefficients::closure] -/
+@[rust_type "ml_dsa::ntt::avx2::coefficients::closure"]
+def ml_dsa.ntt.avx2.coefficients.closure :=
+  module_lattice.algebra.NttPolynomial × Std.Usize
+
+/-- [ml_dsa::ntt::avx2::ntt::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 339:49-339:52
+    Name pattern: [ml_dsa::ntt::avx2::ntt::closure] -/
+@[rust_type "ml_dsa::ntt::avx2::ntt::closure"]
+def ml_dsa.ntt.avx2.ntt.closure :=
+  Array CoreArch.core.core_arch.x86.__m256i 32#usize × Std.Usize
+
+/-- [ml_dsa::ntt::avx2::ntt::{closure#1}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 349:49-349:52
+    Name pattern: [ml_dsa::ntt::avx2::ntt::closure#1] -/
+@[reducible, rust_type "ml_dsa::ntt::avx2::ntt::closure#1"]
+def ml_dsa.ntt.avx2.ntt.closure_1 := Slice CoreArch.core.core_arch.x86.__m256i
+
+/-- [ml_dsa::ntt::avx2::ntt_inverse::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 405:49-405:52
+    Name pattern: [ml_dsa::ntt::avx2::ntt_inverse::closure] -/
+@[rust_type "ml_dsa::ntt::avx2::ntt_inverse::closure"]
+def ml_dsa.ntt.avx2.ntt_inverse.closure :=
+  Array CoreArch.core.core_arch.x86.__m256i 32#usize × Std.Usize
+
+/-- [module_lattice::algebra::NttVector#2::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 479:0-479:44
+    Name pattern: [module_lattice::algebra::NttVector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
+    Visibility: public -/
+@[reducible, rust_type
+  "module_lattice::algebra::NttVector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
+def module_lattice.algebra.NttVector_2 :=
+  Array module_lattice.algebra.NttPolynomial 6#usize
+
+/-- [module_lattice::algebra::NttVector#1::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 479:0-479:44
+    Name pattern: [module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Visibility: public -/
+@[reducible, rust_type
+  "module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+def module_lattice.algebra.NttVector_1 :=
+  Array module_lattice.algebra.NttPolynomial 5#usize
+
+/-- [module_lattice::maybe_box::MaybeBox#6::<module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
+    Name pattern: [module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
+    Visibility: public -/
+@[rust_type
+  "module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"]
+structure module_lattice.maybe_box.MaybeBox_6 where
+  inner : module_lattice.algebra.NttVector_1
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_6 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { inner := __f0 }
+
+/-- [ml_dsa::algebra::NttMatrix#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 26:0-26:55
+    Name pattern: [ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
+@[reducible, rust_type
+  "ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+def ml_dsa.algebra.NttMatrix_1 :=
+  Array module_lattice.maybe_box.MaybeBox_6 6#usize
+
+/-- [ml_dsa::verifying::PrecomputedValues#1::<ml_dsa::MlDsa65>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 33:0-33:41
+    Name pattern: [ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>] -/
+@[rust_type "ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>"]
+structure ml_dsa.verifying.PrecomputedValues_1 where
+  A_hat : ml_dsa.algebra.NttMatrix_1
+  t1_2d_hat : module_lattice.algebra.NttVector_2
+  tr : Array Std.U8 64#usize
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.PrecomputedValues_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { A_hat := __f0, t1_2d_hat := __f1, tr := __f2 }
+
+/-- [module_lattice::maybe_box::MaybeBox#8::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
+    Name pattern: [module_lattice::maybe_box::MaybeBox#8<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>]
+    Visibility: public -/
+@[rust_type
+  "module_lattice::maybe_box::MaybeBox#8<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>"]
+structure module_lattice.maybe_box.MaybeBox_8 where
+  inner : ml_dsa.verifying.PrecomputedValues_1
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_8 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { inner := __f0 }
+
 /-- [module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 171:0-171:31
     Name pattern: [module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>]
@@ -37,21 +176,63 @@ def module_lattice.algebra.Elem := Std.U32
 def module_lattice.algebra.Polynomial :=
   Array module_lattice.algebra.Elem 256#usize
 
-/-- [module_lattice::algebra::Vector#1::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+/-- [module_lattice::algebra::Vector#2::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 251:0-251:41
-    Name pattern: [module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Name pattern: [module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
-  "module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+  "module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
+def module_lattice.algebra.Vector_2 :=
+  Array module_lattice.algebra.Polynomial 6#usize
+
+/-- [module_lattice::maybe_box::MaybeBox#7::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
+    Name pattern: [module_lattice::maybe_box::MaybeBox#7<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Visibility: public -/
+@[rust_type
+  "module_lattice::maybe_box::MaybeBox#7<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+structure module_lattice.maybe_box.MaybeBox_7 where
+  inner : module_lattice.algebra.Vector_2
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_7 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { inner := __f0 }
+
+/-- [ml_dsa::verifying::VerifyingKey#1::<ml_dsa::MlDsa65>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 19:0-19:40
+    Name pattern: [ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_type "ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>"]
+structure ml_dsa.verifying.VerifyingKey_1 where
+  rho : Array Std.U8 32#usize
+  t1 : module_lattice.maybe_box.MaybeBox_7
+  precomputed_values : module_lattice.maybe_box.MaybeBox_8
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.VerifyingKey_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { rho := __f0, t1 := __f1, precomputed_values := __f2 }
+
+/-- [module_lattice::algebra::Vector#1::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 251:0-251:41
+    Name pattern: [module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Visibility: public -/
+@[reducible, rust_type
+  "module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
 def module_lattice.algebra.Vector_1 :=
   Array module_lattice.algebra.Polynomial 5#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#9::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
-    Name pattern: [module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
+    Name pattern: [module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
     Visibility: public -/
 @[rust_type
-  "module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"]
+  "module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"]
 structure module_lattice.maybe_box.MaybeBox_9 where
   inner : module_lattice.algebra.Vector_1
   deriving DecidableEq
@@ -106,14 +287,36 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature_1 where
 @[reducible, rust_type "signature::error::Error"]
 def signature.error.Error := Unit
 
-/-- [module_lattice::algebra::NttPolynomial::<ml_dsa::algebra::BaseField>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 343:0-343:34
-    Name pattern: [module_lattice::algebra::NttPolynomial<ml_dsa::algebra::BaseField>]
-    Visibility: public -/
+/-- [ml_dsa::sampling::expand_a::{closure}::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/sampling.rs', lines 208:52-208:55
+    Name pattern: [ml_dsa::sampling::expand_a::closure<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
 @[reducible, rust_type
-  "module_lattice::algebra::NttPolynomial<ml_dsa::algebra::BaseField>"]
-def module_lattice.algebra.NttPolynomial :=
-  Array module_lattice.algebra.Elem 256#usize
+  "ml_dsa::sampling::expand_a::closure<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+def ml_dsa.sampling.expand_a.closure := Unit
+
+/-- [ml_dsa::algebra::{ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::from_fn::{closure}::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, ml_dsa::sampling::expand_a::{closure}::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 32:28-32:31
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::from_fn::closure<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, ml_dsa::sampling::expand_a::closure<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>] -/
+@[reducible, rust_type
+  "ml_dsa::algebra::{ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::from_fn::closure<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, ml_dsa::sampling::expand_a::closure<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#23<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"
+  (mutRegions := #[0])]
+def ml_dsa.algebra.NttMatrix_1UInt_9UInt_10UInt_5UTermB1B1B0UInt_23UInt_4UInt_5UTermB1B0B1.from_fn.closure
+  :=
+  ml_dsa.sampling.expand_a.closure
+
+/-- [ml_dsa::ntt::avx2::store::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 163:19-163:22
+    Name pattern: [ml_dsa::ntt::avx2::store::closure] -/
+@[reducible, rust_type "ml_dsa::ntt::avx2::store::closure"]
+def ml_dsa.ntt.avx2.store.closure := Array Std.I32 256#usize
+
+/-- [module_lattice::montgomery::canonicalize::{closure#1}::<ml_dsa::algebra::BaseField>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 447:19-447:22
+    Name pattern: [module_lattice::montgomery::canonicalize::closure#1<ml_dsa::algebra::BaseField>] -/
+@[rust_type
+  "module_lattice::montgomery::canonicalize::closure#1<ml_dsa::algebra::BaseField>"]
+def module_lattice.montgomery.canonicalize.closure_1 :=
+  Array Std.I32 256#usize × Array Std.I32 256#usize × Std.I32
 
 /-- [module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 479:0-479:44
@@ -139,45 +342,21 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_2 where
     let __f0 ← Aeneas.Std.Mono.MonoDefault.default
     ok { inner := __f0 }
 
-/-- [module_lattice::algebra::NttVector#1::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 479:0-479:44
-    Name pattern: [module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
-    Visibility: public -/
-@[reducible, rust_type
-  "module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
-def module_lattice.algebra.NttVector_1 :=
-  Array module_lattice.algebra.NttPolynomial 5#usize
-
-/-- [module_lattice::maybe_box::MaybeBox#6::<module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
-    Name pattern: [module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
-    Visibility: public -/
-@[rust_type
-  "module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"]
-structure module_lattice.maybe_box.MaybeBox_6 where
-  inner : module_lattice.algebra.NttVector_1
-  deriving DecidableEq
-
-instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_6 where
-  default := do
-    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
-    ok { inner := __f0 }
-
 /-- [module_lattice::algebra::NttVector#3::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 479:0-479:44
-    Name pattern: [module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
+    Name pattern: [module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Visibility: public -/
 @[reducible, rust_type
-  "module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
+  "module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
 def module_lattice.algebra.NttVector_3 :=
   Array module_lattice.algebra.NttPolynomial 7#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#11::<module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
-    Name pattern: [module_lattice::maybe_box::MaybeBox#11<module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>]
+    Name pattern: [module_lattice::maybe_box::MaybeBox#11<module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>]
     Visibility: public -/
 @[rust_type
-  "module_lattice::maybe_box::MaybeBox#11<module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>"]
+  "module_lattice::maybe_box::MaybeBox#11<module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>"]
 structure module_lattice.maybe_box.MaybeBox_11 where
   inner : module_lattice.algebra.NttVector_3
   deriving DecidableEq
@@ -187,11 +366,87 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_11 wher
     let __f0 ← Aeneas.Std.Mono.MonoDefault.default
     ok { inner := __f0 }
 
+/-- [keccak::Keccak]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 64:0-64:17
+    Name pattern: [keccak::Keccak]
+    Visibility: public -/
+@[reducible, rust_type "keccak::Keccak"]
+def keccak.Keccak := Unit
+
+/-- [shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 60:31-60:38
+    Name pattern: [shake::{digest::Update<shake::Shake<136>>}::update::closure<136>] -/
+@[rust_type "shake::{digest::Update<shake::Shake<136>>}::update::closure<136>"
+  (mutRegions := #[0, 1])]
+def shake.UpdateShake136.update.closure :=
+  Array Std.U64 25#usize × sponge_cursor.SpongeCursor × Slice Std.U8
+
+/-- [keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, 24usize>]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 232:8-232:62
+    Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>] -/
+@[reducible, rust_type
+  "keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>"
+  (mutRegions := #[0, 1])]
+def keccak.Keccak.with_p1600.Closure := shake.UpdateShake136.update.closure
+
+/-- [shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 168:31-168:38
+    Name pattern: [shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<136>] -/
+@[rust_type
+  "shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<136>"
+  (mutRegions := #[0, 1, 2])]
+def shake.XofReaderShakeReader136.read.closure :=
+  Array Std.U64 25#usize × sponge_cursor.SpongeCursor × Slice Std.U8
+
+/-- [keccak::{keccak::Keccak}::with_p1600::Closure#1::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, 24usize>]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 232:8-232:62
+    Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>] -/
+@[reducible, rust_type
+  "keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>"
+  (mutRegions := #[0, 1, 2])]
+def keccak.Keccak.with_p1600.Closure_1 :=
+  shake.XofReaderShakeReader136.read.closure
+
+/-- [shake::{impl digest::Update for shake::Shake::<168usize>}::update::{closure}::<168usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 60:31-60:38
+    Name pattern: [shake::{digest::Update<shake::Shake#1<168>>}::update::closure<168>] -/
+@[rust_type
+  "shake::{digest::Update<shake::Shake#1<168>>}::update::closure<168>"
+  (mutRegions := #[0, 1])]
+def shake.UpdateShake_1168.update.closure :=
+  Array Std.U64 25#usize × sponge_cursor.SpongeCursor_1 × Slice Std.U8
+
+/-- [keccak::{keccak::Keccak}::with_p1600::Closure#2::<shake::{impl digest::Update for shake::Shake::<168usize>}::update::{closure}::<168usize><'_, '_, '_>, 24usize>]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 232:8-232:62
+    Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure#2<shake::{digest::Update<shake::Shake#1<168>>}::update::closure<'_, '_, '_, 168>, 24>] -/
+@[reducible, rust_type
+  "keccak::{keccak::Keccak}::with_p1600::Closure#2<shake::{digest::Update<shake::Shake#1<168>>}::update::closure<'_, '_, '_, 168>, 24>"
+  (mutRegions := #[0, 1])]
+def keccak.Keccak.with_p1600.Closure_2 := shake.UpdateShake_1168.update.closure
+
+/-- [shake::{impl digest::XofReader for shake::ShakeReader::<168usize>}::read::{closure}::<168usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 168:31-168:38
+    Name pattern: [shake::{digest::XofReader<shake::ShakeReader#1<168>>}::read::closure<168>] -/
+@[rust_type
+  "shake::{digest::XofReader<shake::ShakeReader#1<168>>}::read::closure<168>"
+  (mutRegions := #[0, 1, 2])]
+def shake.XofReaderShakeReader_1168.read.closure :=
+  Array Std.U64 25#usize × sponge_cursor.SpongeCursor_1 × Slice Std.U8
+
+/-- [keccak::{keccak::Keccak}::with_p1600::Closure#3::<shake::{impl digest::XofReader for shake::ShakeReader::<168usize>}::read::{closure}::<168usize><'_, '_, '_>, 24usize>]
+    Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/lib.rs', lines 232:8-232:62
+    Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure#3<shake::{digest::XofReader<shake::ShakeReader#1<168>>}::read::closure<'_, '_, '_, 168>, 24>] -/
+@[reducible, rust_type
+  "keccak::{keccak::Keccak}::with_p1600::Closure#3<shake::{digest::XofReader<shake::ShakeReader#1<168>>}::read::closure<'_, '_, '_, 168>, 24>"
+  (mutRegions := #[0, 1, 2])]
+def keccak.Keccak.with_p1600.Closure_3 :=
+  shake.XofReaderShakeReader_1168.read.closure
+
 /-- [ml_dsa::algebra::NttMatrix#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 26:0-26:55
-    Name pattern: [ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
+    Name pattern: [ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
 @[reducible, rust_type
-  "ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
+  "ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
 def ml_dsa.algebra.NttMatrix_2 :=
   Array module_lattice.maybe_box.MaybeBox_11 8#usize
 
@@ -203,13 +458,115 @@ def ml_dsa.algebra.NttMatrix_2 :=
 def ml_dsa.algebra.NttMatrix :=
   Array module_lattice.maybe_box.MaybeBox_2 4#usize
 
-/-- [ml_dsa::algebra::NttMatrix#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 26:0-26:55
-    Name pattern: [ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
+/-- [module_lattice::montgomery::Params::<i32>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 202:0-202:26
+    Name pattern: [module_lattice::montgomery::Params<i32>]
+    Visibility: public -/
+@[rust_type "module_lattice::montgomery::Params<i32>"]
+structure module_lattice.montgomery.Params where
+  q : Std.I32
+  qinv : Std.I32
+  r_mod_q : Std.U32
+  r2 : Std.I32
+  r2_qinv : Std.I32
+  q_i64 : Std.I64
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault module_lattice.montgomery.Params where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f3 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f4 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f5 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { q := __f0, qinv := __f1, r_mod_q := __f2, r2 := __f3, r2_qinv := __f4, q_i64 := __f5 }
+
+/-- [module_lattice::montgomery::{impl module_lattice::montgomery::Lane for i32}::fqmul::{closure}]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 190:28-190:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 198:0-198:47
+    Name pattern: [module_lattice::montgomery::{module_lattice::montgomery::Lane<i32>}::fqmul::closure] -/
 @[reducible, rust_type
-  "ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
-def ml_dsa.algebra.NttMatrix_1 :=
-  Array module_lattice.maybe_box.MaybeBox_6 6#usize
+  "module_lattice::montgomery::{module_lattice::montgomery::Lane<i32>}::fqmul::closure"]
+def module_lattice.montgomery.LaneI32.fqmul.closure := Unit
+
+/-- [ml_dsa::ntt::avx2::montgomery_reduce::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 445:19-445:31
+    Name pattern: [ml_dsa::ntt::avx2::montgomery_reduce::closure] -/
+@[rust_type "ml_dsa::ntt::avx2::montgomery_reduce::closure"]
+def ml_dsa.ntt.avx2.montgomery_reduce.closure :=
+  CoreArch.core.core_arch.x86.__m256i × CoreArch.core.core_arch.x86.__m256i
+
+/-- [ml_dsa::ntt::avx2::multiply::{closure}]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 173:15-173:35
+    Name pattern: [ml_dsa::ntt::avx2::multiply::closure] -/
+@[reducible, rust_type "ml_dsa::ntt::avx2::multiply::closure"]
+def ml_dsa.ntt.avx2.multiply.closure := CoreArch.core.core_arch.x86.__m256i
+
+/-- [ml_dsa::ntt::avx2::Factor]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 68:0-68:13
+    Name pattern: [ml_dsa::ntt::avx2::Factor] -/
+@[rust_type "ml_dsa::ntt::avx2::Factor"]
+structure ml_dsa.ntt.avx2.Factor where
+  zeta : CoreArch.core.core_arch.x86.__m256i
+  zeta_qinv : CoreArch.core.core_arch.x86.__m256i
+
+/-- [shake::ShakeReader::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 159:0-159:41
+    Name pattern: [shake::ShakeReader<136>]
+    Visibility: public -/
+@[rust_type "shake::ShakeReader<136>"]
+structure shake.ShakeReader where
+  state : Array Std.U64 25#usize
+  cursor : sponge_cursor.SpongeCursor
+  keccak : keccak.Keccak
+
+/-- [shake::Shake::<136usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 36:0-36:35
+    Name pattern: [shake::Shake<136>]
+    Visibility: public -/
+@[rust_type "shake::Shake<136>"]
+structure shake.Shake where
+  state : Array Std.U64 25#usize
+  cursor : sponge_cursor.SpongeCursor
+  keccak : keccak.Keccak
+
+/-- [ml_dsa::crypto::ShakeState::<shake::Shake::<136usize>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/crypto.rs', lines 8:0-8:51
+    Name pattern: [ml_dsa::crypto::ShakeState<shake::Shake<136>>] -/
+@[discriminant isize, rust_type
+  "ml_dsa::crypto::ShakeState<shake::Shake<136>>"]
+inductive ml_dsa.crypto.ShakeState where
+| Absorbing : shake.Shake → ml_dsa.crypto.ShakeState
+| Squeezing : shake.ShakeReader → ml_dsa.crypto.ShakeState
+
+/-- [shake::ShakeReader#1::<168usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 159:0-159:41
+    Name pattern: [shake::ShakeReader#1<168>]
+    Visibility: public -/
+@[rust_type "shake::ShakeReader#1<168>"]
+structure shake.ShakeReader_1 where
+  state : Array Std.U64 25#usize
+  cursor : sponge_cursor.SpongeCursor_1
+  keccak : keccak.Keccak
+
+/-- [shake::Shake#1::<168usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/shake-0.1.0/src/lib.rs', lines 36:0-36:35
+    Name pattern: [shake::Shake#1<168>]
+    Visibility: public -/
+@[rust_type "shake::Shake#1<168>"]
+structure shake.Shake_1 where
+  state : Array Std.U64 25#usize
+  cursor : sponge_cursor.SpongeCursor_1
+  keccak : keccak.Keccak
+
+/-- [ml_dsa::crypto::ShakeState#1::<shake::Shake::<168usize>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/crypto.rs', lines 8:0-8:51
+    Name pattern: [ml_dsa::crypto::ShakeState#1<shake::Shake#1<168>>] -/
+@[discriminant isize, rust_type
+  "ml_dsa::crypto::ShakeState#1<shake::Shake#1<168>>"]
+inductive ml_dsa.crypto.ShakeState_1 where
+| Absorbing : shake.Shake_1 → ml_dsa.crypto.ShakeState_1
+| Squeezing : shake.ShakeReader_1 → ml_dsa.crypto.ShakeState_1
 
 /-- [module_lattice::maybe_box::MaybeBox#15::<[[bool; 256usize]; 4usize]>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
@@ -295,19 +652,19 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature where
 
 /-- [module_lattice::algebra::Vector#3::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 251:0-251:41
-    Name pattern: [module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
+    Name pattern: [module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Visibility: public -/
 @[reducible, rust_type
-  "module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
+  "module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
 def module_lattice.algebra.Vector_3 :=
   Array module_lattice.algebra.Polynomial 7#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#14::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
-    Name pattern: [module_lattice::maybe_box::MaybeBox#14<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>]
+    Name pattern: [module_lattice::maybe_box::MaybeBox#14<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>]
     Visibility: public -/
 @[rust_type
-  "module_lattice::maybe_box::MaybeBox#14<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>"]
+  "module_lattice::maybe_box::MaybeBox#14<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>"]
 structure module_lattice.maybe_box.MaybeBox_14 where
   inner : module_lattice.algebra.Vector_3
   deriving DecidableEq
@@ -334,6 +691,43 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature_2 where
     let __f1 ← Aeneas.Std.Mono.MonoDefault.default
     let __f2 ← Aeneas.Std.Mono.MonoDefault.default
     ok { c_tilde := __f0, z := __f1, h := __f2 }
+
+/-- [ml_dsa::ntt::avx2::Lanes]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 86:0-86:12
+    Name pattern: [ml_dsa::ntt::avx2::Lanes] -/
+@[rust_type "ml_dsa::ntt::avx2::Lanes"]
+structure ml_dsa.ntt.avx2.Lanes where
+  zeta : Array (Array Std.I32 8#usize) 16#usize
+  zeta_qinv : Array (Array Std.I32 8#usize) 16#usize
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault ml_dsa.ntt.avx2.Lanes where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { zeta := __f0, zeta_qinv := __f1 }
+
+/-- [module_lattice::montgomery::Zetas::<i32, 256usize>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/montgomery.rs', lines 217:0-217:41
+    Name pattern: [module_lattice::montgomery::Zetas<i32, 256>]
+    Visibility: public -/
+@[rust_type "module_lattice::montgomery::Zetas<i32, 256>"]
+structure module_lattice.montgomery.Zetas where
+  q : Std.I32
+  zetas : Array Std.I32 256#usize
+  zetas_qinv : Array Std.I32 256#usize
+  inv_scale : Std.I32
+  inv_scale_qinv : Std.I32
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault module_lattice.montgomery.Zetas where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f3 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f4 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { q := __f0, zetas := __f1, zetas_qinv := __f2, inv_scale := __f3, inv_scale_qinv := __f4 }
 
 /-- [ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa44>]
     Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 250:0-250:45
@@ -411,24 +805,6 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.signing.SigningKey where
     let __f0 ← Aeneas.Std.Mono.MonoDefault.default
     let __f1 ← Aeneas.Std.Mono.MonoDefault.default
     ok { expanded_key := __f0, seed := __f1 }
-
-/-- [module_lattice::algebra::NttVector#2::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 479:0-479:44
-    Name pattern: [module_lattice::algebra::NttVector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Visibility: public -/
-@[reducible, rust_type
-  "module_lattice::algebra::NttVector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
-def module_lattice.algebra.NttVector_2 :=
-  Array module_lattice.algebra.NttPolynomial 6#usize
-
-/-- [module_lattice::algebra::Vector#2::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 251:0-251:41
-    Name pattern: [module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Visibility: public -/
-@[reducible, rust_type
-  "module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
-def module_lattice.algebra.Vector_2 :=
-  Array module_lattice.algebra.Polynomial 6#usize
 
 /-- [ml_dsa::signing::ExpandedSigningKey#1::<ml_dsa::MlDsa65>]
     Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 250:0-250:45
@@ -618,71 +994,6 @@ structure ml_dsa.verifying.VerifyingKey where
   deriving DecidableEq
 
 instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.VerifyingKey where
-  default := do
-    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
-    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
-    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
-    ok { rho := __f0, t1 := __f1, precomputed_values := __f2 }
-
-/-- [ml_dsa::verifying::PrecomputedValues#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 33:0-33:41
-    Name pattern: [ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>] -/
-@[rust_type "ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>"]
-structure ml_dsa.verifying.PrecomputedValues_1 where
-  A_hat : ml_dsa.algebra.NttMatrix_1
-  t1_2d_hat : module_lattice.algebra.NttVector_2
-  tr : Array Std.U8 64#usize
-  deriving DecidableEq
-
-instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.PrecomputedValues_1 where
-  default := do
-    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
-    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
-    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
-    ok { A_hat := __f0, t1_2d_hat := __f1, tr := __f2 }
-
-/-- [module_lattice::maybe_box::MaybeBox#8::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
-    Name pattern: [module_lattice::maybe_box::MaybeBox#8<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>]
-    Visibility: public -/
-@[rust_type
-  "module_lattice::maybe_box::MaybeBox#8<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>"]
-structure module_lattice.maybe_box.MaybeBox_8 where
-  inner : ml_dsa.verifying.PrecomputedValues_1
-  deriving DecidableEq
-
-instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_8 where
-  default := do
-    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
-    ok { inner := __f0 }
-
-/-- [module_lattice::maybe_box::MaybeBox#7::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 6:0-6:22
-    Name pattern: [module_lattice::maybe_box::MaybeBox#7<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Visibility: public -/
-@[rust_type
-  "module_lattice::maybe_box::MaybeBox#7<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-structure module_lattice.maybe_box.MaybeBox_7 where
-  inner : module_lattice.algebra.Vector_2
-  deriving DecidableEq
-
-instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_7 where
-  default := do
-    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
-    ok { inner := __f0 }
-
-/-- [ml_dsa::verifying::VerifyingKey#1::<ml_dsa::MlDsa65>]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 19:0-19:40
-    Name pattern: [ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>]
-    Visibility: public -/
-@[rust_type "ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>"]
-structure ml_dsa.verifying.VerifyingKey_1 where
-  rho : Array Std.U8 32#usize
-  t1 : module_lattice.maybe_box.MaybeBox_7
-  precomputed_values : module_lattice.maybe_box.MaybeBox_8
-  deriving DecidableEq
-
-instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.VerifyingKey_1 where
   default := do
     let __f0 ← Aeneas.Std.Mono.MonoDefault.default
     let __f1 ← Aeneas.Std.Mono.MonoDefault.default

@@ -40,7 +40,7 @@ impl<K: ArraySize, L: ArraySize> Mul<&NttVector<L>> for &NttMatrix<K, L> {
         NttVector::new(
             self.0
                 .iter()
-                .map(|row| dot_minus(&row.0, &rhs.0, None))
+                .map(|row| dot_minus(&row.0, &rhs.0, None, None))
                 .collect(),
         )
     }
@@ -55,7 +55,7 @@ impl<K: ArraySize, L: ArraySize> NttMatrix<K, L> {
         c: &NttPolynomial,
         t: &NttPolynomial,
     ) -> NttPolynomial {
-        dot_minus(&self.0[i].0, &v.0, Some((c, t)))
+        dot_minus(&self.0[i].0, &v.0, Some(c), Some(t))
     }
 
     /// Compute `self * v - c * t` one row at a time.
@@ -109,26 +109,28 @@ const _: () = assert!(((BaseField::Q - 1 + 127) >> 7) * 11_275 + (1 << 23) < 1 <
 #[inline(always)]
 pub(crate) fn high_bits_array_inline<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u32; 256] {
     const { assert!(TwoGamma2::U32 == TWO_GAMMA2_44 || TwoGamma2::U32 == TWO_GAMMA2_65_87) };
-    let mut r1: [u32; 256] = core::array::from_fn(|i| {
+    let mut r1 = [0u32; 256];
+    for i in 0..256 {
         let a1 = (x[i].0 + 127) >> 7;
-        if TwoGamma2::U32 == TWO_GAMMA2_44 {
+        r1[i] = if TwoGamma2::U32 == TWO_GAMMA2_44 {
             (montgomery::wrapping_mul_u32(a1, 11_275) + (1 << 23)) >> 24
         } else {
             (montgomery::wrapping_mul_u32(a1, 1025) + (1 << 21)) >> 22
-        }
-    });
+        };
+    }
     if TwoGamma2::U32 == TWO_GAMMA2_44 {
-        let mut wrap: [u32; 256] = core::array::from_fn(|i| {
-            (43u32.wrapping_sub(r1[i]).cast_signed() >> 31).cast_unsigned()
-        });
+        let mut wrap = [0u32; 256];
+        for i in 0..256 {
+            wrap[i] = (43u32.wrapping_sub(r1[i]).cast_signed() >> 31).cast_unsigned();
+        }
         core::hint::black_box(&mut wrap);
-        for (r, w) in r1.iter_mut().zip(wrap) {
-            *r ^= w & *r;
+        for i in 0..256 {
+            r1[i] ^= wrap[i] & r1[i];
         }
     } else {
         // r1 = 16 wraps to 0.
-        for r in &mut r1 {
-            *r &= 15;
+        for i in 0..256 {
+            r1[i] &= 15;
         }
     }
     r1
@@ -148,15 +150,19 @@ pub(crate) fn decompose_array_inline<TwoGamma2: Unsigned>(
 ) -> ([u32; 256], [u32; 256]) {
     let r1 = high_bits_array_inline::<TwoGamma2>(x);
     // `r - r1 * 2 * gamma2`, plus `q` when negative.
-    let mut r0: [u32; 256] = core::array::from_fn(|i| {
-        x[i].0
-            .wrapping_sub(montgomery::wrapping_mul_u32(r1[i], TwoGamma2::U32))
-    });
-    let mut negative: [u32; 256] =
-        core::array::from_fn(|i| (r0[i].cast_signed() >> 31).cast_unsigned());
+    let mut r0 = [0u32; 256];
+    for i in 0..256 {
+        r0[i] = x[i]
+            .0
+            .wrapping_sub(montgomery::wrapping_mul_u32(r1[i], TwoGamma2::U32));
+    }
+    let mut negative = [0u32; 256];
+    for i in 0..256 {
+        negative[i] = (r0[i].cast_signed() >> 31).cast_unsigned();
+    }
     core::hint::black_box(&mut negative);
-    for (r, n) in r0.iter_mut().zip(negative) {
-        *r = r.wrapping_add(n & BaseField::Q);
+    for i in 0..256 {
+        r0[i] = r0[i].wrapping_add(negative[i] & BaseField::Q);
     }
     (r1, r0)
 }

@@ -75,7 +75,7 @@ type Block<B> = [Array<u64, <B as Backend>::ParSize1600>; RATE];
 
 /// A block with every state set to the rate words of `template`.
 fn splat<B: Backend>(template: &State1600) -> Block<B> {
-    let mut block: Block<B> = core::array::from_fn(|_| Array::default());
+    let mut block: Block<B> = Array::<Array<u64, B::ParSize1600>, U<RATE>>::default().0;
     for i in 0..RATE {
         for l in 0..B::ParSize1600::USIZE {
             block[i][l] = template[i];
@@ -90,7 +90,7 @@ fn splat<B: Backend>(template: &State1600) -> Block<B> {
 fn run_first_block<B: Backend, const W: usize>(
     block: &Block<B>,
     input_words: usize,
-    digest: &mut [Array<u64, B::ParSize1600>; W],
+    out_digest: &mut [Array<u64, B::ParSize1600>],
 ) {
     #[cfg(keccak_backend = "soft")]
     {
@@ -103,7 +103,7 @@ fn run_first_block<B: Backend, const W: usize>(
             hasher.finalize_xof_into(&mut out[..W * 8]);
             for i in 0..W {
                 let off = i * 8;
-                digest[i][l] = u64::from_le_bytes([
+                out_digest[i][l] = u64::from_le_bytes([
                     out[off],
                     out[off + 1],
                     out[off + 2],
@@ -120,7 +120,9 @@ fn run_first_block<B: Backend, const W: usize>(
     {
         let _ = input_words;
         let first_block = B::get_par_f1600_first_block::<RATE, W>();
-        first_block(block, digest);
+        let out_arr: &mut [Array<u64, B::ParSize1600>; W] =
+            (&mut out_digest[..W]).try_into().expect("digest has at least W words");
+        first_block(block, out_arr);
     }
 }
 
@@ -189,8 +191,7 @@ impl<N: ArraySize, A: Address + Clone, S: Fn(&mut A, usize)> Many<'_, '_, N, A, 
         let pairs = matches!(self.input, Input::Pairs(_));
         let msg = if pairs { 2 * W } else { W };
         let mut block = splat::<B>(&template(self.pk_seed, W, msg));
-        let mut digest: [Array<u64, B::ParSize1600>; W] =
-            core::array::from_fn(|_| Array::default());
+        let mut digest = Array::<Array<u64, B::ParSize1600>, typenum::U4>::default().0;
         let mut adrs = self.adrs.clone();
         let par = B::ParSize1600::USIZE;
         let total = self.out.len();
@@ -276,8 +277,7 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, '_, N, S> {
         let msg = W + ADRS;
         let par = B::ParSize1600::USIZE;
         let mut block = splat::<B>(&template(self.pk_seed, W, W));
-        let mut digest: [Array<u64, B::ParSize1600>; W] =
-            core::array::from_fn(|_| Array::default());
+        let mut digest = Array::<Array<u64, B::ParSize1600>, typenum::U4>::default().0;
         let mut lanes = Array::<Option<Lane>, B::ParSize1600>::default();
         // Chains are handed out longest first, so the states finish close together instead of
         // one long chain running alone at the end. `want` is the length being handed out and
@@ -379,8 +379,7 @@ impl<N: ArraySize, A: Address> BatchMany<'_, N, A> {
         tmpl[W + ADRS + msg] = 0x1f;
         tmpl[RATE - 1] ^= 0x80 << 56;
         let mut block = splat::<B>(&tmpl);
-        let mut digest: [Array<u64, B::ParSize1600>; W] =
-            core::array::from_fn(|_| Array::default());
+        let mut digest = Array::<Array<u64, B::ParSize1600>, typenum::U4>::default().0;
         let mut first = 0;
 
         for group in self.out.chunks_mut(B::ParSize1600::USIZE) {
@@ -402,7 +401,9 @@ impl<N: ArraySize, A: Address> BatchMany<'_, N, A> {
                     lane[l] = *word;
                 }
             }
-            first_block(&block, &mut digest);
+            let out_arr: &mut [Array<u64, B::ParSize1600>; W] =
+                (&mut digest[..W]).try_into().expect("digest has at least W words");
+            first_block(&block, out_arr);
             for (l, slot) in group.iter_mut().enumerate() {
                 let value: [u64; W] = core::array::from_fn(|k| digest[k][l]);
                 store(&value, slot);
@@ -551,8 +552,7 @@ impl<N: ArraySize> BatchChains<'_, N> {
         tmpl[msg + W] = 0x1f;
         tmpl[RATE - 1] ^= 0x80 << 56;
         let mut block = splat::<B>(&tmpl);
-        let mut digest: [Array<u64, B::ParSize1600>; W] =
-            core::array::from_fn(|_| Array::default());
+        let mut digest = Array::<Array<u64, B::ParSize1600>, typenum::U4>::default().0;
         let mut lanes = Array::<Option<Lane>, B::ParSize1600>::default();
         let mut want = self.steps.iter().copied().max().unwrap_or(0);
         let mut next = 0;
@@ -598,9 +598,11 @@ impl<N: ArraySize> BatchChains<'_, N> {
                 break;
             }
 
-            first_block(&block, &mut digest);
+            let out_arr: &mut [Array<u64, B::ParSize1600>; W] =
+                (&mut digest[..W]).try_into().expect("digest has at least W words");
+            first_block(&block, out_arr);
 
-            block[msg..msg + W].clone_from_slice(&digest);
+            block[msg..msg + W].clone_from_slice(&digest[..W]);
             for (l, slot) in lanes.iter_mut().enumerate() {
                 if let Some(lane) = slot {
                     lane.hash += 1;

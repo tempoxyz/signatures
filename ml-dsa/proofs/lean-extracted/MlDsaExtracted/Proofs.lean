@@ -136,7 +136,7 @@ theorem ml_dsa_65_esk_ct_eq_exact (a b : ml_dsa.signing.ExpandedSigningKey_1) :
                   a.s1 = b.s1 ∧ a.s2 = b.s2 ∧ a.t0 = b.t0)⟩ := by
   unfold ml_dsa_65_esk_ct_eq
     ml_dsa.signing.ExpandedSigningKey_1.Insts.CtutilsTraitsCt_eqCtEqExpandedSigningKey_1MlDsa65.ct_eq
-    module_lattice.algebra.Vector_1.Insts.CtutilsTraitsCt_eqCtEqVector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.ct_eq
+    module_lattice.algebra.Vector_1.Insts.CtutilsTraitsCt_eqCtEqVector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.ct_eq
     module_lattice.algebra.Vector_2.Insts.CtutilsTraitsCt_eqCtEqVector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.ct_eq
     ha_as_slice choice_and
   simp only [bind_ok, ha_ct_eq_u8, slice_ct_eq_poly, to_slice_val, ← Array.eq_iff]
@@ -152,7 +152,7 @@ theorem ml_dsa_87_esk_ct_eq_exact (a b : ml_dsa.signing.ExpandedSigningKey_2) :
                   a.s1 = b.s1 ∧ a.s2 = b.s2 ∧ a.t0 = b.t0)⟩ := by
   unfold ml_dsa_87_esk_ct_eq
     ml_dsa.signing.ExpandedSigningKey_2.Insts.CtutilsTraitsCt_eqCtEqExpandedSigningKey_2MlDsa87.ct_eq
-    module_lattice.algebra.Vector_3.Insts.CtutilsTraitsCt_eqCtEqVector_3BaseFieldUInt_15UInt_10UInt_5UTermB1B1B1.ct_eq
+    module_lattice.algebra.Vector_3.Insts.CtutilsTraitsCt_eqCtEqVector_3BaseFieldUInt_20UInt_10UInt_5UTermB1B1B1.ct_eq
     module_lattice.algebra.Vector_4.Insts.CtutilsTraitsCt_eqCtEqVector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.ct_eq
     ha_as_slice choice_and
   simp only [bind_ok, ha_ct_eq_u8, slice_ct_eq_poly, to_slice_val, ← Array.eq_iff]
@@ -318,7 +318,7 @@ theorem ml_dsa_65_vk_eq_exact (a b : ml_dsa.verifying.VerifyingKey_1) :
     module_lattice.algebra.Vector_2.Insts.CoreCmpPartialEqVector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.eq
     module_lattice.maybe_box.MaybeBox_8.Insts.CoreCmpPartialEqMaybeBox_8PrecomputedValues_1MlDsa65.eq
     ml_dsa.verifying.PrecomputedValues_1.Insts.CoreCmpPartialEqPrecomputedValues_1MlDsa65.eq
-    ml_dsa.algebra.NttMatrix_1.Insts.CoreCmpPartialEqNttMatrix_1UInt_9UInt_10UInt_5UTermB1B1B0UInt_14UInt_4UInt_5UTermB1B0B1.eq
+    ml_dsa.algebra.NttMatrix_1.Insts.CoreCmpPartialEqNttMatrix_1UInt_9UInt_10UInt_5UTermB1B1B0UInt_23UInt_4UInt_5UTermB1B0B1.eq
     module_lattice.algebra.NttVector_2.Insts.CoreCmpPartialEqNttVector_2BaseFieldUInt_9UInt_10UInt_5UTermB1B1B0.eq
   have hA : ha_eq a.precomputed_values.inner.A_hat b.precomputed_values.inner.A_hat =
       ok (decide (a.precomputed_values.inner.A_hat = b.precomputed_values.inner.A_hat)) :=
@@ -345,7 +345,7 @@ theorem ml_dsa_87_vk_eq_exact (a b : ml_dsa.verifying.VerifyingKey_2) :
     module_lattice.algebra.Vector_4.Insts.CoreCmpPartialEqVector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.eq
     module_lattice.maybe_box.MaybeBox_13.Insts.CoreCmpPartialEqMaybeBox_13PrecomputedValues_2MlDsa87.eq
     ml_dsa.verifying.PrecomputedValues_2.Insts.CoreCmpPartialEqPrecomputedValues_2MlDsa87.eq
-    ml_dsa.algebra.NttMatrix_2.Insts.CoreCmpPartialEqNttMatrix_2UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0UInt_15UInt_10UInt_5UTermB1B1B1.eq
+    ml_dsa.algebra.NttMatrix_2.Insts.CoreCmpPartialEqNttMatrix_2UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0UInt_20UInt_10UInt_5UTermB1B1B1.eq
     module_lattice.algebra.NttVector_4.Insts.CoreCmpPartialEqNttVector_4BaseFieldUInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0.eq
   have hA : ha_eq a.precomputed_values.inner.A_hat b.precomputed_values.inner.A_hat =
       ok (decide (a.precomputed_values.inner.A_hat = b.precomputed_values.inner.A_hat)) :=
@@ -387,8 +387,8 @@ theorem ml_dsa_65_sig_eq_exact (a b : ml_dsa.Signature_1) :
     ml_dsa_65_sig_eq a b = ok (decide (a = b)) := by
   unfold ml_dsa_65_sig_eq
     ml_dsa.Signature_1.Insts.CoreCmpPartialEqSignature_1MlDsa65.eq
-    module_lattice.maybe_box.MaybeBox_9.Insts.CoreCmpPartialEqMaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.eq
-    module_lattice.algebra.Vector_1.Insts.CoreCmpPartialEqVector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.eq
+    module_lattice.maybe_box.MaybeBox_9.Insts.CoreCmpPartialEqMaybeBox_9Vector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.eq
+    module_lattice.algebra.Vector_1.Insts.CoreCmpPartialEqVector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.eq
     ml_dsa.hint.Hint_1.Insts.CoreCmpPartialEqHint_1MlDsa65.eq
     module_lattice.maybe_box.MaybeBox_16.Insts.CoreCmpPartialEqMaybeBox_16ArrayArrayBool2566.eq
   simp only [ha_eq_u8, ha_eq_poly, ha_eq_array_bool, bind_ok]
@@ -406,8 +406,8 @@ theorem ml_dsa_87_sig_eq_exact (a b : ml_dsa.Signature_2) :
     ml_dsa_87_sig_eq a b = ok (decide (a = b)) := by
   unfold ml_dsa_87_sig_eq
     ml_dsa.Signature_2.Insts.CoreCmpPartialEqSignature_2MlDsa87.eq
-    module_lattice.maybe_box.MaybeBox_14.Insts.CoreCmpPartialEqMaybeBox_14Vector_3BaseFieldUInt_15UInt_10UInt_5UTermB1B1B1.eq
-    module_lattice.algebra.Vector_3.Insts.CoreCmpPartialEqVector_3BaseFieldUInt_15UInt_10UInt_5UTermB1B1B1.eq
+    module_lattice.maybe_box.MaybeBox_14.Insts.CoreCmpPartialEqMaybeBox_14Vector_3BaseFieldUInt_20UInt_10UInt_5UTermB1B1B1.eq
+    module_lattice.algebra.Vector_3.Insts.CoreCmpPartialEqVector_3BaseFieldUInt_20UInt_10UInt_5UTermB1B1B1.eq
     ml_dsa.hint.Hint_2.Insts.CoreCmpPartialEqHint_2MlDsa87.eq
     module_lattice.maybe_box.MaybeBox_17.Insts.CoreCmpPartialEqMaybeBox_17ArrayArrayBool2568.eq
   simp only [ha_eq_u8, ha_eq_poly, ha_eq_array_bool, bind_ok]
@@ -568,7 +568,7 @@ theorem ml_dsa_65_sig_try_from_bad_len (s : Slice Std.U8) (hne : s.val.length �
   unfold ml_dsa_65_sig_try_from
     ml_dsa.Signature_1.Insts.CoreConvertTryFromSharedSliceU8.try_from
     ArrayU83309.Insts.CoreConvertTryFromSharedSliceU8.try_from
-    signature.error.Error.new
+    ml_dsa_extract_harness.signature.error.Error.new
     signature.error.Error.Insts.CoreDefaultDefault.default
   simp [hne, core.result.Result.ok_opt]
 
@@ -590,7 +590,7 @@ theorem ml_dsa_65_sig_decode_rejects_bad_hint
   change (do
     let c_tilde1 ← Aeneas.Std.Mono.ha_clone c_tilde
     let v ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z_bytes
-    let z1 ← module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new v
+    let z1 ← module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.new v
     let o ← ml_dsa.hint.Hint_1MlDsa65.bit_unpack h_bytes
     match o with
     | none => ok none
@@ -600,7 +600,7 @@ theorem ml_dsa_65_sig_decode_rejects_bad_hint
       let i1 ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA
       if i >= i1 then ok none else ok (some ({ c_tilde := c_tilde1, z := z1, h := h1 } : ml_dsa.Signature_1))) = ok none
   rw [ha_clone_u8_eq, bind_ok, hdz, bind_ok]
-  simp [module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new, hbad]
+  simp [module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.new, hbad]
 
 /-- 43. Extracted `Signature<MlDsa65>::decode` rejects any 3309-byte signature whose decoded `z`
     violates the FIPS 204 ML-DSA-65 norm bound `‖z‖∞ < γ1 - β` (524092). -/
@@ -626,7 +626,7 @@ theorem ml_dsa_65_sig_decode_rejects_large_z_norm
   change (do
     let c_tilde1 ← Aeneas.Std.Mono.ha_clone c_tilde
     let v ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z_bytes
-    let z1 ← module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new v
+    let z1 ← module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.new v
     let o ← ml_dsa.hint.Hint_1MlDsa65.bit_unpack h_bytes
     match o with
     | none => ok none
@@ -636,7 +636,7 @@ theorem ml_dsa_65_sig_decode_rejects_large_z_norm
       let i1 ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA
       if i >= i1 then ok none else ok (some ({ c_tilde := c_tilde1, z := z1, h := h1 } : ml_dsa.Signature_1))) = ok none
   rw [ha_clone_u8_eq, bind_ok, hdz, bind_ok]
-  simp only [module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new,
+  simp only [module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_23UInt_4UInt_5UTermB1B0B1.new,
     module_lattice.maybe_box.MaybeBox_9.Insts.CoreOpsDerefDeref.deref,
     hgood, hnorm, hbound, bind_ok]
   simp [hge]

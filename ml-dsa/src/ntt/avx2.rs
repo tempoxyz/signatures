@@ -452,7 +452,8 @@ fn montgomery_reduce(even: __m256i, odd: __m256i) -> __m256i {
 pub(super) fn dot_minus(
     a: &[NttPolynomial],
     b: &[NttPolynomial],
-    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+    minus_c: Option<&NttPolynomial>,
+    minus_d: Option<&NttPolynomial>,
 ) -> NttPolynomial {
     // `R^2 mod q` in Montgomery form is `R^2 * R mod q`; multiplying by `to_montgomery(R)`
     // takes `x / R` back to `x`.
@@ -470,10 +471,12 @@ pub(super) fn dot_minus(
             even = _mm256_add_epi64(even, term.0);
             odd = _mm256_add_epi64(odd, term.1);
         }
-        if let Some((c, d)) = minus {
-            let term = widening_multiply(coefficients(c, i), coefficients(d, i));
-            even = _mm256_sub_epi64(even, term.0);
-            odd = _mm256_sub_epi64(odd, term.1);
+        if let Some(c) = minus_c {
+            if let Some(d) = minus_d {
+                let term = widening_multiply(coefficients(c, i), coefficients(d, i));
+                even = _mm256_sub_epi64(even, term.0);
+                odd = _mm256_sub_epi64(odd, term.1);
+            }
         }
         v[i] = multiply(montgomery_reduce(even, odd), r2);
     }

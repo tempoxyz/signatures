@@ -252,7 +252,10 @@ pub(crate) trait ForsParams: HypertreeParams {
         let leaf = |tree: usize| (index(tree) << Self::A::U32) + u32::from(indices[tree]);
 
         // The trees are independent, so they are climbed together, one level per batch.
-        let mut roots = Array::<Array<u8, Self::N>, Self::K>::from_fn(|i| sig.0[i].sk.clone());
+        let mut roots = Array::<Array<u8, Self::N>, Self::K>::default();
+        for i in 0..Self::K::USIZE {
+            roots[i] = sig.0[i].sk.clone();
+        }
         adrs.tree_height.set(0);
         self.f_many(
             &adrs,
@@ -260,16 +263,16 @@ pub(crate) trait ForsParams: HypertreeParams {
             &mut roots,
         );
 
-        let mut pairs: [Array<u8, Self::N>; 2 * MAX_K] = core::array::from_fn(|_| Array::default());
+        let mut pairs = Array::<Array<u8, Self::N>, typenum::U<{ 2 * MAX_K }>>::default().0;
         for j in 0..Self::A::U32 {
-            for (tree, pair) in pairs.chunks_exact_mut(2).take(Self::K::USIZE).enumerate() {
+            for tree in 0..Self::K::USIZE {
                 let auth = &sig.0[tree].auth[j as usize];
                 if (indices[tree] >> j) & 1 == 0 {
-                    pair[0].clone_from(&roots[tree]);
-                    pair[1].clone_from(auth);
+                    pairs[2 * tree] = roots[tree].clone();
+                    pairs[2 * tree + 1] = auth.clone();
                 } else {
-                    pair[0].clone_from(auth);
-                    pair[1].clone_from(&roots[tree]);
+                    pairs[2 * tree] = auth.clone();
+                    pairs[2 * tree + 1] = roots[tree].clone();
                 }
             }
             adrs.tree_height.set(j + 1);

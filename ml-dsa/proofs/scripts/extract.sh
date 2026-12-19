@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 (
   cd "$HARNESS_DIR"
-  "$CHARON" cargo \
+  RUSTFLAGS='--cfg keccak_backend="soft"' "$CHARON" cargo \
     --monomorphize \
     --start-from-pub \
     --lift-associated-types '*' \
@@ -39,9 +39,11 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     --remove-adt-clauses \
     --unbind-item-vars \
     --deallocate-all-locals \
-    --include ml_dsa --include module_lattice --include keccak --include shake --include signature \
+    --include ml_dsa --include module_lattice --include keccak --include shake --include digest --include signature \
     --opaque ctutils \
     --opaque sponge_cursor \
+    --opaque ml_dsa::ntt::avx2_cpuid \
+    --opaque ml_dsa::sampling::avx2_cpuid \
     --dest-file "$TMP_DIR/ml_dsa_extract_harness.llbc" \
     -- --lib
 )
@@ -49,7 +51,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 "$AENEAS" -backend lean -core-arch -split-files -dest "$TMP_DIR/out" "$TMP_DIR/ml_dsa_extract_harness.llbc"
 
 # Align module import prefix with MlDsaExtracted
-sed -i 's/MlDsaExtractHarness\./MlDsaExtracted./g' "$TMP_DIR/out/Funs.lean"
+sed -i 's/MlDsaExtractHarness\./MlDsaExtracted./g' "$TMP_DIR/out/Types.lean" "$TMP_DIR/out/Funs.lean"
 
 if [ "${1:-}" = "--check" ]; then
   diff -u "$OUT_DIR/Types.lean" "$TMP_DIR/out/Types.lean"

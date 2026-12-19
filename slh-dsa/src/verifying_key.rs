@@ -113,7 +113,9 @@ impl<P: ParameterSet + VerifyingKeyLen> VerifyingKey<P> {
         ctx: &[u8],
         signature: &Signature<P>,
     ) -> Result<(), Error> {
-        let ctx_len = u8::try_from(ctx.len()).map_err(|_| Error::new())?;
+        let Ok(ctx_len) = u8::try_from(ctx.len()) else {
+            return Err(Error::new());
+        };
         let ctx_len_bytes = ctx_len.to_be_bytes();
 
         let ctx_msg = [&[&[0], &ctx_len_bytes, ctx], msg];
@@ -186,7 +188,9 @@ impl<P: ParameterSet + VerifyingKeyLen> VerifyingKey<P> {
         let mut idx_trees = Vec::with_capacity(b);
         let mut idx_leafs = Vec::with_capacity(b);
         for &(vk, msg, ctx, sig) in items {
-            let ctx_len = u8::try_from(ctx.len()).map_err(|_| Error::new())?;
+            let Ok(ctx_len) = u8::try_from(ctx.len()) else {
+            return Err(Error::new());
+        };
             let ctx_len_bytes = ctx_len.to_be_bytes();
             let ctx_msg: [&[&[u8]]; 2] = [&[&[0], &ctx_len_bytes, ctx], &[msg]];
             let digest = P::h_msg(&sig.randomizer, &vk.pk_seed, &vk.pk_root, &ctx_msg);

@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 rev=$(tr -d '[:space:]' < vcvio.rev)
 if [ ! -d .tools/VCVio-upstream/.git ]; then
-  git clone --quiet https://github.com/Verified-zkEVM/VCVio.git .tools/VCVio-upstream
+  git clone --quiet https://github.com/tempoxyz/VCVio.git .tools/VCVio-upstream
 fi
 cd .tools/VCVio-upstream
 git fetch --quiet origin "$rev"

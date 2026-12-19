@@ -203,13 +203,38 @@ fn rej_bounded_poly(rho: &[u8], eta: Eta, r: u16) -> Polynomial {
 
 // Algorithm 32 ExpandA
 pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L> {
-    let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
-    let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-        let indexed = row.0.iter_mut().zip(0u8..);
-        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-    });
-    parallel::sample::<parallel::RejNtt>(rho, entries);
-    matrix
+    #[cfg(keccak_backend = "soft")]
+    {
+        let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
+        for r in 0..K::USIZE {
+            for s in 0..L::USIZE {
+                let mut ctx = G::default()
+                    .absorb(rho)
+                    .absorb(&[Truncate::truncate(s), Truncate::truncate(r)]);
+                let mut j = 0usize;
+                let mut buf = [0u8; 3];
+                while j < 256 {
+                    ctx.squeeze(&mut buf);
+                    let (elem, accepted) = coeff_from_three_bytes(buf);
+                    if accepted {
+                        matrix.0[r].0[s].0[j] = elem;
+                        j += 1;
+                    }
+                }
+            }
+        }
+        return matrix;
+    }
+    #[cfg(not(keccak_backend = "soft"))]
+    {
+        let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
+        let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+            let indexed = row.0.iter_mut().zip(0u8..);
+            indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+        });
+        parallel::sample::<parallel::RejNtt>(rho, entries);
+        matrix
+    }
 }
 
 // Algorithm 33 ExpandS

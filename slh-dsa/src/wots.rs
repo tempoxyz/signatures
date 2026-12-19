@@ -177,15 +177,25 @@ pub(crate) trait WotsParams: HashSuite {
         adrs: &address::WotsHash,
     ) -> Array<u8, Self::N> {
         let msg = base_2b::<Self::WotsMsgLen, U<LOG_W>>(m.as_slice());
-        let csum = msg.iter().map(|&x| (1 << LOG_W) - 1 - x).sum::<u16>() << 4; // TODO: remove magic 4
+        let mut csum = 0u16;
+        for i in 0..Self::WotsMsgLen::USIZE {
+            csum += (1 << LOG_W) - 1 - msg[i];
+        }
+        csum <<= 4; // TODO: remove magic 4
         let csum_bytes = csum.to_be_bytes();
         let csum_chunks = base_2b::<U<CK_LEN>, U<LOG_W>>(&csum_bytes);
-        let mut msg_csum = msg.iter().chain(csum_chunks.iter());
 
-        let start = Array::<u32, Self::WotsSigLen>::from_fn(|_| {
-            u32::from(*msg_csum.next().expect("one chunk per chain"))
-        });
-        let steps = Array::<u32, Self::WotsSigLen>::from_fn(|i| W - 1 - start[i]);
+        let mut start = Array::<u32, Self::WotsSigLen>::default();
+        for i in 0..Self::WotsMsgLen::USIZE {
+            start[i] = u32::from(msg[i]);
+        }
+        for i in 0..CK_LEN {
+            start[Self::WotsMsgLen::USIZE + i] = u32::from(csum_chunks[i]);
+        }
+        let mut steps = Array::<u32, Self::WotsSigLen>::default();
+        for i in 0..Self::WotsSigLen::USIZE {
+            steps[i] = W - 1 - start[i];
+        }
 
         let mut tmp = sig.0.clone();
         self.f_chains(
