@@ -1,4 +1,8 @@
 /-!
+NOTE: This module is a hand-written monadic `CtM` trace model, NOT a constant-time proof of
+Rust MIR or compiled machine code. Binary constant-time trace proofs over pinned x86-64 ELFs
+(architectural PC and memory-address leakage model) live in `ml-dsa/proofs/lean-bin-x86/`.
+
 # Constant-Time Leakage Model for ML-DSA
 
 Models microarchitectural side-channel observations (control-flow branch decisions,

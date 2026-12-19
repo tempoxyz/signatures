@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Reproducible Charon + Aeneas Lean 4 extraction for ml-dsa/proofs/extract-harness.
+# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0029.
+# Usage:
+#   ./ml-dsa/proofs/scripts/extract.sh            # regenerate MlDsaExtracted/{Types,Funs}.lean
+#   ./ml-dsa/proofs/scripts/extract.sh --check    # regenerate into tmpdir and fail on diff
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROOFS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+HARNESS_DIR="$PROOFS_DIR/extract-harness"
+OUT_DIR="$PROOFS_DIR/lean-extracted/MlDsaExtracted"
+
+CHARON="${CHARON:-$PROOFS_DIR/.tools/aeneas/charon/bin/charon}"
+AENEAS="${AENEAS:-$PROOFS_DIR/.tools/aeneas/bin/aeneas}"
+
+if [ ! -x "$CHARON" ] || [ ! -x "$AENEAS" ]; then
+  echo "ERROR: Charon ($CHARON) or Aeneas ($AENEAS) not found. Set CHARON/AENEAS or build .tools/aeneas." >&2
+  exit 1
+fi
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+# Note: ml-dsa uses typenum + hybrid-array deeply generic parameter sets, so
+# generic --preset=aeneas times out; we use --monomorphize with all
+# Aeneas-compatible Preset::Aeneas flags (everything except --no-gen-tuple-structs,
+# --ops-to-function-calls, and --index-to-function-calls).
+(
+  cd "$HARNESS_DIR"
+  "$CHARON" cargo     --monomorphize     --start-from-pub     --lift-associated-types '*'     --treat-box-as-builtin     --reconstruct-fallible-operations     --reconstruct-panic-calls     --reconstruct-asserts     --reconstruct-matches     --hide-marker-traits     --hide-allocator     --remove-unused-self-clauses     --remove-adt-clauses     --unbind-item-vars     --deallocate-all-locals     --include ml_dsa     --include module_lattice     --include hybrid_array     --include keccak     --include shake     --include sponge_cursor     --opaque ctutils     --dest-file "$TMP_DIR/ml_dsa_extract_harness.llbc"     -- --lib
+)
+
+"$AENEAS" -backend lean -split-files -dest "$TMP_DIR/out" "$TMP_DIR/ml_dsa_extract_harness.llbc"
+
+if [ "${1:-}" = "--check" ]; then
+  diff -u "$OUT_DIR/Types.lean" "$TMP_DIR/out/Types.lean"
+  diff -u "$OUT_DIR/Funs.lean" "$TMP_DIR/out/Funs.lean"
+  echo "OK: MlDsaExtracted matches fresh Charon + Aeneas extraction."
+else
+  cp "$TMP_DIR/out/Types.lean" "$OUT_DIR/Types.lean"
+  cp "$TMP_DIR/out/Funs.lean" "$OUT_DIR/Funs.lean"
+  echo "Updated $OUT_DIR/{Types,Funs}.lean"
+fi

@@ -552,4 +552,138 @@ theorem ht_sign_with_auth_eq_ht_sign {Msg WotsSig Auth : Type}
       (xmssPkFromSig idxLeaf (wotsSign root j idxTree idxLeaf) (xmssAuth j idxTree idxLeaf) root j idxTree)
       (idxTree / 2 ^ hPrime) (idxTree % 2 ^ hPrime)
 
+/-! ### 5. Multi-signature batch verification (PR #30 `verify_batch_with_context`) vs serial -/
+
+/-- Chunked `W`-way lane-sliced batch execution of any per-item hash (`batch_f`, `batch_h`, `batch_t`)
+    across heterogeneous `PkSeed` / `Adrs` / payload tuples. Each chunk of up to `W` items runs
+    in parallel Keccak lanes (proved equal to serial per lane by `laneSliced_parStep_eq_serial`). -/
+def batchMapChunked {α β : Type} (W : Nat) (hW : 0 < W) (f : α → β) : List α → List β
+  | [] => []
+  | a :: tail =>
+    let chunk := (a :: tail).take W
+    let rest := (a :: tail).drop W
+    chunk.map f ++ batchMapChunked W hW f rest
+termination_by xs => xs.length
+decreasing_by
+  simp only [List.length_drop, List.length_cons]
+  omega
+
+/-- **Theorem 5a (Chunked `W`-way `batch_f` / `batch_h` / `batch_t` = serial `List.map`):**
+    Packing arbitrary mixed-key inputs into `W`-wide SIMD chunks produces the exact same
+    output list as evaluating each item sequentially. -/
+theorem batchMapChunked_eq_map {α β : Type} (W : Nat) (hW : 0 < W) (f : α → β) :
+    ∀ (xs : List α), batchMapChunked W hW f xs = xs.map f := by
+  intro xs
+  suffices h : ∀ n (l : List α), l.length ≤ n → batchMapChunked W hW f l = l.map f from
+    h xs.length xs (Nat.le_refl _)
+  intro n
+  induction n with
+  | zero =>
+    intro l hl
+    cases l with
+    | nil => simp [batchMapChunked]
+    | cons _ _ => simp at hl
+  | succ n ih =>
+    intro l hl
+    cases l with
+    | nil => simp [batchMapChunked]
+    | cons a tail =>
+      unfold batchMapChunked
+      dsimp only
+      have hlen : ((a :: tail).drop W).length ≤ n := by
+        simp only [List.length_drop, List.length_cons] at hl ⊢
+        omega
+      rw [ih _ hlen, ← List.map_append, List.take_append_drop]
+
+/-- Level-by-level batched auth-path climb across `B` items (models both FORS `a`-round
+    `batch_h` climb and XMSS `h'`-round `batch_h` climb in `verify_batch_with_context`). -/
+def batchClimb {Node Auth : Type}
+    (step : Nat → Node → Auth → Node) :
+    Nat → List (Node × List Auth) → List Node
+  | 0, items => items.map Prod.fst
+  | rounds + 1, items =>
+    let stepped := items.map fun (n, auths) =>
+      match auths with
+      | [] => (n, [])
+      | a :: rest => (step rounds n a, rest)
+    batchClimb step rounds stepped
+
+def serialClimb {Node Auth : Type}
+    (step : Nat → Node → Auth → Node) :
+    Nat → Node → List Auth → Node
+  | 0, n, _ => n
+  | rounds + 1, n, [] => serialClimb step rounds n []
+  | rounds + 1, n, a :: rest => serialClimb step rounds (step rounds n a) rest
+
+/-- **Theorem 5b (Batched round-synchronous climb = per-item serial climb):** -/
+theorem batchClimb_eq_serial {Node Auth : Type}
+    (step : Nat → Node → Auth → Node) :
+    ∀ (rounds : Nat) (items : List (Node × List Auth)),
+      batchClimb step rounds items =
+        items.map (fun (n, auths) => serialClimb step rounds n auths) := by
+  intro rounds
+  induction rounds with
+  | zero => intro items; rfl
+  | succ r ih =>
+    intro items
+    unfold batchClimb
+    rw [ih, List.map_map]
+    congr 1
+    funext ⟨n, auths⟩
+    cases auths <;> rfl
+
+/-- Top-level multi-signature batch verifier (`VerifyingKey::verify_batch_with_context`):
+    validates every context length `≤ 255`, runs batched FORS + batched `D`-layer hypertree
+    verification across all `B` items (possibly with distinct verifying keys), and accepts iff
+    every recovered root equals its corresponding `vk.pk_root`. -/
+def verifyBatchModel {Item Root : Type} [DecidableEq Root]
+    (W : Nat) (hW : 0 < W)
+    (ctxOk : Item → Bool)
+    (recoverRoot : Item → Root)
+    (expectedRoot : Item → Root)
+    (items : List Item) : Bool :=
+  if items.all ctxOk then
+    let roots := batchMapChunked W hW recoverRoot items
+    (roots.zip (items.map expectedRoot)).all (fun (r, e) => decide (r = e))
+  else
+    false
+
+def verifyIndividualModel {Item Root : Type} [DecidableEq Root]
+    (ctxOk : Item → Bool)
+    (recoverRoot : Item → Root)
+    (expectedRoot : Item → Root)
+    (item : Item) : Bool :=
+  ctxOk item && decide (recoverRoot item = expectedRoot item)
+
+private theorem zip_map_all_eq {α β γ : Type} (f : α → β) (g : α → γ)
+    (p : β → γ → Bool) (xs : List α) :
+    ((xs.map f).zip (xs.map g)).all (fun x => p x.fst x.snd) =
+      xs.all (fun x => p (f x) (g x)) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.map_cons, List.zip_cons_cons, List.all_cons, ih]
+
+/-- **Theorem 5c (PR #30 `verify_batch_with_context` = conjunction of individual `try_verify_with_context`):**
+    For any batch size `B ≥ 0`, lane width `W > 0`, and arbitrary (possibly mixed) verifying keys,
+    batch verification accepts if and only if every item passes individual verification. -/
+theorem verifyBatchModel_eq_all_individual {Item Root : Type} [DecidableEq Root]
+    (W : Nat) (hW : 0 < W)
+    (ctxOk : Item → Bool)
+    (recoverRoot : Item → Root)
+    (expectedRoot : Item → Root)
+    (items : List Item) :
+    verifyBatchModel W hW ctxOk recoverRoot expectedRoot items =
+      items.all (verifyIndividualModel ctxOk recoverRoot expectedRoot) := by
+  unfold verifyBatchModel verifyIndividualModel
+  rw [batchMapChunked_eq_map]
+  dsimp only
+  rw [zip_map_all_eq recoverRoot expectedRoot (fun r e => decide (r = e)) items]
+  induction items with
+  | nil => rfl
+  | cons x xs ih =>
+    cases hcx : ctxOk x <;> simp [hcx] at ih ⊢
+    · rw [← ih]
+      cases decide (∀ y ∈ xs, ctxOk y = true) <;> cases decide (recoverRoot x = expectedRoot x) <;> rfl
+
 end AwslcSlhDsaX86.ParallelEquiv

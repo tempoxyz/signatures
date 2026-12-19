@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install elan
         run: curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+      - name: Setup VCVio and Mathlib cache
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          bash ml-dsa/proofs/scripts/setup-vcvio.sh
+          (cd ml-dsa/proofs/.tools/VCVio-upstream && lake exe cache get)
       - name: Build and audit ml-dsa/proofs/lean
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
@@ -34,7 +39,7 @@ jobs:
       - name: Verify live ELF binary proofs, CT traces, and negative controls
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
-          python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py
+          python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py --skip-build
       - name: Verify Sail-x86 operand-form equivalence coverage
         run: |
           export PATH="$HOME/.elan/bin:$PATH"

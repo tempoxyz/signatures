@@ -513,9 +513,9 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
         P: MlDsaParams,
     {
         let (rho, K, tr, s1_enc, s2_enc, t0_enc) = P::split_sk(enc);
-        let s1 = P::decode_s1(s1_enc);
-        let s2 = P::decode_s2(s2_enc);
-        let t0 = P::decode_t0(t0_enc);
+        let s1 = P::try_decode_s1(s1_enc)?;
+        let s2 = P::try_decode_s2(s2_enc)?;
+        let t0 = P::try_decode_t0(t0_enc)?;
 
         if P::encode_s1(&s1) != *s1_enc
             || P::encode_s2(&s2) != *s2_enc
@@ -840,5 +840,18 @@ mod tests {
         check_signing_nonces::<MlDsa44>(65532, 16384);
         check_signing_nonces::<MlDsa65>(65530, 13107);
         check_signing_nonces::<MlDsa87>(65527, 9362);
+    }
+
+    #[test]
+    fn try_from_expanded_rejects_out_of_range_eta_without_panic() {
+        // Fill s1/s2 bytes with 0xFF so every 3-bit (eta=2) or 4-bit (eta=4) field exceeds 2*eta.
+        let bad44 = ExpandedSigningKeyBytes::<MlDsa44>::from_fn(|_| 0xFF);
+        assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&bad44).is_none());
+
+        let bad65 = ExpandedSigningKeyBytes::<MlDsa65>::from_fn(|_| 0xFF);
+        assert!(ExpandedSigningKey::<MlDsa65>::try_from_expanded(&bad65).is_none());
+
+        let bad87 = ExpandedSigningKeyBytes::<MlDsa87>::from_fn(|_| 0xFF);
+        assert!(ExpandedSigningKey::<MlDsa87>::try_from_expanded(&bad87).is_none());
     }
 }
