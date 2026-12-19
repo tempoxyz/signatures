@@ -1,0 +1,30 @@
+import AkerExtracted.Proofs
+
+#print axioms AkerExtracted.Proofs.open_auth_never_leaks_before_mac_check
+#print axioms AkerExtracted.Proofs.open_auth_never_emits_when_pending_or_aborted
+#print axioms AkerExtracted.Proofs.open_auth_after_exchange_requires_flush
+#print axioms AkerExtracted.Proofs.open_auth_after_failed_check_aborts
+#print axioms AkerExtracted.Proofs.open_auth_after_expect_requires_flush
+#print axioms AkerExtracted.Proofs.party_fsm_abort_is_permanent
+#print axioms AkerExtracted.Proofs.key_state_retired_begin_always_fails
+#print axioms AkerExtracted.Proofs.key_state_mac_abort_retires_key
+#print axioms AkerExtracted.Proofs.key_state_retired_all_ops_fail
+#print axioms AkerExtracted.Proofs.key_state_ots_rejects_c_zero_without_pin
+#print axioms AkerExtracted.Proofs.key_state_dual_budget_enforced
+#print axioms AkerExtracted.Proofs.key_state_wots_root_unique
+#print axioms AkerExtracted.Proofs.key_state_wots_two_distinct_roots_impossible
+#print axioms AkerExtracted.Proofs.key_state_wots_grafting_impossible_after_steps
+#print axioms AkerExtracted.Proofs.randomizer_seed_len_is_32
+#print axioms AkerExtracted.Proofs.randomizer_max_counter_spec
+#print axioms AkerExtracted.Proofs.randomizer_max_counter_zero_on_invalid
+#print axioms AkerExtracted.Proofs.allocate_prefix_skip_bounded
+#print axioms AkerExtracted.Proofs.allocate_prefix_rejects_overflow_depth
+#print axioms AkerExtracted.Proofs.allocate_prefix_ok_bounded
+#print axioms AkerExtracted.Proofs.pure_message_rejects_long_ctx
+#print axioms AkerExtracted.Proofs.pure_message_alg22_spec
+#print axioms AkerExtracted.Proofs.share_sel_spec
+#print axioms AkerExtracted.Proofs.gf_reduce_spec
+#print axioms AkerExtracted.Proofs.gf_mul_spec
+#print axioms AkerExtracted.Proofs.mpc_xor_reconstructs
+#print axioms AkerExtracted.Proofs.mpc_keccak_combine_reconstructs
+#print axioms AkerExtracted.Proofs.ots_prefix_joint_seed_rom_bound

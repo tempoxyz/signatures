@@ -1,0 +1,24 @@
+//! Formally verified Aker two-party SLH-DSA (FIPS 205) signing crate.
+//!
+//! All critical protocol state machines, arithmetic, framing, randomizer derivation, and
+//! prefix-allocation bounds live in `slh-dsa-aker-core` and are formally verified via
+//! Charon + Aeneas extraction to Lean 4 (`slh-dsa-aker/proofs/`).
+//!
+//! This crate wraps the verified core in an authenticated encrypted transport
+//! (`EncryptedChannel` using ChaCha20-Poly1305), rollback-protected key state, RAII
+//! zeroization, and full FIPS 205 pure signing modes interoperable with `slh-dsa`.
+
+pub use slh_dsa_aker_core as core;
+pub mod driver;
+
+pub use driver::dealer::Dealer;
+pub use driver::modes::{
+    allocate_prefix, prepare_prefix, sign_hybrid_ots, sign_prefix_cached, sign_prefix_ots,
+    sign_standard, Prefix, PrefixRecord, Usage,
+};
+pub use driver::net::{
+    encrypted_chan_pair, Abort, Chan, EncryptedChannel, EncryptedTcp, Net, Stats,
+};
+pub use driver::party::Party;
+pub use driver::rollback::{FileRollbackGuard, RollbackGuard};
+pub use driver::slhmpc::{keygen, KeyShare};

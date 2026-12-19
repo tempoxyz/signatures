@@ -1,0 +1,12 @@
+[package]
+name = "slh-dsa-aker-core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR MIT"
+description = "Pure, sans-I/O, Charon+Aeneas-extractable core for Aker two-party SLH-DSA signing."
+
+[dependencies]
+zeroize = { workspace = true }
+
+[lints.rust]
+unsafe_code = "deny"

@@ -12,6 +12,8 @@ members = [
     "ml-dsa/checkct/checkct_macros",
     "rfc6979",
     "slh-dsa",
+    "slh-dsa-aker",
+    "slh-dsa-aker/core",
     "xmss",
 ]
 # Build the freestanding driver from ml-dsa/checkct to load its target configuration.
@@ -25,6 +27,8 @@ default-members = [
     "ml-dsa",
     "rfc6979",
     "slh-dsa",
+    "slh-dsa-aker",
+    "slh-dsa-aker/core",
     "xmss",
 ]
 

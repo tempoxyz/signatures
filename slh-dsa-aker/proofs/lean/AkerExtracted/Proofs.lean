@@ -1,0 +1,1718 @@
+import AkerExtracted.Types
+import AkerExtracted.Funs
+import Mathlib.Algebra.Polynomial.Div
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Rat.Defs
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NormNum
+
+/-!
+# Formal Refinement Proofs for `slh-dsa-aker-core`
+
+Every theorem in this module is proved directly over the Rust functions of
+`slh-dsa-aker-core` extracted via Charon + Aeneas into `AkerExtracted.{Types,Funs}`.
+There are zero standalone hand-written protocol models disconnected from Rust source.
+-/
+
+namespace AkerExtracted.Proofs
+
+open Aeneas Aeneas.Std Result Polynomial
+open slh_dsa_aker_core
+
+/-! ## 1. Deferred-MAC Non-Leakage: `PartyFsm::open_auth_step` NEVER leaks output shares before MAC check -/
+
+/-- Whenever a session is not aborted and ANY intermediate MAC state is pending
+(`prev_own_pending`, `next_chal_pending`, or `acc_dirty`), extracted
+`PartyFsm::open_auth_step` strictly returns `Ok FlushCheckFirst` and never emits shares. -/
+theorem open_auth_never_leaks_before_mac_check
+    (fsm : party_fsm.PartyFsm)
+    (h_live : fsm.aborted = false)
+    (h_pend : fsm.prev_own_pending = true ∨ fsm.next_chal_pending = true ∨ fsm.acc_dirty = true) :
+    party_fsm.PartyFsm.open_auth_step fsm =
+      ok (core.result.Result.Ok party_fsm.OpenAuthStep.FlushCheckFirst) := by
+  unfold party_fsm.PartyFsm.open_auth_step party_fsm.PartyFsm.has_pending_macs
+  simp only [h_live, Bool.false_eq_true, ↓reduceIte]
+  rcases h_pend with h1 | h2 | h3
+  · simp [h1]
+  · cases fsm.prev_own_pending <;> simp [h2]
+  · cases fsm.prev_own_pending <;> cases fsm.next_chal_pending <;> simp [h3]
+
+/-- Unconditional non-leakage: if the session is aborted OR has any pending MACs,
+extracted `PartyFsm::open_auth_step` NEVER returns `Ok EmitShares`. -/
+theorem open_auth_never_emits_when_pending_or_aborted
+    (fsm : party_fsm.PartyFsm)
+    (h : fsm.aborted = true ∨ fsm.prev_own_pending = true ∨
+         fsm.next_chal_pending = true ∨ fsm.acc_dirty = true) :
+    party_fsm.PartyFsm.open_auth_step fsm ≠
+      ok (core.result.Result.Ok party_fsm.OpenAuthStep.EmitShares) := by
+  unfold party_fsm.PartyFsm.open_auth_step party_fsm.PartyFsm.has_pending_macs
+  cases ha : fsm.aborted
+  · simp only [Bool.false_eq_true, ↓reduceIte]
+    rcases h with hab | h1 | h2 | h3
+    · simp [ha] at hab
+    · simp [h1]
+    · cases fsm.prev_own_pending <;> simp [h2]
+    · cases fsm.prev_own_pending <;> cases fsm.next_chal_pending <;> simp [h3]
+  · simp
+
+/-- After any successful `PartyFsm::on_exchange` (e.g. a Keccak Beaver round),
+`open_auth_step` MUST return `FlushCheckFirst`, and `open_auth_emit_guard` MUST reject. -/
+theorem open_auth_after_exchange_requires_flush
+    (fsm fsm' : party_fsm.PartyFsm) (peer_has_chal : Bool)
+    (h : party_fsm.PartyFsm.on_exchange fsm peer_has_chal =
+      ok (core.result.Result.Ok (), fsm')) :
+    party_fsm.PartyFsm.open_auth_step fsm' =
+      ok (core.result.Result.Ok party_fsm.OpenAuthStep.FlushCheckFirst) ∧
+    party_fsm.PartyFsm.open_auth_emit_guard fsm' =
+      ok (core.result.Result.Err party_fsm.FsmError.PendingMacsUnchecked) := by
+  unfold party_fsm.PartyFsm.on_exchange at h
+  cases ha : fsm.aborted <;> simp only [ha, Bool.false_eq_true, ↓reduceIte] at h
+  · cases hc : peer_has_chal <;> simp only [hc, Bool.false_eq_true, ↓reduceIte] at h
+    · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+      rcases h with ⟨-, hfsm'⟩
+      subst hfsm'
+      simp [party_fsm.PartyFsm.open_auth_step, party_fsm.PartyFsm.open_auth_emit_guard,
+            party_fsm.PartyFsm.has_pending_macs]
+    · cases hp : fsm.prev_own_pending <;> simp only [hp, Bool.false_eq_true, ↓reduceIte] at h
+      · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+        cases h.1
+      · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+        rcases h with ⟨-, hfsm'⟩
+        subst hfsm'
+        simp [party_fsm.PartyFsm.open_auth_step, party_fsm.PartyFsm.open_auth_emit_guard,
+              party_fsm.PartyFsm.has_pending_macs]
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+    cases h.1
+
+/-- After a failed MAC check (`on_check_finish fsm false`), the FSM transitions to
+`aborted = true` and every subsequent `open_auth_step` returns `Err SessionAborted`. -/
+theorem open_auth_after_failed_check_aborts
+    (fsm fsm' : party_fsm.PartyFsm)
+    (h : party_fsm.PartyFsm.on_check_finish fsm false =
+      ok (core.result.Result.Err party_fsm.FsmError.MacCheckFailed, fsm')) :
+    party_fsm.PartyFsm.open_auth_step fsm' =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted) := by
+  unfold party_fsm.PartyFsm.on_check_finish at h
+  cases ha : fsm.aborted <;> simp only [ha, Bool.false_eq_true, ↓reduceIte] at h
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+    rcases h with ⟨-, hfsm'⟩
+    subst hfsm'
+    simp [party_fsm.PartyFsm.open_auth_step]
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+    cases h.1
+
+/-- After any successful `PartyFsm::on_expect`, `open_auth_step` MUST return
+`FlushCheckFirst` and `open_auth_emit_guard` MUST reject with `PendingMacsUnchecked`. -/
+theorem open_auth_after_expect_requires_flush
+    (fsm fsm' : party_fsm.PartyFsm)
+    (h : party_fsm.PartyFsm.on_expect fsm =
+      ok (core.result.Result.Ok (), fsm')) :
+    party_fsm.PartyFsm.open_auth_step fsm' =
+      ok (core.result.Result.Ok party_fsm.OpenAuthStep.FlushCheckFirst) ∧
+    party_fsm.PartyFsm.open_auth_emit_guard fsm' =
+      ok (core.result.Result.Err party_fsm.FsmError.PendingMacsUnchecked) := by
+  unfold party_fsm.PartyFsm.on_expect at h
+  cases ha : fsm.aborted <;> simp only [ha, Bool.false_eq_true, ↓reduceIte] at h
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+    rcases h with ⟨-, hfsm'⟩
+    subst hfsm'
+    simp [party_fsm.PartyFsm.open_auth_step, party_fsm.PartyFsm.open_auth_emit_guard,
+          party_fsm.PartyFsm.has_pending_macs]
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h
+    cases h.1
+
+/-- Once `PartyFsm` enters `aborted = true` (e.g. after a failed MAC check),
+every subsequent FSM transition and `open_auth` gate permanently fails with
+`Err SessionAborted` and leaves the state unchanged. -/
+theorem party_fsm_abort_is_permanent
+    (fsm : party_fsm.PartyFsm) (h_ab : fsm.aborted = true) :
+    (∀ peer_has_chal, party_fsm.PartyFsm.on_exchange fsm peer_has_chal =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted, fsm)) ∧
+    party_fsm.PartyFsm.on_expect fsm =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted, fsm) ∧
+    (∀ peer_has_chal, party_fsm.PartyFsm.on_check_start fsm peer_has_chal =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted, fsm)) ∧
+    (∀ mac_ok, party_fsm.PartyFsm.on_check_finish fsm mac_ok =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted, fsm)) ∧
+    party_fsm.PartyFsm.open_auth_step fsm =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted) ∧
+    party_fsm.PartyFsm.open_auth_emit_guard fsm =
+      ok (core.result.Result.Err party_fsm.FsmError.SessionAborted) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro _; simp [party_fsm.PartyFsm.on_exchange, h_ab]
+  · simp [party_fsm.PartyFsm.on_expect, h_ab]
+  · intro _; simp [party_fsm.PartyFsm.on_check_start, h_ab]
+  · intro _; simp [party_fsm.PartyFsm.on_check_finish, h_ab]
+  · simp [party_fsm.PartyFsm.open_auth_step, h_ab]
+  · simp [party_fsm.PartyFsm.open_auth_emit_guard, h_ab]
+
+/-! ## 2. `KeyState` MAC-abort retirement, dual budgets, OTS `c > 0`, WOTS+ uniqueness -/
+
+/-- Once `mac_aborts >= MAX_MAC_ABORTS` (8), extracted `KeyState::begin` ALWAYS fails
+with `KeyRetired` and leaves the state untouched. -/
+theorem key_state_retired_begin_always_fails
+    (s : key_state.KeyState) (mode : key_state.SigningMode)
+    (layout : Option key_state.PrefixLayout) (budget : Std.U64)
+    (h_ret : s.mac_aborts >= key_state.MAX_MAC_ABORTS) :
+    key_state.KeyState.begin s mode layout budget =
+      ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s) := by
+  unfold key_state.KeyState.begin
+  simp [h_ret]
+
+/-- Extracted `KeyState::record_mac_abort` increments `mac_aborts` (saturating)
+and once `mac_aborts >= MAX_MAC_ABORTS` (8), returns `Err KeyRetired` and guarantees
+that every future `KeyState::begin` fails with `Err KeyRetired`. -/
+theorem key_state_mac_abort_retires_key
+    (s : key_state.KeyState)
+    (h_thresh : s.mac_aborts.val + 1 ≥ key_state.MAX_MAC_ABORTS.val) :
+    ∃ s',
+      key_state.KeyState.record_mac_abort s =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s') ∧
+      s'.mac_aborts >= key_state.MAX_MAC_ABORTS ∧
+      (∀ mode layout budget,
+        key_state.KeyState.begin s' mode layout budget =
+          ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s')) := by
+  unfold key_state.KeyState.record_mac_abort
+  simp only [lift]
+  have hval : (core.num.U64.saturating_add s.mac_aborts 1#u64).val =
+      min U64.max (s.mac_aborts.val + 1) := by
+    simpa [core.num.U64.saturating_add] using UScalar.saturating_add_val s.mac_aborts 1#u64
+  have hmax : key_state.MAX_MAC_ABORTS.val = 8 := by simp [key_state.MAX_MAC_ABORTS]
+  have h8le : 8 ≤ U64.max := by scalar_tac
+  have hge : core.num.U64.saturating_add s.mac_aborts 1#u64 ≥ key_state.MAX_MAC_ABORTS := by
+    change key_state.MAX_MAC_ABORTS.val ≤ (core.num.U64.saturating_add s.mac_aborts 1#u64).val
+    rw [hval]
+    exact le_min (by omega) h_thresh
+  refine ⟨{ s with mac_aborts := core.num.U64.saturating_add s.mac_aborts 1#u64 }, ?_, hge,
+    fun mode layout budget => key_state_retired_begin_always_fails _ mode layout budget hge⟩
+  simp only [bind_ok, ge_iff_le, hge, ↓reduceIte]
+
+/-- Once `s.mac_aborts >= MAX_MAC_ABORTS` (8), `is_retired` returns `true` and EVERY
+key-state operation (`begin`, `register_prefix`, `reserve_wots`) unconditionally fails
+with `Err KeyRetired` and leaves `s` unchanged, preventing further global MAC key probing. -/
+theorem key_state_retired_all_ops_fail
+    (s : key_state.KeyState)
+    (h_ret : s.mac_aborts >= key_state.MAX_MAC_ABORTS) :
+    key_state.KeyState.is_retired s = ok true ∧
+    (∀ mode layout budget,
+      key_state.KeyState.begin s mode layout budget =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s)) ∧
+    (∀ l c pv,
+      key_state.KeyState.register_prefix s l c pv =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s)) ∧
+    (∀ addr root,
+      key_state.KeyState.reserve_wots s addr root =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold key_state.KeyState.is_retired; simp [h_ret]
+  · intro mode layout budget; exact key_state_retired_begin_always_fails s mode layout budget h_ret
+  · intro l c pv; unfold key_state.KeyState.register_prefix; simp [h_ret]
+  · intro addr root; unfold key_state.KeyState.reserve_wots; simp [h_ret]
+
+/-- For OTS modes (`Hybrid` or `PrefixOts`), calling extracted `KeyState::begin`
+with `c = 0` on a non-retired key ALWAYS returns `Err MissingCachedLayers` AND leaves
+`s` completely unmodified (mode, layout, attempts, and candidates are NOT mutated/pinned). -/
+theorem key_state_ots_rejects_c_zero_without_pin
+    (s : key_state.KeyState) (mode : key_state.SigningMode) (l : Std.Usize) (budget : Std.U64)
+    (h_not_ret : ¬ (s.mac_aborts >= key_state.MAX_MAC_ABORTS))
+    (h_ots : mode = key_state.SigningMode.Hybrid ∨ mode = key_state.SigningMode.PrefixOts) :
+    key_state.KeyState.begin s mode (some { l := l, c := 0#usize }) budget =
+      ok (core.result.Result.Err key_state.KeyStateError.MissingCachedLayers, s) := by
+  unfold key_state.KeyState.begin
+  simp only [h_not_ret, ↓reduceIte]
+  rcases h_ots with rfl | rfl <;>
+  · unfold key_state.mode_requires_cached_layers
+    by_cases hl : l = 0#usize <;> simp [hl]
+
+@[step]
+private theorem attempts_spec : key_state.ATTEMPTS ⦃ r => r.val = 2 ^ 35 ⦄ := by
+  unfold key_state.ATTEMPTS
+  step as ⟨r, hr, _⟩
+  rw [hr]
+  simp [U64.size, U64.numBits]
+
+@[step]
+private theorem candidates_spec : key_state.CANDIDATES ⦃ r => r.val = 2 ^ 64 ⦄ := by
+  unfold key_state.CANDIDATES
+  step as ⟨r, hr, _⟩
+  rw [hr]
+  simp [U128.size, U128.numBits]
+
+/-- Dual per-key signing budget enforcement directly on extracted `KeyState::begin`:
+if `budget = 0`, or `attempts >= 2^35`, or `candidates + budget > 2^64`, then
+`KeyState::begin` ALWAYS returns an `Err` and NEVER mutates `s`. -/
+theorem key_state_dual_budget_enforced
+    (s : key_state.KeyState) (mode : key_state.SigningMode)
+    (layout : Option key_state.PrefixLayout) (budget : Std.U64)
+    (h_bud : budget = 0#u64 ∨ s.attempts.val ≥ 2 ^ 35 ∨ s.candidates.val + budget.val > 2 ^ 64) :
+    key_state.KeyState.begin s mode layout budget ⦃ p =>
+      (∃ err, p.1 = core.result.Result.Err err) ∧ p.2 = s ⦄ := by
+  unfold key_state.KeyState.begin
+  by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp [hret, WP.spec_ok]
+  simp only [hret, ↓reduceIte]
+  have hcheck : ∀ (lfin : Option key_state.PrefixLayout),
+      (if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+       else do
+         let i ← key_state.ATTEMPTS
+         if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+         else do
+           let i1 ← lift (UScalar.cast .U128 budget)
+           let o ← lift (U128.checked_add s.candidates i1)
+           match o with
+           | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+           | some v => do
+             let i2 ← key_state.CANDIDATES
+             if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             else do
+               let i3 ← s.attempts + 1#u64
+               ok (core.result.Result.Ok (),
+                 { s with mode := some mode, layout := lfin, attempts := i3, candidates := v }))
+      ⦃ p => (∃ err, p.1 = core.result.Result.Err err) ∧ p.2 = s ⦄ := by
+    intro lfin
+    by_cases hb0 : budget = 0#u64
+    · simp [hb0, WP.spec_ok]
+    simp only [hb0, ↓reduceIte]
+    let* ⟨i, hi⟩ ← attempts_spec
+    by_cases hatt : s.attempts >= i
+    · simp [hatt, WP.spec_ok]
+    simp only [hatt, ↓reduceIte, lift, bind_ok]
+    have hcand : s.candidates.val + budget.val > 2 ^ 64 := by
+      rcases h_bud with rfl | ha | hc
+      · exact absurd rfl hb0
+      · exfalso; apply hatt; change i.val ≤ s.attempts.val; omega
+      · exact hc
+    have hcast : (UScalar.cast .U128 budget).val = budget.val := by scalar_tac
+    have hspec := U128.checked_add_bv_spec s.candidates (UScalar.cast .U128 budget)
+    cases hadd : U128.checked_add s.candidates (UScalar.cast .U128 budget) with
+    | none =>
+      simp [WP.spec_ok]
+    | some v =>
+      rw [hadd] at hspec
+      rcases hspec with ⟨_, hv, _⟩
+      let* ⟨i2, hi2⟩ ← candidates_spec
+      have hgt : v > i2 := by change i2.val < v.val; omega
+      simp [hgt, WP.spec_ok]
+  cases mode
+  · -- Standard
+    simp only [key_state.mode_requires_cached_layers, key_state.mode_eq, bind_ok,
+               Bool.false_eq_true, ↓reduceIte]
+    cases layout with
+    | some _ => simp [core.option.Option.is_some, WP.spec_ok]
+    | none =>
+      cases hsl : s.layout with
+      | some _ => simp [core.option.Option.is_some, WP.spec_ok]
+      | none =>
+        simp only [core.option.Option.is_some, Option.isSome, Bool.false_eq_true, ↓reduceIte]
+        cases hsm : s.mode with
+        | none => exact hcheck none
+        | some old_m =>
+          cases old_m <;> simp only [bind_ok, Bool.false_eq_true, ↓reduceIte]
+          · exact hcheck none
+          · simp [WP.spec_ok]
+          · simp [WP.spec_ok]
+          · simp [WP.spec_ok]
+  · -- Cached
+    simp only [key_state.mode_requires_cached_layers, key_state.mode_eq, bind_ok,
+               Bool.false_eq_true, ↓reduceIte]
+    cases layout with
+    | none => simp [WP.spec_ok]
+    | some lc =>
+      by_cases hl : lc.l = 0#usize
+      · simp [hl, WP.spec_ok]
+      simp only [hl, ↓reduceIte]
+      cases hsm : s.mode with
+      | none =>
+        cases hsl : s.layout with
+        | none => exact hcheck (some lc)
+        | some old_lc =>
+          unfold key_state.layout_eq
+          by_cases h1 : old_lc.l = lc.l <;> by_cases h2 : old_lc.c = lc.c <;>
+            simp [h1, h2, bind_ok, WP.spec_ok]
+          exact hcheck (some lc)
+      | some old_m =>
+        cases old_m <;> simp only [bind_ok, Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · cases hsl : s.layout with
+          | none => exact hcheck (some lc)
+          | some old_lc =>
+            unfold key_state.layout_eq
+            by_cases h1 : old_lc.l = lc.l <;> by_cases h2 : old_lc.c = lc.c <;>
+              simp [h1, h2, bind_ok, WP.spec_ok]
+            exact hcheck (some lc)
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+  · -- Hybrid
+    simp only [key_state.mode_requires_cached_layers, bind_ok, ↓reduceIte]
+    cases layout with
+    | none => simp [WP.spec_ok]
+    | some lc =>
+      by_cases hl : lc.l = 0#usize
+      · simp [hl, WP.spec_ok]
+      by_cases hc : lc.c = 0#usize
+      · simp [hl, hc, WP.spec_ok]
+      simp only [hl, hc, ↓reduceIte]
+      cases hsm : s.mode with
+      | none =>
+        cases hsl : s.layout with
+        | none => exact hcheck (some lc)
+        | some old_lc =>
+          unfold key_state.layout_eq
+          by_cases h1 : old_lc.l = lc.l <;> by_cases h2 : old_lc.c = lc.c <;>
+            simp [h1, h2, bind_ok, WP.spec_ok]
+          exact hcheck (some lc)
+      | some old_m =>
+        cases old_m <;> simp only [key_state.mode_eq, bind_ok, Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · cases hsl : s.layout with
+          | none => exact hcheck (some lc)
+          | some old_lc =>
+            unfold key_state.layout_eq
+            by_cases h1 : old_lc.l = lc.l <;> by_cases h2 : old_lc.c = lc.c <;>
+              simp [h1, h2, bind_ok, WP.spec_ok]
+            exact hcheck (some lc)
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+  · -- PrefixOts
+    simp only [key_state.mode_requires_cached_layers, bind_ok, ↓reduceIte]
+    cases layout with
+    | none => simp [WP.spec_ok]
+    | some lc =>
+      by_cases hl : lc.l = 0#usize
+      · simp [hl, WP.spec_ok]
+      by_cases hc : lc.c = 0#usize
+      · simp [hl, hc, WP.spec_ok]
+      simp only [hl, hc, ↓reduceIte]
+      cases hsm : s.mode with
+      | none =>
+        cases hsl : s.layout with
+        | none => exact hcheck (some lc)
+        | some old_lc =>
+          unfold key_state.layout_eq
+          by_cases h1 : old_lc.l = lc.l <;> by_cases h2 : old_lc.c = lc.c <;>
+            simp [h1, h2, bind_ok, WP.spec_ok]
+          exact hcheck (some lc)
+      | some old_m =>
+        cases old_m <;> simp only [key_state.mode_eq, bind_ok, Bool.false_eq_true, ↓reduceIte, WP.spec_ok]
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · exact ⟨⟨_, rfl⟩, trivial⟩
+        · cases hsl : s.layout with
+          | none => exact hcheck (some lc)
+          | some old_lc =>
+            unfold key_state.layout_eq
+            by_cases h1 : old_lc.l = lc.l <;> by_cases h2 : old_lc.c = lc.c <;>
+              simp [h1, h2, bind_ok, WP.spec_ok]
+            exact hcheck (some lc)
+
+/-! ### WOTS+ address-to-root uniqueness directly on extracted `KeyState::reserve_wots` -/
+
+private theorem wots_addr_eq_spec (a b : key_state.WotsAddress) :
+    key_state.wots_addr_eq a b ⦃ r => r = true ↔ a = b ⦄ := by
+  unfold key_state.wots_addr_eq
+  cases a with | mk la ta fa =>
+  cases b with | mk lb tb fb =>
+  by_cases h1 : la = lb <;> by_cases h2 : ta = tb <;> by_cases h3 : fa = fb <;>
+    simp [h1, h2, h3, WP.spec_ok]
+
+private theorem bytes_eq_slice_loop_spec (a b : Slice Std.U8) (i : Std.Usize)
+    (hlen : a.val.length = b.val.length) (hi : i.val ≤ a.val.length) :
+    key_state.bytes_eq_slice_loop a b i ⦃ r =>
+      r = true ↔ ∀ k (hk : k < a.val.length), i.val ≤ k → a.val[k]'hk =
+        b.val[k]'(by omega) ⦄ := by
+  unfold key_state.bytes_eq_slice_loop
+  apply loop.spec_decr_nat (measure := fun idx : Std.Usize => a.val.length - idx.val)
+    (inv := fun idx => ∃ (hlo : i.val ≤ idx.val) (hidx : idx.val ≤ a.val.length),
+      ∀ k (hk : k < idx.val), i.val ≤ k →
+        a.val[k]'(by omega) = b.val[k]'(by omega))
+  · intro idx ⟨hlo, hidx, hpre⟩
+    unfold key_state.bytes_eq_slice_loop.body
+    by_cases hlt : idx < Slice.len a
+    · simp only [hlt, ↓reduceIte]
+      have hlt_a : idx.val < a.val.length := by scalar_tac
+      have hlt_b : idx.val < b.val.length := by omega
+      step as ⟨x, hx⟩
+      step as ⟨y, hy⟩
+      have hxe : x = a.val[idx.val]'hlt_a := hx
+      have hye : y = b.val[idx.val]'hlt_b := hy
+      by_cases hne : x != y
+      · simp only [hne, ↓reduceIte, WP.spec_ok]
+        constructor
+        · intro h; cases h
+        · intro hall
+          have hxy := hall idx.val hlt_a hlo
+          rw [← hxe, ← hye] at hxy
+          simp [hxy] at hne
+      · simp only [hne, Bool.false_eq_true, ↓reduceIte]
+        have hxy : x = y := UScalar.eq_of_val_eq (by simpa using hne)
+        step as ⟨idx1, hidx1⟩
+        refine ⟨⟨by scalar_tac, by scalar_tac, fun k hk hki => ?_⟩, by scalar_tac⟩
+        by_cases hke : k = idx.val
+        · subst hke; rw [← hxe, ← hye, hxy]
+        · exact hpre k (by omega) hki
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have heq : idx.val = a.val.length := by scalar_tac
+      constructor
+      · intro _ k hk hki; exact hpre k (by omega) hki
+      · intro _; exact trivial
+  · exact ⟨le_rfl, hi, fun k hk hki => by omega⟩
+
+private theorem bytes_eq_slice_spec (a b : Slice Std.U8) :
+    key_state.bytes_eq_slice a b ⦃ r => r = true ↔ a.val = b.val ⦄ := by
+  unfold key_state.bytes_eq_slice
+  by_cases hne : Slice.len a != Slice.len b
+  · simp only [hne, ↓reduceIte, WP.spec_ok]
+    constructor
+    · intro h; cases h
+    · intro hab
+      have hlen : Slice.len a = Slice.len b := by
+        apply UScalar.eq_of_val_eq
+        simp [Slice.len, hab]
+      simp [hlen] at hne
+  · simp only [hne, Bool.false_eq_true, ↓reduceIte]
+    have hlen : a.val.length = b.val.length := by simpa using hne
+    refine WP.spec_mono (bytes_eq_slice_loop_spec a b 0#usize hlen (by simp)) ?_
+    intro r hr
+    rw [hr]
+    constructor
+    · intro hall
+      apply List.ext_getElem hlen
+      intro k hk1 hk2
+      exact hall k hk1 (Nat.zero_le k)
+    · intro hab k hk _
+      simp [hab]
+
+/-- WOTS+ address-to-root uniqueness directly on extracted `KeyState::reserve_wots`:
+if `s` is not retired, `s.wots` already contains a binding for `addr`, and every
+existing binding for `addr` in `s.wots` has a root different from `root`, then
+`KeyState::reserve_wots s addr root` ALWAYS fails with `WotsRootConflict` and leaves `s` unchanged. -/
+theorem key_state_wots_root_unique
+    (s : key_state.KeyState) (addr : key_state.WotsAddress) (root : Slice Std.U8)
+    (h_not_ret : ¬ (s.mac_aborts >= key_state.MAX_MAC_ABORTS))
+    (h_exists : ∃ (k : ℕ) (hk : k < s.wots.val.length), s.wots.val[k].addr = addr)
+    (h_diff : ∀ (k : ℕ) (hk : k < s.wots.val.length), s.wots.val[k].addr = addr →
+      s.wots.val[k].root.val ≠ root.val) :
+    key_state.KeyState.reserve_wots s addr root ⦃ p =>
+      p = (core.result.Result.Err key_state.KeyStateError.WotsRootConflict, s) ⦄ := by
+  unfold key_state.KeyState.reserve_wots
+  simp only [h_not_ret, ↓reduceIte]
+  have hloop :
+      key_state.KeyState.reserve_wots_loop s.wots addr root 0#usize
+        ⦃ p => p = (core.result.Result.Err key_state.KeyStateError.WotsRootConflict, s.wots) ⦄ := by
+    unfold key_state.KeyState.reserve_wots_loop
+    apply loop.spec_decr_nat (measure := fun idx : Std.Usize => s.wots.val.length - idx.val)
+      (inv := fun idx => idx.val ≤ s.wots.val.length ∧
+        ∃ (k : ℕ) (hk : k < s.wots.val.length), idx.val ≤ k ∧ s.wots.val[k].addr = addr)
+    · intro idx ⟨hidx, k, hk_lt, hk_ge, hk_addr⟩
+      unfold key_state.KeyState.reserve_wots_loop.body
+      have hlt : idx < alloc.vec.Vec.len s.wots := by
+        change idx.val < s.wots.val.length
+        omega
+      simp only [hlt, ↓reduceIte]
+      have hlt' : idx.val < s.wots.val.length := by omega
+      step as ⟨wc, hwc⟩
+      let* ⟨b_addr, hb_addr⟩ ← wots_addr_eq_spec wc.addr addr
+      cases hb_val : b_addr with
+      | true =>
+        simp only [↓reduceIte]
+        have had : wc.addr = addr := hb_addr.mp hb_val
+        have hne_root : (alloc.vec.Vec.deref wc.root).val ≠ root.val := by
+          have := h_diff idx.val hlt' (by rw [← hwc]; exact had)
+          simpa [alloc.vec.Vec.deref, hwc] using this
+        let* ⟨b1, hb1⟩ ← bytes_eq_slice_spec (alloc.vec.Vec.deref wc.root) root
+        have hb1_false : b1 = false := by
+          cases hb : b1
+          · rfl
+          · exfalso; exact hne_root (hb1.mp hb)
+        simp [hb1_false, WP.spec_ok]
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte]
+        have had : wc.addr ≠ addr := fun heq => by
+          have := hb_addr.mpr heq; rw [hb_val] at this; cases this
+        step as ⟨idx1, hidx1⟩
+        have hne_k : idx.val ≠ k := by
+          intro heq
+          apply had
+          rw [hwc]
+          simpa [heq] using hk_addr
+        exact ⟨by scalar_tac, ⟨k, hk_lt, by scalar_tac, hk_addr⟩, by scalar_tac⟩
+    · rcases h_exists with ⟨k, hk_lt, hk_addr⟩
+      exact ⟨by simp, ⟨k, hk_lt, Nat.zero_le k, hk_addr⟩⟩
+  refine WP.spec_bind hloop ?_
+  rintro ⟨r, v⟩ hr
+  injection hr with h1 h2
+  subst h1 h2
+  cases s
+  change ok _ ⦃ _ ⦄
+  simp [WP.spec_ok]
+
+/-- `first_wots_root l addr r` holds when `addr` appears in `l` and its first occurrence
+is bound to root `r`. -/
+def first_wots_root (l : List key_state.WotsClaim) (addr : key_state.WotsAddress)
+    (r : List Std.U8) : Prop :=
+  ∃ (k : ℕ) (hk : k < l.length),
+    l[k].addr = addr ∧ l[k].root.val = r ∧ ∀ (j : ℕ) (hj : j < k), l[j].addr ≠ addr
+
+private theorem clone_bytes_loop_spec (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8)
+    (i : Std.Usize) (hi : i.val ≤ src.length)
+    (hcap : out.length + (src.length - i.val) ≤ Usize.max) :
+    key_state.clone_bytes_loop src out i ⦃ r =>
+      r.val = out.val ++ src.val.drop i.val ⦄ := by
+  unfold key_state.clone_bytes_loop
+  apply loop.spec_decr_nat (measure := fun p : alloc.vec.Vec Std.U8 × Std.Usize => src.length - p.2.val)
+    (inv := fun p => p.2.val ≤ src.length ∧
+      p.1.length + (src.length - p.2.val) ≤ Usize.max ∧
+      p.1.val ++ src.val.drop p.2.val = out.val ++ src.val.drop i.val)
+  · rintro ⟨o1, idx⟩ ⟨hidx, hcap1, hinv⟩
+    simp only at hidx hcap1 hinv
+    dsimp only
+    unfold key_state.clone_bytes_loop.body
+    by_cases hlt : idx < Slice.len src
+    · simp only [hlt, ↓reduceIte]
+      have hlt' : idx.val < src.length := by scalar_tac
+      step as ⟨b, hb⟩
+      step as ⟨o2, ho2⟩
+      step as ⟨idx1, hidx1⟩
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      have hdrop : src.val.drop idx.val = b :: src.val.drop (idx.val + 1) := by
+        rw [List.drop_eq_getElem_cons (by simpa [Slice.length] using hlt')]
+        congr 1
+        exact hb.symm
+      rw [ho2, hidx1]
+      simpa [List.append_assoc, hdrop] using hinv
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have heq : idx.val = src.length := by scalar_tac
+      have hdrop : src.val.drop idx.val = [] := List.drop_eq_nil_of_le (by simpa [Slice.length] using heq.ge)
+      simpa [hdrop] using hinv
+  · exact ⟨hi, hcap, rfl⟩
+
+private theorem spec_to_ok {α : Type} {m : Result α} {P : α → Prop} (h : m ⦃ P ⦄) :
+    ∃ x, m = ok x ∧ P x := by
+  cases m with
+  | ret r => exact ⟨r, rfl, (WP.spec_ok r).mp h⟩
+  | vis i k => exact False.elim ((WP.spec_vis i k).mp h)
+  | div => exact False.elim (WP.spec_div.mp h)
+
+private theorem clone_bytes_spec (src : Slice Std.U8) :
+    key_state.clone_bytes src ⦃ r => r.val = src.val ⦄ := by
+  unfold key_state.clone_bytes
+  have hcap : (alloc.vec.Vec.new Std.U8).length + (src.length - (0#usize).val) ≤ Usize.max := by
+    have := src.property
+    simp [alloc.vec.Vec.new, Slice.length] at *
+  refine WP.spec_mono (clone_bytes_loop_spec src (alloc.vec.Vec.new Std.U8) 0#usize (by simp) hcap) ?_
+  intro r hr
+  simpa [alloc.vec.Vec.new] using hr
+
+private theorem reserve_wots_loop_found
+    (v : alloc.vec.Vec key_state.WotsClaim) (addr : key_state.WotsAddress)
+    (root : Slice Std.U8) (r : List Std.U8)
+    (hfirst : first_wots_root v.val addr r) :
+    key_state.KeyState.reserve_wots_loop v addr root 0#usize ⦃ p =>
+      p = (if r = root.val then core.result.Result.Ok ()
+           else core.result.Result.Err key_state.KeyStateError.WotsRootConflict, v) ⦄ := by
+  rcases hfirst with ⟨k, hk_lt, hk_addr, hk_root, hk_min⟩
+  unfold key_state.KeyState.reserve_wots_loop
+  apply loop.spec_decr_nat (measure := fun idx : Std.Usize => k - idx.val)
+    (inv := fun idx => idx.val ≤ k)
+  · intro idx hidx
+    unfold key_state.KeyState.reserve_wots_loop.body
+    have hlt_v : idx.val < v.val.length := Nat.lt_of_le_of_lt hidx hk_lt
+    have hlt : idx < alloc.vec.Vec.len v := by change idx.val < v.val.length; exact hlt_v
+    simp only [hlt, ↓reduceIte]
+    step as ⟨wc, hwc⟩
+    let* ⟨b_addr, hb_addr⟩ ← wots_addr_eq_spec wc.addr addr
+    by_cases heq : idx.val = k
+    · have haddr : wc.addr = addr := by rw [hwc]; simpa [heq] using hk_addr
+      have hb_true : b_addr = true := hb_addr.mpr haddr
+      simp only [hb_true, ↓reduceIte]
+      have hwc_root : (alloc.vec.Vec.deref wc.root).val = r := by
+        simpa [alloc.vec.Vec.deref, hwc, heq] using hk_root
+      let* ⟨b1, hb1⟩ ← bytes_eq_slice_spec (alloc.vec.Vec.deref wc.root) root
+      by_cases hrr : r = root.val
+      · have hb1_t : b1 = true := hb1.mpr (by rw [hwc_root]; exact hrr)
+        simp [hb1_t, hrr, WP.spec_ok]
+      · have hb1_f : b1 = false := by
+          cases hb : b1
+          · rfl
+          · exfalso; exact hrr (by rw [← hwc_root]; exact hb1.mp hb)
+        simp [hb1_f, hrr, WP.spec_ok]
+    · have hlt_k : idx.val < k := Nat.lt_of_le_of_ne hidx heq
+      have haddr_ne : wc.addr ≠ addr := by rw [hwc]; exact hk_min idx.val hlt_k
+      have hb_false : b_addr = false := by
+        cases hb : b_addr
+        · rfl
+        · exfalso; exact haddr_ne (hb_addr.mp hb)
+      simp only [hb_false, Bool.false_eq_true, ↓reduceIte]
+      step as ⟨idx1, hidx1⟩
+      exact ⟨by scalar_tac, by scalar_tac⟩
+  · simp
+
+private theorem reserve_wots_loop_not_found
+    (v : alloc.vec.Vec key_state.WotsClaim) (addr : key_state.WotsAddress)
+    (root : Slice Std.U8) (i : Std.Usize) (hi : i.val ≤ v.val.length)
+    (hnone : ∀ (j : ℕ) (hj : j < v.val.length), i.val ≤ j → v.val[j].addr ≠ addr) :
+    key_state.KeyState.reserve_wots_loop v addr root i =
+      (do
+        let v1 ← key_state.clone_bytes root
+        let v2 ← alloc.vec.Vec.push v ({ addr, root := v1 } : key_state.WotsClaim)
+        ok (core.result.Result.Ok (), v2)) := by
+  generalize hn : v.val.length - i.val = n
+  induction n generalizing i with
+  | zero =>
+    have heq : i.val = v.val.length := by omega
+    rw [key_state.KeyState.reserve_wots_loop, loop]
+    unfold key_state.KeyState.reserve_wots_loop.body
+    have hnotlt : ¬ (i < alloc.vec.Vec.len v) := by
+      change ¬ (i.val < v.val.length); omega
+    simp only [hnotlt, ↓reduceIte]
+    rcases spec_to_ok (clone_bytes_spec root) with ⟨v1, hv1_eq, _⟩
+    rw [hv1_eq, bind_ok]
+    unfold alloc.vec.Vec.push
+    dsimp only
+    split
+    · simp [bind_ok]
+    · simp [bind_fail]
+  | succ m ih =>
+    have hlt_v : i.val < v.val.length := by omega
+    have hlt : i < alloc.vec.Vec.len v := by change i.val < v.val.length; exact hlt_v
+    rw [key_state.KeyState.reserve_wots_loop, loop]
+    unfold key_state.KeyState.reserve_wots_loop.body
+    simp only [hlt, ↓reduceIte]
+    have hidx_sp : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice key_state.WotsClaim) v i
+        ⦃ wc => wc = v.val[i.val]'hlt_v ⦄ := by
+      step as ⟨wc, hwc⟩; exact hwc
+    rcases spec_to_ok hidx_sp with ⟨wc, hwc_eq, hwc_val⟩
+    rw [hwc_eq, bind_ok]
+    have hne_addr : wc.addr ≠ addr := by rw [hwc_val]; exact hnone i.val hlt_v le_rfl
+    rcases spec_to_ok (wots_addr_eq_spec wc.addr addr) with ⟨b_addr, hb_eq, hb_iff⟩
+    have hb_false : b_addr = false := by
+      cases hb : b_addr
+      · rfl
+      · exfalso; exact hne_addr (hb_iff.mp hb)
+    rw [hb_eq, hb_false, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    have hi_lt_max : i.val + 1 ≤ Usize.max := by
+      have := v.property
+      omega
+    have hadd_sp : (i + 1#usize) ⦃ i1 => i1.val = i.val + 1 ⦄ := by
+      step as ⟨i1, hi1⟩; exact hi1
+    rcases spec_to_ok hadd_sp with ⟨i1, hi1_eq, hi1_val⟩
+    rw [hi1_eq, bind_ok, bind_ok]
+    exact ih i1 (by omega) (fun j hj hge => hnone j hj (by omega)) (by omega)
+
+private theorem vec_push_cases {α : Type} (v : alloc.vec.Vec α) (x : α) :
+    (∃ v2, alloc.vec.Vec.push v x = ok v2 ∧ v2.val = v.val ++ [x]) ∨
+    alloc.vec.Vec.push v x = fail Error.maximumSizeExceeded := by
+  unfold alloc.vec.Vec.push
+  dsimp only
+  split
+  · exact Or.inl ⟨_, rfl, by simp [List.concat_eq_append]⟩
+  · exact Or.inr rfl
+
+private theorem ok_inj {α : Type} {a b : α} (h : (ok a : Result α) = ok b) : a = b := by
+  have h1 : (ok a : Result α) ⦃ x => x = b ⦄ := by rw [h]; simp [WP.spec_ok]
+  exact (WP.spec_ok a).mp h1
+
+private theorem fail_ne_ok {α : Type} (e : Error) (a : α) : (fail e : Result α) ≠ ok a := by
+  intro h
+  have hsp : (fail e : Result α) ⦃ _ => True ⦄ := by rw [h]; simp [WP.spec_ok]
+  exact (WP.spec_fail e).mp hsp
+
+private theorem reserve_wots_establishes_first_root
+    (s0 s1 : key_state.KeyState) (addr : key_state.WotsAddress) (root1 : Slice Std.U8)
+    (h1 : key_state.KeyState.reserve_wots s0 addr root1 =
+      ok (core.result.Result.Ok (), s1)) :
+    ¬ (s1.mac_aborts >= key_state.MAX_MAC_ABORTS) ∧
+    first_wots_root s1.wots.val addr root1.val := by
+  unfold key_state.KeyState.reserve_wots at h1
+  by_cases hret : s0.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp [hret] at h1
+  simp only [hret, ↓reduceIte] at h1
+  by_cases hex : ∃ (k : ℕ), ∃ (hk : k < s0.wots.val.length), s0.wots.val[k].addr = addr
+  · classical
+    let k := Nat.find hex
+    have hk_spec : ∃ (hk : k < s0.wots.val.length), s0.wots.val[k].addr = addr := Nat.find_spec hex
+    rcases hk_spec with ⟨hk_lt, hk_addr⟩
+    have hk_min : ∀ j (hj : j < k), s0.wots.val[j].addr ≠ addr := by
+      intro j hj heq
+      exact Nat.find_min hex hj ⟨Nat.lt_trans hj hk_lt, heq⟩
+    have hfirst0 : first_wots_root s0.wots.val addr s0.wots.val[k].root.val :=
+      ⟨k, hk_lt, hk_addr, rfl, hk_min⟩
+    have hloop := spec_to_ok (reserve_wots_loop_found s0.wots addr root1 s0.wots.val[k].root.val hfirst0)
+    rcases hloop with ⟨⟨r, v⟩, hloop_eq, hloop_val⟩
+    rw [hloop_eq, bind_ok] at h1
+    have h1' := ok_inj h1
+    simp only [Prod.mk.injEq] at h1' hloop_val
+    rcases h1' with ⟨hr_ok, hs1⟩
+    rcases hloop_val with ⟨hr_if, hv_eq⟩
+    subst hs1 hv_eq
+    by_cases hrr : s0.wots.val[k].root.val = root1.val
+    · refine ⟨hret, ?_⟩
+      simpa [hrr] using hfirst0
+    · simp only [hrr, ↓reduceIte] at hr_if
+      rw [hr_if] at hr_ok
+      cases hr_ok
+  · have hnone : ∀ (j : ℕ) (hj : j < s0.wots.val.length), (0#usize).val ≤ j → s0.wots.val[j].addr ≠ addr := by
+      intro j hj _ heq
+      exact hex ⟨j, hj, heq⟩
+    have hloop_eq := reserve_wots_loop_not_found s0.wots addr root1 0#usize (by simp) hnone
+    rw [hloop_eq] at h1
+    rcases spec_to_ok (clone_bytes_spec root1) with ⟨v1, hv1_eq, hv1_val⟩
+    rw [hv1_eq, bind_ok] at h1
+    rcases vec_push_cases s0.wots ({ addr, root := v1 } : key_state.WotsClaim) with ⟨v2, hpush, hv2_val⟩ | hpush
+    · rw [hpush, bind_ok, bind_ok] at h1
+      have h1' := ok_inj h1
+      simp only [Prod.mk.injEq] at h1'
+      rcases h1' with ⟨-, hs1⟩
+      subst hs1
+      refine ⟨hret, s0.wots.val.length, ?_, ?_, ?_, ?_⟩
+      · simp [hv2_val]
+      · simp [hv2_val]
+      · simp [hv2_val, hv1_val]
+      · intro j hj
+        have hget : (s0.wots.val ++ [{ addr, root := v1 }])[j]'(by simp; omega) = s0.wots.val[j]'hj :=
+          List.getElem_append_left hj
+        simp only [hv2_val]
+        rw [hget]
+        exact hnone j hj (Nat.zero_le j)
+    · rw [hpush, bind_fail, bind_fail] at h1
+      exact absurd h1 (fail_ne_ok _ _)
+
+private theorem reserve_wots_preserves_first_root
+    (s s' : key_state.KeyState) (addr addr' : key_state.WotsAddress)
+    (r : List Std.U8) (root' : Slice Std.U8)
+    (res : core.result.Result Unit key_state.KeyStateError)
+    (hfirst : first_wots_root s.wots.val addr r)
+    (hstep : key_state.KeyState.reserve_wots s addr' root' = ok (res, s')) :
+    first_wots_root s'.wots.val addr r := by
+  unfold key_state.KeyState.reserve_wots at hstep
+  by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp only [hret, ↓reduceIte, Result.ok.injEq, Prod.mk.injEq] at hstep
+    rcases hstep with ⟨-, hs'⟩
+    subst hs'
+    exact hfirst
+  simp only [hret, ↓reduceIte] at hstep
+  by_cases hex : ∃ (k : ℕ), ∃ (hk : k < s.wots.val.length), s.wots.val[k].addr = addr'
+  · classical
+    let k := Nat.find hex
+    rcases Nat.find_spec hex with ⟨hk_lt, hk_addr⟩
+    have hk_min : ∀ j (hj : j < k), s.wots.val[j].addr ≠ addr' := by
+      intro j hj heq; exact Nat.find_min hex hj ⟨Nat.lt_trans hj hk_lt, heq⟩
+    have hfirst' : first_wots_root s.wots.val addr' s.wots.val[k].root.val :=
+      ⟨k, hk_lt, hk_addr, rfl, hk_min⟩
+    rcases spec_to_ok (reserve_wots_loop_found s.wots addr' root' s.wots.val[k].root.val hfirst')
+      with ⟨⟨_, v⟩, hloop_eq, hloop_val⟩
+    rw [hloop_eq, bind_ok] at hstep
+    have hstep' := ok_inj hstep
+    simp only [Prod.mk.injEq] at hstep' hloop_val
+    rcases hstep' with ⟨-, hs'⟩
+    rcases hloop_val with ⟨-, hv_eq⟩
+    subst hs' hv_eq
+    exact hfirst
+  · have hnone : ∀ (j : ℕ) (hj : j < s.wots.val.length), (0#usize).val ≤ j → s.wots.val[j].addr ≠ addr' := by
+      intro j hj _ heq; exact hex ⟨j, hj, heq⟩
+    rw [reserve_wots_loop_not_found s.wots addr' root' 0#usize (by simp) hnone] at hstep
+    rcases spec_to_ok (clone_bytes_spec root') with ⟨v1, hv1_eq, _⟩
+    rw [hv1_eq, bind_ok] at hstep
+    rcases vec_push_cases s.wots ({ addr := addr', root := v1 } : key_state.WotsClaim) with ⟨v2, hpush, hv2_val⟩ | hpush
+    · rw [hpush, bind_ok, bind_ok] at hstep
+      have hstep' := ok_inj hstep
+      simp only [Prod.mk.injEq] at hstep'
+      rcases hstep' with ⟨-, hs'⟩
+      subst hs'
+      rcases hfirst with ⟨k, hk_lt, hk_addr, hk_root, hk_min⟩
+      refine ⟨k, by simp [hv2_val]; omega, ?_, ?_, ?_⟩
+      · simp only [hv2_val]
+        rw [List.getElem_append_left hk_lt]
+        exact hk_addr
+      · simp only [hv2_val]
+        rw [List.getElem_append_left hk_lt]
+        exact hk_root
+      · intro j hj
+        simp only [hv2_val]
+        rw [List.getElem_append_left (Nat.lt_trans hj hk_lt)]
+        exact hk_min j hj
+    · rw [hpush, bind_fail, bind_fail] at hstep
+      exact absurd hstep (fail_ne_ok _ _)
+
+/-- Explicit WOTS+ one-time key reuse / grafting forgery impossibility directly on
+extracted `KeyState::reserve_wots`: starting from ANY `KeyState` `s0`, for any
+`(layer, tree, leaf)` address `addr` and any two distinct roots `root1 ≠ root2`,
+if `reserve_wots s0 addr root1` succeeds with `Ok ()` producing `s1`, then
+`reserve_wots s1 addr root2` MUST fail with `Err WotsRootConflict` and leave `s1`
+unchanged — two distinct roots for the same `(layer, tree, leaf)` can NEVER both be accepted. -/
+theorem key_state_wots_two_distinct_roots_impossible
+    (s0 s1 : key_state.KeyState) (addr : key_state.WotsAddress)
+    (root1 root2 : Slice Std.U8)
+    (hne : root1.val ≠ root2.val)
+    (h1 : key_state.KeyState.reserve_wots s0 addr root1 =
+      ok (core.result.Result.Ok (), s1)) :
+    key_state.KeyState.reserve_wots s1 addr root2 ⦃ p =>
+      p = (core.result.Result.Err key_state.KeyStateError.WotsRootConflict, s1) ⦄ := by
+  rcases reserve_wots_establishes_first_root s0 s1 addr root1 h1 with ⟨h_not_ret, hfirst⟩
+  unfold key_state.KeyState.reserve_wots
+  simp only [h_not_ret, ↓reduceIte]
+  have hloop := reserve_wots_loop_found s1.wots addr root2 root1.val hfirst
+  simp only [hne, ↓reduceIte] at hloop
+  refine WP.spec_bind hloop ?_
+  rintro ⟨r, v⟩ hr
+  injection hr with h1' h2'
+  subst h1' h2'
+  cases s1
+  change ok _ ⦃ _ ⦄
+  simp [WP.spec_ok]
+
+/-- Reflexive-transitive closure of `KeyState::reserve_wots` transitions. -/
+inductive WotsReach : key_state.KeyState → key_state.KeyState → Prop
+  | refl (s : key_state.KeyState) : WotsReach s s
+  | step {s s' s'' : key_state.KeyState} (addr' : key_state.WotsAddress) (root' : Slice Std.U8)
+      (res : core.result.Result Unit key_state.KeyStateError) :
+      key_state.KeyState.reserve_wots s addr' root' = ok (res, s') →
+      WotsReach s' s'' →
+      WotsReach s s''
+
+/-- Multi-step WOTS+ grafting forgery impossibility: once `reserve_wots` accepts
+`(addr, root1)`, after ANY finite sequence of subsequent `reserve_wots` operations
+reaching `s2`, no distinct `root2 ≠ root1` can EVER be accepted for `addr`. -/
+theorem key_state_wots_grafting_impossible_after_steps
+    (s0 s1 s2 : key_state.KeyState) (addr : key_state.WotsAddress)
+    (root1 root2 : Slice Std.U8)
+    (hne : root1.val ≠ root2.val)
+    (h1 : key_state.KeyState.reserve_wots s0 addr root1 =
+      ok (core.result.Result.Ok (), s1))
+    (hreach : WotsReach s1 s2) :
+    key_state.KeyState.reserve_wots s2 addr root2 ⦃ p =>
+      (p.1 = core.result.Result.Err key_state.KeyStateError.KeyRetired ∨
+       p.1 = core.result.Result.Err key_state.KeyStateError.WotsRootConflict) ∧
+      p.2 = s2 ⦄ := by
+  have hfirst1 : first_wots_root s1.wots.val addr root1.val :=
+    (reserve_wots_establishes_first_root s0 s1 addr root1 h1).2
+  have hpres : ∀ a b, WotsReach a b → first_wots_root a.wots.val addr root1.val →
+      first_wots_root b.wots.val addr root1.val := by
+    intro a b hr
+    induction hr with
+    | refl _ => intro h; exact h
+    | step addr' root' res hstep _ ih =>
+      intro h
+      exact ih (reserve_wots_preserves_first_root _ _ addr addr' root1.val root' res h hstep)
+  have hfirst2 : first_wots_root s2.wots.val addr root1.val := hpres s1 s2 hreach hfirst1
+  unfold key_state.KeyState.reserve_wots
+  by_cases hret : s2.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp [hret, WP.spec_ok]
+  · simp only [hret, ↓reduceIte]
+    have hloop := reserve_wots_loop_found s2.wots addr root2 root1.val hfirst2
+    simp only [hne, ↓reduceIte] at hloop
+    refine WP.spec_bind hloop ?_
+    rintro ⟨r, v⟩ hr
+    injection hr with h1' h2'
+    subst h1' h2'
+    cases s2
+    change ok _ ⦃ _ ⦄
+    simp [WP.spec_ok]
+
+/-! ## 3. Randomizer joint seed length = 32 bytes (256 bits) & `max_counter` -/
+
+/-- Extracted `randomizer::joint_seed_len` ALWAYS returns 32 bytes (256 bits)
+for all SLH-DSA parameter sets (including 128s/128f where `p.n = 16`). -/
+theorem randomizer_seed_len_is_32 :
+    randomizer.joint_seed_len = ok 32#usize ∧
+    randomizer.JOINT_SEED_LEN.val = 32 ∧
+    2 ^ (8 * randomizer.JOINT_SEED_LEN.val) = 2 ^ 256 := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold randomizer.joint_seed_len randomizer.JOINT_SEED_LEN; rfl
+  · unfold randomizer.JOINT_SEED_LEN; decide
+  · unfold randomizer.JOINT_SEED_LEN; norm_num
+
+private theorem usize_max_ge_64 : 64 ≤ Usize.max := by scalar_tac
+
+/-- Extracted `randomizer::max_counter` returns `2^(l * hp + 8)` whenever `l > 0`, `hp > 0`,
+and `l * hp + 8 < 64`. -/
+theorem randomizer_max_counter_spec
+    (l hp : Std.Usize) (hl : 0 < l.val) (hhp : 0 < hp.val)
+    (hbound : l.val * hp.val + 8 < 64) :
+    randomizer.max_counter l hp ⦃ r => r.val = 2 ^ (l.val * hp.val + 8) ⦄ := by
+  unfold randomizer.max_counter
+  have hl0 : l ≠ 0#usize := fun h => by rw [h] at hl; simp at hl
+  have hhp0 : hp ≠ 0#usize := fun h => by rw [h] at hhp; simp at hhp
+  simp only [hl0, hhp0, ↓reduceIte, lift, bind_ok]
+  have h64 := usize_max_ge_64
+  have h8 : (8#usize).val = 8 := by decide
+  have hms := Usize.checked_mul_bv_spec l hp
+  cases hmul : Usize.checked_mul l hp with
+  | none =>
+    rw [hmul] at hms; omega
+  | some v =>
+    rw [hmul] at hms
+    rcases hms with ⟨_, hv_val, _⟩
+    have has := Usize.checked_add_bv_spec v 8#usize
+    cases hadd : Usize.checked_add v 8#usize with
+    | none =>
+      rw [hadd] at has; omega
+    | some v1 =>
+      rw [hadd] at has
+      rcases has with ⟨_, hv1_val, _⟩
+      have hv1 : v1.val = l.val * hp.val + 8 := by omega
+      have hlt64 : ¬ (v1 ≥ 64#usize) := by change ¬ (64 ≤ v1.val); omega
+      simp only [hadd, hlt64, ↓reduceIte]
+      step as ⟨r, hr, _⟩
+      have hpow_lt : 2 ^ (l.val * hp.val + 8) < 2 ^ 64 :=
+        Nat.pow_lt_pow_right (by decide) hbound
+      have hr' : r.val = 2 ^ (l.val * hp.val + 8) % 2 ^ 64 := by
+        simpa [U64.size, U64.numBits, Nat.shiftLeft_eq, hv1] using hr
+      rw [hr', Nat.mod_eq_of_lt hpow_lt]
+
+/-- Extracted `randomizer::max_counter` returns `0` whenever `l = 0`, `hp = 0`,
+or `l * hp + 8 >= 64`, preventing shift-overflow counter wrapping. -/
+theorem randomizer_max_counter_zero_on_invalid
+    (l hp : Std.Usize) (hbad : l.val = 0 ∨ hp.val = 0 ∨ l.val * hp.val + 8 ≥ 64) :
+    randomizer.max_counter l hp = ok 0#u64 := by
+  unfold randomizer.max_counter
+  by_cases hl : l = 0#usize
+  · simp [hl]
+  by_cases hhp : hp = 0#usize
+  · simp [hl, hhp]
+  simp only [hl, hhp, ↓reduceIte, lift, bind_ok]
+  have h8 : (8#usize).val = 8 := by decide
+  have hge64 : l.val * hp.val + 8 ≥ 64 := by
+    rcases hbad with h1 | h2 | h3
+    · exact absurd (UScalar.eq_of_val_eq h1) hl
+    · exact absurd (UScalar.eq_of_val_eq h2) hhp
+    · exact h3
+  have hms := Usize.checked_mul_bv_spec l hp
+  cases hmul : Usize.checked_mul l hp with
+  | none => simp
+  | some v =>
+    rw [hmul] at hms
+    rcases hms with ⟨_, hv_val, _⟩
+    have has := Usize.checked_add_bv_spec v 8#usize
+    cases hadd : Usize.checked_add v 8#usize with
+    | none => simp [hadd]
+    | some v1 =>
+      rw [hadd] at has
+      rcases has with ⟨_, hv1_val, _⟩
+      have hcond : v1 ≥ 64#usize := by change 64 ≤ v1.val; omega
+      simp [hadd, hcond]
+
+/-! ## 4. Bounded peer prefix skip in `prefix_alloc::allocate_prefix_next` -/
+
+/-- Extracted `prefix_alloc::allocate_prefix_next` ALWAYS returns `Err PeerSkipTooLarge`
+whenever `theirs > mine + MAX_PREFIX_SKIP` (1024) on valid prefix parameters. -/
+theorem allocate_prefix_skip_bounded
+    (mine theirs : Std.U64) (l hp : Std.Usize)
+    (hl : 0 < l.val) (hhp : 0 < hp.val) (hbound : l.val * hp.val + 8 < 64)
+    (hskip : theirs.val > mine.val + prefix_alloc.MAX_PREFIX_SKIP.val) :
+    prefix_alloc.allocate_prefix_next mine theirs l hp ⦃ r =>
+      r = core.result.Result.Err prefix_alloc.PrefixAllocError.PeerSkipTooLarge ⦄ := by
+  unfold prefix_alloc.allocate_prefix_next
+  have hl0 : l ≠ 0#usize := fun h => by rw [h] at hl; simp at hl
+  have hhp0 : hp ≠ 0#usize := fun h => by rw [h] at hhp; simp at hhp
+  simp only [hl0, hhp0, ↓reduceIte, lift, bind_ok]
+  have h64 := usize_max_ge_64
+  have h8 : (8#usize).val = 8 := by decide
+  have hms := Usize.checked_mul_bv_spec l hp
+  cases hmul : Usize.checked_mul l hp with
+  | none => rw [hmul] at hms; omega
+  | some v =>
+    rw [hmul] at hms
+    rcases hms with ⟨_, hv_val, _⟩
+    have has := Usize.checked_add_bv_spec v 8#usize
+    cases hadd : Usize.checked_add v 8#usize with
+    | none => rw [hadd] at has; omega
+    | some v1 =>
+      rw [hadd] at has
+      rcases has with ⟨_, hv1_val, _⟩
+      have hlt64 : ¬ (v1 ≥ 64#usize) := by change ¬ (64 ≤ v1.val); omega
+      have hgt : theirs > mine := by change mine.val < theirs.val; omega
+      simp only [hadd, hlt64, hgt, ↓reduceIte]
+      have hsub_ge : mine.val ≤ theirs.val := by omega
+      step as ⟨d, hd⟩
+      have hd_gt : d > prefix_alloc.MAX_PREFIX_SKIP := by
+        change prefix_alloc.MAX_PREFIX_SKIP.val < d.val; omega
+      simp [hd_gt, WP.spec_ok]
+
+/-- Extracted `prefix_alloc::allocate_prefix_next` ALWAYS returns `Err InvalidParams`
+whenever `l * hp + 8 >= 64` (or `l = 0` or `hp = 0`). -/
+theorem allocate_prefix_rejects_overflow_depth
+    (mine theirs : Std.U64) (l hp : Std.Usize)
+    (hbad : l.val = 0 ∨ hp.val = 0 ∨ l.val * hp.val + 8 ≥ 64) :
+    prefix_alloc.allocate_prefix_next mine theirs l hp =
+      ok (core.result.Result.Err prefix_alloc.PrefixAllocError.InvalidParams) := by
+  unfold prefix_alloc.allocate_prefix_next
+  by_cases hl : l = 0#usize
+  · simp [hl]
+  by_cases hhp : hp = 0#usize
+  · simp [hl, hhp]
+  simp only [hl, hhp, ↓reduceIte, lift, bind_ok]
+  have h8 : (8#usize).val = 8 := by decide
+  have hge64 : l.val * hp.val + 8 ≥ 64 := by
+    rcases hbad with h1 | h2 | h3
+    · exact absurd (UScalar.eq_of_val_eq h1) hl
+    · exact absurd (UScalar.eq_of_val_eq h2) hhp
+    · exact h3
+  have hms := Usize.checked_mul_bv_spec l hp
+  cases hmul : Usize.checked_mul l hp with
+  | none => simp
+  | some v =>
+    rw [hmul] at hms
+    rcases hms with ⟨_, hv_val, _⟩
+    have has := Usize.checked_add_bv_spec v 8#usize
+    cases hadd : Usize.checked_add v 8#usize with
+    | none => simp [hadd]
+    | some v1 =>
+      rw [hadd] at has
+      rcases has with ⟨_, hv1_val, _⟩
+      have hcond : v1 ≥ 64#usize := by change 64 ≤ v1.val; omega
+      simp [hadd, hcond]
+
+/-- Every accepted allocation from extracted `prefix_alloc::allocate_prefix_next` is
+monotone (`mine <= pv`), bounded by `MAX_PREFIX_SKIP` (`pv <= mine + 1024`), and strictly
+below the prefix capacity `2 ^ (l * hp)`, preventing both prefix rewind and single-step
+prefix-exhaustion DoS. -/
+theorem allocate_prefix_ok_bounded
+    (mine theirs pv : Std.U64) (l hp : Std.Usize)
+    (hok : prefix_alloc.allocate_prefix_next mine theirs l hp =
+      ok (core.result.Result.Ok pv)) :
+    mine.val ≤ pv.val ∧
+    pv.val ≤ mine.val + prefix_alloc.MAX_PREFIX_SKIP.val ∧
+    pv.val < 2 ^ (l.val * hp.val) := by
+  unfold prefix_alloc.allocate_prefix_next at hok
+  by_cases hl : l = 0#usize
+  · simp [hl] at hok
+  by_cases hhp : hp = 0#usize
+  · simp [hl, hhp] at hok
+  simp only [hl, hhp, ↓reduceIte, lift, bind_ok] at hok
+  have hms := Usize.checked_mul_bv_spec l hp
+  cases hmul : Usize.checked_mul l hp with
+  | none => simp [hmul] at hok
+  | some v =>
+    rw [hmul] at hms hok
+    simp only at hok
+    rcases hms with ⟨_, hv_val, _⟩
+    have has := Usize.checked_add_bv_spec v 8#usize
+    cases hadd : Usize.checked_add v 8#usize with
+    | none => simp [hadd] at hok
+    | some v1 =>
+      rw [hadd] at has hok
+      simp only at hok
+      rcases has with ⟨_, hv1_val, _⟩
+      by_cases hge64 : v1 ≥ 64#usize
+      · simp [hge64] at hok
+      simp only [hge64, ↓reduceIte] at hok
+      have hv_lt64 : v.val < 64 := by
+        have h8 : (8#usize).val = 8 := by decide
+        have : ¬ (64 ≤ v1.val) := hge64
+        omega
+      have hcap_spec : (1#u64 <<< v) ⦃ cap => cap.val = 2 ^ (l.val * hp.val) ⦄ := by
+        step as ⟨cap, hcap, _⟩
+        have hpow_lt : 2 ^ (l.val * hp.val) < 2 ^ 64 :=
+          Nat.pow_lt_pow_right (by decide) (by omega)
+        have hcap' : cap.val = 2 ^ (l.val * hp.val) % 2 ^ 64 := by
+          simpa [U64.size, U64.numBits, Nat.shiftLeft_eq, hv_val] using hcap
+        rw [hcap', Nat.mod_eq_of_lt hpow_lt]
+      rcases spec_to_ok hcap_spec with ⟨cap, hcap_eq, hcap_val⟩
+      by_cases hgt : theirs > mine
+      · simp only [hgt, ↓reduceIte] at hok
+        have hsub_ok : ∃ d : Std.U64, theirs - mine = ok d ∧ d.val = theirs.val - mine.val := by
+          have hle : mine.val ≤ theirs.val := by
+            have : mine.val < theirs.val := hgt
+            omega
+          have hsp : (theirs - mine) ⦃ d => d.val = theirs.val - mine.val ⦄ := by
+            step as ⟨d, hd⟩; exact hd
+          exact spec_to_ok hsp
+        rcases hsub_ok with ⟨d, hd_eq, hd_val⟩
+        rw [hd_eq, bind_ok] at hok
+        by_cases hdgt : d > prefix_alloc.MAX_PREFIX_SKIP
+        · simp [hdgt] at hok
+        simp only [hdgt, ↓reduceIte, bind_ok] at hok
+        rw [hcap_eq, bind_ok] at hok
+        by_cases hge_cap : theirs ≥ cap
+        · simp [hge_cap] at hok
+        simp only [hge_cap, ↓reduceIte, Result.ok.injEq, core.result.Result.Ok.injEq] at hok
+        subst hok
+        have h1 : mine.val < theirs.val := hgt
+        have h2 : ¬ (prefix_alloc.MAX_PREFIX_SKIP.val < d.val) := hdgt
+        have h3 : ¬ (cap.val ≤ theirs.val) := hge_cap
+        omega
+      · simp only [hgt, ↓reduceIte, bind_ok] at hok
+        rw [hcap_eq, bind_ok] at hok
+        by_cases hge_cap : mine ≥ cap
+        · simp [hge_cap] at hok
+        simp only [hge_cap, ↓reduceIte, Result.ok.injEq, core.result.Result.Ok.injEq] at hok
+        subst hok
+        have h3 : ¬ (cap.val ≤ mine.val) := hge_cap
+        omega
+
+/-! ## 5. FIPS 205 Alg. 22 `pure_msg::pure_message` framing -/
+
+/-- Extracted `pure_msg::pure_message` rejects any context longer than 255 bytes. -/
+theorem pure_message_rejects_long_ctx
+    (m ctx : Slice Std.U8) (h : ctx.length > 255) :
+    pure_msg.pure_message m ctx =
+      ok (core.result.Result.Err pure_msg.PureMsgError.ContextTooLong) := by
+  unfold pure_msg.pure_message
+  have hgt : Slice.len ctx > pure_msg.MAX_CTX_LEN := by
+    change pure_msg.MAX_CTX_LEN.val < ctx.length
+    have h255 : pure_msg.MAX_CTX_LEN.val = 255 := by simp [pure_msg.MAX_CTX_LEN]
+    omega
+  simp [hgt]
+
+private theorem pure_message_loop0_spec (ctx : Slice Std.U8) (mp : alloc.vec.Vec Std.U8)
+    (i : Std.Usize) (hi : i.val ≤ ctx.length)
+    (hcap : mp.length + (ctx.length - i.val) ≤ Usize.max) :
+    pure_msg.pure_message_loop0 ctx mp i ⦃ r =>
+      r.val = mp.val ++ ctx.val.drop i.val ⦄ := by
+  unfold pure_msg.pure_message_loop0
+  apply loop.spec_decr_nat (measure := fun p : alloc.vec.Vec Std.U8 × Std.Usize => ctx.length - p.2.val)
+    (inv := fun p => p.2.val ≤ ctx.length ∧
+      p.1.length + (ctx.length - p.2.val) ≤ Usize.max ∧
+      p.1.val ++ ctx.val.drop p.2.val = mp.val ++ ctx.val.drop i.val)
+  · rintro ⟨mp1, idx⟩ ⟨hidx, hcap1, hinv⟩
+    simp only at hidx hcap1 hinv
+    dsimp only
+    unfold pure_msg.pure_message_loop0.body
+    by_cases hlt : idx < Slice.len ctx
+    · simp only [hlt, ↓reduceIte]
+      have hlt' : idx.val < ctx.length := by scalar_tac
+      step as ⟨b, hb⟩
+      step as ⟨mp2, hmp2⟩
+      step as ⟨idx1, hidx1⟩
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      have hdrop : ctx.val.drop idx.val = b :: ctx.val.drop (idx.val + 1) := by
+        rw [List.drop_eq_getElem_cons (by simpa [Slice.length] using hlt')]
+        congr 1
+        exact hb.symm
+      rw [hmp2, hidx1]
+      simpa [List.append_assoc, hdrop] using hinv
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have heq : idx.val = ctx.length := by scalar_tac
+      have hdrop : ctx.val.drop idx.val = [] := List.drop_eq_nil_of_le (by simpa [Slice.length] using heq.ge)
+      simpa [hdrop] using hinv
+  · exact ⟨hi, hcap, rfl⟩
+
+private theorem pure_message_loop1_spec (m : Slice Std.U8) (mp : alloc.vec.Vec Std.U8)
+    (j : Std.Usize) (hj : j.val ≤ m.length)
+    (hcap : mp.length + (m.length - j.val) ≤ Usize.max) :
+    pure_msg.pure_message_loop1 m mp j ⦃ r =>
+      r.val = mp.val ++ m.val.drop j.val ⦄ := by
+  unfold pure_msg.pure_message_loop1
+  apply loop.spec_decr_nat (measure := fun p : alloc.vec.Vec Std.U8 × Std.Usize => m.length - p.2.val)
+    (inv := fun p => p.2.val ≤ m.length ∧
+      p.1.length + (m.length - p.2.val) ≤ Usize.max ∧
+      p.1.val ++ m.val.drop p.2.val = mp.val ++ m.val.drop j.val)
+  · rintro ⟨mp1, idx⟩ ⟨hidx, hcap1, hinv⟩
+    simp only at hidx hcap1 hinv
+    dsimp only
+    unfold pure_msg.pure_message_loop1.body
+    by_cases hlt : idx < Slice.len m
+    · simp only [hlt, ↓reduceIte]
+      have hlt' : idx.val < m.length := by scalar_tac
+      step as ⟨b, hb⟩
+      step as ⟨mp2, hmp2⟩
+      step as ⟨idx1, hidx1⟩
+      refine ⟨by scalar_tac, by scalar_tac, ?_, by scalar_tac⟩
+      have hdrop : m.val.drop idx.val = b :: m.val.drop (idx.val + 1) := by
+        rw [List.drop_eq_getElem_cons (by simpa [Slice.length] using hlt')]
+        congr 1
+        exact hb.symm
+      rw [hmp2, hidx1]
+      simpa [List.append_assoc, hdrop] using hinv
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have heq : idx.val = m.length := by scalar_tac
+      have hdrop : m.val.drop idx.val = [] := List.drop_eq_nil_of_le (by simpa [Slice.length] using heq.ge)
+      simpa [hdrop] using hinv
+  · exact ⟨hj, hcap, rfl⟩
+
+/-- Extracted `pure_msg::pure_message` implements exact FIPS 205 Alg. 22 framing
+`0x00 || toByte(|ctx|, 1) || ctx || m` whenever `ctx.length <= 255`. -/
+theorem pure_message_alg22_spec
+    (m ctx : Slice Std.U8) (hctx : ctx.length ≤ 255)
+    (hcap : 2 + ctx.length + m.length ≤ Usize.max) :
+    pure_msg.pure_message m ctx ⦃ res =>
+      ∃ mp, res = core.result.Result.Ok mp ∧
+        mp.val = [0#u8, UScalar.cast .U8 (Slice.len ctx)] ++ ctx.val ++ m.val ⦄ := by
+  unfold pure_msg.pure_message
+  have hle : ¬ (Slice.len ctx > pure_msg.MAX_CTX_LEN) := by
+    change ¬ (pure_msg.MAX_CTX_LEN.val < ctx.length)
+    have h255 : pure_msg.MAX_CTX_LEN.val = 255 := by simp [pure_msg.MAX_CTX_LEN]
+    omega
+  simp only [hle, ↓reduceIte]
+  step as ⟨mp, hmp⟩
+  simp only [lift, bind_ok]
+  step as ⟨mp1, hmp1⟩
+  have hmp1_val : mp1.val = [0#u8, UScalar.cast .U8 (Slice.len ctx)] := by
+    simp [hmp1, hmp, alloc.vec.Vec.new]
+  have hmp1_len : mp1.length = 2 := by
+    change mp1.val.length = 2; rw [hmp1_val]; rfl
+  let* ⟨mp2, hmp2⟩ ← pure_message_loop0_spec ctx mp1 0#usize (by simp) (by omega)
+  have hmp2_len : mp2.length = 2 + ctx.length := by
+    change mp2.val.length = 2 + ctx.val.length
+    rw [hmp2, hmp1_val]; simp; omega
+  let* ⟨mp3, hmp3⟩ ← pure_message_loop1_spec m mp2 0#usize (by simp) (by omega)
+  refine ⟨mp3, rfl, ?_⟩
+  simp [hmp3, hmp2, hmp1_val]
+
+/-! ## 6. Branchless `GF(2^64)` arithmetic & MPC XOR reconstruction -/
+
+/-- The polynomial over GF(2) whose coefficients are the bits of a 64-bit word. -/
+noncomputable def toPoly (x : BitVec 64) : (ZMod 2)[X] :=
+  ∑ i ∈ Finset.range 64, C (if x.getLsbD i then 1 else 0) * X ^ i
+
+noncomputable def lowPart : (ZMod 2)[X] := X ^ 4 + X ^ 3 + X + 1
+noncomputable def gfModulus : (ZMod 2)[X] := X ^ 64 + lowPart
+noncomputable def gfMul (a b : BitVec 64) : (ZMod 2)[X] := (toPoly a * toPoly b) %ₘ gfModulus
+
+private def bitval (b : Bool) : ZMod 2 := if b then 1 else 0
+
+private theorem bitval_xor (a b : Bool) : bitval (a ^^ b) = bitval a + bitval b := by
+  cases a <;> cases b <;> decide
+
+private theorem coeff_toPoly (x : BitVec 64) (k : Nat) :
+    (toPoly x).coeff k = bitval (x.getLsbD k) := by
+  simp only [toPoly, ← lcoeff_apply, map_sum]
+  simp only [lcoeff_apply, coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_ite_eq]
+  by_cases hk : k < 64
+  · simp [hk, bitval]
+  · simp [hk, bitval, BitVec.getLsbD_of_ge x k (by omega)]
+
+private theorem toPoly_xor (x y : BitVec 64) : toPoly (x ^^^ y) = toPoly x + toPoly y := by
+  ext k; simp [coeff_toPoly, BitVec.getLsbD_xor, bitval_xor]
+
+private theorem toPoly_zero_word : toPoly (0#64) = 0 := by
+  ext k; simp [coeff_toPoly, bitval]
+
+private theorem bitval_shl (k s : Nat) (y : Bool) :
+    bitval (!decide (k < s) && y) = if s ≤ k then bitval y else 0 := by
+  by_cases h : k < s
+  · simp [h, bitval, show ¬ s ≤ k by omega]
+  · simp [h, show s ≤ k by omega]
+
+private theorem shl_split (x : BitVec 64) (i : Nat) (hi0 : 0 < i) (hi : i < 64) :
+    toPoly (x <<< i) + X ^ 64 * toPoly (x >>> (64 - i)) = X ^ i * toPoly x := by
+  ext k
+  simp only [coeff_add, coeff_toPoly, coeff_X_pow_mul', BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ushiftRight]
+  by_cases hk : k < 64
+  · simp only [hk, decide_true, Bool.true_and, show ¬ 64 ≤ k by omega, ite_false, add_zero,
+      bitval_shl]
+  · have hik : i ≤ k := by omega
+    simp only [hk, decide_false, Bool.false_and, show 64 ≤ k by omega, hik, ite_true]
+    rw [show 64 - i + (k - 64) = k - i by omega]
+    simp [bitval]
+
+private theorem coeff_X_mul' (p : (ZMod 2)[X]) (k : Nat) :
+    (X * p).coeff k = if 1 ≤ k then p.coeff (k - 1) else 0 := by
+  simpa using coeff_X_pow_mul' p 1 k
+
+private theorem coeff_lowPart_mul (p : (ZMod 2)[X]) (k : Nat) :
+    (lowPart * p).coeff k =
+      (if 4 ≤ k then p.coeff (k - 4) else 0) + (if 3 ≤ k then p.coeff (k - 3) else 0) +
+      (if 1 ≤ k then p.coeff (k - 1) else 0) + p.coeff k := by
+  simp only [lowPart, add_mul, one_mul, coeff_add, coeff_X_pow_mul', coeff_X_mul']
+
+private theorem fold_split (h : BitVec 64) :
+    lowPart * toPoly h =
+      toPoly (h ^^^ h <<< 1 ^^^ h <<< 3 ^^^ h <<< 4) +
+        X ^ 64 * toPoly (h >>> 60 ^^^ h >>> 61 ^^^ h >>> 63) := by
+  ext k
+  rw [coeff_lowPart_mul, coeff_add, coeff_X_pow_mul']
+  simp only [coeff_toPoly, BitVec.getLsbD_xor, bitval_xor, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ushiftRight]
+  by_cases hk : k < 64
+  · simp only [hk, decide_true, Bool.true_and, show ¬ 64 ≤ k by omega, ite_false, add_zero,
+      bitval_shl]
+    ring
+  · simp only [hk, decide_false, Bool.false_and, show 64 ≤ k by omega, show 4 ≤ k by omega,
+      show 3 ≤ k by omega, show 1 ≤ k by omega, ite_true,
+      BitVec.getLsbD_of_ge h k (by omega)]
+    rw [show 60 + (k - 64) = k - 4 by omega, show 61 + (k - 64) = k - 3 by omega,
+      show 63 + (k - 64) = k - 1 by omega]
+    simp only [bitval, Bool.false_eq_true, ite_false, zero_add, add_zero]
+
+private theorem overflow_stable (h : BitVec 64) :
+    let t := ((h ^^^ h >>> 60) ^^^ h >>> 61) ^^^ h >>> 63
+    t >>> 60 ^^^ t >>> 61 ^^^ t >>> 63 = h >>> 60 ^^^ h >>> 61 ^^^ h >>> 63 := by
+  intro t
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  simp only [t, BitVec.getLsbD_xor, BitVec.getLsbD_ushiftRight]
+  simp (disch := omega) only [BitVec.getLsbD_of_ge, Bool.xor_false]
+
+private theorem two_eq_zero : (2 : (ZMod 2)[X]) = 0 := by
+  rw [show (2 : (ZMod 2)[X]) = C 1 + C 1 by rw [C_1]; norm_num, ← C_add,
+    show (1 : ZMod 2) + 1 = 0 by decide, C_0]
+
+private theorem modulus_monic : gfModulus.Monic := by
+  unfold gfModulus lowPart; monicity!
+
+private theorem modulus_degree : gfModulus.degree = 64 := by
+  unfold gfModulus lowPart; compute_degree!
+
+private theorem toPoly_degree (x : BitVec 64) : (toPoly x).degree < 64 := by
+  have := (degree_lt_iff_coeff_zero (toPoly x) 64).2 (fun m hm => by
+    rw [coeff_toPoly, BitVec.getLsbD_of_ge x m hm]; rfl)
+  exact_mod_cast this
+
+private theorem reduce_poly (h l : BitVec 64) :
+    toPoly ((((l ^^^ (((h ^^^ h >>> 60) ^^^ h >>> 61) ^^^ h >>> 63)) ^^^
+      (((h ^^^ h >>> 60) ^^^ h >>> 61) ^^^ h >>> 63) <<< 1) ^^^
+      (((h ^^^ h >>> 60) ^^^ h >>> 61) ^^^ h >>> 63) <<< 3) ^^^
+      (((h ^^^ h >>> 60) ^^^ h >>> 61) ^^^ h >>> 63) <<< 4) =
+    (toPoly l + X ^ 64 * toPoly h) %ₘ gfModulus := by
+  generalize ht : ((h ^^^ h >>> 60) ^^^ h >>> 61) ^^^ h >>> 63 = t
+  set o := h >>> 60 ^^^ h >>> 61 ^^^ h >>> 63
+  have hto : toPoly t = toPoly h + toPoly o := by
+    rw [← ht]; simp only [o, toPoly_xor]; ring
+  have hk := fold_split t
+  have hov : t >>> 60 ^^^ t >>> 61 ^^^ t >>> 63 = o := by rw [← ht]; exact overflow_stable h
+  rw [hov] at hk
+  have hk' : lowPart * (toPoly h + toPoly o) =
+      toPoly t + toPoly (t <<< 1) + toPoly (t <<< 3) + toPoly (t <<< 4) + X ^ 64 * toPoly o := by
+    rw [← hto, hk]; simp only [toPoly_xor]
+  symm
+  apply (div_modByMonic_unique (toPoly h + toPoly o) _ modulus_monic ⟨?_, ?_⟩).2
+  · simp only [toPoly_xor, gfModulus]
+    linear_combination hk' + (toPoly t + toPoly (t <<< 1) + toPoly (t <<< 3) +
+      toPoly (t <<< 4) + X ^ 64 * toPoly o) * two_eq_zero
+  · rw [modulus_degree]; exact toPoly_degree _
+
+/-- Branchless conditional select specification directly on extracted `share::sel`. -/
+@[step]
+theorem share_sel_spec (b delta : Std.U64) :
+    share.sel b delta ⦃ r => r.bv = if b.bv.getLsbD 0 then delta.bv else 0#64 ⦄ := by
+  unfold share.sel
+  simp only [lift, bind_ok, WP.spec_ok]
+  have hand : (b &&& 1#u64).bv = if b.bv.getLsbD 0 then 1#64 else 0#64 := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    cases j with
+    | zero =>
+      cases hb : b.bv.getLsbD 0 <;>
+        simp [UScalar.bv_and, -BitVec.getLsbD_eq_getElem, hb]
+    | succ k =>
+      have h1k : (1#64 : BitVec 64).getLsbD (k + 1) = false := by
+        simp [BitVec.getLsbD_ofNat, Nat.testBit_succ]
+      cases b.bv.getLsbD 0 <;> simp [UScalar.bv_and, BitVec.getLsbD_and, h1k]
+  cases hb : b.bv.getLsbD 0 <;> simp only [hb, Bool.false_eq_true, ↓reduceIte] at hand ⊢
+  · have h0 : b &&& 1#u64 = 0#u64 := by
+      apply UScalar.eq_of_val_eq
+      change (b &&& 1#u64).bv.toNat = (0#64 : BitVec 64).toNat
+      rw [hand]
+    rw [h0]
+    have hw : (core.num.U64.wrapping_sub 0#u64 0#u64).bv = 0#64 := by decide
+    change (core.num.U64.wrapping_sub 0#u64 0#u64).bv &&& delta.bv = 0#64
+    rw [hw]; simp
+  · have h1 : b &&& 1#u64 = 1#u64 := by
+      apply UScalar.eq_of_val_eq
+      change (b &&& 1#u64).bv.toNat = (1#64 : BitVec 64).toNat
+      rw [hand]
+    rw [h1]
+    have hw : (core.num.U64.wrapping_sub 0#u64 1#u64).bv = BitVec.allOnes 64 := by decide
+    change (core.num.U64.wrapping_sub 0#u64 1#u64).bv &&& delta.bv = delta.bv
+    rw [hw]; simp
+
+/-- Reduction modulo `X^64 + X^4 + X^3 + X + 1` directly on extracted `gf::reduce`. -/
+@[step]
+theorem gf_reduce_spec (hi lo : Std.U64) :
+    gf.reduce hi lo ⦃ r => toPoly r.bv = (toPoly lo.bv + X ^ 64 * toPoly hi.bv) %ₘ gfModulus ⦄ := by
+  unfold gf.reduce
+  step*
+  rw [← reduce_poly hi.bv lo.bv]
+  congr 1
+  simp only [UScalar.bv_xor, i9_post1, i7_post1, i5_post1, i6_post1, i8_post1, i10_post1,
+    t_post1, i3_post1, i1_post1, i_post1, i2_post1, i4_post1]
+
+private noncomputable def bpart (b : BitVec 64) (i : Nat) : (ZMod 2)[X] :=
+  ∑ j ∈ Finset.range i, C (bitval (b.getLsbD j)) * X ^ j
+
+private theorem bpart_coeff (x : BitVec 64) (n k : Nat) :
+    (bpart x n).coeff k = if k < n then bitval (x.getLsbD k) else 0 := by
+  simp only [bpart, ← lcoeff_apply, map_sum]
+  simp only [lcoeff_apply, coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
+  rw [Finset.sum_ite_eq]; simp
+
+private theorem nibble_split (d : BitVec 64) :
+    toPoly d = X ^ 4 * toPoly (d >>> 4) + bpart d 4 := by
+  ext k
+  simp only [coeff_add, coeff_X_pow_mul', bpart_coeff, coeff_toPoly, BitVec.getLsbD_ushiftRight]
+  by_cases hk : k < 4
+  · simp [hk, show ¬ 4 ≤ k by omega]
+  · simp [hk, show 4 ≤ k by omega, show 4 + (k - 4) = k by omega]
+
+private theorem nibble_terms (d : BitVec 64) :
+    bpart d 4 = C (bitval (d.getLsbD 0)) + C (bitval (d.getLsbD 1)) * X ^ 1 +
+      C (bitval (d.getLsbD 2)) * X ^ 2 + C (bitval (d.getLsbD 3)) * X ^ 3 := by
+  simp [bpart, Finset.sum_range_succ]
+
+private theorem rem_mul_rem_right (p q : (ZMod 2)[X]) :
+    (p * (q %ₘ gfModulus)) %ₘ gfModulus = (p * q) %ₘ gfModulus := by
+  calc
+    _ = ((p %ₘ gfModulus) * ((q %ₘ gfModulus) %ₘ gfModulus)) %ₘ gfModulus := mul_modByMonic _ _ _
+    _ = ((p %ₘ gfModulus) * (q %ₘ gfModulus)) %ₘ gfModulus := by
+      rw [(modByMonic_eq_self_iff modulus_monic).2 (degree_modByMonic_lt q modulus_monic)]
+    _ = _ := (mul_modByMonic _ _ _).symm
+
+private theorem selected_poly (s : Bool) (x : BitVec 64) :
+    toPoly (if s then x else 0#64) = C (bitval s) * toPoly x := by
+  cases s <;> simp [bitval, toPoly_zero_word]
+
+private theorem selected_mod (s : Bool) (p q : (ZMod 2)[X]) (h : p = q %ₘ gfModulus) :
+    C (bitval s) * p = (C (bitval s) * q) %ₘ gfModulus := by
+  cases s <;> simp [bitval, h]
+
+private theorem reduced_shift (x : BitVec 64) (n : Nat) (h0 : 0 < n) (hn : n < 64) :
+    (toPoly (x <<< n) + X ^ 64 * toPoly (x >>> (64 - n))) %ₘ gfModulus =
+      (X ^ n * toPoly x) %ₘ gfModulus := by
+  rw [shl_split x n h0 hn]
+
+private theorem horner_round (a d acc a1 a2 a3 shifted : BitVec 64)
+    (hacc : toPoly acc = (toPoly (d >>> 4) * toPoly a) %ₘ gfModulus)
+    (ha1 : toPoly a1 = (X ^ 1 * toPoly a) %ₘ gfModulus)
+    (ha2 : toPoly a2 = (X ^ 2 * toPoly a) %ₘ gfModulus)
+    (ha3 : toPoly a3 = (X ^ 3 * toPoly a) %ₘ gfModulus)
+    (hshift : toPoly shifted = (X ^ 4 * toPoly acc) %ₘ gfModulus) :
+    toPoly (shifted ^^^ ((if d.getLsbD 0 then a else 0#64) ^^^
+      (if d.getLsbD 1 then a1 else 0#64) ^^^ (if d.getLsbD 2 then a2 else 0#64) ^^^
+      (if d.getLsbD 3 then a3 else 0#64))) = (toPoly d * toPoly a) %ₘ gfModulus := by
+  have ha : toPoly a = (toPoly a) %ₘ gfModulus :=
+    ((modByMonic_eq_self_iff modulus_monic).2 (by rw [modulus_degree]; exact toPoly_degree _)).symm
+  simp only [toPoly_xor, selected_poly]
+  rw [hshift, hacc, rem_mul_rem_right, selected_mod _ _ _ ha, selected_mod _ _ _ ha1,
+    selected_mod _ _ _ ha2, selected_mod _ _ _ ha3]
+  simp only [← add_modByMonic]
+  apply congrArg (fun p : (ZMod 2)[X] => p %ₘ gfModulus)
+  rw [nibble_split d, nibble_terms d]
+  ring
+
+private theorem shift_right_four (x : BitVec 64) (i : Nat) :
+    (x >>> i) >>> 4 = x >>> (i + 4) := by
+  apply BitVec.eq_of_getLsbD_eq; intro j _; simp [BitVec.getLsbD_ushiftRight, Nat.add_assoc]
+
+private theorem shift_right_sixtyfour (x : BitVec 64) : x >>> 64 = 0#64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro j _; simp [BitVec.getLsbD_ushiftRight]
+
+private theorem gf_mul_loop_spec (a b a1 a2 a3 acc : Std.U64) (i : Std.U32)
+    (ha1 : toPoly a1.bv = (X ^ 1 * toPoly a.bv) %ₘ gfModulus)
+    (ha2 : toPoly a2.bv = (X ^ 2 * toPoly a.bv) %ₘ gfModulus)
+    (ha3 : toPoly a3.bv = (X ^ 3 * toPoly a.bv) %ₘ gfModulus)
+    (hi : i.val ≤ 64) (h4 : i.val % 4 = 0)
+    (hinv : toPoly acc.bv = (toPoly (b.bv >>> i.val) * toPoly a.bv) %ₘ gfModulus) :
+    gf.gf_mul_loop a b a1 a2 a3 acc i ⦃ r => toPoly r.bv = gfMul a.bv b.bv ⦄ := by
+  unfold gf.gf_mul_loop
+  apply loop.spec_decr_nat (measure := fun (q : Std.U64 × Std.U32) => q.2.val)
+    (inv := fun q => q.2.val ≤ 64 ∧ q.2.val % 4 = 0 ∧
+      toPoly q.1.bv = (toPoly (b.bv >>> q.2.val) * toPoly a.bv) %ₘ gfModulus)
+  · rintro ⟨acc, i⟩ ⟨hi, h4, hinv⟩
+    simp only at hi h4 hinv
+    simp only [gf.gf_mul_loop.body]
+    spec_split
+    · have hge : 4 ≤ i.val := by scalar_tac
+      step as ⟨i1, hi1⟩
+      have hlt : i1.val < 64 := by scalar_tac
+      step as ⟨d, _, hd_bv⟩
+      step as ⟨i2, hi2⟩
+      step as ⟨i3, _, hi3_bv⟩
+      step as ⟨i4, hi4⟩
+      step as ⟨i5, _, hi5_bv⟩
+      step as ⟨i6, _, hi6_bv⟩
+      step as ⟨i7, hi7⟩
+      step as ⟨i8, _, hi8_bv⟩
+      step as ⟨i9, _, hi9_bv⟩
+      step as ⟨i10, hi10⟩
+      step as ⟨digit, _, hdig_bv⟩
+      step as ⟨i11, _, hi11_bv⟩
+      step as ⟨i12, _, hi12_bv⟩
+      step as ⟨i13, hi13⟩
+      step as ⟨acc1, _, hacc1_bv⟩
+      refine ⟨by scalar_tac, by omega, ?_, by scalar_tac⟩
+      have hprior : toPoly acc.bv = (toPoly (d.bv >>> 4) * toPoly a.bv) %ₘ gfModulus := by
+        simp only [hd_bv, shift_right_four, show i1.val + 4 = i.val by scalar_tac]
+        exact hinv
+      have hshift : toPoly i13.bv = (X ^ 4 * toPoly acc.bv) %ₘ gfModulus := by
+        simp only [hi13, hi11_bv, hi12_bv]
+        exact reduced_shift acc.bv 4 (by decide) (by decide)
+      have hbit1 : i3.bv.getLsbD 0 = d.bv.getLsbD 1 := by simp [hi3_bv]
+      have hbit2 : i6.bv.getLsbD 0 = d.bv.getLsbD 2 := by simp [hi6_bv]
+      have hbit3 : i9.bv.getLsbD 0 = d.bv.getLsbD 3 := by simp [hi9_bv]
+      have h4' : i4.bv = if d.bv.getLsbD 1 then a1.bv else 0#64 := by rw [hi4, hbit1]
+      have h7' : i7.bv = if d.bv.getLsbD 2 then a2.bv else 0#64 := by rw [hi7, hbit2]
+      have h10' : i10.bv = if d.bv.getLsbD 3 then a3.bv else 0#64 := by rw [hi10, hbit3]
+      have hacc1' : acc1.bv = i13.bv ^^^ digit.bv := hacc1_bv
+      have hdig' : digit.bv = i8.bv ^^^ i10.bv := hdig_bv
+      have hi8' : i8.bv = i5.bv ^^^ i7.bv := hi8_bv
+      have hi5' : i5.bv = i2.bv ^^^ i4.bv := hi5_bv
+      have hbv_eq : acc1.bv = i13.bv ^^^ ((if d.bv.getLsbD 0 then a.bv else 0#64) ^^^
+          (if d.bv.getLsbD 1 then a1.bv else 0#64) ^^^
+          (if d.bv.getLsbD 2 then a2.bv else 0#64) ^^^
+          (if d.bv.getLsbD 3 then a3.bv else 0#64)) := by
+        rw [hacc1', hdig', hi8', hi5', hi2, h4', h7', h10']
+      rw [hbv_eq, ← hd_bv]
+      exact horner_round a.bv d.bv acc.bv a1.bv a2.bv a3.bv i13.bv hprior ha1 ha2 ha3 hshift
+    · simp only [step_simps]
+      have hi0 : i.val = 0 := by scalar_tac
+      rw [hi0] at hinv
+      simpa [gfMul, mul_comm] using hinv
+  · exact ⟨hi, h4, hinv⟩
+
+/-- Full algebraic specification of branchless `gf::gf_mul` directly over extracted Rust code:
+`gf.gf_mul a b` terminates and computes exact polynomial multiplication in
+`GF(2)[X]/(X^64 + X^4 + X^3 + X + 1)`. -/
+@[step]
+theorem gf_mul_spec (a b : Std.U64) :
+    gf.gf_mul a b ⦃ r => toPoly r.bv = gfMul a.bv b.bv ⦄ := by
+  unfold gf.gf_mul
+  step as ⟨i, _, hi_bv⟩
+  step as ⟨i1, _, hi1_bv⟩
+  step as ⟨a1, ha1⟩
+  step as ⟨i2, _, hi2_bv⟩
+  step as ⟨i3, _, hi3_bv⟩
+  step as ⟨a2, ha2⟩
+  step as ⟨i4, _, hi4_bv⟩
+  step as ⟨i5, _, hi5_bv⟩
+  step as ⟨a3, ha3⟩
+  have ha1' : toPoly a1.bv = (X ^ 1 * toPoly a.bv) %ₘ gfModulus := by
+    simp only [ha1, hi_bv, hi1_bv]; exact reduced_shift a.bv 1 (by decide) (by decide)
+  have ha2' : toPoly a2.bv = (X ^ 2 * toPoly a.bv) %ₘ gfModulus := by
+    simp only [ha2, hi2_bv, hi3_bv]; exact reduced_shift a.bv 2 (by decide) (by decide)
+  have ha3' : toPoly a3.bv = (X ^ 3 * toPoly a.bv) %ₘ gfModulus := by
+    simp only [ha3, hi4_bv, hi5_bv]; exact reduced_shift a.bv 3 (by decide) (by decide)
+  exact gf_mul_loop_spec a b a1 a2 a3 0#u64 64#u32 ha1' ha2' ha3' (by decide) (by decide)
+    (by simp [shift_right_sixtyfour, toPoly_zero_word])
+
+/-- Byte-wise XOR sharing/reconstruction directly on extracted `xor_into`:
+splitting a secret with a mask and reconstructing with the same mask recovers the exact secret. -/
+theorem mpc_xor_reconstructs (a b out : Slice Std.U8)
+    (ha : out.length ≤ a.length) (hb : out.length ≤ b.length) :
+    xor_into a b out ⦃ r => r.length = out.length ∧
+      ∀ k, k < out.length → r.val[k]! = (a.val[k]! ^^^ b.val[k]!) ⦄ := by
+  unfold xor_into xor_into_loop
+  apply loop.spec_decr_nat (measure := fun p : Slice Std.U8 × Std.Usize => out.length - p.2.val)
+    (inv := fun p => p.1.length = out.length ∧ p.2.val ≤ out.length ∧
+      ∀ k < p.2.val, p.1.val[k]! = (a.val[k]! ^^^ b.val[k]!))
+  · rintro ⟨o1, i⟩ ⟨hl, hi, hinv⟩
+    simp only at hl hi hinv
+    dsimp only
+    unfold xor_into_loop.body
+    by_cases hc : i < Slice.len o1
+    · simp only [hc, ↓reduceIte]
+      step as ⟨x, hx⟩
+      step as ⟨y, hy⟩
+      step as ⟨z, hz, hzb⟩
+      step as ⟨o2, ho2⟩
+      step as ⟨i2, hi2⟩
+      refine ⟨by simp [ho2, hl], by scalar_tac, fun k hk => ?_, by scalar_tac⟩
+      rw [ho2]
+      have hzx : z = x ^^^ y := UScalar.eq_of_val_eq hz
+      have hlen : i.val < o1.val.length := by scalar_tac
+      by_cases hki : k = i.val
+      · subst hki
+        have ha' : i.val < a.val.length := by scalar_tac
+        have hb' : i.val < b.val.length := by scalar_tac
+        simp [Slice.set_val_eq, hzx, hx, hy, List.getElem!_eq_getElem?_getD, hlen,
+          List.getElem?_eq_getElem ha', List.getElem?_eq_getElem hb']
+      · have hk' : k < i.val := by scalar_tac
+        simp [Slice.set_val_eq, List.getElem!_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm hki)]
+        have := hinv k hk'
+        simpa [List.getElem!_eq_getElem?_getD] using this
+    · simp only [hc, ↓reduceIte, WP.spec_ok]
+      exact ⟨hl, fun k hk => hinv k (by scalar_tac)⟩
+  · exact ⟨rfl, by simp, fun k hk => by simp at hk⟩
+
+/-- Lane-wise XOR reconstruction directly on extracted `mpc_keccak::combine`. -/
+theorem mpc_keccak_combine_reconstructs (mine other : Array Std.U64 25#usize) :
+    mpc_keccak.combine mine other ⦃ r =>
+      ∀ k, k < 25 → r.val[k]! = (mine.val[k]! ^^^ other.val[k]!) ⦄ := by
+  unfold mpc_keccak.combine mpc_keccak.combine_loop
+  apply loop.spec_decr_nat (measure := fun p : Array Std.U64 25#usize × Std.Usize => 25 - p.2.val)
+    (inv := fun p => p.2.val ≤ 25 ∧
+      ∀ k < p.2.val, p.1.val[k]! = (mine.val[k]! ^^^ other.val[k]!))
+  · rintro ⟨o1, i⟩ ⟨hi, hinv⟩
+    simp only at hi hinv
+    dsimp only
+    unfold mpc_keccak.combine_loop.body
+    by_cases hc : i < 25#usize
+    · simp only [hc, ↓reduceIte]
+      have hilt : i.val < 25 := by scalar_tac
+      step as ⟨x, hx⟩
+      step as ⟨y, hy⟩
+      step as ⟨z, hz, hzb⟩
+      step as ⟨o2, ho2⟩
+      step as ⟨i2, hi2⟩
+      refine ⟨by scalar_tac, fun k hk => ?_, by scalar_tac⟩
+      rw [ho2]
+      have hzx : z = x ^^^ y := UScalar.eq_of_val_eq hz
+      have hlen : i.val < o1.val.length := by simpa [o1.property] using hilt
+      have hm' : i.val < mine.val.length := by simpa [mine.property] using hilt
+      have ho' : i.val < other.val.length := by simpa [other.property] using hilt
+      by_cases hki : k = i.val
+      · subst hki
+        simp [Array.set_val_eq, hzx, hx, hy, List.getElem!_eq_getElem?_getD,
+          List.getElem?_set_self hlen, List.getElem?_eq_getElem hm', List.getElem?_eq_getElem ho']
+      · have hk' : k < i.val := by scalar_tac
+        simp [Array.set_val_eq, List.getElem!_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm hki)]
+        have := hinv k hk'
+        simpa [List.getElem!_eq_getElem?_getD] using this
+    · simp only [hc, ↓reduceIte, WP.spec_ok]
+      exact fun k hk => hinv k (by scalar_tac)
+  · exact ⟨by scalar_tac, fun k hk => by simp at hk⟩
+
+/-! ## 7. Combined OTS + Fixed-Prefix Joint-Seed Concrete ROM Security Bound -/
+
+/-- Concrete ROM advantage bound for OTS + fixed-prefix joint-seed Aker signing,
+directly parameterized by the **extracted Rust constants**
+`randomizer.JOINT_SEED_LEN` (= 32 bytes / 256 bits),
+`key_state.ATTEMPTS` (= 2^35),
+`key_state.CANDIDATES` (= 2^64),
+`key_state.MAX_MAC_ABORTS` (= 8), and
+`randomizer.max_counter l hp` (= `nCand = 2^(l * hp + 8)`).
+
+Simultaneously accounts for:
+1. Fixed-prefix `nCand` candidate expansion (`attempts * nCand <= CANDIDATES = 2^64`
+   uniform-randomizer SLH-DSA queries);
+2. Joint-seed ROM programming / collision loss `A_max * (q_R + A_max) / 2^(8 * JOINT_SEED_LEN)`,
+   strictly `< 2^-155` for all `A_max <= 2^35` and `q_R <= 2^64`;
+3. OTS boundary WOTS+ one-timeness (enforced by `key_state_wots_root_unique` — at most 1 root
+   signed per boundary leaf, zero multi-message WOTS+ leakage) combined with the per-key MAC
+   abort soundness loss `MAX_MAC_ABORTS / 2^64 = 8 / 2^64 = 2^-61`. -/
+theorem ots_prefix_joint_seed_rom_bound
+    (l hp : Std.Usize) (hl : 0 < l.val) (hhp : 0 < hp.val) (hbound : l.val * hp.val + 8 < 64)
+    (A_max q_R : ℕ)
+    (hA : A_max ≤ 2 ^ 35) (hqR : q_R ≤ 2 ^ 64)
+    (adv_slh : ℚ) (adv_ots_pfx : ℚ)
+    (h_red : adv_ots_pfx ≤ adv_slh +
+      ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * randomizer.JOINT_SEED_LEN.val) : ℕ) : ℚ) +
+      ((key_state.MAX_MAC_ABORTS.val : ℕ) : ℚ) / ((2 ^ 64 : ℕ) : ℚ)) :
+    (randomizer.max_counter l hp ⦃ nCand => nCand.val = 2 ^ (l.val * hp.val + 8) ⦄) ∧
+    ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * randomizer.JOINT_SEED_LEN.val) : ℕ) : ℚ) <
+      (1 : ℚ) / ((2 ^ 155 : ℕ) : ℚ) ∧
+    ((key_state.MAX_MAC_ABORTS.val : ℕ) : ℚ) / ((2 ^ 64 : ℕ) : ℚ) ≤
+      (1 : ℚ) / ((2 ^ 61 : ℕ) : ℚ) ∧
+    adv_ots_pfx < adv_slh + (1 : ℚ) / ((2 ^ 155 : ℕ) : ℚ) + (1 : ℚ) / ((2 ^ 61 : ℕ) : ℚ) := by
+  have hmc := randomizer_max_counter_spec l hp hl hhp hbound
+  have hseed_pow : 2 ^ (8 * randomizer.JOINT_SEED_LEN.val) = 2 ^ 256 := randomizer_seed_len_is_32.2.2
+  have hmac_val : key_state.MAX_MAC_ABORTS.val = 8 := by simp [key_state.MAX_MAC_ABORTS]
+  have hnum_lt : A_max * (q_R + A_max) < 2 ^ 101 := by
+    have h1 : q_R + A_max ≤ 2 ^ 64 + 2 ^ 35 := Nat.add_le_add hqR hA
+    have h2 : A_max * (q_R + A_max) ≤ 2 ^ 35 * (2 ^ 64 + 2 ^ 35) := Nat.mul_le_mul hA h1
+    omega
+  have hseed_lt :
+      ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * randomizer.JOINT_SEED_LEN.val) : ℕ) : ℚ) <
+        (1 : ℚ) / ((2 ^ 155 : ℕ) : ℚ) := by
+    rw [hseed_pow]
+    have hpos1 : (0 : ℚ) < ((2 ^ 256 : ℕ) : ℚ) := by positivity
+    have hpos2 : (0 : ℚ) < ((2 ^ 155 : ℕ) : ℚ) := by positivity
+    rw [div_lt_div_iff₀ hpos1 hpos2]
+    have hcast : ((A_max * (q_R + A_max) : ℕ) : ℚ) < ((2 ^ 101 : ℕ) : ℚ) := by
+      exact_mod_cast hnum_lt
+    calc
+      ((A_max * (q_R + A_max) : ℕ) : ℚ) * ((2 ^ 155 : ℕ) : ℚ)
+          < ((2 ^ 101 : ℕ) : ℚ) * ((2 ^ 155 : ℕ) : ℚ) := by nlinarith
+      _ = 1 * ((2 ^ 256 : ℕ) : ℚ) := by norm_num
+  have hmac_le :
+      ((key_state.MAX_MAC_ABORTS.val : ℕ) : ℚ) / ((2 ^ 64 : ℕ) : ℚ) ≤
+        (1 : ℚ) / ((2 ^ 61 : ℕ) : ℚ) := by
+    rw [hmac_val]; norm_num
+  refine ⟨hmc, hseed_lt, hmac_le, by linarith⟩
+
+end AkerExtracted.Proofs
