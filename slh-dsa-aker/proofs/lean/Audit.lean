@@ -6,6 +6,8 @@ import AkerExtracted.Proofs
 #print axioms AkerExtracted.Proofs.open_auth_after_failed_check_aborts
 #print axioms AkerExtracted.Proofs.open_auth_after_expect_requires_flush
 #print axioms AkerExtracted.Proofs.party_fsm_abort_is_permanent
+#print axioms AkerExtracted.Proofs.party_fsm_mac_abort_counted_at_most_once
+#print axioms AkerExtracted.Proofs.key_state_constants_spec
 #print axioms AkerExtracted.Proofs.key_state_retired_begin_always_fails
 #print axioms AkerExtracted.Proofs.key_state_mac_abort_retires_key
 #print axioms AkerExtracted.Proofs.key_state_retired_all_ops_fail
@@ -23,8 +25,10 @@ import AkerExtracted.Proofs
 #print axioms AkerExtracted.Proofs.pure_message_rejects_long_ctx
 #print axioms AkerExtracted.Proofs.pure_message_alg22_spec
 #print axioms AkerExtracted.Proofs.share_sel_spec
+#print axioms AkerExtracted.Proofs.share_open_bits_reconstructs
+#print axioms AkerExtracted.Proofs.share_expected_tags_spec
 #print axioms AkerExtracted.Proofs.gf_reduce_spec
 #print axioms AkerExtracted.Proofs.gf_mul_spec
-#print axioms AkerExtracted.Proofs.mpc_xor_reconstructs
 #print axioms AkerExtracted.Proofs.mpc_keccak_combine_reconstructs
+#print axioms AkerExtracted.Proofs.mpc_keccak_close_bits_spec
 #print axioms AkerExtracted.Proofs.ots_prefix_joint_seed_rom_bound

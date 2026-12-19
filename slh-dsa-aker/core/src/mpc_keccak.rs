@@ -172,6 +172,17 @@ fn close_product(adjust: u64, d: u64, e: u64, a: u64, b: u64, c: u64) -> u64 {
     c ^ (d & b) ^ (e & a) ^ (d & e & adjust)
 }
 
+/// Single-lane Beaver-triple multiplication output share for Keccak chi.
+///
+/// Given a valid Beaver triple `c = a & b` and opened masked inputs `d = u ^ a`
+/// and `e = v ^ b`, party 0's and party 1's shares reconstruct to `(b0 ^ b1) ^ (u & v)`.
+#[inline(always)]
+pub fn close_bits(party: u8, b_lane: u64, ta: u64, tb: u64, tc: u64, d: u64, e: u64) -> u64 {
+    let de = if party == 0 { d & e } else { 0 };
+    let zb = tc ^ (d & tb) ^ (e & ta) ^ de;
+    b_lane ^ zb
+}
+
 /// Complete chi + iota given opened d and e.
 pub fn close(
     party: u8,
@@ -190,9 +201,15 @@ pub fn close(
     };
     let mut i: usize = 0;
     while i < 25 {
-        let de = if party == 0 { d[i] & e[i] } else { 0 };
-        let zb = t.c.bits[i] ^ (d[i] & t.b.bits[i]) ^ (e[i] & t.a.bits[i]) ^ de;
-        out.bits[i] = b.bits[i] ^ zb;
+        out.bits[i] = close_bits(
+            party,
+            b.bits[i],
+            t.a.bits[i],
+            t.b.bits[i],
+            t.c.bits[i],
+            d[i],
+            e[i],
+        );
         let dl = d[i];
         let el = e[i];
         let mut z: usize = 0;

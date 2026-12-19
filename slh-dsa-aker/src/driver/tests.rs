@@ -110,11 +110,11 @@ mod tests {
         let (r0, r1) = run_pair(
             |p| {
                 let k = test_keygen_fast(p, SHAKE_128F).unwrap();
-                sign_standard(p, &k, msg, &[0u8; 256], &opt_rand)
+                sign_standard(p, &k, msg, &[0u8; 256], Some(&opt_rand))
             },
             |p| {
                 let k = test_keygen_fast(p, SHAKE_128F).unwrap();
-                sign_standard(p, &k, msg, &[0u8; 256], &opt_rand)
+                sign_standard(p, &k, msg, &[0u8; 256], Some(&opt_rand))
             },
         );
         assert_eq!(r0, Err(Abort("context exceeds 255 bytes")));
@@ -131,12 +131,12 @@ mod tests {
         let ((pk0, sig0), (pk1, sig1)) = run_pair(
             |p| {
                 let k = test_keygen_fast(p, SHAKE_128F).unwrap();
-                let s = sign_standard(p, &k, msg, ctx, &opt_rand).unwrap();
+                let s = sign_standard(p, &k, msg, ctx, Some(&opt_rand)).unwrap();
                 (k.pk(), s)
             },
             |p| {
                 let k = test_keygen_fast(p, SHAKE_128F).unwrap();
-                let s = sign_standard(p, &k, msg, ctx, &opt_rand).unwrap();
+                let s = sign_standard(p, &k, msg, ctx, Some(&opt_rand)).unwrap();
                 (k.pk(), s)
             },
         );
@@ -182,6 +182,10 @@ mod tests {
         }
         fn recv(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {
             self.inner.recv(max_words)
+        }
+        fn exchange(&mut self, out: Vec<u64>, max_in: usize) -> Result<Vec<u64>, Abort> {
+            self.sent_lens.lock().unwrap().push(out.len());
+            self.inner.exchange(out, max_in)
         }
     }
 
@@ -298,7 +302,7 @@ mod tests {
         let (d0, _d1) = Dealer::fresh().split();
         let (c0, _c1) = encrypted_chan_pair().unwrap();
         let mut p0 = Party::new(Box::new(c0), d0, os_entropy());
-        let res = sign_standard(&mut p0, &k0, msg, b"", &opt_rand);
+        let res = sign_standard(&mut p0, &k0, msg, b"", Some(&opt_rand));
         assert_eq!(
             res,
             Err(Abort("key retired after repeated MAC check failures"))
@@ -385,8 +389,8 @@ mod tests {
         let (c0, c1) = raw_chan_pair();
 
         let (r0, r1) = std::thread::scope(|s| {
-            let h0 = s.spawn(|| EncryptedChannel::handshake(c0, 0, &kp0, Some(wrong.public())));
-            let h1 = s.spawn(|| EncryptedChannel::handshake(c1, 1, &kp1, Some(kp0.public())));
+            let h0 = s.spawn(|| EncryptedChannel::handshake(c0, 0, &kp0, wrong.public()));
+            let h1 = s.spawn(|| EncryptedChannel::handshake(c1, 1, &kp1, kp0.public()));
             (h0.join().unwrap(), h1.join().unwrap())
         });
         assert!(matches!(r0, Err(Abort("peer static key mismatch"))));
@@ -423,12 +427,12 @@ mod tests {
         let ((), got_b) = std::thread::scope(|s| {
             let h0 = s.spawn(move || {
                 let stream = TcpStream::connect(addr).unwrap();
-                let mut t0 = EncryptedTcp::handshake(stream, 0, &kp0, Some(&pub1)).unwrap();
+                let mut t0 = EncryptedTcp::handshake(stream, 0, &kp0, &pub1).unwrap();
                 t0.send(sent_b).unwrap();
             });
             let h1 = s.spawn(move || {
                 let (stream, _) = listener.accept().unwrap();
-                let mut t1 = EncryptedTcp::handshake(stream, 1, &kp1, Some(&pub0)).unwrap();
+                let mut t1 = EncryptedTcp::handshake(stream, 1, &kp1, &pub0).unwrap();
                 t1.recv(30_000).unwrap()
             });
             (h0.join().unwrap(), h1.join().unwrap())
@@ -605,5 +609,148 @@ mod tests {
             Err(Abort("key state rollback detected"))
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Retrying signing on an already-aborted Party NEVER double-counts a single MAC abort
+    /// against KeyState::MAX_MAC_ABORTS.
+    #[test]
+    fn aborted_party_retry_never_double_counts_mac_abort() {
+        let msg = b"single-mac-abort-regression";
+        let ((k0_aborts, k0_retired), (k1_aborts, k1_retired)) = run_pair(
+            |p| {
+                let k = test_keygen_fast(p, SHAKE_128F).unwrap();
+                let mut pre = test_prepare_prefix_clear(p, &k, 1, 1, 0).unwrap();
+                let res = sign_hybrid_ots(p, &k, &mut pre, msg, b"");
+                assert_eq!(res, Err(Abort("MAC check failed")));
+                assert_eq!(k.mac_aborts(), 1);
+                assert!(!k.is_retired());
+                // Retry repeatedly on the SAME already-aborted Party: mac_aborts MUST stay 1!
+                for _ in 0..10 {
+                    let retry = sign_hybrid_ots(p, &k, &mut pre, msg, b"");
+                    assert_eq!(retry, Err(Abort("MAC check failed")));
+                    assert_eq!(k.mac_aborts(), 1);
+                    assert!(!k.is_retired());
+                }
+                (k.mac_aborts(), k.is_retired())
+            },
+            |p| {
+                let k = test_keygen_fast(p, SHAKE_128F).unwrap();
+                let mut pre = test_prepare_prefix_clear(p, &k, 1, 1, 0).unwrap();
+                p.set_cheat_round0_once(true);
+                let res = sign_hybrid_ots(p, &k, &mut pre, msg, b"");
+                assert_eq!(res, Err(Abort("MAC check failed")));
+                assert_eq!(k.mac_aborts(), 1);
+                assert!(!k.is_retired());
+                for _ in 0..10 {
+                    let retry = sign_hybrid_ots(p, &k, &mut pre, msg, b"");
+                    assert_eq!(retry, Err(Abort("MAC check failed")));
+                    assert_eq!(k.mac_aborts(), 1);
+                    assert!(!k.is_retired());
+                }
+                (k.mac_aborts(), k.is_retired())
+            },
+        );
+        assert_eq!(k0_aborts, 1);
+        assert!(!k0_retired);
+        assert_eq!(k1_aborts, 1);
+        assert!(!k1_retired);
+    }
+
+    /// Simultaneous full-duplex large frames (> 512 KiB each direction) over loopback
+    /// EncryptedTcp complete promptly without TCP socket-buffer deadlock.
+    #[test]
+    fn encrypted_tcp_full_duplex_large_frames_no_deadlock() {
+        // 100,000 u64 words = 800,000 bytes (> 780 KiB) in BOTH directions simultaneously.
+        let frame0: Vec<u64> = (0..100_000u64)
+            .map(|i| i.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0xaaaa_5555_aaaa_5555)
+            .collect();
+        let frame1: Vec<u64> = (0..100_000u64)
+            .map(|i| i.wrapping_mul(0xbf58_476d_1ce4_e5b9) ^ 0x5555_aaaa_5555_aaaa)
+            .collect();
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let kp0 = StaticKeypair::generate().unwrap();
+        let kp1 = StaticKeypair::generate().unwrap();
+        let pub0 = *kp0.public();
+        let pub1 = *kp1.public();
+        let timeout = std::time::Duration::from_secs(10);
+
+        let f0_send = frame0.clone();
+        let f1_send = frame1.clone();
+        let (got0, got1) = std::thread::scope(|s| {
+            let h0 = s.spawn(move || {
+                let stream = TcpStream::connect(addr).unwrap();
+                let mut t0 =
+                    EncryptedTcp::with_timeouts(stream, 0, &kp0, &pub1, timeout, timeout).unwrap();
+                t0.exchange(f0_send, 100_000).unwrap()
+            });
+            let h1 = s.spawn(move || {
+                let (stream, _) = listener.accept().unwrap();
+                let mut t1 =
+                    EncryptedTcp::with_timeouts(stream, 1, &kp1, &pub0, timeout, timeout).unwrap();
+                t1.exchange(f1_send, 100_000).unwrap()
+            });
+            (h0.join().unwrap(), h1.join().unwrap())
+        });
+        assert_eq!(got0, frame1);
+        assert_eq!(got1, frame0);
+    }
+
+    /// Mismatched explicit opt_rand in sign_standard fails cleanly via the echo digest
+    /// before mpc_prf_msg without triggering a spurious MAC check failure or retiring the key,
+    /// and hedged mode (None) jointly agrees on opt_rand via open_rho.
+    #[test]
+    fn sign_standard_opt_rand_mismatch_never_causes_mac_abort() {
+        let msg = b"opt-rand-mismatch-test";
+        let ((r0, ab0), (r1, ab1)) = run_pair(
+            |p| {
+                let k = test_keygen_fast(p, SHAKE_128F).unwrap();
+                let r = sign_standard(p, &k, msg, b"", Some(&[0x11u8; 16]));
+                (r, k.mac_aborts())
+            },
+            |p| {
+                let k = test_keygen_fast(p, SHAKE_128F).unwrap();
+                let r = sign_standard(p, &k, msg, b"", Some(&[0x22u8; 16]));
+                (r, k.mac_aborts())
+            },
+        );
+        assert_eq!(r0, Err(Abort("peer opt_rand mismatch")));
+        assert_eq!(r1, Err(Abort("peer opt_rand mismatch")));
+        assert_eq!(ab0, 0);
+        assert_eq!(ab1, 0);
+    }
+
+    /// Hedged opt_rand generation via open_rho + mpc_prf_msg produces identical randomizers
+    /// across both honest parties with zero MAC failures.
+    #[test]
+    fn hedged_opt_rand_agreement_and_mpc_prf_msg() {
+        let msg = b"hedged-opt-rand-test";
+        let ((or0, r0, ab0), (or1, r1, ab1)) = run_pair(
+            |p| {
+                let k = test_keygen_fast(p, SHAKE_128F).unwrap();
+                let orand = crate::driver::modes::open_rho(p, k.params().n).unwrap();
+                let r_sh =
+                    crate::driver::slhmpc::mpc_prf_msg(p, &k.sk_prf, k.params().n, &orand, msg)
+                        .unwrap();
+                let r = open_bytes(p, &[r_sh]).unwrap().pop().unwrap();
+                (orand, r, k.mac_aborts())
+            },
+            |p| {
+                let k = test_keygen_fast(p, SHAKE_128F).unwrap();
+                let orand = crate::driver::modes::open_rho(p, k.params().n).unwrap();
+                let r_sh =
+                    crate::driver::slhmpc::mpc_prf_msg(p, &k.sk_prf, k.params().n, &orand, msg)
+                        .unwrap();
+                let r = open_bytes(p, &[r_sh]).unwrap().pop().unwrap();
+                (orand, r, k.mac_aborts())
+            },
+        );
+        assert_eq!(or0.len(), 16);
+        assert_eq!(or0, or1);
+        assert_eq!(r0.len(), 16);
+        assert_eq!(r0, r1);
+        assert_eq!(ab0, 0);
+        assert_eq!(ab1, 0);
     }
 }

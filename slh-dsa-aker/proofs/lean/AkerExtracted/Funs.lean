@@ -4054,8 +4054,26 @@ def mpc_keccak.close_product
   let i5 ← lift (i4 &&& adjust)
   ok (i3 ^^^ i5)
 
+/-- [slh_dsa_aker_core::mpc_keccak::close_bits]:
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 180:0-184:1
+    Visibility: public -/
+def mpc_keccak.close_bits
+  (party : Std.U8) (b_lane : Std.U64) (ta : Std.U64) (tb : Std.U64)
+  (tc : Std.U64) (d : Std.U64) (e : Std.U64) :
+  Result Std.U64
+  := do
+  let de ← if party = 0#u8
+             then ok (d &&& e)
+             else ok 0#u64
+  let i ← lift (d &&& tb)
+  let i1 ← lift (tc ^^^ i)
+  let i2 ← lift (e &&& ta)
+  let i3 ← lift (i1 ^^^ i2)
+  let zb ← lift (i3 ^^^ de)
+  ok (b_lane ^^^ zb)
+
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 199:8-206:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 216:8-223:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.close_loop0_loop0.body
@@ -4095,7 +4113,7 @@ def mpc_keccak.close_loop0_loop0.body
   else ok (done (a6, a7))
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 199:8-206:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 216:8-223:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.close_loop0_loop0
@@ -4113,7 +4131,7 @@ def mpc_keccak.close_loop0_loop0
     (a6, a7, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 192:4-208:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 203:4-225:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.close_loop0.body
@@ -4127,36 +4145,23 @@ def mpc_keccak.close_loop0.body
   := do
   if i < 25#usize
   then
-    let de ←
-      if party = 0#u8
-      then
-        do
-        let i1 ← Array.index_usize d i
-        let i2 ← Array.index_usize e i
-        ok (i1 &&& i2)
-      else ok 0#u64
-    let i1 ← Array.index_usize t.c.bits i
-    let i2 ← Array.index_usize d i
+    let i1 ← Array.index_usize a i
+    let i2 ← Array.index_usize t.a.bits i
     let i3 ← Array.index_usize t.b.bits i
-    let i4 ← lift (i2 &&& i3)
-    let i5 ← lift (i1 ^^^ i4)
+    let i4 ← Array.index_usize t.c.bits i
+    let i5 ← Array.index_usize d i
     let i6 ← Array.index_usize e i
-    let i7 ← Array.index_usize t.a.bits i
-    let i8 ← lift (i6 &&& i7)
-    let i9 ← lift (i5 ^^^ i8)
-    let zb ← lift (i9 ^^^ de)
-    let i10 ← Array.index_usize a i
-    let i11 ← lift (i10 ^^^ zb)
-    let a4 ← Array.update a1 i i11
+    let i7 ← mpc_keccak.close_bits party i1 i2 i3 i4 i5 i6
+    let a4 ← Array.update a1 i i7
     let (a5, a6) ←
       mpc_keccak.close_loop0_loop0 t.a.mac t.a.key t.b.mac t.b.key t.c.mac
-        t.c.key adjust a2 a3 i i2 i6 0#usize
-    let i12 ← i + 1#usize
-    ok (cont (a4, a5, a6, i12))
+        t.c.key adjust a2 a3 i i5 i6 0#usize
+    let i8 ← i + 1#usize
+    ok (cont (a4, a5, a6, i8))
   else ok (done (a1, a2, a3))
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 192:4-208:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 203:4-225:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.close_loop0
@@ -4173,7 +4178,7 @@ def mpc_keccak.close_loop0
     (a1, a2, a3, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 213:8-216:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 230:8-233:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.close_loop1.body
@@ -4194,7 +4199,7 @@ def mpc_keccak.close_loop1.body
   else ok (done a)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 213:8-216:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 230:8-233:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.close_loop1
@@ -4207,7 +4212,7 @@ def mpc_keccak.close_loop1
     (a, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 176:0-219:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 187:0-236:1
     Visibility: public -/
 def mpc_keccak.close
   (party : Std.U8) (delta : Std.U64) (b : mpc_keccak.KState)
@@ -4231,7 +4236,7 @@ def mpc_keccak.close
     ok { bits := a, mac := a1, key := a3 }
 
 /-- [slh_dsa_aker_core::mpc_keccak::combine]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 224:4-227:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 241:4-244:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.combine_loop.body
@@ -4251,7 +4256,7 @@ def mpc_keccak.combine_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::combine]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 224:4-227:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 241:4-244:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.combine_loop
@@ -4264,7 +4269,7 @@ def mpc_keccak.combine_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::combine]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 221:0-229:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 238:0-246:1
     Visibility: public -/
 def mpc_keccak.combine
   (mine : Array Std.U64 25#usize) (other : Array Std.U64 25#usize) :
@@ -4274,7 +4279,7 @@ def mpc_keccak.combine
   mpc_keccak.combine_loop mine other out 0#usize
 
 /-- [slh_dsa_aker_core::mpc_keccak::round2]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 232:0-250:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 249:0-267:1
     Visibility: public -/
 def mpc_keccak.round2
   (s0 : mpc_keccak.KState) (s1 : mpc_keccak.KState) (t0 : mpc_keccak.Triples)
@@ -4293,7 +4298,7 @@ def mpc_keccak.round2
   ok (r0, r1)
 
 /-- [slh_dsa_aker_core::mpc_keccak::rc]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 252:0-254:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 269:0-271:1
     Visibility: public -/
 def mpc_keccak.rc (r : Std.Usize) : Result Std.U64 := do
   Array.index_usize keccak.RC r
@@ -4384,7 +4389,7 @@ def shake.Sponge.new : Result shake.Sponge := do
   ok { lanes := a, pos := 0#usize }
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_block]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 256:0-263:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 273:0-280:1
     Visibility: public -/
 def mpc_keccak.tweak_block
   (pk_seed : Slice Std.U8) (ad : Array Std.U8 32#usize) :
@@ -4401,7 +4406,7 @@ def mpc_keccak.tweak_block
   shake.Sponge.padded_lanes s5
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 282:12-285:13
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 299:12-302:13
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop0_loop0.body
@@ -4422,7 +4427,7 @@ def mpc_keccak.tweak_state_loop0_loop0.body
   else ok (done s)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 282:12-285:13
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 299:12-302:13
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop0_loop0
@@ -4435,7 +4440,7 @@ def mpc_keccak.tweak_state_loop0_loop0
     (s, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 277:4-288:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 294:4-305:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop0.body
@@ -4458,7 +4463,7 @@ def mpc_keccak.tweak_state_loop0.body
   else ok (done s)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 277:4-288:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 294:4-305:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop0
@@ -4471,7 +4476,7 @@ def mpc_keccak.tweak_state_loop0
     (s, l)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 294:8-298:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 311:8-315:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop1_loop0.body
@@ -4504,7 +4509,7 @@ def mpc_keccak.tweak_state_loop1_loop0.body
   else ok (done (a, a1))
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 294:8-298:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 311:8-315:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop1_loop0
@@ -4519,7 +4524,7 @@ def mpc_keccak.tweak_state_loop1_loop0
     (a, a1, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 291:4-300:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 308:4-317:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop1.body
@@ -4542,7 +4547,7 @@ def mpc_keccak.tweak_state_loop1.body
   else ok (done s)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 291:4-300:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 308:4-317:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop1
@@ -4556,7 +4561,7 @@ def mpc_keccak.tweak_state_loop1
     (s, k)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 265:0-302:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 282:0-319:1
     Visibility: public -/
 def mpc_keccak.tweak_state
   (party : Std.U8) (delta : Std.U64) (pk_seed : Slice Std.U8)
@@ -5105,7 +5110,10 @@ def party_fsm.PartyFsm.Insts.CoreCmpPartialEqPartyFsm.eq
       if self.next_chal_pending = other.next_chal_pending
       then
         if self.acc_dirty = other.acc_dirty
-        then ok (self.aborted = other.aborted)
+        then
+          if self.aborted = other.aborted
+          then ok (self.mac_abort_unreported = other.mac_abort_unreported)
+          else ok false
         else ok false
       else ok false
     else ok false
@@ -5143,7 +5151,7 @@ def party_fsm.PartyFsm.Insts.CoreCmpEq : core.cmp.Eq party_fsm.PartyFsm := {
 }
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::new]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 56:4-64:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 57:4-66:5
     Visibility: public -/
 def party_fsm.PartyFsm.new
   (party_id : Std.U8) : Result party_fsm.PartyFsm := do
@@ -5153,11 +5161,12 @@ def party_fsm.PartyFsm.new
       prev_own_pending := false,
       next_chal_pending := false,
       acc_dirty := false,
-      aborted := false
+      aborted := false,
+      mac_abort_unreported := false
     }
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::has_pending_macs]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 68:4-70:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 70:4-72:5
     Visibility: public -/
 def party_fsm.PartyFsm.has_pending_macs
   (self : party_fsm.PartyFsm) : Result Bool := do
@@ -5168,21 +5177,21 @@ def party_fsm.PartyFsm.has_pending_macs
        else ok self.acc_dirty
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::is_aborted]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 72:4-74:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 74:4-76:5
     Visibility: public -/
 def party_fsm.PartyFsm.is_aborted
   (self : party_fsm.PartyFsm) : Result Bool := do
   ok self.aborted
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::abort]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 76:4-78:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 78:4-80:5
     Visibility: public -/
 def party_fsm.PartyFsm.abort
   (self : party_fsm.PartyFsm) : Result party_fsm.PartyFsm := do
   ok { self with aborted := true }
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::on_exchange]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 82:4-96:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 84:4-98:5
     Visibility: public -/
 def party_fsm.PartyFsm.on_exchange
   (self : party_fsm.PartyFsm) (peer_has_chal : Bool) :
@@ -5221,7 +5230,7 @@ def party_fsm.PartyFsm.on_exchange
           { self with prev_own_pending := true, next_chal_pending := false })
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::on_expect]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 100:4-107:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 102:4-109:5
     Visibility: public -/
 def party_fsm.PartyFsm.on_expect
   (self : party_fsm.PartyFsm) :
@@ -5234,7 +5243,7 @@ def party_fsm.PartyFsm.on_expect
       { self with next_chal_pending := true, acc_dirty := true })
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::on_check_start]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 110:4-121:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 112:4-123:5
     Visibility: public -/
 def party_fsm.PartyFsm.on_check_start
   (self : party_fsm.PartyFsm) (peer_has_chal : Bool) :
@@ -5257,7 +5266,7 @@ def party_fsm.PartyFsm.on_check_start
         { self with prev_own_pending := false, next_chal_pending := false })
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::on_check_finish]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 124:4-136:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 126:4-139:5
     Visibility: public -/
 def party_fsm.PartyFsm.on_check_finish
   (self : party_fsm.PartyFsm) (mac_ok : Bool) :
@@ -5284,11 +5293,21 @@ def party_fsm.PartyFsm.on_check_finish
             prev_own_pending := false,
             next_chal_pending := false,
             acc_dirty := false,
-            aborted := true
+            aborted := true,
+            mac_abort_unreported := true
         })
 
+/-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::take_unreported_mac_abort]:
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 144:4-151:5
+    Visibility: public -/
+def party_fsm.PartyFsm.take_unreported_mac_abort
+  (self : party_fsm.PartyFsm) : Result (Bool × party_fsm.PartyFsm) := do
+  if self.mac_abort_unreported
+  then ok (true, { self with mac_abort_unreported := false })
+  else ok (false, self)
+
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::open_auth_step]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 143:4-152:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 158:4-167:5
     Visibility: public -/
 def party_fsm.PartyFsm.open_auth_step
   (self : party_fsm.PartyFsm) :
@@ -5303,7 +5322,7 @@ def party_fsm.PartyFsm.open_auth_step
     else ok (core.result.Result.Ok party_fsm.OpenAuthStep.EmitShares)
 
 /-- [slh_dsa_aker_core::party_fsm::{slh_dsa_aker_core::party_fsm::PartyFsm}::open_auth_emit_guard]:
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 155:4-163:5
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 170:4-178:5
     Visibility: public -/
 def party_fsm.PartyFsm.open_auth_emit_guard
   (self : party_fsm.PartyFsm) :

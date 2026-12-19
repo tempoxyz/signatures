@@ -132,6 +132,22 @@ impl PartyInner {
         Ok(m)
     }
 
+    fn exchange_words(&mut self, msg: Vec<u64>, expected_in: usize) -> Result<Vec<u64>, Abort> {
+        if let Some(e) = &self.aborted {
+            return Err(e.clone());
+        }
+        self.stats.messages += 1;
+        self.stats.bytes += 8 * msg.len() as u64;
+        let other = match self.net.exchange(msg, expected_in) {
+            Ok(m) => m,
+            Err(Abort(r)) => return self.fail(r),
+        };
+        if other.len() != expected_in {
+            return self.fail("malformed message");
+        }
+        Ok(other)
+    }
+
     fn ensure_prep(&mut self) -> Result<(), Abort> {
         if self.prep.is_some() {
             return Ok(());
@@ -141,8 +157,7 @@ impl PartyInner {
             u64::from_le_bytes(e[..8].try_into().unwrap()),
             u64::from_le_bytes(e[8..16].try_into().unwrap()),
         ];
-        self.send(mine.clone())?;
-        let theirs = self.recv_exact(2)?;
+        let theirs = self.exchange_words(mine.clone(), 2)?;
         let sid = if self.id == 0 {
             session_id(&mine, &theirs)
         } else {
@@ -175,8 +190,7 @@ impl PartyInner {
         }
         msg.extend_from_slice(&payload);
         payload.zeroize();
-        self.send(msg)?;
-        let other = self.recv_exact(payload_len + 3)?;
+        let other = self.exchange_words(msg, payload_len + 3)?;
         if other[0] > 1 {
             return self.fail("malformed message");
         }
@@ -213,8 +227,7 @@ impl PartyInner {
         if let Some((s, t)) = self.next_chal.take() {
             msg = vec![1, s, t];
         }
-        self.send(msg)?;
-        let other = self.recv_exact(3)?;
+        let other = self.exchange_words(msg, 3)?;
         if other[0] > 1 {
             return self.fail("malformed message");
         }
@@ -233,8 +246,7 @@ impl PartyInner {
             prev.zeroize();
         }
         let mine = self.acc_own;
-        self.send(vec![mine])?;
-        let theirs = self.recv_exact(1)?;
+        let theirs = self.exchange_words(vec![mine], 1)?;
         let ok: bool = theirs[0].ct_eq(&self.acc_exp).into();
         self.acc_own = 0;
         self.acc_exp = 0;
@@ -428,12 +440,21 @@ impl Party<Clean> {
         self.inner.fsm.has_pending_macs()
     }
 
+    /// Consume any unreported MAC check failure on this session at most once.
+    pub fn take_unreported_mac_abort(&mut self) -> bool {
+        self.inner.fsm.take_unreported_mac_abort()
+    }
+
     pub fn send_plain(&mut self, msg: Vec<u64>) -> Result<(), Abort> {
         self.inner.send(msg)
     }
 
     pub fn recv_plain(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {
         self.inner.recv(max_words)
+    }
+
+    pub fn exchange_plain(&mut self, msg: Vec<u64>, expected_in: usize) -> Result<Vec<u64>, Abort> {
+        self.inner.exchange_words(msg, expected_in)
     }
 
     pub fn recv_plain_long(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {

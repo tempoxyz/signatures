@@ -93,11 +93,36 @@ fn party_fsm_blocks_emit_while_pending() {
     fsm.on_check_finish(true).unwrap();
     assert!(!fsm.has_pending_macs());
     assert_eq!(fsm.open_auth_step(), Ok(OpenAuthStep::EmitShares));
-    // Failed check aborts permanently
+    // Failed check aborts permanently and reports a MAC abort at most once
+    assert!(!fsm.take_unreported_mac_abort());
     fsm.on_exchange(false).unwrap();
     fsm.on_check_start(true).unwrap();
     assert_eq!(fsm.on_check_finish(false), Err(FsmError::MacCheckFailed));
+    assert!(fsm.take_unreported_mac_abort());
+    assert!(!fsm.take_unreported_mac_abort());
+    assert_eq!(fsm.on_check_finish(false), Err(FsmError::SessionAborted));
+    assert!(!fsm.take_unreported_mac_abort());
     assert_eq!(fsm.open_auth_step(), Err(FsmError::SessionAborted));
+}
+
+#[test]
+fn mpc_keccak_close_bits_reconstructs_beaver_and() {
+    let b0 = 0x1111_2222_3333_4444u64;
+    let b1 = 0x5555_6666_7777_8888u64;
+    let ta0 = 0x0123_4567_89ab_cdefu64;
+    let ta1 = 0xfedc_ba98_7654_3210u64;
+    let tb0 = 0xaaaa_bbbb_cccc_ddddu64;
+    let tb1 = 0x1357_9bdf_2468_ace0u64;
+    let c = (ta0 ^ ta1) & (tb0 ^ tb1);
+    let tc0 = 0x9999_8888_7777_6666u64;
+    let tc1 = c ^ tc0;
+    let u = 0xdead_beef_cafe_babeu64;
+    let v = 0x0f0f_f0f0_3333_ccccu64;
+    let d = u ^ (ta0 ^ ta1);
+    let e = v ^ (tb0 ^ tb1);
+    let out0 = mpc_keccak::close_bits(0, b0, ta0, tb0, tc0, d, e);
+    let out1 = mpc_keccak::close_bits(1, b1, ta1, tb1, tc1, d, e);
+    assert_eq!(out0 ^ out1, (b0 ^ b1) ^ (u & v));
 }
 
 #[test]

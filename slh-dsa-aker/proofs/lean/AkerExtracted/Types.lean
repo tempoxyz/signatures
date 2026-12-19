@@ -131,7 +131,7 @@ inductive party_fsm.OpenAuthStep where
 | EmitShares : party_fsm.OpenAuthStep
 
 /-- [slh_dsa_aker_core::party_fsm::PartyFsm]
-    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 47:0-53:1
+    Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 47:0-54:1
     Visibility: public -/
 structure party_fsm.PartyFsm where
   party_id : Std.U8
@@ -139,6 +139,7 @@ structure party_fsm.PartyFsm where
   next_chal_pending : Bool
   acc_dirty : Bool
   aborted : Bool
+  mac_abort_unreported : Bool
 
 /-- [slh_dsa_aker_core::prefix_alloc::PrefixAllocError]
     Source: 'slh-dsa-aker/core/src/prefix_alloc.rs', lines 9:0-13:1

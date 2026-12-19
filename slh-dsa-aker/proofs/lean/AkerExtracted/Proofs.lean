@@ -147,6 +147,36 @@ theorem party_fsm_abort_is_permanent
   · simp [party_fsm.PartyFsm.open_auth_step, h_ab]
   · simp [party_fsm.PartyFsm.open_auth_emit_guard, h_ab]
 
+/-- Once-only MAC abort accounting directly on extracted `PartyFsm`:
+after a live session fails a MAC check (`on_check_finish fsm false`),
+1. the first `take_unreported_mac_abort` returns `true` and clears `mac_abort_unreported`,
+2. every subsequent `take_unreported_mac_abort` returns `false` without mutating state,
+3. `aborted = true` is permanently set (so by `party_fsm_abort_is_permanent`, no later
+   transition can ever re-arm `mac_abort_unreported`), ensuring retrying on an already-aborted
+   `Party` NEVER double-counts a single MAC abort against `KeyState::MAX_MAC_ABORTS`. -/
+theorem party_fsm_mac_abort_counted_at_most_once
+    (fsm fsm1 : party_fsm.PartyFsm)
+    (h_fail : party_fsm.PartyFsm.on_check_finish fsm false =
+      ok (core.result.Result.Err party_fsm.FsmError.MacCheckFailed, fsm1)) :
+    ∃ fsm2,
+      party_fsm.PartyFsm.take_unreported_mac_abort fsm1 = ok (true, fsm2) ∧
+      party_fsm.PartyFsm.take_unreported_mac_abort fsm2 = ok (false, fsm2) ∧
+      fsm2.aborted = true ∧
+      fsm2.mac_abort_unreported = false := by
+  unfold party_fsm.PartyFsm.on_check_finish at h_fail
+  cases ha : fsm.aborted <;> simp only [ha, Bool.false_eq_true, ↓reduceIte] at h_fail
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h_fail
+    rcases h_fail with ⟨-, hfsm1⟩
+    subst hfsm1
+    let fsm2 : party_fsm.PartyFsm :=
+      { fsm with prev_own_pending := false, next_chal_pending := false,
+                 acc_dirty := false, aborted := true, mac_abort_unreported := false }
+    refine ⟨fsm2, ?_, ?_, rfl, rfl⟩
+    · simp [party_fsm.PartyFsm.take_unreported_mac_abort, fsm2]
+    · simp [party_fsm.PartyFsm.take_unreported_mac_abort, fsm2]
+  · simp only [Result.ok.injEq, Prod.mk.injEq] at h_fail
+    cases h_fail.1
+
 /-! ## 2. `KeyState` MAC-abort retirement, dual budgets, OTS `c > 0`, WOTS+ uniqueness -/
 
 /-- Once `mac_aborts >= MAX_MAC_ABORTS` (8), extracted `KeyState::begin` ALWAYS fails
@@ -239,13 +269,27 @@ private theorem candidates_spec : key_state.CANDIDATES ⦃ r => r.val = 2 ^ 64 �
   rw [hr]
   simp [U128.size, U128.numBits]
 
-/-- Dual per-key signing budget enforcement directly on extracted `KeyState::begin`:
-if `budget = 0`, or `attempts >= 2^35`, or `candidates + budget > 2^64`, then
-`KeyState::begin` ALWAYS returns an `Err` and NEVER mutates `s`. -/
+/-- Concrete evaluation of the extracted `KeyState` budget and retirement constants
+(`ATTEMPTS = 2^35`, `CANDIDATES = 2^64`, `MAX_MAC_ABORTS = 8`). -/
+theorem key_state_constants_spec :
+    (key_state.ATTEMPTS ⦃ r => r.val = 2 ^ 35 ⦄) ∧
+    (key_state.CANDIDATES ⦃ r => r.val = 2 ^ 64 ⦄) ∧
+    key_state.MAX_MAC_ABORTS.val = 8 := by
+  refine ⟨attempts_spec, candidates_spec, ?_⟩
+  simp [key_state.MAX_MAC_ABORTS]
+
+/-- Dual per-key signing budget enforcement directly on extracted `KeyState::begin`,
+parameterized directly by the extracted Rust constants `key_state.ATTEMPTS` and
+`key_state.CANDIDATES`: if `budget = 0`, or `attempts >= ATTEMPTS`, or
+`candidates + budget > CANDIDATES`, then `KeyState::begin` ALWAYS returns an `Err`
+and NEVER mutates `s`. -/
 theorem key_state_dual_budget_enforced
     (s : key_state.KeyState) (mode : key_state.SigningMode)
     (layout : Option key_state.PrefixLayout) (budget : Std.U64)
-    (h_bud : budget = 0#u64 ∨ s.attempts.val ≥ 2 ^ 35 ∨ s.candidates.val + budget.val > 2 ^ 64) :
+    (att : Std.U64) (cand : Std.U128)
+    (h_att : key_state.ATTEMPTS = ok att)
+    (h_cand : key_state.CANDIDATES = ok cand)
+    (h_bud : budget = 0#u64 ∨ s.attempts ≥ att ∨ s.candidates.val + budget.val > cand.val) :
     key_state.KeyState.begin s mode layout budget ⦃ p =>
       (∃ err, p.1 = core.result.Result.Err err) ∧ p.2 = s ⦄ := by
   unfold key_state.KeyState.begin
@@ -273,15 +317,14 @@ theorem key_state_dual_budget_enforced
     intro lfin
     by_cases hb0 : budget = 0#u64
     · simp [hb0, WP.spec_ok]
-    simp only [hb0, ↓reduceIte]
-    let* ⟨i, hi⟩ ← attempts_spec
-    by_cases hatt : s.attempts >= i
+    simp only [hb0, ↓reduceIte, h_att, bind_ok]
+    by_cases hatt : s.attempts >= att
     · simp [hatt, WP.spec_ok]
     simp only [hatt, ↓reduceIte, lift, bind_ok]
-    have hcand : s.candidates.val + budget.val > 2 ^ 64 := by
+    have hcand : s.candidates.val + budget.val > cand.val := by
       rcases h_bud with rfl | ha | hc
       · exact absurd rfl hb0
-      · exfalso; apply hatt; change i.val ≤ s.attempts.val; omega
+      · exact absurd ha hatt
       · exact hc
     have hcast : (UScalar.cast .U128 budget).val = budget.val := by scalar_tac
     have hspec := U128.checked_add_bv_spec s.candidates (UScalar.cast .U128 budget)
@@ -291,8 +334,8 @@ theorem key_state_dual_budget_enforced
     | some v =>
       rw [hadd] at hspec
       rcases hspec with ⟨_, hv, _⟩
-      let* ⟨i2, hi2⟩ ← candidates_spec
-      have hgt : v > i2 := by change i2.val < v.val; omega
+      simp only [h_cand, bind_ok]
+      have hgt : v > cand := by change cand.val < v.val; omega
       simp [hgt, WP.spec_ok]
   cases mode
   · -- Standard
@@ -1145,16 +1188,15 @@ theorem allocate_prefix_ok_bounded
 
 /-! ## 5. FIPS 205 Alg. 22 `pure_msg::pure_message` framing -/
 
-/-- Extracted `pure_msg::pure_message` rejects any context longer than 255 bytes. -/
+/-- Extracted `pure_msg::pure_message` rejects any context longer than `pure_msg.MAX_CTX_LEN` (255 bytes). -/
 theorem pure_message_rejects_long_ctx
-    (m ctx : Slice Std.U8) (h : ctx.length > 255) :
+    (m ctx : Slice Std.U8) (h : ctx.length > pure_msg.MAX_CTX_LEN.val) :
     pure_msg.pure_message m ctx =
       ok (core.result.Result.Err pure_msg.PureMsgError.ContextTooLong) := by
   unfold pure_msg.pure_message
   have hgt : Slice.len ctx > pure_msg.MAX_CTX_LEN := by
     change pure_msg.MAX_CTX_LEN.val < ctx.length
-    have h255 : pure_msg.MAX_CTX_LEN.val = 255 := by simp [pure_msg.MAX_CTX_LEN]
-    omega
+    exact h
   simp [hgt]
 
 private theorem pure_message_loop0_spec (ctx : Slice Std.U8) (mp : alloc.vec.Vec Std.U8)
@@ -1224,9 +1266,9 @@ private theorem pure_message_loop1_spec (m : Slice Std.U8) (mp : alloc.vec.Vec S
   · exact ⟨hj, hcap, rfl⟩
 
 /-- Extracted `pure_msg::pure_message` implements exact FIPS 205 Alg. 22 framing
-`0x00 || toByte(|ctx|, 1) || ctx || m` whenever `ctx.length <= 255`. -/
+`0x00 || toByte(|ctx|, 1) || ctx || m` whenever `ctx.length <= pure_msg.MAX_CTX_LEN`. -/
 theorem pure_message_alg22_spec
-    (m ctx : Slice Std.U8) (hctx : ctx.length ≤ 255)
+    (m ctx : Slice Std.U8) (hctx : ctx.length ≤ pure_msg.MAX_CTX_LEN.val)
     (hcap : 2 + ctx.length + m.length ≤ Usize.max) :
     pure_msg.pure_message m ctx ⦃ res =>
       ∃ mp, res = core.result.Result.Ok mp ∧
@@ -1234,7 +1276,6 @@ theorem pure_message_alg22_spec
   unfold pure_msg.pure_message
   have hle : ¬ (Slice.len ctx > pure_msg.MAX_CTX_LEN) := by
     change ¬ (pure_msg.MAX_CTX_LEN.val < ctx.length)
-    have h255 : pure_msg.MAX_CTX_LEN.val = 255 := by simp [pure_msg.MAX_CTX_LEN]
     omega
   simp only [hle, ↓reduceIte]
   step as ⟨mp, hmp⟩
@@ -1580,46 +1621,205 @@ theorem gf_mul_spec (a b : Std.U64) :
   exact gf_mul_loop_spec a b a1 a2 a3 0#u64 64#u32 ha1' ha2' ha3' (by decide) (by decide)
     (by simp [shift_right_sixtyfour, toPoly_zero_word])
 
-/-- Byte-wise XOR sharing/reconstruction directly on extracted `xor_into`:
-splitting a secret with a mask and reconstructing with the same mask recovers the exact secret. -/
-theorem mpc_xor_reconstructs (a b out : Slice Std.U8)
-    (ha : out.length ≤ a.length) (hb : out.length ≤ b.length) :
-    xor_into a b out ⦃ r => r.length = out.length ∧
-      ∀ k, k < out.length → r.val[k]! = (a.val[k]! ^^^ b.val[k]!) ⦄ := by
-  unfold xor_into xor_into_loop
-  apply loop.spec_decr_nat (measure := fun p : Slice Std.U8 × Std.Usize => out.length - p.2.val)
-    (inv := fun p => p.1.length = out.length ∧ p.2.val ≤ out.length ∧
-      ∀ k < p.2.val, p.1.val[k]! = (a.val[k]! ^^^ b.val[k]!))
-  · rintro ⟨o1, i⟩ ⟨hl, hi, hinv⟩
-    simp only at hl hi hinv
+/-- Bit-extraction helper specification on extracted `share::bit`. -/
+@[step]
+private theorem share_bit_spec (v : Std.U64) (z : Std.Usize) (hz : z.val < 64) :
+    share.bit v z ⦃ r => r.bv.getLsbD 0 = v.bv.getLsbD z.val ⦄ := by
+  unfold share.bit
+  step as ⟨i, _, hi_bv⟩
+  simp [UScalar.bv_and, hi_bv, hz]
+
+private theorem share_open_bits_loop_spec
+    (mine : share.Lanes) (other_bits : Slice Std.U64)
+    (out : alloc.vec.Vec Std.U64) (l : Std.Usize)
+    (hlen : other_bits.val.length ≤ mine.bits.val.length)
+    (hl : l.val ≤ other_bits.val.length)
+    (hout_len : out.val.length = l.val)
+    (hpre : ∀ k (hk : k < l.val),
+      out.val[k]'(by omega) = (mine.bits.val[k]'(by omega) ^^^ other_bits.val[k]'(by omega))) :
+    share.open_bits_loop mine other_bits out l ⦃ r =>
+      ∃ (hr_len : r.val.length = other_bits.val.length),
+      ∀ k (hk : k < other_bits.val.length),
+        r.val[k]'(by omega) = (mine.bits.val[k]'(by omega) ^^^ other_bits.val[k]'hk) ⦄ := by
+  unfold share.open_bits_loop
+  apply loop.spec_decr_nat
+    (measure := fun p : alloc.vec.Vec Std.U64 × Std.Usize => other_bits.val.length - p.2.val)
+    (inv := fun p => ∃ (hidx : p.2.val ≤ other_bits.val.length) (hp1 : p.1.val.length = p.2.val),
+      ∀ k (hk : k < p.2.val),
+        p.1.val[k]'(by omega) = (mine.bits.val[k]'(by omega) ^^^ other_bits.val[k]'(by omega)))
+  · rintro ⟨o1, idx⟩ ⟨hidx, ho1_len, hinv⟩
+    simp only at hidx ho1_len hinv
     dsimp only
-    unfold xor_into_loop.body
-    by_cases hc : i < Slice.len o1
-    · simp only [hc, ↓reduceIte]
+    unfold share.open_bits_loop.body
+    by_cases hlt : idx < Slice.len other_bits
+    · simp only [hlt, ↓reduceIte]
+      have hlt' : idx.val < other_bits.val.length := by scalar_tac
+      have hcap : o1.val.length + 1 ≤ Usize.max := by
+        have := other_bits.property
+        scalar_tac
       step as ⟨x, hx⟩
       step as ⟨y, hy⟩
-      step as ⟨z, hz, hzb⟩
+      step as ⟨z, hz, _⟩
       step as ⟨o2, ho2⟩
-      step as ⟨i2, hi2⟩
-      refine ⟨by simp [ho2, hl], by scalar_tac, fun k hk => ?_, by scalar_tac⟩
-      rw [ho2]
+      step as ⟨idx1, hidx1⟩
       have hzx : z = x ^^^ y := UScalar.eq_of_val_eq hz
-      have hlen : i.val < o1.val.length := by scalar_tac
-      by_cases hki : k = i.val
+      have ho2_len : o2.val.length = idx1.val := by
+        rw [ho2]; simp; scalar_tac
+      refine ⟨⟨by scalar_tac, ho2_len, fun k hk => ?_⟩, by scalar_tac⟩
+      by_cases hki : k = idx.val
       · subst hki
-        have ha' : i.val < a.val.length := by scalar_tac
-        have hb' : i.val < b.val.length := by scalar_tac
-        simp [Slice.set_val_eq, hzx, hx, hy, List.getElem!_eq_getElem?_getD, hlen,
-          List.getElem?_eq_getElem ha', List.getElem?_eq_getElem hb']
-      · have hk' : k < i.val := by scalar_tac
-        simp [Slice.set_val_eq, List.getElem!_eq_getElem?_getD, List.getElem?_set_ne (Ne.symm hki)]
-        have := hinv k hk'
-        simpa [List.getElem!_eq_getElem?_getD] using this
-    · simp only [hc, ↓reduceIte, WP.spec_ok]
-      exact ⟨hl, fun k hk => hinv k (by scalar_tac)⟩
-  · exact ⟨rfl, by simp, fun k hk => by simp at hk⟩
+        have hget : o2.val[idx.val]'(by omega) = z := by
+          simp [ho2, ho1_len]
+        rw [hget, hzx, hx, hy]
+      · have hk_lt : k < idx.val := by scalar_tac
+        have hget : o2.val[k]'(by omega) = o1.val[k]'(by omega) := by
+          simp only [ho2]
+          exact List.getElem_append_left (by omega)
+        rw [hget]
+        exact hinv k hk_lt
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have heq : idx.val = other_bits.val.length := by scalar_tac
+      refine ⟨by omega, fun k hk => hinv k (by omega)⟩
+  · exact ⟨hl, hout_len, hpre⟩
 
-/-- Lane-wise XOR reconstruction directly on extracted `mpc_keccak::combine`. -/
+/-- Authenticated share opening reconstruction directly on extracted `share::open_bits`
+(invoked live in `PartyInner::open`): reconstructing from both parties' bit lanes produces
+exact lane-wise XOR `mine.bits[l] ^ other_bits[l]`. -/
+theorem share_open_bits_reconstructs
+    (mine : share.Lanes) (other_bits : Slice Std.U64)
+    (hlen : other_bits.val.length ≤ mine.bits.val.length) :
+    share.open_bits mine other_bits ⦃ r =>
+      ∃ (hr_len : r.val.length = other_bits.val.length),
+      ∀ k (hk : k < other_bits.val.length),
+        r.val[k]'(by omega) = (mine.bits.val[k]'(by omega) ^^^ other_bits.val[k]'hk) ⦄ := by
+  unfold share.open_bits
+  exact share_open_bits_loop_spec mine other_bits (alloc.vec.Vec.new Std.U64) 0#usize
+    hlen (by simp) (by simp [alloc.vec.Vec.new]) (fun k hk => by simp at hk)
+
+private theorem share_expected_tags_inner_spec
+    (delta : Std.U64) (mine : share.Lanes) (other_bits : Slice Std.U64)
+    (out : alloc.vec.Vec Std.U64) (l : Std.Usize)
+    (hkey : 64 * other_bits.val.length ≤ mine.key.val.length)
+    (hl : l.val < other_bits.val.length)
+    (hout_len : out.val.length = 64 * l.val)
+    (hpre : ∀ l' (hl' : l' < l.val) z' (hz' : z' < 64),
+      (out.val[64 * l' + z']'(by omega)).bv =
+        (mine.key.val[64 * l' + z']'(by omega)).bv ^^^
+          (if (other_bits.val[l']'(by omega)).bv.getLsbD z' then delta.bv else 0#64)) :
+    share.expected_tags_loop0_loop0 delta mine other_bits out l 0#usize ⦃ p =>
+      ∃ (_ : p.1 = mine) (hp2_len : p.2.val.length = 64 * (l.val + 1)),
+      ∀ l' (hl' : l' < l.val + 1) z' (hz' : z' < 64),
+        (p.2.val[64 * l' + z']'(by omega)).bv =
+          (mine.key.val[64 * l' + z']'(by omega)).bv ^^^
+            (if (other_bits.val[l']'(by omega)).bv.getLsbD z' then delta.bv else 0#64) ⦄ := by
+  unfold share.expected_tags_loop0_loop0
+  apply loop.spec_decr_nat
+    (measure := fun q : alloc.vec.Vec Std.U64 × Std.Usize => 64 - q.2.val)
+    (inv := fun q => ∃ (hz_le : q.2.val ≤ 64) (hq1_len : q.1.val.length = 64 * l.val + q.2.val),
+      (∀ l' (hl' : l' < l.val) z' (hz' : z' < 64),
+        (q.1.val[64 * l' + z']'(by omega)).bv =
+          (mine.key.val[64 * l' + z']'(by omega)).bv ^^^
+            (if (other_bits.val[l']'(by omega)).bv.getLsbD z' then delta.bv else 0#64)) ∧
+      (∀ z' (hz' : z' < q.2.val),
+        (q.1.val[64 * l.val + z']'(by omega)).bv =
+          (mine.key.val[64 * l.val + z']'(by omega)).bv ^^^
+            (if (other_bits.val[l.val]'hl).bv.getLsbD z' then delta.bv else 0#64)))
+  · rintro ⟨o1, z⟩ ⟨hz_le, ho1_len, hprev_l, hcurr_l⟩
+    simp only at hz_le ho1_len hprev_l hcurr_l
+    dsimp only
+    unfold share.expected_tags_loop0_loop0.body
+    by_cases hlt : z < 64#usize
+    · simp only [hlt, ↓reduceIte]
+      have hz_lt : z.val < 64 := by scalar_tac
+      have hmax : 64 * other_bits.val.length ≤ Usize.max := by
+        have := mine.key.property
+        omega
+      step as ⟨i, hi⟩
+      step as ⟨i1, hi1⟩
+      step as ⟨kval, hkval⟩
+      step as ⟨ob, hob⟩
+      let* ⟨b, hb⟩ ← share_bit_spec ob z hz_lt
+      let* ⟨s, hs⟩ ← share_sel_spec b delta
+      step as ⟨tag, htag, htag_bv⟩
+      step as ⟨o2, ho2⟩
+      step as ⟨z1, hz1⟩
+      have ho2_len : o2.val.length = 64 * l.val + z1.val := by
+        rw [ho2]; simp; scalar_tac
+      refine ⟨⟨by scalar_tac, ho2_len, ?_, ?_⟩, by scalar_tac⟩
+      · intro l' hl' z' hz'
+        have hget : o2.val[64 * l' + z']'(by omega) = o1.val[64 * l' + z']'(by omega) := by
+          simp only [ho2]
+          exact List.getElem_append_left (by omega)
+        rw [hget]
+        exact hprev_l l' hl' z' hz'
+      · intro z' hz'
+        by_cases hzeq : z' = z.val
+        · subst hzeq
+          have hget : o2.val[64 * l.val + z.val]'(by omega) = tag := by
+            simp [ho2, ho1_len]
+          rw [hget]
+          have hi1_eq : i1.val = 64 * l.val + z.val := by scalar_tac
+          have hkval' : kval = mine.key.val[64 * l.val + z.val]'(by omega) := by
+            simpa [hi1_eq] using hkval
+          simp [htag_bv, hs, -BitVec.getLsbD_eq_getElem, hb, hkval', hob]
+        · have hz'_lt : z' < z.val := by scalar_tac
+          have hget : o2.val[64 * l.val + z']'(by omega) = o1.val[64 * l.val + z']'(by omega) := by
+            simp only [ho2]
+            exact List.getElem_append_left (by omega)
+          rw [hget]
+          exact hcurr_l z' hz'_lt
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have hz_eq : z.val = 64 := by scalar_tac
+      refine ⟨trivial, by omega, fun l' hl' z' hz' => ?_⟩
+      by_cases hle : l' = l.val
+      · subst hle
+        exact hcurr_l z' (by omega)
+      · exact hprev_l l' (by omega) z' hz'
+  · exact ⟨by simp, by simpa using hout_len, hpre, fun z' hz' => by simp at hz'⟩
+
+/-- Tinier/FKOS15 honest MAC tag equation directly on extracted `share::expected_tags`
+(invoked live in `PartyInner::open`): for every lane `l < other_bits.val.length` and bit
+position `z < 64`, `out[64 * l + z] = mine.key[64 * l + z] ⊕ (bit_z(other_bits[l]) · delta)`
+(`m_i = k_j ⊕ x_i · Δ_j`). -/
+theorem share_expected_tags_spec
+    (delta : Std.U64) (mine : share.Lanes) (other_bits : Slice Std.U64)
+    (hkey : 64 * other_bits.val.length ≤ mine.key.val.length) :
+    share.expected_tags delta mine other_bits ⦃ out =>
+      ∃ (hout_len : out.val.length = 64 * other_bits.val.length),
+      ∀ l (hl : l < other_bits.val.length) z (hz : z < 64),
+        (out.val[64 * l + z]'(by omega)).bv =
+          (mine.key.val[64 * l + z]'(by omega)).bv ^^^
+            (if (other_bits.val[l]'hl).bv.getLsbD z then delta.bv else 0#64) ⦄ := by
+  unfold share.expected_tags share.expected_tags_loop0
+  apply loop.spec_decr_nat
+    (measure := fun p : share.Lanes × alloc.vec.Vec Std.U64 × Std.Usize => other_bits.val.length - p.2.2.val)
+    (inv := fun p => ∃ (_ : p.1 = mine) (hidx : p.2.2.val ≤ other_bits.val.length)
+      (hp_len : p.2.1.val.length = 64 * p.2.2.val),
+      ∀ l' (hl' : l' < p.2.2.val) z' (hz' : z' < 64),
+        (p.2.1.val[64 * l' + z']'(by omega)).bv =
+          (mine.key.val[64 * l' + z']'(by omega)).bv ^^^
+            (if (other_bits.val[l']'(by omega)).bv.getLsbD z' then delta.bv else 0#64))
+  · rintro ⟨m1, o1, idx⟩ ⟨hm1, hidx, ho1_len, hinv⟩
+    simp only at hm1 hidx ho1_len hinv
+    subst m1
+    dsimp only
+    unfold share.expected_tags_loop0.body
+    by_cases hlt : idx < Slice.len other_bits
+    · simp only [hlt, ↓reduceIte]
+      have hlt' : idx.val < other_bits.val.length := by scalar_tac
+      let* ⟨m2, o2, hm2, ho2_len, ho2_spec⟩ ←
+        share_expected_tags_inner_spec delta mine other_bits o1 idx hkey hlt' ho1_len hinv
+      step as ⟨idx1, hidx1⟩
+      refine ⟨⟨hm2, by scalar_tac, by rw [ho2_len, hidx1], ?_⟩, by scalar_tac⟩
+      intro l' hl' z' hz'
+      exact ho2_spec l' (by scalar_tac) z' hz'
+    · simp only [hlt, ↓reduceIte, WP.spec_ok]
+      have heq : idx.val = other_bits.val.length := by scalar_tac
+      exact ⟨by omega, fun l hl z hz => hinv l (by omega) z hz⟩
+  · exact ⟨rfl, by simp, by simp [alloc.vec.Vec.new], fun l' hl' => by simp at hl'⟩
+
+/-- Lane-wise XOR reconstruction directly on extracted `mpc_keccak::combine`
+(invoked live in `PartyInner::keccak_shard`). -/
 theorem mpc_keccak_combine_reconstructs (mine other : Array Std.U64 25#usize) :
     mpc_keccak.combine mine other ⦃ r =>
       ∀ k, k < 25 → r.val[k]! = (mine.val[k]! ^^^ other.val[k]!) ⦄ := by
@@ -1657,47 +1857,105 @@ theorem mpc_keccak_combine_reconstructs (mine other : Array Std.U64 25#usize) :
       exact fun k hk => hinv k (by scalar_tac)
   · exact ⟨by scalar_tac, fun k hk => by simp at hk⟩
 
+/-- Beaver-triple multiplication reconstruction directly on extracted `mpc_keccak::close_bits`
+(invoked live inside `mpc_keccak::close` on every Keccak chi lane):
+given valid two-party shares of a Beaver triple `c = a & b` and opened masked inputs
+`d = u ^ a`, `e = v ^ b`, the XOR of party 0's and party 1's outputs equals
+`(b0 ^ b1) ^ (u & v)`. -/
+theorem mpc_keccak_close_bits_spec
+    (b0 b1 ta0 ta1 tb0 tb1 tc0 tc1 u v : Std.U64)
+    (htriple : (tc0 ^^^ tc1) = ((ta0 ^^^ ta1) &&& (tb0 ^^^ tb1))) :
+    let d := u ^^^ (ta0 ^^^ ta1)
+    let e := v ^^^ (tb0 ^^^ tb1)
+    (do
+      let out0 ← mpc_keccak.close_bits 0#u8 b0 ta0 tb0 tc0 d e
+      let out1 ← mpc_keccak.close_bits 1#u8 b1 ta1 tb1 tc1 d e
+      ok (out0 ^^^ out1))
+    ⦃ r => r = ((b0 ^^^ b1) ^^^ (u &&& v)) ⦄ := by
+  intro d e
+  unfold mpc_keccak.close_bits
+  simp only [lift, bind_ok, ↓reduceIte, show (1#u8 : Std.U8) ≠ 0#u8 by decide, WP.spec_ok]
+  apply UScalar.eq_of_val_eq
+  change (((b0 ^^^ (((tc0 ^^^ (d &&& tb0)) ^^^ (e &&& ta0)) ^^^ (d &&& e))) ^^^
+    (b1 ^^^ (((tc1 ^^^ (d &&& tb1)) ^^^ (e &&& ta1)) ^^^ 0#u64))).bv).toNat =
+    (((b0 ^^^ b1) ^^^ (u &&& v)).bv).toNat
+  congr 1
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  have htr_j : (tc0.bv.getLsbD j ^^ tc1.bv.getLsbD j) =
+      ((ta0.bv.getLsbD j ^^ ta1.bv.getLsbD j) && (tb0.bv.getLsbD j ^^ tb1.bv.getLsbD j)) := by
+    have := congrArg (fun x : Std.U64 => x.bv.getLsbD j) htriple
+    simpa [UScalar.bv_xor, UScalar.bv_and, BitVec.getLsbD_xor, BitVec.getLsbD_and] using this
+  simp only [d, e, UScalar.bv_xor, UScalar.bv_and, BitVec.getLsbD_xor, BitVec.getLsbD_and]
+  generalize b0.bv.getLsbD j = B0
+  generalize b1.bv.getLsbD j = B1
+  generalize ta0.bv.getLsbD j = A0 at htr_j ⊢
+  generalize ta1.bv.getLsbD j = A1 at htr_j ⊢
+  generalize tb0.bv.getLsbD j = T0 at htr_j ⊢
+  generalize tb1.bv.getLsbD j = T1 at htr_j ⊢
+  generalize tc0.bv.getLsbD j = C0 at htr_j ⊢
+  generalize tc1.bv.getLsbD j = C1 at htr_j ⊢
+  generalize u.bv.getLsbD j = U
+  generalize v.bv.getLsbD j = V
+  cases B0 <;> cases B1 <;> cases A0 <;> cases A1 <;> cases T0 <;> cases T1 <;>
+    cases C0 <;> cases C1 <;> cases U <;> cases V <;> simp_all
+
 /-! ## 7. Combined OTS + Fixed-Prefix Joint-Seed Concrete ROM Security Bound -/
 
 /-- Concrete ROM advantage bound for OTS + fixed-prefix joint-seed Aker signing,
-directly parameterized by the **extracted Rust constants**
-`randomizer.JOINT_SEED_LEN` (= 32 bytes / 256 bits),
+directly parameterized by the **extracted Rust constants and functions**:
+`randomizer.joint_seed_len` (= 32 bytes / 256 bits),
 `key_state.ATTEMPTS` (= 2^35),
 `key_state.CANDIDATES` (= 2^64),
 `key_state.MAX_MAC_ABORTS` (= 8), and
 `randomizer.max_counter l hp` (= `nCand = 2^(l * hp + 8)`).
 
 Simultaneously accounts for:
-1. Fixed-prefix `nCand` candidate expansion (`attempts * nCand <= CANDIDATES = 2^64`
+1. Fixed-prefix `nCand` candidate expansion (`attempts * nCand <= CANDIDATES`
    uniform-randomizer SLH-DSA queries);
-2. Joint-seed ROM programming / collision loss `A_max * (q_R + A_max) / 2^(8 * JOINT_SEED_LEN)`,
-   strictly `< 2^-155` for all `A_max <= 2^35` and `q_R <= 2^64`;
+2. Joint-seed ROM programming / collision loss `A_max * (q_R + A_max) / 2^(8 * seed_len)`,
+   strictly `< 2^-155` for all `A_max <= ATTEMPTS` and `q_R <= CANDIDATES`;
 3. OTS boundary WOTS+ one-timeness (enforced by `key_state_wots_root_unique` — at most 1 root
    signed per boundary leaf, zero multi-message WOTS+ leakage) combined with the per-key MAC
-   abort soundness loss `MAX_MAC_ABORTS / 2^64 = 8 / 2^64 = 2^-61`. -/
+   abort soundness loss `MAX_MAC_ABORTS / 2^64 <= 2^-61`. -/
 theorem ots_prefix_joint_seed_rom_bound
     (l hp : Std.Usize) (hl : 0 < l.val) (hhp : 0 < hp.val) (hbound : l.val * hp.val + 8 < 64)
+    (seed_len : Std.Usize) (att : Std.U64) (cand : Std.U128)
+    (h_seed : randomizer.joint_seed_len = ok seed_len)
+    (h_att : key_state.ATTEMPTS = ok att)
+    (h_cand : key_state.CANDIDATES = ok cand)
     (A_max q_R : ℕ)
-    (hA : A_max ≤ 2 ^ 35) (hqR : q_R ≤ 2 ^ 64)
+    (hA : A_max ≤ att.val) (hqR : q_R ≤ cand.val)
     (adv_slh : ℚ) (adv_ots_pfx : ℚ)
     (h_red : adv_ots_pfx ≤ adv_slh +
-      ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * randomizer.JOINT_SEED_LEN.val) : ℕ) : ℚ) +
+      ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * seed_len.val) : ℕ) : ℚ) +
       ((key_state.MAX_MAC_ABORTS.val : ℕ) : ℚ) / ((2 ^ 64 : ℕ) : ℚ)) :
     (randomizer.max_counter l hp ⦃ nCand => nCand.val = 2 ^ (l.val * hp.val + 8) ⦄) ∧
-    ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * randomizer.JOINT_SEED_LEN.val) : ℕ) : ℚ) <
+    ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * seed_len.val) : ℕ) : ℚ) <
       (1 : ℚ) / ((2 ^ 155 : ℕ) : ℚ) ∧
     ((key_state.MAX_MAC_ABORTS.val : ℕ) : ℚ) / ((2 ^ 64 : ℕ) : ℚ) ≤
       (1 : ℚ) / ((2 ^ 61 : ℕ) : ℚ) ∧
     adv_ots_pfx < adv_slh + (1 : ℚ) / ((2 ^ 155 : ℕ) : ℚ) + (1 : ℚ) / ((2 ^ 61 : ℕ) : ℚ) := by
   have hmc := randomizer_max_counter_spec l hp hl hhp hbound
-  have hseed_pow : 2 ^ (8 * randomizer.JOINT_SEED_LEN.val) = 2 ^ 256 := randomizer_seed_len_is_32.2.2
+  have hseed_eq : seed_len = 32#usize := ok_inj (h_seed.symm.trans randomizer_seed_len_is_32.1)
+  have hseed_pow : 2 ^ (8 * seed_len.val) = 2 ^ 256 := by rw [hseed_eq]; norm_num
+  have hatt_val : att.val = 2 ^ 35 := by
+    rcases spec_to_ok attempts_spec with ⟨r, hr, hrv⟩
+    have := ok_inj (h_att.symm.trans hr)
+    subst this; exact hrv
+  have hcand_val : cand.val = 2 ^ 64 := by
+    rcases spec_to_ok candidates_spec with ⟨r, hr, hrv⟩
+    have := ok_inj (h_cand.symm.trans hr)
+    subst this; exact hrv
   have hmac_val : key_state.MAX_MAC_ABORTS.val = 8 := by simp [key_state.MAX_MAC_ABORTS]
   have hnum_lt : A_max * (q_R + A_max) < 2 ^ 101 := by
-    have h1 : q_R + A_max ≤ 2 ^ 64 + 2 ^ 35 := Nat.add_le_add hqR hA
-    have h2 : A_max * (q_R + A_max) ≤ 2 ^ 35 * (2 ^ 64 + 2 ^ 35) := Nat.mul_le_mul hA h1
+    have hA' : A_max ≤ 2 ^ 35 := by omega
+    have hqR' : q_R ≤ 2 ^ 64 := by omega
+    have h1 : q_R + A_max ≤ 2 ^ 64 + 2 ^ 35 := Nat.add_le_add hqR' hA'
+    have h2 : A_max * (q_R + A_max) ≤ 2 ^ 35 * (2 ^ 64 + 2 ^ 35) := Nat.mul_le_mul hA' h1
     omega
   have hseed_lt :
-      ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * randomizer.JOINT_SEED_LEN.val) : ℕ) : ℚ) <
+      ((A_max * (q_R + A_max) : ℕ) : ℚ) / ((2 ^ (8 * seed_len.val) : ℕ) : ℚ) <
         (1 : ℚ) / ((2 ^ 155 : ℕ) : ℚ) := by
     rw [hseed_pow]
     have hpos1 : (0 : ℚ) < ((2 ^ 256 : ℕ) : ℚ) := by positivity

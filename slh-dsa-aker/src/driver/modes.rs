@@ -5,6 +5,7 @@ use crate::driver::party::Party;
 use crate::driver::rollback::{append_suffix, unique_tmp_path};
 use crate::driver::slhmpc::*;
 use crate::driver::state::Claim;
+use ctutils::CtEq;
 use rayon::prelude::*;
 use shake::digest::{ExtendableOutput, Update};
 use shake::Shake256;
@@ -42,12 +43,14 @@ fn path(p: &Params, idx_tree: u64, idx_leaf: u32) -> Vec<(u64, u32)> {
         .collect()
 }
 
-/// Record any MAC check failure against the per-key MAC abort cap.
-fn track_mac_abort<T>(key: &KeyShare, res: Result<T, Abort>) -> Result<T, Abort> {
-    if let Err(Abort(reason)) = &res {
-        if *reason == "MAC check failed" {
-            let _ = key.state.record_mac_abort();
-        }
+/// Record at most one MAC check failure per aborted session against the per-key MAC abort cap.
+fn track_mac_abort<T>(
+    party: &mut Party,
+    key: &KeyShare,
+    res: Result<T, Abort>,
+) -> Result<T, Abort> {
+    if party.take_unreported_mac_abort() {
+        let _ = key.state.record_mac_abort();
     }
     res
 }
@@ -137,26 +140,71 @@ fn frame_pure_msg(party: &mut Party, m: &[u8], ctx: &[u8]) -> Result<Vec<u8>, Ab
     })
 }
 
+fn verify_opt_rand_agreement(
+    party: &mut Party,
+    pk_seed: &[u8],
+    opt_rand: &[u8],
+) -> Result<(), Abort> {
+    let mut hasher = Shake256::default();
+    hasher.update(b"Aker/opt_rand/v2");
+    hasher.update(pk_seed);
+    hasher.update(opt_rand);
+    let mut digest = [0u8; 32];
+    hasher.finalize_xof_into(&mut digest);
+    let mine: Vec<u64> = digest
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|c| u64::from_le_bytes(*c))
+        .collect();
+    let theirs = party.exchange_plain(mine.clone(), 4)?;
+    let mut peer_bytes = [0u8; 32];
+    for (i, w) in theirs.iter().enumerate() {
+        peer_bytes[8 * i..8 * i + 8].copy_from_slice(&w.to_le_bytes());
+    }
+    let ok: bool = digest.as_slice().ct_eq(peer_bytes.as_slice()).into();
+    if !ok {
+        return party.fail("peer opt_rand mismatch");
+    }
+    Ok(())
+}
+
 /// Standard two-party FIPS 205 pure signing (Alg. 22).
+///
+/// - When `opt_rand` is `None` (hedged signing), both parties jointly generate an agreed
+///   uniform `n`-byte `opt_rand` via `open_rho(party, key.p.n)`.
+/// - When `opt_rand` is `Some(bytes)` (deterministic signing such as `Some(key.pk_seed())`
+///   or pre-agreed hedging bytes), both parties verify agreement via a SHAKE256 echo digest
+///   before `mpc_prf_msg` so mismatched inputs fail cleanly without triggering a spurious
+///   MAC check failure.
 pub fn sign_standard(
     party: &mut Party,
     key: &KeyShare,
     m: &[u8],
     ctx: &[u8],
-    opt_rand: &[u8],
+    opt_rand: Option<&[u8]>,
 ) -> Result<Vec<u8>, Abort> {
     let mp = frame_pure_msg(party, m, ctx)?;
     let n = key.p.n;
-    if opt_rand.len() != n {
-        return party.fail("opt_rand must have n bytes");
+    if let Some(orand) = opt_rand {
+        if orand.len() != n {
+            return party.fail("opt_rand must have n bytes");
+        }
     }
     key.state.begin(SigningMode::Standard, None, 1)?;
     let res = (|| {
-        let r = mpc_prf_msg(party, &key.sk_prf, n, opt_rand, &mp)?;
+        let agreed_opt_rand = match opt_rand {
+            None => open_rho(party, n)?,
+            Some(orand) => {
+                verify_opt_rand_agreement(party, &key.pk_seed, orand)?;
+                orand.to_vec()
+            }
+        };
+        let r = mpc_prf_msg(party, &key.sk_prf, n, &agreed_opt_rand, &mp)?;
         let r = open_bytes(party, &[r])?.pop().unwrap();
         sign_with_r(party, key, &mp, &r, None)
     })();
-    track_mac_abort(key, res)
+    track_mac_abort(party, key, res)
 }
 
 pub(crate) fn sign_with_r(
@@ -433,7 +481,7 @@ pub fn sign_prefix_cached(
         let (r, _, _) = agree_randomizer(party, key, pre, &mp, Usage::Fors)?;
         sign_with_r(party, key, &mp, &r, Some(pre))
     })();
-    track_mac_abort(key, res)
+    track_mac_abort(party, key, res)
 }
 
 pub fn hgen(n: usize, rho: &[u8], pk_seed: &[u8], mp: &[u8], r: &[u8], ad: &[u8; 32]) -> Vec<u8> {
@@ -568,7 +616,7 @@ pub fn sign_hybrid_ots(
         sig.extend(&pre.sigs);
         checked_signature(party, key, &mp, sig)
     })();
-    track_mac_abort(key, res)
+    track_mac_abort(party, key, res)
 }
 
 /// Prefix with one-time subtrees (FIPS 205 pure signing).
@@ -637,7 +685,7 @@ pub fn sign_prefix_ots(
         sig.extend(&pre.sigs);
         checked_signature(party, key, &mp, sig)
     })();
-    track_mac_abort(key, res)
+    track_mac_abort(party, key, res)
 }
 
 /// Durable, fail-closed prefix-allocation record with collision-free `.lock` / `.tmp.<pid>` naming.
@@ -821,7 +869,7 @@ pub fn prepare_prefix(
     }
     let pv = allocate_prefix(party, rec, l, &key.p)?;
     let res = prepare_prefix_with_pv(party, key, l, c, pv, reserve);
-    track_mac_abort(key, res)
+    track_mac_abort(party, key, res)
 }
 
 pub(crate) fn prepare_prefix_with_pv(

@@ -54,6 +54,14 @@ pub trait Net: Send {
     fn recv_long(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {
         self.recv(max_words)
     }
+    /// Full-duplex send and receive of one message frame.
+    ///
+    /// Socket-backed transports such as `EncryptedTcp` override this to send and receive
+    /// concurrently so simultaneous large frames never deadlock on finite TCP socket buffers.
+    fn exchange(&mut self, out: Vec<u64>, max_in: usize) -> Result<Vec<u64>, Abort> {
+        self.send(out)?;
+        self.recv(max_in)
+    }
 }
 
 /// Raw byte-frame transport trait underlying `EncryptedChannel`.
@@ -150,16 +158,20 @@ fn io_abort(e: std::io::Error, other: &'static str) -> Abort {
     }
 }
 
+fn send_tcp_frame(stream: &mut TcpStream, frame: &[u8]) -> Result<(), Abort> {
+    let mut header = [0u8; 8];
+    header.copy_from_slice(&(frame.len() as u64).to_le_bytes());
+    stream
+        .write_all(&header)
+        .map_err(|e| io_abort(e, "tcp send failed"))?;
+    stream
+        .write_all(frame)
+        .map_err(|e| io_abort(e, "tcp send failed"))
+}
+
 impl ByteTransport for RawTcpBytes {
     fn send_bytes(&mut self, frame: Vec<u8>) -> Result<(), Abort> {
-        let mut header = [0u8; 8];
-        header.copy_from_slice(&(frame.len() as u64).to_le_bytes());
-        self.s
-            .write_all(&header)
-            .map_err(|e| io_abort(e, "tcp send failed"))?;
-        self.s
-            .write_all(&frame)
-            .map_err(|e| io_abort(e, "tcp send failed"))
+        send_tcp_frame(&mut self.s, &frame)
     }
 
     fn recv_bytes(&mut self, max_bytes: usize) -> Result<Vec<u8>, Abort> {
@@ -188,16 +200,14 @@ impl ByteTransport for RawTcpBytes {
 
 fn verify_remote_static(
     transport: &TransportState,
-    expected_remote_pub: Option<&[u8; 32]>,
+    expected_remote_pub: &[u8; 32],
 ) -> Result<(), Abort> {
     let Some(remote) = transport.get_remote_static() else {
         return Err(Abort("missing peer static key"));
     };
-    if let Some(expected) = expected_remote_pub {
-        let ok: bool = remote.ct_eq(expected.as_slice()).into();
-        if !ok {
-            return Err(Abort("peer static key mismatch"));
-        }
+    let ok: bool = remote.ct_eq(expected_remote_pub.as_slice()).into();
+    if !ok {
+        return Err(Abort("peer static key mismatch"));
     }
     Ok(())
 }
@@ -215,13 +225,13 @@ impl<T: ByteTransport> EncryptedChannel<T> {
     /// Perform the 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `inner`.
     ///
     /// Party 0 acts as the Noise initiator and Party 1 acts as the Noise responder.
-    /// When `expected_remote_pub` is `Some`, the peer's authenticated X25519 static public key
-    /// is verified in constant time via `ctutils::CtEq` before returning.
+    /// The peer's authenticated X25519 static public key is mandatorily verified in constant
+    /// time against `expected_remote_pub` via `ctutils::CtEq` before returning.
     pub fn handshake(
         mut inner: T,
         party_id: u8,
         local_key: &StaticKeypair,
-        expected_remote_pub: Option<&[u8; 32]>,
+        expected_remote_pub: &[u8; 32],
     ) -> Result<Self, Abort> {
         if party_id > 1 {
             return Err(Abort("invalid party id for encrypted channel"));
@@ -293,6 +303,45 @@ impl<T: ByteTransport> EncryptedChannel<T> {
             self.failed = true;
         }
         res
+    }
+
+    fn encrypt_chunks(&mut self, msg: &[u64]) -> Result<Vec<Vec<u8>>, Abort> {
+        let word_count = msg.len() as u64;
+        if word_count > MAX_FRAME_WORDS {
+            return Err(Abort("oversized frame"));
+        }
+
+        let mut pt_buf = Zeroizing::new(Vec::with_capacity(NOISE_MAX_PLAINTEXT));
+        let mut ct_buf = vec![0u8; NOISE_MAX_MSG];
+        let mut frames = Vec::new();
+
+        let first_count = msg.len().min(CHUNK_FIRST_WORDS);
+        pt_buf.clear();
+        pt_buf.extend_from_slice(&word_count.to_le_bytes());
+        for w in &msg[..first_count] {
+            pt_buf.extend_from_slice(&w.to_le_bytes());
+        }
+        let n = self
+            .transport
+            .write_message(&pt_buf, &mut ct_buf)
+            .map_err(|_| Abort("transport encryption failed"))?;
+        frames.push(ct_buf[..n].to_vec());
+
+        let mut offset = first_count;
+        while offset < msg.len() {
+            let end = (offset + CHUNK_NEXT_WORDS).min(msg.len());
+            pt_buf.clear();
+            for w in &msg[offset..end] {
+                pt_buf.extend_from_slice(&w.to_le_bytes());
+            }
+            let n = self
+                .transport
+                .write_message(&pt_buf, &mut ct_buf)
+                .map_err(|_| Abort("transport encryption failed"))?;
+            frames.push(ct_buf[..n].to_vec());
+            offset = end;
+        }
+        Ok(frames)
     }
 
     fn recv_chunks(&mut self, max_words: usize, long_first: bool) -> Result<Vec<u64>, Abort> {
@@ -408,6 +457,58 @@ impl<T: ByteTransport> Net for EncryptedChannel<T> {
     }
 }
 
+impl EncryptedChannel<RawTcpBytes> {
+    /// Full-duplex encrypted TCP exchange: encrypts all outbound Noise chunks first, then
+    /// streams outbound frames on a cloned `TcpStream` while concurrently reading and
+    /// decrypting inbound chunks on the original stream so simultaneous large frames never
+    /// deadlock on finite OS TCP socket buffers.
+    fn exchange_tcp(&mut self, msg: Vec<u64>, max_in: usize) -> Result<Vec<u64>, Abort> {
+        if self.failed {
+            return Err(Abort("transport encryption failed"));
+        }
+        let frames = match self.encrypt_chunks(&msg) {
+            Ok(f) => f,
+            Err(e) => {
+                self.failed = true;
+                return Err(e);
+            }
+        };
+        let mut tx_stream = match self.inner.s.try_clone() {
+            Ok(s) => s,
+            Err(_) => {
+                self.failed = true;
+                return Err(Abort("tcp clone failed"));
+            }
+        };
+        let (send_res, recv_res) = std::thread::scope(|s| {
+            let send_handle = s.spawn(move || {
+                for frame in &frames {
+                    if let Err(e) = send_tcp_frame(&mut tx_stream, frame) {
+                        let _ = tx_stream.shutdown(std::net::Shutdown::Read);
+                        return Err(e);
+                    }
+                }
+                Ok(())
+            });
+            let recv_res = self.recv_chunks(max_in, false);
+            if recv_res.is_err() {
+                let _ = self.inner.s.shutdown(std::net::Shutdown::Both);
+            }
+            let send_res = send_handle
+                .join()
+                .unwrap_or(Err(Abort("tcp send thread panicked")));
+            (send_res, recv_res)
+        });
+        match (send_res, recv_res) {
+            (Ok(()), Ok(in_msg)) => Ok(in_msg),
+            (Err(e), _) | (_, Err(e)) => {
+                self.failed = true;
+                Err(e)
+            }
+        }
+    }
+}
+
 /// Run the 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` mutual-authentication handshake
 /// across a pair of connected transports, pinning each side's static public key.
 pub fn handshake_pair<T0: ByteTransport, T1: ByteTransport>(
@@ -419,8 +520,8 @@ pub fn handshake_pair<T0: ByteTransport, T1: ByteTransport>(
     let pub0 = *kp0.public();
     let pub1 = *kp1.public();
     let (r0, r1) = std::thread::scope(|s| {
-        let h0 = s.spawn(move || EncryptedChannel::handshake(t0, 0, kp0, Some(&pub1)));
-        let h1 = s.spawn(move || EncryptedChannel::handshake(t1, 1, kp1, Some(&pub0)));
+        let h0 = s.spawn(move || EncryptedChannel::handshake(t0, 0, kp0, &pub1));
+        let h1 = s.spawn(move || EncryptedChannel::handshake(t1, 1, kp1, &pub0));
         (
             h0.join().unwrap_or(Err(Abort("noise handshake panicked"))),
             h1.join().unwrap_or(Err(Abort("noise handshake panicked"))),
@@ -444,12 +545,13 @@ pub struct EncryptedTcp {
 }
 
 impl EncryptedTcp {
-    /// Perform a `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `s` with default timeouts.
+    /// Perform a `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `s` with default timeouts
+    /// and mandatory remote static public key pinning.
     pub fn handshake(
         s: TcpStream,
         party_id: u8,
         local_key: &StaticKeypair,
-        expected_remote_pub: Option<&[u8; 32]>,
+        expected_remote_pub: &[u8; 32],
     ) -> Result<Self, Abort> {
         Self::with_timeouts(
             s,
@@ -461,12 +563,13 @@ impl EncryptedTcp {
         )
     }
 
-    /// Perform a `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `s` with custom timeouts.
+    /// Perform a `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `s` with custom timeouts
+    /// and mandatory remote static public key pinning.
     pub fn with_timeouts(
         s: TcpStream,
         party_id: u8,
         local_key: &StaticKeypair,
-        expected_remote_pub: Option<&[u8; 32]>,
+        expected_remote_pub: &[u8; 32],
         timeout: Duration,
         long_wait: Duration,
     ) -> Result<Self, Abort> {
@@ -500,5 +603,9 @@ impl Net for EncryptedTcp {
 
     fn recv_long(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {
         self.ch.recv_long(max_words)
+    }
+
+    fn exchange(&mut self, out: Vec<u64>, max_in: usize) -> Result<Vec<u64>, Abort> {
+        self.ch.exchange_tcp(out, max_in)
     }
 }

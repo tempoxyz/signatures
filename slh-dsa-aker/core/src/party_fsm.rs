@@ -50,6 +50,7 @@ pub struct PartyFsm {
     pub next_chal_pending: bool,
     pub acc_dirty: bool,
     pub aborted: bool,
+    pub mac_abort_unreported: bool,
 }
 
 impl PartyFsm {
@@ -60,6 +61,7 @@ impl PartyFsm {
             next_chal_pending: false,
             acc_dirty: false,
             aborted: false,
+            mac_abort_unreported: false,
         }
     }
 
@@ -130,9 +132,22 @@ impl PartyFsm {
         self.next_chal_pending = false;
         if !mac_ok {
             self.aborted = true;
+            self.mac_abort_unreported = true;
             return Err(FsmError::MacCheckFailed);
         }
         Ok(())
+    }
+
+    /// Consume a pending MAC-check abort notification at most once so retrying on an
+    /// already-aborted session can never double-count a single MAC failure against
+    /// `KeyState::MAX_MAC_ABORTS`.
+    pub fn take_unreported_mac_abort(&mut self) -> bool {
+        if self.mac_abort_unreported {
+            self.mac_abort_unreported = false;
+            true
+        } else {
+            false
+        }
     }
 
     /// MAC-before-open gate for open_auth:
