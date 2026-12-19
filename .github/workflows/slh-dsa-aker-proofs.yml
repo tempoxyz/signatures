@@ -19,13 +19,19 @@ concurrency:
 
 jobs:
   rust-tests:
-    name: Rust tests (slh-dsa-aker-core & slh-dsa-aker)
+    name: Rust fmt, clippy & tests (slh-dsa-aker-core & slh-dsa-aker)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run release tests
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run clippy
+        run: cargo clippy --no-deps -p slh-dsa-aker-core -p slh-dsa-aker --all-targets --all-features -- -D warnings
+      - name: Run release tests and doctests
         run: cargo test --release -p slh-dsa-aker-core -p slh-dsa-aker
 
   lean-extracted:
@@ -34,9 +40,39 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - name: Install Charon Rust nightly toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: nightly-2026-11-25
+          components: rustc-dev, llvm-tools, rust-src
+      - name: Download SHA-256-pinned prebuilt Charon and Aeneas binaries
+        run: |
+          set -euo pipefail
+          CHARON_URL="https://github.com/AeneasVerif/charon/releases/download/nightly-2026.12.19/charon-linux-x86_64.tar.gz"
+          CHARON_SHA256="1021acb2acd7395089a1cbca2b3495818832a9429b5976e0e4f92173e3214326"
+          AENEAS_URL="https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.19-ab0f217/aeneas-linux-x86_64.tar.gz"
+          AENEAS_SHA256="46d140932de26d90d118986660b98619af7a0c6dd26170fbc42ec0034d62d641"
+
+          TOOLS_DIR="$RUNNER_TEMP/aeneas-tools"
+          mkdir -p "$TOOLS_DIR/charon" "$TOOLS_DIR/aeneas"
+
+          curl -sSfL "$CHARON_URL" -o "$TOOLS_DIR/charon.tar.gz"
+          printf '%s  %s\n' "$CHARON_SHA256" "$TOOLS_DIR/charon.tar.gz" | sha256sum -c -
+          tar -xzf "$TOOLS_DIR/charon.tar.gz" -C "$TOOLS_DIR/charon"
+          chmod +x "$TOOLS_DIR/charon/charon" "$TOOLS_DIR/charon/charon-driver"
+
+          curl -sSfL "$AENEAS_URL" -o "$TOOLS_DIR/aeneas.tar.gz"
+          printf '%s  %s\n' "$AENEAS_SHA256" "$TOOLS_DIR/aeneas.tar.gz" | sha256sum -c -
+          tar -xzf "$TOOLS_DIR/aeneas.tar.gz" -C "$TOOLS_DIR/aeneas"
+          chmod +x "$TOOLS_DIR/aeneas/aeneas"
+
+          echo "CHARON=$TOOLS_DIR/charon/charon" >> "$GITHUB_ENV"
+          echo "AENEAS=$TOOLS_DIR/aeneas/aeneas" >> "$GITHUB_ENV"
       - name: Install elan and Lean toolchain
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Run slh-dsa-aker proof gate (setup Aeneas, build, axiom audit)
+      - name: Run slh-dsa-aker proof gate (setup Aeneas, extraction check, build, axiom audit)
+        env:
+          CI: "true"
         run: ./slh-dsa-aker/proofs/check.sh

@@ -1,4 +1,5 @@
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod tests {
     use crate::driver::dealer::Dealer;
     use crate::driver::gf_fast;
@@ -8,18 +9,22 @@ mod tests {
         sign_prefix_ots, sign_standard, test_prepare_prefix_clear, PrefixRecord, Usage,
     };
     use crate::driver::net::{
-        encrypted_chan_pair, raw_chan_pair, Abort, ByteTransport, EncryptedChannel, Net,
+        encrypted_chan_pair, handshake_pair, raw_chan_pair, Abort, ByteTransport, EncryptedChannel,
+        EncryptedTcp, Net, StaticKeypair,
     };
-    use crate::driver::party::Party;
+    use crate::driver::party::{take_lanes, Party};
     use crate::driver::prg::os_entropy;
-    use crate::driver::rollback::{FileRollbackGuard, RollbackGuard};
-    use crate::driver::slhmpc::{mpc_thash, open_bytes, test_keygen, test_keygen_fast};
+    use crate::driver::rollback::{AdvanceError, FileRollbackGuard, RollbackGuard};
+    use crate::driver::slhmpc::{open_bytes, test_keygen, test_keygen_fast, tweak_state};
+    use crate::driver::state::GuardedKeyState;
     use signature::Verifier;
     use slh_dsa::{Shake128f, Signature, VerifyingKey};
     use slh_dsa_aker_core::gf::gf_inner;
-    use slh_dsa_aker_core::key_state::MAX_MAC_ABORTS;
+    use slh_dsa_aker_core::key_state::{SigningMode, MAX_MAC_ABORTS};
     use slh_dsa_aker_core::params::{SHAKE_128F, SHAKE_128S};
     use slh_dsa_aker_core::randomizer::{candidate, joint_seed_len};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
 
     fn verify_with_slh_dsa_128f(pk: &[u8], msg: &[u8], ctx: &[u8], sig: &[u8]) {
@@ -35,7 +40,11 @@ mod tests {
 
     #[test]
     fn gf_fast_matches_verified_core_gf_inner() {
-        let coef = [0x0123_4567_89ab_cdefu64, 0xfedc_ba98_7654_3210, 0x8000_0000_0000_0001];
+        let coef = [
+            0x0123_4567_89ab_cdefu64,
+            0xfedc_ba98_7654_3210,
+            0x8000_0000_0000_0001,
+        ];
         let tag = [0x1111_2222_3333_4444u64, 0xffff_ffff_ffff_ffff, 0x1b];
         assert_eq!(gf_fast::inner(&coef, &tag), gf_inner(&coef, &tag));
     }
@@ -145,7 +154,6 @@ mod tests {
         let ((pk0, sig0), (pk1, sig1)) = run_pair(
             |p| {
                 let k = test_keygen_fast(p, SHAKE_128F).unwrap();
-                // L=1, C=2 caches 2 layers below the prefix
                 let mut pre = test_prepare_prefix_clear(p, &k, 1, 2, 0).unwrap();
                 let s = sign_prefix_cached(p, &k, &mut pre, msg, ctx).unwrap();
                 (k.pk(), s)
@@ -177,49 +185,94 @@ mod tests {
         }
     }
 
-    /// Tampered Round-0 Beaver share aborts BEFORE honest party sends digest shares in open_auth.
+    /// Typestate Party<Clean> -> Party<MacPending> -> verify_macs -> Party<Clean>
+    /// succeeds on honest execution and allows opening shares only after verification.
+    #[test]
+    fn typestate_keccak_rounds_then_verify_macs_then_open() {
+        let (d0, d1) = Dealer::fresh().split();
+        let (c0, c1) = encrypted_chan_pair().unwrap();
+        let mut p0 = Party::new(Box::new(c0), d0, os_entropy());
+        let mut p1 = Party::new(Box::new(c1), d1, os_entropy());
+
+        let (o0, o1) = std::thread::scope(|s| {
+            let h0 = s.spawn(move || {
+                let x = p0.joint_random(2).unwrap();
+                let st = tweak_state(&p0, &[0x11u8; 16], &[0x22u8; 32], &x);
+                let (states, pending) = p0.keccak_rounds(vec![st]).unwrap();
+                let mut clean = pending.verify_macs().unwrap();
+                assert!(!clean.has_pending_macs());
+                let out = vec![take_lanes(&states[0], 2)];
+                open_bytes(&mut clean, &out).unwrap()
+            });
+            let h1 = s.spawn(move || {
+                let x = p1.joint_random(2).unwrap();
+                let st = tweak_state(&p1, &[0x11u8; 16], &[0x22u8; 32], &x);
+                let (states, pending) = p1.keccak_rounds(vec![st]).unwrap();
+                let mut clean = pending.verify_macs().unwrap();
+                assert!(!clean.has_pending_macs());
+                let out = vec![take_lanes(&states[0], 2)];
+                open_bytes(&mut clean, &out).unwrap()
+            });
+            (h0.join().unwrap(), h1.join().unwrap())
+        });
+        assert_eq!(o0, o1);
+        assert_eq!(o0[0].len(), 16);
+    }
+
+    /// Tampered Round-0 Beaver share aborts in Party<MacPending>::verify_macs BEFORE
+    /// any digest shares can ever be transmitted (typestate + verified FSM).
     #[test]
     fn tampered_round0_aborts_before_sending_digest_shares() {
-        let dealer = Arc::new(Dealer::fresh());
-        let sk = os_entropy();
-        let (c0, c1) = encrypted_chan_pair(&sk).unwrap();
+        let (d0, d1) = Dealer::fresh().split();
+        let (c0, c1) = encrypted_chan_pair().unwrap();
         let sent_lens = Arc::new(Mutex::new(Vec::<usize>::new()));
-        let rec0 = RecordingNet { inner: c0, sent_lens: sent_lens.clone() };
-        let mut p0 = Party::new(0, Box::new(rec0), dealer.clone(), os_entropy());
-        let mut p1 = Party::new(1, Box::new(c1), dealer, os_entropy());
+        let rec0 = RecordingNet {
+            inner: c0,
+            sent_lens: sent_lens.clone(),
+        };
+        let mut p0 = Party::new(Box::new(rec0), d0, os_entropy());
+        let mut p1 = Party::new(Box::new(c1), d1, os_entropy());
 
+        let sent_lens0 = sent_lens.clone();
         let (r0, r1) = std::thread::scope(|s| {
             let h0 = s.spawn(move || {
                 let x = p0.joint_random(2).unwrap();
                 let pk_seed = [0x11u8; 16];
                 let ad = [0x22u8; 32];
-                let out = mpc_thash(&mut p0, &pk_seed, &[(ad, &x)]).unwrap();
-                assert!(p0.has_pending_macs());
-                let before_open = p0.stats.messages;
-                let res = open_bytes(&mut p0, &out);
-                (res, before_open)
+                let st = tweak_state(&p0, &pk_seed, &ad, &x);
+                let (states, pending) = p0.keccak_rounds(vec![st]).unwrap();
+                let before_verify = sent_lens0.lock().unwrap().len();
+                let res = pending.verify_macs().and_then(|mut clean| {
+                    let out = vec![take_lanes(&states[0], 2)];
+                    open_bytes(&mut clean, &out)
+                });
+                (res, before_verify)
             });
             let h1 = s.spawn(move || {
                 let x = p1.joint_random(2).unwrap();
                 let pk_seed = [0x11u8; 16];
                 let ad = [0x22u8; 32];
-                p1.cheat_round0_once = true;
-                let out = mpc_thash(&mut p1, &pk_seed, &[(ad, &x)]).unwrap();
-                open_bytes(&mut p1, &out)
+                let st = tweak_state(&p1, &pk_seed, &ad, &x);
+                p1.set_cheat_round0_once(true);
+                let (states, pending) = p1.keccak_rounds(vec![st]).unwrap();
+                pending.verify_macs().and_then(|mut clean| {
+                    let out = vec![take_lanes(&states[0], 2)];
+                    open_bytes(&mut clean, &out)
+                })
             });
             (h0.join().unwrap(), h1.join().unwrap())
         });
 
-        let (res0, before_open) = r0;
+        let (res0, before_verify) = r0;
         assert_eq!(res0, Err(Abort("MAC check failed")));
         assert_eq!(r1, Err(Abort("MAC check failed")));
 
         let lens = sent_lens.lock().unwrap();
-        let open_auth_msgs = &lens[before_open as usize..];
+        let verify_msgs = &lens[before_verify..];
         assert_eq!(
-            open_auth_msgs,
+            verify_msgs,
             &[3usize, 1usize],
-            "MAC-before-open violated: honest party sent output shares before MAC check flush! sent={open_auth_msgs:?}"
+            "MAC-before-open violated: honest party sent output shares before MAC check flush! sent={verify_msgs:?}"
         );
     }
 
@@ -242,13 +295,15 @@ mod tests {
         );
         assert!(k0.is_retired());
 
-        let dealer = Arc::new(Dealer::fresh());
-        let sk = os_entropy();
-        let (c0, _c1) = encrypted_chan_pair(&sk).unwrap();
-        let mut p0 = Party::new(0, Box::new(c0), dealer, os_entropy());
+        let (d0, _d1) = Dealer::fresh().split();
+        let (c0, _c1) = encrypted_chan_pair().unwrap();
+        let mut p0 = Party::new(Box::new(c0), d0, os_entropy());
         let res = sign_standard(&mut p0, &k0, msg, b"", &opt_rand);
-        assert_eq!(res, Err(Abort("key retired after repeated MAC check failures")));
-        assert_eq!(p0.stats.messages, 0);
+        assert_eq!(
+            res,
+            Err(Abort("key retired after repeated MAC check failures"))
+        );
+        assert_eq!(p0.stats().messages, 0);
     }
 
     /// Joint randomizer seed is always 32 bytes on 128f/s and binds PK.seed.
@@ -286,7 +341,7 @@ mod tests {
 
     struct BitFlipMitm<T: ByteTransport> {
         inner: T,
-        flip_next_recv: bool,
+        flip_next_recv: Arc<AtomicBool>,
     }
 
     impl<T: ByteTransport> ByteTransport for BitFlipMitm<T> {
@@ -295,26 +350,169 @@ mod tests {
         }
         fn recv_bytes(&mut self, max_bytes: usize) -> Result<Vec<u8>, Abort> {
             let mut frame = self.inner.recv_bytes(max_bytes)?;
-            if self.flip_next_recv && !frame.is_empty() {
+            if self.flip_next_recv.swap(false, Ordering::SeqCst) && !frame.is_empty() {
                 let last = frame.len() - 1;
                 frame[last] ^= 0x01;
-                self.flip_next_recv = false;
             }
             Ok(frame)
         }
     }
 
-    /// Tampered ciphertext bit-flip on encrypted transport aborts immediately.
+    /// Tampered ciphertext bit-flip on Noise XX encrypted transport aborts immediately.
     #[test]
     fn tampered_bit_flip_on_encrypted_channel_aborts_immediately() {
-        let sk = os_entropy();
+        let kp0 = StaticKeypair::generate().unwrap();
+        let kp1 = StaticKeypair::generate().unwrap();
         let (c0, c1) = raw_chan_pair();
-        let mitm1 = BitFlipMitm { inner: c1, flip_next_recv: true };
-        let mut e0 = EncryptedChannel::new(c0, &sk, 0).unwrap();
-        let mut e1 = EncryptedChannel::new(mitm1, &sk, 1).unwrap();
+        let flip = Arc::new(AtomicBool::new(false));
+        let mitm1 = BitFlipMitm {
+            inner: c1,
+            flip_next_recv: flip.clone(),
+        };
+        let (mut e0, mut e1) = handshake_pair(c0, mitm1, &kp0, &kp1).unwrap();
 
+        flip.store(true, Ordering::SeqCst);
         e0.send(vec![0xdead_beef, 0xcafe_babe]).unwrap();
         assert_eq!(e1.recv(16), Err(Abort("transport authentication failed")));
+    }
+
+    /// Noise XX mutual authentication rejects an unexpected remote static public key.
+    #[test]
+    fn noise_xx_rejects_wrong_remote_static_key() {
+        let kp0 = StaticKeypair::generate().unwrap();
+        let kp1 = StaticKeypair::generate().unwrap();
+        let wrong = StaticKeypair::generate().unwrap();
+        let (c0, c1) = raw_chan_pair();
+
+        let (r0, r1) = std::thread::scope(|s| {
+            let h0 = s.spawn(|| EncryptedChannel::handshake(c0, 0, &kp0, Some(wrong.public())));
+            let h1 = s.spawn(|| EncryptedChannel::handshake(c1, 1, &kp1, Some(kp0.public())));
+            (h0.join().unwrap(), h1.join().unwrap())
+        });
+        assert!(matches!(r0, Err(Abort("peer static key mismatch"))));
+        assert!(r1.is_ok());
+    }
+
+    /// Large Keccak frames (> 65,519 bytes) are automatically chunked and reassembled over Noise XX
+    /// on both in-process channels and loopback EncryptedTcp.
+    #[test]
+    fn noise_xx_automatic_chunking_for_large_keccak_frames() {
+        // 25,000 u64 words = 200,000 bytes -> spans 4 Noise XX chunks.
+        let large: Vec<u64> = (0..25_000u64)
+            .map(|i| i.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+            .collect();
+
+        // 1. In-process EncryptedChannel<Chan>
+        let (mut c0, mut c1) = encrypted_chan_pair().unwrap();
+        let sent_a = large.clone();
+        let ((), got_a) = std::thread::scope(|s| {
+            let h0 = s.spawn(move || c0.send(sent_a).unwrap());
+            let h1 = s.spawn(move || c1.recv(30_000).unwrap());
+            (h0.join().unwrap(), h1.join().unwrap())
+        });
+        assert_eq!(got_a, large);
+
+        // 2. Loopback EncryptedTcp
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let kp0 = StaticKeypair::generate().unwrap();
+        let kp1 = StaticKeypair::generate().unwrap();
+        let pub0 = *kp0.public();
+        let pub1 = *kp1.public();
+        let sent_b = large.clone();
+        let ((), got_b) = std::thread::scope(|s| {
+            let h0 = s.spawn(move || {
+                let stream = TcpStream::connect(addr).unwrap();
+                let mut t0 = EncryptedTcp::handshake(stream, 0, &kp0, Some(&pub1)).unwrap();
+                t0.send(sent_b).unwrap();
+            });
+            let h1 = s.spawn(move || {
+                let (stream, _) = listener.accept().unwrap();
+                let mut t1 = EncryptedTcp::handshake(stream, 1, &kp1, Some(&pub0)).unwrap();
+                t1.recv(30_000).unwrap()
+            });
+            (h0.join().unwrap(), h1.join().unwrap())
+        });
+        assert_eq!(got_b, large);
+    }
+
+    /// Dealer::split produces isolated per-party views with distinct nonzero MAC keys.
+    #[test]
+    fn dealer_split_isolates_party_views() {
+        let d = Dealer::fresh();
+        assert!(d.party_view(2).is_err());
+        let (p0, p1) = d.split();
+        assert_eq!(p0.party_id(), 0);
+        assert_eq!(p1.party_id(), 1);
+        assert_ne!(p0.delta(), 0);
+        assert_ne!(p1.delta(), 0);
+    }
+
+    /// Post-rename transient sync_dir failure keeps in-memory and on-disk revisions in step
+    /// so the signing key is NOT bricked, while genuine rollback is still caught.
+    #[test]
+    fn rollback_post_rename_sync_dir_error_does_not_brick_key() {
+        struct FlakySyncGuard {
+            inner: FileRollbackGuard,
+            fail_sync_once: AtomicBool,
+        }
+
+        impl RollbackGuard for FlakySyncGuard {
+            fn enroll(&self, id: [u8; 32]) -> Result<(), Abort> {
+                self.inner.enroll(id)
+            }
+            fn advance(&self, id: [u8; 32], expected: u64) -> Result<(), Abort> {
+                self.advance_atomic(id, expected)
+                    .map_err(AdvanceError::into_abort)
+            }
+            fn advance_atomic(&self, id: [u8; 32], expected: u64) -> Result<(), AdvanceError> {
+                self.inner.advance_with_sync_dir(id, expected, |dir| {
+                    if self.fail_sync_once.swap(false, Ordering::SeqCst) {
+                        Err(Abort("rollback authority fsync"))
+                    } else {
+                        std::fs::File::open(dir)
+                            .and_then(|f| f.sync_all())
+                            .map_err(|_| Abort("rollback authority fsync"))
+                    }
+                })
+            }
+        }
+
+        let dir = std::env::temp_dir().join(format!("aker-sync-desync-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let guard = Arc::new(FlakySyncGuard {
+            inner: FileRollbackGuard::open(&dir).unwrap(),
+            fail_sync_once: AtomicBool::new(true),
+        });
+        let state = GuardedKeyState::bind(guard.clone(), &[0x42u8; 32], 0).unwrap();
+
+        // First operation: rename succeeds on disk (0 -> 1), then transient sync_dir fails.
+        assert_eq!(
+            state.begin(SigningMode::Standard, None, 1),
+            Err(Abort("rollback authority fsync"))
+        );
+
+        // Next operation MUST NOT see a false "key state rollback detected" — in-memory revision
+        // stayed in step with disk (1 -> 2), so signing succeeds!
+        assert!(state.begin(SigningMode::Standard, None, 1).is_ok());
+
+        // Meanwhile, an actual rollback on disk is still strictly rejected!
+        let key_id = crate::driver::rollback::id(&[0x42u8; 32], 0);
+        let key_file: String = key_id.iter().map(|x| format!("{x:02x}")).collect();
+        std::fs::write(
+            dir.join(key_file),
+            "0
+",
+        )
+        .unwrap();
+        assert_eq!(
+            state.begin(SigningMode::Standard, None, 1),
+            Err(Abort("key state rollback detected"))
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Peer prefix skip exceeding MAX_PREFIX_SKIP (1024) is rejected.
@@ -349,14 +547,16 @@ mod tests {
                 let mut pre_bad = test_prepare_prefix_clear(p, &k, 1, 0, 0).unwrap();
                 assert_eq!(
                     sign_hybrid_ots(p, &k, &mut pre_bad, msg, b""),
-                    Err(Abort("one-time subtrees require at least one cached layer (c > 0)"))
+                    Err(Abort(
+                        "one-time subtrees require at least one cached layer (c > 0)"
+                    ))
                 );
                 assert_eq!(
                     sign_prefix_ots(p, &k, &mut pre_bad, msg, b""),
-                    Err(Abort("one-time subtrees require at least one cached layer (c > 0)"))
+                    Err(Abort(
+                        "one-time subtrees require at least one cached layer (c > 0)"
+                    ))
                 );
-                // Key is NOT bricked: layout and mode were NOT pinned by c == 0!
-                // A valid c == 1 Hybrid OTS signature on the exact same key succeeds.
                 let mut pre_ok = test_prepare_prefix_clear(p, &k, 1, 1, 0).unwrap();
                 let s = sign_hybrid_ots(p, &k, &mut pre_ok, msg, b"").unwrap();
                 (k.pk(), s)
@@ -366,11 +566,15 @@ mod tests {
                 let mut pre_bad = test_prepare_prefix_clear(p, &k, 1, 0, 0).unwrap();
                 assert_eq!(
                     sign_hybrid_ots(p, &k, &mut pre_bad, msg, b""),
-                    Err(Abort("one-time subtrees require at least one cached layer (c > 0)"))
+                    Err(Abort(
+                        "one-time subtrees require at least one cached layer (c > 0)"
+                    ))
                 );
                 assert_eq!(
                     sign_prefix_ots(p, &k, &mut pre_bad, msg, b""),
-                    Err(Abort("one-time subtrees require at least one cached layer (c > 0)"))
+                    Err(Abort(
+                        "one-time subtrees require at least one cached layer (c > 0)"
+                    ))
                 );
                 let mut pre_ok = test_prepare_prefix_clear(p, &k, 1, 1, 0).unwrap();
                 let s = sign_hybrid_ots(p, &k, &mut pre_ok, msg, b"").unwrap();

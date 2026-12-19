@@ -4,7 +4,7 @@
 //! before pinning, prefix uniqueness, WOTS+ root monotonicity) are delegated directly to the
 //! Charon+Aeneas-verified core `KeyState`.
 use crate::driver::net::Abort;
-use crate::driver::rollback;
+use crate::driver::rollback::{self, AdvanceError};
 use slh_dsa_aker_core::key_state::{
     KeyState as CoreKeyState, KeyStateError, PrefixLayout, SigningMode, WotsAddress,
 };
@@ -39,7 +39,10 @@ pub(crate) struct GuardedKeyState {
 impl Default for GuardedKeyState {
     fn default() -> Self {
         Self {
-            inner: Mutex::new(Inner { revision: 0, core: CoreKeyState::new() }),
+            inner: Mutex::new(Inner {
+                revision: 0,
+                core: CoreKeyState::default(),
+            }),
             guard: None,
         }
     }
@@ -50,7 +53,10 @@ impl GuardedKeyState {
         let id = rollback::id(pk, party);
         guard.enroll(id)?;
         Ok(Self {
-            inner: Mutex::new(Inner { revision: 0, core: CoreKeyState::new() }),
+            inner: Mutex::new(Inner {
+                revision: 0,
+                core: CoreKeyState::default(),
+            }),
             guard: Some((guard, id)),
         })
     }
@@ -64,9 +70,20 @@ impl GuardedKeyState {
             .revision
             .checked_add(1)
             .ok_or(Abort("key state revision exhausted"))?;
-        guard.advance(*id, s.revision)?;
-        s.revision = next;
-        f(&mut s.core)
+        match guard.advance_atomic(*id, s.revision) {
+            Ok(()) => {
+                s.revision = next;
+                f(&mut s.core)
+            }
+            Err(AdvanceError::CommittedSyncFailed(e)) => {
+                // Rename already committed `next` on disk; keep in-memory revision in step
+                // so a transient `sync_dir` error never bricks the signing key, while still
+                // failing closed on this operation.
+                s.revision = next;
+                Err(e)
+            }
+            Err(AdvanceError::Uncommitted(e)) => Err(e),
+        }
     }
 
     pub(crate) fn begin(
@@ -84,11 +101,17 @@ impl GuardedKeyState {
     }
 
     pub(crate) fn is_retired(&self) -> bool {
-        self.inner.lock().map(|s| s.core.is_retired()).unwrap_or(true)
+        self.inner
+            .lock()
+            .map(|s| s.core.is_retired())
+            .unwrap_or(true)
     }
 
     pub(crate) fn mac_aborts(&self) -> u64 {
-        self.inner.lock().map(|s| s.core.mac_aborts).unwrap_or(u64::MAX)
+        self.inner
+            .lock()
+            .map(|s| s.core.mac_aborts)
+            .unwrap_or(u64::MAX)
     }
 
     pub(crate) fn prefix(&self, l: usize, c: usize, pv: u64) -> Result<(), Abort> {
@@ -99,7 +122,11 @@ impl GuardedKeyState {
         self.edit(|core| {
             for ((layer, tree, leaf), root) in claims {
                 core.reserve_wots(
-                    WotsAddress { layer: *layer, tree: *tree, leaf: *leaf },
+                    WotsAddress {
+                        layer: *layer,
+                        tree: *tree,
+                        leaf: *leaf,
+                    },
                     root,
                 )
                 .map_err(map_err)?;

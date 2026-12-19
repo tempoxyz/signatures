@@ -3,6 +3,7 @@
 use crate::driver::prg::Prg;
 use rayon::prelude::*;
 use slh_dsa_aker_core::gf::{gf_inner, reduce};
+use zeroize::Zeroizing;
 
 pub const BLOCK: usize = 4096;
 
@@ -48,9 +49,9 @@ pub fn inner(coef: &[u64], tag: &[u64]) -> u64 {
     gf_inner(coef, tag)
 }
 
-/// Seeded random linear combination sum_l chi_l * tags[l] over GF(2^64).
+/// Seeded random linear combination `sum_l chi_l * tags[l]` over `GF(2^64)`.
 pub fn combine_seeded(s: u64, t: u64, tags: &[u64]) -> u64 {
-    let mut k = [0u8; 32];
+    let mut k = Zeroizing::new([0u8; 32]);
     k[..8].copy_from_slice(&s.to_le_bytes());
     k[8..16].copy_from_slice(&t.to_le_bytes());
     k[16..].copy_from_slice(b"Aker/MAC-chk/v2!");
@@ -58,7 +59,7 @@ pub fn combine_seeded(s: u64, t: u64, tags: &[u64]) -> u64 {
     tags.par_chunks(BLOCK)
         .enumerate()
         .map(|(q, chunk)| {
-            let mut c = vec![0u64; chunk.len()];
+            let mut c = Zeroizing::new(vec![0u64; chunk.len()]);
             prg.fill_at(q as u64, &mut c);
             inner(&c, chunk)
         })

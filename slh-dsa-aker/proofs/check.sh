@@ -3,10 +3,12 @@
 # and refinement theorems directly on extracted slh-dsa-aker-core source code).
 #
 # 1. Ensures patched Aeneas Lean library is present via slh-dsa/proofs/scripts/setup-aeneas-lean.sh;
-# 2. Verifies kernel-bypass ban and forbidden tokens (sorry, sorryAx, admit, native_decide,
+# 2. Verifies fresh Charon + Aeneas extraction matches checked-in AkerExtracted/{Types,Funs}.lean
+#    (fails closed when CI=true if CHARON or AENEAS is unavailable);
+# 3. Verifies kernel-bypass ban and forbidden tokens (sorry, sorryAx, admit, native_decide,
 #    bv_decide, axiom, opaque);
-# 3. Builds AkerExtracted with Lake (0 errors, 0 sorry warnings);
-# 4. Audits #print axioms on all headline theorems in Audit.lean strictly within
+# 4. Builds AkerExtracted with Lake (0 errors, 0 sorry warnings);
+# 5. Audits #print axioms on all headline theorems in Audit.lean strictly within
 #    {propext, Classical.choice, Quot.sound}.
 set -euo pipefail
 
@@ -15,6 +17,9 @@ LEAN_DIR="$SCRIPT_DIR/lean"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SLH_PROOFS_DIR="$REPO_ROOT/slh-dsa/proofs"
 export PATH="$HOME/.elan/bin:$PATH"
+
+CHARON="${CHARON:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/charon/bin/charon}"
+AENEAS="${AENEAS:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/bin/aeneas}"
 
 echo "== 1. Ensure patched Aeneas Lean library is present =="
 if [ ! -d "$SLH_PROOFS_DIR/.tools/aeneas/backends/lean" ]; then
@@ -25,16 +30,27 @@ else
   echo "using existing slh-dsa/proofs/.tools/aeneas ($(git -C "$SLH_PROOFS_DIR/.tools/aeneas" rev-parse --short HEAD))"
 fi
 
+echo "== 2. Verify fresh Charon + Aeneas extraction matches checked-in Lean =="
+if [ -x "$CHARON" ] && [ -x "$AENEAS" ]; then
+  CHARON="$CHARON" AENEAS="$AENEAS" "$SCRIPT_DIR/extract.sh" --check
+elif [ "${CI:-}" = "true" ]; then
+  echo "FAIL: CI=true requires executable CHARON ($CHARON) and AENEAS ($AENEAS)" >&2
+  exit 1
+else
+  echo "WARN: CHARON ($CHARON) or AENEAS ($AENEAS) not found; skipping extraction check (set CI=true to fail closed)" >&2
+fi
+
 cd "$LEAN_DIR"
 
-echo "== 2. Forbidden constructs & kernel-bypass ban =="
+echo "== 3. Forbidden constructs & kernel-bypass ban =="
 "$SLH_PROOFS_DIR/scripts/kernel-bypass-ban.sh" AkerExtracted AkerExtracted.lean Audit.lean
-if grep -rnwE "sorry|sorryAx|admit|native_decide|bv_decide" AkerExtracted AkerExtracted.lean Audit.lean    || grep -rnE "^[[:space:]]*(private |protected |noncomputable )*(axiom|opaque) " AkerExtracted AkerExtracted.lean Audit.lean; then
+if grep -rnwE "sorry|sorryAx|admit|native_decide|bv_decide" AkerExtracted AkerExtracted.lean Audit.lean \
+   || grep -rnE "^[[:space:]]*(private |protected |noncomputable )*(axiom|opaque) " AkerExtracted AkerExtracted.lean Audit.lean; then
   echo "FAIL: forbidden construct found in AkerExtracted" >&2
   exit 1
 fi
 
-echo "== 3. lake build =="
+echo "== 4. lake build =="
 build_log="$(mktemp)"
 trap 'rm -f "$build_log"' EXIT
 lake build 2>&1 | tee "$build_log"
@@ -43,7 +59,7 @@ if grep -q "declaration uses 'sorry'" "$build_log"; then
   exit 1
 fi
 
-echo "== 4. Axiom audit (Audit.lean) =="
+echo "== 5. Axiom audit (Audit.lean) =="
 ax_out="$(lake env lean Audit.lean 2>&1)"
 echo "$ax_out"
 python3 -I - Audit.lean "$ax_out" <<'PY'

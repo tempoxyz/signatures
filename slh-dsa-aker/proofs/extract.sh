@@ -7,14 +7,16 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 AKER_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_ROOT="$(cd "$AKER_DIR/.." && pwd)"
 CORE_DIR="$AKER_DIR/core"
 OUT_DIR="$SCRIPT_DIR/lean/AkerExtracted"
 
-CHARON="${CHARON:-/home/hand/tools/charon/charon}"
-AENEAS="${AENEAS:-/home/hand/tools/aeneas/aeneas}"
+CHARON="${CHARON:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/charon/bin/charon}"
+AENEAS="${AENEAS:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/bin/aeneas}"
 
 if [ ! -x "$CHARON" ] || [ ! -x "$AENEAS" ]; then
-  echo "ERROR: Charon ($CHARON) or Aeneas ($AENEAS) not found." >&2
+  echo "ERROR: Charon ($CHARON) or Aeneas ($AENEAS) not found or not executable." >&2
+  echo "Set CHARON and AENEAS or install them under $REPO_ROOT/slh-dsa/proofs/.tools/aeneas/{charon/bin/charon,bin/aeneas}." >&2
   exit 1
 fi
 

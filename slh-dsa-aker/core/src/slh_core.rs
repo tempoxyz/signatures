@@ -146,6 +146,7 @@ pub fn wots_pk_from_sig(
     wots_pk_from_ends(p, &ends, pk_seed, layer, tree, keypair)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn tree_hash(
     p: &Params,
     pk_seed: &[u8],
@@ -162,13 +163,7 @@ pub fn tree_hash(
     hash2(p.n, pk_seed, &a, l, r)
 }
 
-pub fn xmss_leaves(
-    p: &Params,
-    sk_seed: &[u8],
-    pk_seed: &[u8],
-    layer: u32,
-    tree: u64,
-) -> Vec<u8> {
+pub fn xmss_leaves(p: &Params, sk_seed: &[u8], pk_seed: &[u8], layer: u32, tree: u64) -> Vec<u8> {
     let mut out = Vec::new();
     let mut i: u32 = 0;
     while i < (1u32 << p.hp) {
@@ -293,7 +288,15 @@ pub fn xmss_pk_from_sig(
 ) -> Vec<u8> {
     let wb = wots_bytes(p);
     let leaf = wots_pk_from_sig(p, &sig[0..wb], m, pk_seed, layer, tree, idx);
-    root_from_auth(p, &leaf, &sig[wb..wb + p.hp * p.n], idx, pk_seed, layer, tree)
+    root_from_auth(
+        p,
+        &leaf,
+        &sig[wb..wb + p.hp * p.n],
+        idx,
+        pk_seed,
+        layer,
+        tree,
+    )
 }
 
 pub fn path_at(p: &Params, idx_tree: u64, idx_leaf: u32, j: usize) -> (u64, u32) {
@@ -302,7 +305,11 @@ pub fn path_at(p: &Params, idx_tree: u64, idx_leaf: u32, j: usize) -> (u64, u32)
     } else {
         let t = idx_tree >> (j * p.hp - p.hp);
         let leaf = (t & ((1u64 << p.hp) - 1)) as u32;
-        let tree = if j * p.hp >= 64 { 0 } else { idx_tree >> (j * p.hp) };
+        let tree = if j * p.hp >= 64 {
+            0
+        } else {
+            idx_tree >> (j * p.hp)
+        };
         (tree, leaf)
     }
 }
@@ -477,7 +484,8 @@ pub fn fors_sign(
         let g = ((i as u32) << p.a) + indices[i];
         let sk = fors_skgen(p, sk_seed, pk_seed, tree, keypair, g);
         extend(&mut sig, &sk);
-        let (_root, auth) = fors_root_auth(p, &leaves, pk_seed, tree, keypair, i as u32, indices[i]);
+        let (_root, auth) =
+            fors_root_auth(p, &leaves, pk_seed, tree, keypair, i as u32, indices[i]);
         extend(&mut sig, &auth);
         i += 1;
     }
@@ -587,16 +595,18 @@ pub fn slh_verify_internal(p: &Params, m: &[u8], sig: &[u8], pk: &[u8]) -> bool 
     let digest = h_msg(p, r, pk_seed, pk_root, m);
     let (md, idx_tree, idx_leaf) = split_digest(p, &digest);
     let pk_fors = fors_pk_from_sig(p, &sig[n..n + fb], &md, pk_seed, idx_tree, idx_leaf);
-    ht_verify(p, &pk_fors, &sig[n + fb..], pk_seed, idx_tree, idx_leaf, pk_root)
+    ht_verify(
+        p,
+        &pk_fors,
+        &sig[n + fb..],
+        pk_seed,
+        idx_tree,
+        idx_leaf,
+        pk_root,
+    )
 }
 
-pub fn slh_sign(
-    p: &Params,
-    m: &[u8],
-    ctx: &[u8],
-    sk: &[u8],
-    addrnd: &[u8],
-) -> Option<Vec<u8>> {
+pub fn slh_sign(p: &Params, m: &[u8], ctx: &[u8], sk: &[u8], addrnd: &[u8]) -> Option<Vec<u8>> {
     match pure_message(m, ctx) {
         Ok(mp) => Some(slh_sign_internal(p, &mp, sk, addrnd)),
         Err(_) => None,

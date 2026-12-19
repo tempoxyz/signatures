@@ -1,17 +1,39 @@
-//! Authenticated encrypted transports for two-party Aker.
+//! Authenticated encrypted transports for two-party Aker over the Noise Protocol Framework.
 //!
 //! No plaintext TCP transport is exposed in the production API. All peer communication
-//! over `EncryptedChannel` and `EncryptedTcp` is protected with ChaCha20-Poly1305 using
-//! per-direction 256-bit keys derived from the shared 32-byte session key + party direction,
-//! monotonic u64 sequence nonces, and AAD binding direction, sequence number, and word count.
-use chacha20poly1305::aead::{Aead, KeyInit, Payload};
-use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
-use slh_dsa_aker_core::shake::Sponge;
+//! over `EncryptedChannel` and `EncryptedTcp` runs a 3-message mutual-authentication
+//! ephemeral Diffie-Hellman handshake (`Noise_XX_25519_ChaChaPoly_BLAKE2s`) via `snow`
+//! and uses `snow::TransportState` with automatic chunking for large Keccak frames.
+use ctutils::CtEq;
+use snow::params::NoiseParams;
+use snow::{Builder, TransportState};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::Duration;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
+
+/// Noise protocol pattern used by all Aker authenticated channels.
+pub const NOISE_PATTERN: &str = "Noise_XX_25519_ChaChaPoly_BLAKE2s";
+
+/// Maximum Noise wire message size per specification (65,535 bytes including 16-byte tag).
+pub const NOISE_MAX_MSG: usize = 65535;
+/// Poly1305 authentication tag length in bytes.
+pub const AEAD_TAG_LEN: usize = 16;
+/// Maximum plaintext bytes carried in a single Noise transport chunk.
+pub const NOISE_MAX_PLAINTEXT: usize = NOISE_MAX_MSG - AEAD_TAG_LEN;
+/// Plaintext u64 words in the first chunk (after the 8-byte encrypted word-count header).
+const CHUNK_FIRST_WORDS: usize = (NOISE_MAX_PLAINTEXT - 8) / 8;
+/// Plaintext u64 words in each subsequent chunk.
+const CHUNK_NEXT_WORDS: usize = NOISE_MAX_PLAINTEXT / 8;
+
+/// Largest accepted plaintext frame in u64 words: 2^26 words = 512 MiB.
+pub const MAX_FRAME_WORDS: u64 = 1 << 26;
+
+/// Default per-operation TCP timeout.
+pub const DEFAULT_TCP_TIMEOUT: Duration = Duration::from_secs(600);
+/// Default long-wait timeout (P1 waiting for P0's randomizer search).
+pub const DEFAULT_LONG_WAIT: Duration = Duration::from_secs(6 * 3600);
 
 /// Protocol abort error (never panics on peer misbehavior or transport errors).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,17 +71,42 @@ pub struct Stats {
     pub bytes: u64,
 }
 
-/// Largest accepted plaintext frame in u64 words: 2^26 words = 512 MiB.
-pub const MAX_FRAME_WORDS: u64 = 1 << 26;
-/// Poly1305 authentication tag length in bytes.
-pub const AEAD_TAG_LEN: usize = 16;
-/// Overhead per encrypted frame: 8-byte seq + 8-byte word_count + 16-byte AEAD tag.
-pub const FRAME_OVERHEAD: usize = 16 + AEAD_TAG_LEN;
+/// Static X25519 keypair for `Noise_XX_25519_ChaChaPoly_BLAKE2s` mutual authentication.
+/// The private scalar is wrapped in `Zeroizing` and wiped on drop.
+pub struct StaticKeypair {
+    private: Zeroizing<[u8; 32]>,
+    public: [u8; 32],
+}
 
-/// Default per-operation TCP timeout.
-pub const DEFAULT_TCP_TIMEOUT: Duration = Duration::from_secs(600);
-/// Default long-wait timeout (P1 waiting for P0's randomizer search).
-pub const DEFAULT_LONG_WAIT: Duration = Duration::from_secs(6 * 3600);
+fn noise_params() -> Result<NoiseParams, Abort> {
+    NOISE_PATTERN
+        .parse()
+        .map_err(|_| Abort("invalid noise protocol parameters"))
+}
+
+impl StaticKeypair {
+    /// Generate a fresh X25519 static keypair using `snow`'s CSPRNG.
+    pub fn generate() -> Result<Self, Abort> {
+        let mut kp = Builder::new(noise_params()?)
+            .generate_keypair()
+            .map_err(|_| Abort("noise keypair generation failed"))?;
+        if kp.private.len() != 32 || kp.public.len() != 32 {
+            kp.private.zeroize();
+            return Err(Abort("unexpected noise key length"));
+        }
+        let mut private = Zeroizing::new([0u8; 32]);
+        private.copy_from_slice(&kp.private);
+        kp.private.zeroize();
+        let mut public = [0u8; 32];
+        public.copy_from_slice(&kp.public);
+        Ok(Self { private, public })
+    }
+
+    /// The 32-byte X25519 static public key.
+    pub fn public(&self) -> &[u8; 32] {
+        &self.public
+    }
+}
 
 /// In-process byte-frame channel (for local testing and wrapping inside `EncryptedChannel`).
 pub struct Chan {
@@ -107,19 +154,27 @@ impl ByteTransport for RawTcpBytes {
     fn send_bytes(&mut self, frame: Vec<u8>) -> Result<(), Abort> {
         let mut header = [0u8; 8];
         header.copy_from_slice(&(frame.len() as u64).to_le_bytes());
-        self.s.write_all(&header).map_err(|e| io_abort(e, "tcp send failed"))?;
-        self.s.write_all(&frame).map_err(|e| io_abort(e, "tcp send failed"))
+        self.s
+            .write_all(&header)
+            .map_err(|e| io_abort(e, "tcp send failed"))?;
+        self.s
+            .write_all(&frame)
+            .map_err(|e| io_abort(e, "tcp send failed"))
     }
 
     fn recv_bytes(&mut self, max_bytes: usize) -> Result<Vec<u8>, Abort> {
         let mut header = [0u8; 8];
-        self.s.read_exact(&mut header).map_err(|e| io_abort(e, "tcp recv failed"))?;
+        self.s
+            .read_exact(&mut header)
+            .map_err(|e| io_abort(e, "tcp recv failed"))?;
         let n = u64::from_le_bytes(header);
         if n > max_bytes as u64 {
             return Err(Abort("oversized frame"));
         }
         let mut buf = vec![0u8; n as usize];
-        self.s.read_exact(&mut buf).map_err(|e| io_abort(e, "tcp recv failed"))?;
+        self.s
+            .read_exact(&mut buf)
+            .map_err(|e| io_abort(e, "tcp recv failed"))?;
         Ok(buf)
     }
 
@@ -131,207 +186,306 @@ impl ByteTransport for RawTcpBytes {
     }
 }
 
-fn derive_dir_key(session_key: &[u8; 32], dir_tag: &[u8]) -> [u8; 32] {
-    let mut s = Sponge::new();
-    s.absorb(b"Aker/EncryptedChannel/v2");
-    s.absorb(dir_tag);
-    s.absorb(session_key);
-    let mut out = [0u8; 32];
-    s.finish(&mut out);
-    out
+fn verify_remote_static(
+    transport: &TransportState,
+    expected_remote_pub: Option<&[u8; 32]>,
+) -> Result<(), Abort> {
+    let Some(remote) = transport.get_remote_static() else {
+        return Err(Abort("missing peer static key"));
+    };
+    if let Some(expected) = expected_remote_pub {
+        let ok: bool = remote.ct_eq(expected.as_slice()).into();
+        if !ok {
+            return Err(Abort("peer static key mismatch"));
+        }
+    }
+    Ok(())
 }
 
-fn build_nonce(dir_byte: u8, seq: u64) -> [u8; 12] {
-    let mut n = [0u8; 12];
-    n[0] = dir_byte;
-    n[1] = b'A';
-    n[2] = b'K';
-    n[3] = 2;
-    n[4..12].copy_from_slice(&seq.to_le_bytes());
-    n
-}
-
-fn build_aad(dir_byte: u8, seq: u64, word_count: u64) -> [u8; 25] {
-    let mut aad = [0u8; 25];
-    aad[0..8].copy_from_slice(b"AkerFrm2");
-    aad[8] = dir_byte;
-    aad[9..17].copy_from_slice(&seq.to_le_bytes());
-    aad[17..25].copy_from_slice(&word_count.to_le_bytes());
-    aad
-}
-
-/// Authenticated encrypted channel using ChaCha20-Poly1305 with per-direction keys
-/// and monotonic 64-bit sequence nonces.
+/// Authenticated encrypted channel backed by `snow::TransportState` after a 3-message
+/// `Noise_XX_25519_ChaChaPoly_BLAKE2s` mutual-authentication handshake, with automatic
+/// chunking for arbitrary-size Keccak frames.
 pub struct EncryptedChannel<T: ByteTransport> {
     inner: T,
-    send_key: [u8; 32],
-    recv_key: [u8; 32],
-    send_dir: u8,
-    recv_dir: u8,
-    send_seq: u64,
-    recv_seq: u64,
-}
-
-impl<T: ByteTransport> Drop for EncryptedChannel<T> {
-    fn drop(&mut self) {
-        self.send_key.zeroize();
-        self.recv_key.zeroize();
-    }
+    transport: TransportState,
+    failed: bool,
 }
 
 impl<T: ByteTransport> EncryptedChannel<T> {
-    /// Wrap `inner` with ChaCha20-Poly1305 authenticated encryption derived from `session_key`
-    /// and `party_id` (0 or 1).
-    pub fn new(inner: T, session_key: &[u8; 32], party_id: u8) -> Result<Self, Abort> {
+    /// Perform the 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `inner`.
+    ///
+    /// Party 0 acts as the Noise initiator and Party 1 acts as the Noise responder.
+    /// When `expected_remote_pub` is `Some`, the peer's authenticated X25519 static public key
+    /// is verified in constant time via `ctutils::CtEq` before returning.
+    pub fn handshake(
+        mut inner: T,
+        party_id: u8,
+        local_key: &StaticKeypair,
+        expected_remote_pub: Option<&[u8; 32]>,
+    ) -> Result<Self, Abort> {
         if party_id > 1 {
             return Err(Abort("invalid party id for encrypted channel"));
         }
-        let k01 = derive_dir_key(session_key, b"0->1");
-        let k10 = derive_dir_key(session_key, b"1->0");
-        let (send_key, recv_key, send_dir, recv_dir) = if party_id == 0 {
-            (k01, k10, 0u8, 1u8)
+        let builder = Builder::new(noise_params()?)
+            .local_private_key(&*local_key.private)
+            .map_err(|_| Abort("noise handshake init failed"))?;
+        let mut hs = if party_id == 0 {
+            builder.build_initiator()
         } else {
-            (k10, k01, 1u8, 0u8)
-        };
+            builder.build_responder()
+        }
+        .map_err(|_| Abort("noise handshake init failed"))?;
+
+        let mut buf = Zeroizing::new(vec![0u8; NOISE_MAX_MSG]);
+        if party_id == 0 {
+            // -> e
+            let n1 = hs
+                .write_message(&[], &mut buf)
+                .map_err(|_| Abort("noise handshake failed"))?;
+            inner.send_bytes(buf[..n1].to_vec())?;
+            // <- e, ee, s, es
+            let msg2 = inner.recv_bytes(NOISE_MAX_MSG)?;
+            hs.read_message(&msg2, &mut buf)
+                .map_err(|_| Abort("noise handshake failed"))?;
+            // -> s, se
+            let n3 = hs
+                .write_message(&[], &mut buf)
+                .map_err(|_| Abort("noise handshake failed"))?;
+            inner.send_bytes(buf[..n3].to_vec())?;
+        } else {
+            // -> e
+            let msg1 = inner.recv_bytes(NOISE_MAX_MSG)?;
+            hs.read_message(&msg1, &mut buf)
+                .map_err(|_| Abort("noise handshake failed"))?;
+            // <- e, ee, s, es
+            let n2 = hs
+                .write_message(&[], &mut buf)
+                .map_err(|_| Abort("noise handshake failed"))?;
+            inner.send_bytes(buf[..n2].to_vec())?;
+            // -> s, se
+            let msg3 = inner.recv_bytes(NOISE_MAX_MSG)?;
+            hs.read_message(&msg3, &mut buf)
+                .map_err(|_| Abort("noise handshake failed"))?;
+        }
+
+        let transport = hs
+            .into_transport_mode()
+            .map_err(|_| Abort("noise handshake failed"))?;
+        verify_remote_static(&transport, expected_remote_pub)?;
         Ok(Self {
             inner,
-            send_key,
-            recv_key,
-            send_dir,
-            recv_dir,
-            send_seq: 0,
-            recv_seq: 0,
+            transport,
+            failed: false,
         })
     }
 
-    fn max_wire_bytes(max_words: usize) -> Result<usize, Abort> {
-        let clamped = (max_words as u64).min(MAX_FRAME_WORDS) as usize;
-        clamped
-            .checked_mul(8)
-            .and_then(|b| b.checked_add(FRAME_OVERHEAD))
-            .ok_or(Abort("frame size overflow"))
+    /// The authenticated X25519 static public key presented by the remote peer during handshake.
+    pub fn remote_static_key(&self) -> Option<&[u8]> {
+        self.transport.get_remote_static()
     }
 
-    fn decrypt_frame(&mut self, frame: Vec<u8>, max_words: usize) -> Result<Vec<u64>, Abort> {
-        if frame.len() < FRAME_OVERHEAD {
+    fn recv_impl(&mut self, max_words: usize, long_first: bool) -> Result<Vec<u64>, Abort> {
+        if self.failed {
             return Err(Abort("transport authentication failed"));
         }
-        let seq = u64::from_le_bytes(frame[0..8].try_into().unwrap());
-        let word_count = u64::from_le_bytes(frame[8..16].try_into().unwrap());
-        if seq != self.recv_seq {
+        let res = self.recv_chunks(max_words, long_first);
+        if res.is_err() {
+            self.failed = true;
+        }
+        res
+    }
+
+    fn recv_chunks(&mut self, max_words: usize, long_first: bool) -> Result<Vec<u64>, Abort> {
+        let first_frame = if long_first {
+            self.inner.recv_bytes_long(NOISE_MAX_MSG)?
+        } else {
+            self.inner.recv_bytes(NOISE_MAX_MSG)?
+        };
+        let mut pt_buf = Zeroizing::new(vec![0u8; NOISE_MAX_PLAINTEXT]);
+        let pt_len = self
+            .transport
+            .read_message(&first_frame, &mut pt_buf)
+            .map_err(|_| Abort("transport authentication failed"))?;
+        if pt_len < 8 || (pt_len - 8) % 8 != 0 {
             return Err(Abort("transport authentication failed"));
         }
+        let word_count = u64::from_le_bytes(pt_buf[0..8].try_into().unwrap());
         if word_count > MAX_FRAME_WORDS || word_count > max_words as u64 {
             return Err(Abort("oversized frame"));
         }
-        let expected_ct_len = (word_count as usize)
-            .checked_mul(8)
-            .and_then(|b| b.checked_add(AEAD_TAG_LEN))
-            .ok_or(Abort("frame size overflow"))?;
-        let ct = &frame[16..];
-        if ct.len() != expected_ct_len {
+        let total_words = word_count as usize;
+        let expected_first = total_words.min(CHUNK_FIRST_WORDS);
+        if (pt_len - 8) / 8 != expected_first {
             return Err(Abort("transport authentication failed"));
         }
-        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.recv_key));
-        let nonce_bytes = build_nonce(self.recv_dir, seq);
-        let aad = build_aad(self.recv_dir, seq, word_count);
-        let mut pt = cipher
-            .decrypt(
-                Nonce::from_slice(&nonce_bytes),
-                Payload { msg: ct, aad: &aad },
-            )
-            .map_err(|_| Abort("transport authentication failed"))?;
-        self.recv_seq = self
-            .recv_seq
-            .checked_add(1)
-            .ok_or(Abort("transport nonce exhausted"))?;
-        let words: Vec<u64> = pt
-            .chunks_exact(8)
-            .map(|c| u64::from_le_bytes(c.try_into().unwrap()))
-            .collect();
-        pt.zeroize();
-        Ok(words)
+
+        let mut out = Vec::with_capacity(total_words);
+        for chunk in pt_buf[8..pt_len].as_chunks::<8>().0 {
+            out.push(u64::from_le_bytes(*chunk));
+        }
+
+        while out.len() < total_words {
+            let expected_words = (total_words - out.len()).min(CHUNK_NEXT_WORDS);
+            let frame = self.inner.recv_bytes(NOISE_MAX_MSG)?;
+            let n = self
+                .transport
+                .read_message(&frame, &mut pt_buf)
+                .map_err(|_| Abort("transport authentication failed"))?;
+            if n != expected_words * 8 {
+                return Err(Abort("transport authentication failed"));
+            }
+            for chunk in pt_buf[..n].as_chunks::<8>().0 {
+                out.push(u64::from_le_bytes(*chunk));
+            }
+        }
+        Ok(out)
     }
 }
 
 impl<T: ByteTransport> Net for EncryptedChannel<T> {
     fn send(&mut self, msg: Vec<u64>) -> Result<(), Abort> {
+        if self.failed {
+            return Err(Abort("transport encryption failed"));
+        }
         let word_count = msg.len() as u64;
         if word_count > MAX_FRAME_WORDS {
+            self.failed = true;
             return Err(Abort("oversized frame"));
         }
-        let seq = self.send_seq;
-        let next_seq = seq
-            .checked_add(1)
-            .ok_or(Abort("transport nonce exhausted"))?;
-        let mut pt = Vec::with_capacity(msg.len() * 8);
-        for w in &msg {
-            pt.extend_from_slice(&w.to_le_bytes());
+
+        let mut pt_buf = Zeroizing::new(Vec::with_capacity(NOISE_MAX_PLAINTEXT));
+        let mut ct_buf = vec![0u8; NOISE_MAX_MSG];
+
+        // First chunk: encrypted 8-byte word_count header + up to CHUNK_FIRST_WORDS words.
+        let first_count = msg.len().min(CHUNK_FIRST_WORDS);
+        pt_buf.clear();
+        pt_buf.extend_from_slice(&word_count.to_le_bytes());
+        for w in &msg[..first_count] {
+            pt_buf.extend_from_slice(&w.to_le_bytes());
         }
-        let cipher = ChaCha20Poly1305::new(Key::from_slice(&self.send_key));
-        let nonce_bytes = build_nonce(self.send_dir, seq);
-        let aad = build_aad(self.send_dir, seq, word_count);
-        let ct = cipher
-            .encrypt(
-                Nonce::from_slice(&nonce_bytes),
-                Payload { msg: &pt, aad: &aad },
-            )
-            .map_err(|_| Abort("transport encryption failed"))?;
-        pt.zeroize();
-        let mut frame = Vec::with_capacity(16 + ct.len());
-        frame.extend_from_slice(&seq.to_le_bytes());
-        frame.extend_from_slice(&word_count.to_le_bytes());
-        frame.extend_from_slice(&ct);
-        self.send_seq = next_seq;
-        self.inner.send_bytes(frame)
+        let n = self
+            .transport
+            .write_message(&pt_buf, &mut ct_buf)
+            .map_err(|_| {
+                self.failed = true;
+                Abort("transport encryption failed")
+            })?;
+        if let Err(e) = self.inner.send_bytes(ct_buf[..n].to_vec()) {
+            self.failed = true;
+            return Err(e);
+        }
+
+        // Subsequent chunks: up to CHUNK_NEXT_WORDS words each.
+        let mut offset = first_count;
+        while offset < msg.len() {
+            let end = (offset + CHUNK_NEXT_WORDS).min(msg.len());
+            pt_buf.clear();
+            for w in &msg[offset..end] {
+                pt_buf.extend_from_slice(&w.to_le_bytes());
+            }
+            let n = self
+                .transport
+                .write_message(&pt_buf, &mut ct_buf)
+                .map_err(|_| {
+                    self.failed = true;
+                    Abort("transport encryption failed")
+                })?;
+            if let Err(e) = self.inner.send_bytes(ct_buf[..n].to_vec()) {
+                self.failed = true;
+                return Err(e);
+            }
+            offset = end;
+        }
+        Ok(())
     }
 
     fn recv(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {
-        let max_bytes = Self::max_wire_bytes(max_words)?;
-        let frame = self.inner.recv_bytes(max_bytes)?;
-        self.decrypt_frame(frame, max_words)
+        self.recv_impl(max_words, false)
     }
 
     fn recv_long(&mut self, max_words: usize) -> Result<Vec<u64>, Abort> {
-        let max_bytes = Self::max_wire_bytes(max_words)?;
-        let frame = self.inner.recv_bytes_long(max_bytes)?;
-        self.decrypt_frame(frame, max_words)
+        self.recv_impl(max_words, true)
     }
 }
 
-/// Create a connected pair of ChaCha20-Poly1305 authenticated in-process channels.
-pub fn encrypted_chan_pair(
-    session_key: &[u8; 32],
-) -> Result<(EncryptedChannel<Chan>, EncryptedChannel<Chan>), Abort> {
-    let (c0, c1) = raw_chan_pair();
-    Ok((
-        EncryptedChannel::new(c0, session_key, 0)?,
-        EncryptedChannel::new(c1, session_key, 1)?,
-    ))
+/// Run the 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` mutual-authentication handshake
+/// across a pair of connected transports, pinning each side's static public key.
+pub fn handshake_pair<T0: ByteTransport, T1: ByteTransport>(
+    t0: T0,
+    t1: T1,
+    kp0: &StaticKeypair,
+    kp1: &StaticKeypair,
+) -> Result<(EncryptedChannel<T0>, EncryptedChannel<T1>), Abort> {
+    let pub0 = *kp0.public();
+    let pub1 = *kp1.public();
+    let (r0, r1) = std::thread::scope(|s| {
+        let h0 = s.spawn(move || EncryptedChannel::handshake(t0, 0, kp0, Some(&pub1)));
+        let h1 = s.spawn(move || EncryptedChannel::handshake(t1, 1, kp1, Some(&pub0)));
+        (
+            h0.join().unwrap_or(Err(Abort("noise handshake panicked"))),
+            h1.join().unwrap_or(Err(Abort("noise handshake panicked"))),
+        )
+    });
+    Ok((r0?, r1?))
 }
 
-/// Authenticated encrypted TCP transport (ChaCha20-Poly1305 over TcpStream).
+/// Create a connected pair of `Noise_XX_25519_ChaChaPoly_BLAKE2s` authenticated in-process channels
+/// with fresh static X25519 keypairs mutually verified via the 3-message XX handshake.
+pub fn encrypted_chan_pair() -> Result<(EncryptedChannel<Chan>, EncryptedChannel<Chan>), Abort> {
+    let kp0 = StaticKeypair::generate()?;
+    let kp1 = StaticKeypair::generate()?;
+    let (c0, c1) = raw_chan_pair();
+    handshake_pair(c0, c1, &kp0, &kp1)
+}
+
+/// Authenticated encrypted TCP transport (`Noise_XX_25519_ChaChaPoly_BLAKE2s` over `TcpStream`).
 pub struct EncryptedTcp {
     ch: EncryptedChannel<RawTcpBytes>,
 }
 
 impl EncryptedTcp {
-    pub fn new(s: TcpStream, session_key: &[u8; 32], party_id: u8) -> Result<Self, Abort> {
-        Self::with_timeouts(s, session_key, party_id, DEFAULT_TCP_TIMEOUT, DEFAULT_LONG_WAIT)
+    /// Perform a `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `s` with default timeouts.
+    pub fn handshake(
+        s: TcpStream,
+        party_id: u8,
+        local_key: &StaticKeypair,
+        expected_remote_pub: Option<&[u8; 32]>,
+    ) -> Result<Self, Abort> {
+        Self::with_timeouts(
+            s,
+            party_id,
+            local_key,
+            expected_remote_pub,
+            DEFAULT_TCP_TIMEOUT,
+            DEFAULT_LONG_WAIT,
+        )
     }
 
+    /// Perform a `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake over `s` with custom timeouts.
     pub fn with_timeouts(
         s: TcpStream,
-        session_key: &[u8; 32],
         party_id: u8,
+        local_key: &StaticKeypair,
+        expected_remote_pub: Option<&[u8; 32]>,
         timeout: Duration,
         long_wait: Duration,
     ) -> Result<Self, Abort> {
         s.set_nodelay(true).ok();
         s.set_read_timeout(Some(timeout)).ok();
         s.set_write_timeout(Some(timeout)).ok();
-        let raw = RawTcpBytes { s, timeout, long_wait };
-        Ok(Self { ch: EncryptedChannel::new(raw, session_key, party_id)? })
+        let raw = RawTcpBytes {
+            s,
+            timeout,
+            long_wait,
+        };
+        Ok(Self {
+            ch: EncryptedChannel::handshake(raw, party_id, local_key, expected_remote_pub)?,
+        })
+    }
+
+    /// The authenticated X25519 static public key presented by the remote peer.
+    pub fn remote_static_key(&self) -> Option<&[u8]> {
+        self.ch.remote_static_key()
     }
 }
 

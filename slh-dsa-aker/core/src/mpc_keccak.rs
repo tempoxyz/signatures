@@ -1,4 +1,4 @@
-//! Two-party Beaver-triple Boolean GMW Keccak-f[1600] on authenticated shares.
+//! Two-party Beaver-triple Boolean GMW `Keccak-f[1600]` on authenticated shares.
 use crate::keccak::{rho_pi, theta_d, PI_SRC, RC, ROT};
 use crate::shake::Sponge;
 use crate::share::{bit, sel};
@@ -20,7 +20,11 @@ pub struct Triples {
 }
 
 pub fn kstate_zero() -> KState {
-    KState { bits: [0; 25], mac: [0; 1600], key: [0; 1600] }
+    KState {
+        bits: [0; 25],
+        mac: [0; 1600],
+        key: [0; 1600],
+    }
 }
 
 pub fn linear_tags(t: &[u64; 1600]) -> [u64; 1600] {
@@ -89,7 +93,7 @@ pub fn v_lane(i: usize) -> usize {
     i / 5 * 5 + (i + 2) % 5
 }
 
-/// Shares of d = (~b[u]) ^ a and e = b[v] ^ b sent by this party.
+/// Shares of `d = (~b[u]) ^ a` and `e = b[v] ^ b` sent by this party.
 pub fn open_shares(party: u8, b: &KState, t: &Triples) -> ([u64; 25], [u64; 25]) {
     let flip = if party == 0 { u64::MAX } else { 0 };
     let mut d = [0u64; 25];
@@ -145,9 +149,7 @@ pub fn expected_macs(
         let ul = u_lane(i);
         let mut z: usize = 0;
         while z < 64 {
-            out.push(
-                b.key[64 * ul + z] ^ nk ^ t.a.key[64 * i + z] ^ sel(bit(od[i], z), delta),
-            );
+            out.push(b.key[64 * ul + z] ^ nk ^ t.a.key[64 * i + z] ^ sel(bit(od[i], z), delta));
             z += 1;
         }
         i += 1;
@@ -181,7 +183,11 @@ pub fn close(
     rc_val: u64,
 ) -> KState {
     let adjust = if party == 1 { delta } else { 0 };
-    let mut out = KState { bits: b.bits, mac: b.mac, key: b.key };
+    let mut out = KState {
+        bits: b.bits,
+        mac: b.mac,
+        key: b.key,
+    };
     let mut i: usize = 0;
     while i < 25 {
         let de = if party == 0 { d[i] & e[i] } else { 0 };

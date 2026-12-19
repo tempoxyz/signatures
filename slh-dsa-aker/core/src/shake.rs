@@ -11,7 +11,10 @@ pub struct Sponge {
 
 impl Sponge {
     pub fn new() -> Sponge {
-        Sponge { lanes: [0; 25], pos: 0 }
+        Sponge {
+            lanes: [0; 25],
+            pos: 0,
+        }
     }
 
     pub fn absorb(&mut self, data: &[u8]) {
@@ -49,6 +52,12 @@ impl Sponge {
             pos += 1;
             i += 1;
         }
+    }
+}
+
+impl Default for Sponge {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

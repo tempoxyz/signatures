@@ -3,6 +3,7 @@ use crate::driver::net::Abort;
 use crate::driver::party::{const_state, lanes_to_kstate, take_lanes, xor_into, Party};
 use crate::driver::rollback::RollbackGuard;
 use crate::driver::state::{Claim, GuardedKeyState};
+use ctutils::CtEq;
 use slh_dsa_aker_core::adrs::*;
 use slh_dsa_aker_core::encode::{bytes_to_lanes, lanes_to_bytes, wots_digits};
 use slh_dsa_aker_core::mpc_keccak::{self as mk, KState};
@@ -52,7 +53,32 @@ pub fn block_lanes(bytes: &[u8]) -> [u64; 25] {
 }
 
 pub fn tweak_state(party: &Party, pk_seed: &[u8], ad: &[u8; 32], x: &Lanes) -> KState {
-    mk::tweak_state(party.id, party.delta, pk_seed, ad, &x.bits, &x.mac, &x.key)
+    mk::tweak_state(
+        party.id(),
+        party.delta(),
+        pk_seed,
+        ad,
+        &x.bits,
+        &x.mac,
+        &x.key,
+    )
+}
+
+fn mpc_thash_deferred(
+    party: &mut Party,
+    pk_seed: &[u8],
+    jobs: &[([u8; 32], &Lanes)],
+) -> Result<Vec<Lanes>, Abort> {
+    let n8 = pk_seed.len() / 8;
+    let states: Vec<_> = jobs
+        .iter()
+        .map(|(a, x)| tweak_state(party, pk_seed, a, x))
+        .collect();
+    Ok(party
+        .keccak_batch_deferred(states)?
+        .iter()
+        .map(|s| take_lanes(s, n8))
+        .collect())
 }
 
 pub fn mpc_thash(
@@ -61,8 +87,15 @@ pub fn mpc_thash(
     jobs: &[([u8; 32], &Lanes)],
 ) -> Result<Vec<Lanes>, Abort> {
     let n8 = pk_seed.len() / 8;
-    let states: Vec<_> = jobs.iter().map(|(a, x)| tweak_state(party, pk_seed, a, x)).collect();
-    Ok(party.keccak_batch(states)?.iter().map(|s| take_lanes(s, n8)).collect())
+    let states: Vec<_> = jobs
+        .iter()
+        .map(|(a, x)| tweak_state(party, pk_seed, a, x))
+        .collect();
+    Ok(party
+        .keccak_batch(states)?
+        .iter()
+        .map(|s| take_lanes(s, n8))
+        .collect())
 }
 
 pub fn mpc_prf_msg(
@@ -76,17 +109,21 @@ pub fn mpc_prf_msg(
     buf.extend_from_slice(opt_rand);
     buf.extend_from_slice(m);
     buf.push(0x1f);
-    while buf.len() % 136 != 0 {
+    while !buf.len().is_multiple_of(136) {
         buf.push(0);
     }
     let last = buf.len() - 1;
     buf[last] ^= 0x80;
-    let mut st = const_state(party.id, party.delta, &block_lanes(&buf[..136]));
+    let mut st = const_state(party.id(), party.delta(), &block_lanes(&buf[..136]));
     xor_into(&mut st, sk_prf, 0);
-    st = party.keccak_batch(vec![st])?.pop().unwrap();
+    st = party.keccak_batch_deferred(vec![st])?.pop().unwrap();
     let mut off = 136;
     while off < buf.len() {
-        let c = share::constant(party.id, party.delta, &block_lanes(&buf[off..off + 136]));
+        let c = share::constant(
+            party.id(),
+            party.delta(),
+            &block_lanes(&buf[off..off + 136]),
+        );
         let cs = lanes_to_kstate(&c);
         let mut ns = st.clone();
         for l in 0..25 {
@@ -96,9 +133,10 @@ pub fn mpc_prf_msg(
             ns.mac[j] ^= cs.mac[j];
             ns.key[j] ^= cs.key[j];
         }
-        st = party.keccak_batch(vec![ns])?.pop().unwrap();
+        st = party.keccak_batch_deferred(vec![ns])?.pop().unwrap();
         off += 136;
     }
+    party.flush_macs()?;
     Ok(take_lanes(&st, n / 8))
 }
 
@@ -116,7 +154,7 @@ pub(crate) fn sweep(
 ) -> Result<Vec<Vec<Option<Lanes>>>, Abort> {
     let pk_seed = key.pk_seed.clone();
     let prf_jobs: Vec<([u8; 32], &Lanes)> = jobs.iter().map(|j| (j.prf, &key.sk_seed)).collect();
-    let mut cur = mpc_thash(party, &pk_seed, &prf_jobs)?;
+    let mut cur = mpc_thash_deferred(party, &pk_seed, &prf_jobs)?;
     let mut out: Vec<Vec<Option<Lanes>>> =
         jobs.iter().map(|j| vec![None; j.steps.len() + 1]).collect();
     for (i, j) in jobs.iter().enumerate() {
@@ -126,10 +164,12 @@ pub(crate) fn sweep(
     }
     let maxs = jobs.iter().map(|j| j.steps.len()).max().unwrap_or(0);
     for s in 0..maxs {
-        let idx: Vec<usize> = (0..jobs.len()).filter(|&i| jobs[i].steps.len() > s).collect();
+        let idx: Vec<usize> = (0..jobs.len())
+            .filter(|&i| jobs[i].steps.len() > s)
+            .collect();
         let batch: Vec<([u8; 32], &Lanes)> =
             idx.iter().map(|&i| (jobs[i].steps[s], &cur[i])).collect();
-        let res = mpc_thash(party, &pk_seed, &batch)?;
+        let res = mpc_thash_deferred(party, &pk_seed, &batch)?;
         for (k, &i) in idx.iter().enumerate() {
             if jobs[i].keep[s + 1] {
                 out[i][s + 1] = Some(res[k].clone());
@@ -139,6 +179,7 @@ pub(crate) fn sweep(
             cur[i] = res[k].clone();
         }
     }
+    party.flush_macs()?;
     Ok(out)
 }
 
@@ -162,7 +203,11 @@ pub fn wots_jobs(
                 .collect();
             let mut keep = vec![keep_all; s.len() + 1];
             keep[s.len()] = true;
-            ChainJob { prf, steps: s, keep }
+            ChainJob {
+                prf,
+                steps: s,
+                keep,
+            }
         })
         .collect()
 }
@@ -180,7 +225,11 @@ pub fn to_bytes(v: &[u64]) -> Vec<u8> {
 }
 
 pub fn open_bytes(party: &mut Party, vals: &[Lanes]) -> Result<Vec<Vec<u8>>, Abort> {
-    Ok(party.open_auth(vals)?.iter().map(|v| lanes_to_bytes(v)).collect())
+    Ok(party
+        .open_auth(vals)?
+        .iter()
+        .map(|v| lanes_to_bytes(v))
+        .collect())
 }
 
 pub fn leaves_from_ends(
@@ -194,7 +243,9 @@ pub fn leaves_from_ends(
     let mut out = Vec::new();
     for kp in 0..(1usize << p.hp) {
         let e: Vec<u8> = ends[kp * l..(kp + 1) * l].concat();
-        out.extend(slh::wots_pk_from_ends(p, &e, pk_seed, layer, tree, kp as u32));
+        out.extend(slh::wots_pk_from_ends(
+            p, &e, pk_seed, layer, tree, kp as u32,
+        ));
     }
     out
 }
@@ -228,18 +279,25 @@ pub fn keygen(
         jobs.extend(wots_jobs(&p, layer, 0, kp, &full, false));
     }
     let vals = sweep(party, &key, &jobs)?;
-    let ends: Vec<Lanes> = vals.iter().map(|v| v.last().unwrap().clone().unwrap()).collect();
+    let ends: Vec<Lanes> = vals
+        .iter()
+        .map(|v| v.last().unwrap().clone().unwrap())
+        .collect();
     let ends = open_bytes(party, &ends)?;
     let leaves = leaves_from_ends(&p, &key.pk_seed, layer, 0, &ends);
     let (root, _) = slh::xmss_root_auth(&p, &leaves, &key.pk_seed, layer, 0, 0);
     key.pk_root = root;
-    key.state = GuardedKeyState::bind(guard, &key.pk(), party.id)?;
+    key.state = GuardedKeyState::bind(guard, &key.pk(), party.id())?;
     Ok(key)
 }
 
 #[cfg(test)]
 pub fn test_keygen(party: &mut Party, p: Params) -> Result<KeyShare, Abort> {
-    keygen(party, p, Arc::new(crate::driver::rollback::EphemeralGuard::default()))
+    keygen(
+        party,
+        p,
+        Arc::new(crate::driver::rollback::EphemeralGuard::default()),
+    )
 }
 
 #[cfg(test)]
@@ -264,7 +322,7 @@ pub fn test_keygen_fast(party: &mut Party, p: Params) -> Result<KeyShare, Abort>
     key.state = GuardedKeyState::bind(
         Arc::new(crate::driver::rollback::EphemeralGuard::default()),
         &key.pk(),
-        party.id,
+        party.id(),
     )?;
     Ok(key)
 }
@@ -289,7 +347,11 @@ fn check_shared_equal(
     }
     let digests = mpc_thash(party, &key.pk_seed, &jobs)?;
     let public = open_bytes(party, &digests)?;
-    Ok(public.chunks_exact(2).all(|x| x[0] == x[1]))
+    Ok(public
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .all(|x| bool::from(x[0].as_slice().ct_eq(x[1].as_slice()))))
 }
 
 pub(crate) fn verify_wots_selections(
@@ -305,11 +367,20 @@ pub(crate) fn verify_wots_selections(
     }
     let mut jobs = Vec::new();
     for ((layer, tree, leaf), message) in claims {
-        jobs.extend(wots_jobs(&p, *layer as u32, *tree, *leaf, &wots_digits(&p, message), false));
+        jobs.extend(wots_jobs(
+            &p,
+            *layer as u32,
+            *tree,
+            *leaf,
+            &wots_digits(&p, message),
+            false,
+        ));
     }
     let recomputed = sweep(party, key, &jobs)?;
-    let expected: Vec<_> =
-        recomputed.iter().map(|v| v.last().unwrap().clone().unwrap()).collect();
+    let expected: Vec<_> = recomputed
+        .iter()
+        .map(|v| v.last().unwrap().clone().unwrap())
+        .collect();
     if !check_shared_equal(party, key, selected, &expected, 0)? {
         return party.fail("faulted WOTS selection");
     }
@@ -328,8 +399,9 @@ pub(crate) fn verify_fors_selections(
     if selected.len() != p.k || indices.len() != p.k {
         return party.fail("FORS selection shape");
     }
-    let jobs: Vec<_> =
-        (0..p.k).map(|i| fors_job(tree, leaf, ((i << p.a) as u32) + indices[i], true)).collect();
+    let jobs: Vec<_> = (0..p.k)
+        .map(|i| fors_job(tree, leaf, ((i << p.a) as u32) + indices[i], true))
+        .collect();
     let recomputed = sweep(party, key, &jobs)?;
     let expected: Vec<_> = recomputed.iter().map(|v| v[0].clone().unwrap()).collect();
     if !check_shared_equal(party, key, selected, &expected, 1)? {

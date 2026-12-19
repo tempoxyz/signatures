@@ -105,7 +105,7 @@ def adrs.get_word
   ok (i12 ||| i15)
 
 /-- [slh_dsa_aker_core::adrs::set_layer]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 24:0-24:64
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 24:0-26:1
     Visibility: public -/
 def adrs.set_layer
   (a : Array Std.U8 32#usize) (l : Std.U32) :
@@ -114,7 +114,7 @@ def adrs.set_layer
   adrs.set_word a 0#usize l
 
 /-- [slh_dsa_aker_core::adrs::set_tree]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 26:0-30:1
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 28:0-32:1
     Visibility: public -/
 def adrs.set_tree
   (a : Array Std.U8 32#usize) (t : Std.U64) :
@@ -128,7 +128,7 @@ def adrs.set_tree
   adrs.set_word a2 12#usize i2
 
 /-- [slh_dsa_aker_core::adrs::set_type]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 32:0-37:1
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 34:0-39:1
     Visibility: public -/
 def adrs.set_type
   (a : Array Std.U8 32#usize) (ty : Std.U32) :
@@ -140,7 +140,7 @@ def adrs.set_type
   adrs.set_word a3 28#usize 0#u32
 
 /-- [slh_dsa_aker_core::adrs::set_keypair]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 39:0-39:67
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 41:0-43:1
     Visibility: public -/
 def adrs.set_keypair
   (a : Array Std.U8 32#usize) (i : Std.U32) :
@@ -149,13 +149,13 @@ def adrs.set_keypair
   adrs.set_word a 20#usize i
 
 /-- [slh_dsa_aker_core::adrs::get_keypair]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 40:0-40:59
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 44:0-46:1
     Visibility: public -/
 def adrs.get_keypair (a : Array Std.U8 32#usize) : Result Std.U32 := do
   adrs.get_word a 20#usize
 
 /-- [slh_dsa_aker_core::adrs::set_chain]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 41:0-41:65
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 47:0-49:1
     Visibility: public -/
 def adrs.set_chain
   (a : Array Std.U8 32#usize) (i : Std.U32) :
@@ -164,7 +164,7 @@ def adrs.set_chain
   adrs.set_word a 24#usize i
 
 /-- [slh_dsa_aker_core::adrs::set_tree_height]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 42:0-42:71
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 50:0-52:1
     Visibility: public -/
 def adrs.set_tree_height
   (a : Array Std.U8 32#usize) (i : Std.U32) :
@@ -173,7 +173,7 @@ def adrs.set_tree_height
   adrs.set_word a 24#usize i
 
 /-- [slh_dsa_aker_core::adrs::set_hash]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 43:0-43:64
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 53:0-55:1
     Visibility: public -/
 def adrs.set_hash
   (a : Array Std.U8 32#usize) (i : Std.U32) :
@@ -182,7 +182,7 @@ def adrs.set_hash
   adrs.set_word a 28#usize i
 
 /-- [slh_dsa_aker_core::adrs::set_tree_index]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 44:0-44:70
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 56:0-58:1
     Visibility: public -/
 def adrs.set_tree_index
   (a : Array Std.U8 32#usize) (i : Std.U32) :
@@ -191,13 +191,13 @@ def adrs.set_tree_index
   adrs.set_word a 28#usize i
 
 /-- [slh_dsa_aker_core::adrs::get_tree_index]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 45:0-45:62
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 59:0-61:1
     Visibility: public -/
 def adrs.get_tree_index (a : Array Std.U8 32#usize) : Result Std.U32 := do
   adrs.get_word a 28#usize
 
 /-- [slh_dsa_aker_core::adrs::new_adrs]:
-    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 47:0-53:1
+    Source: 'slh-dsa-aker/core/src/adrs.rs', lines 63:0-69:1
     Visibility: public -/
 def adrs.new_adrs
   (layer : Std.U32) (tree : Std.U64) (ty : Std.U32) :
@@ -461,24 +461,24 @@ def encode.base_2b
     0#u64 0#usize
 
 /-- [slh_dsa_aker_core::params::len2]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 85:0-85:39
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 129:0-131:1
     Visibility: public -/
 def params.len2 (_p : params.Params) : Result Std.Usize := do
   ok 3#usize
 
 /-- [slh_dsa_aker_core::params::len1]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 84:0-84:44
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 126:0-128:1
     Visibility: public -/
 def params.len1 (p : params.Params) : Result Std.Usize := do
   2#usize * p.n
 
 /-- [slh_dsa_aker_core::params::LG_W]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 82:0-82:26
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 124:0-124:26
     Visibility: public -/
 @[global_simps, irreducible] def params.LG_W : Std.Usize := 4#usize
 
 /-- [slh_dsa_aker_core::params::W]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 81:0-81:24
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 123:0-123:24
     Visibility: public -/
 @[global_simps, irreducible] def params.W : Std.Usize := 16#usize
 
@@ -568,14 +568,14 @@ def encode.wots_digits
   encode.wots_digits_loop1 msg tail 0#usize
 
 /-- [slh_dsa_aker_core::params::leaf_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 95:0-95:57
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 162:0-164:1
     Visibility: public -/
 def params.leaf_bytes (p : params.Params) : Result Std.Usize := do
   let i ← p.hp + 7#usize
   i / 8#usize
 
 /-- [slh_dsa_aker_core::params::tree_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 94:0-94:63
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 158:0-160:1
     Visibility: public -/
 def params.tree_bytes (p : params.Params) : Result Std.Usize := do
   let i ← p.h - p.hp
@@ -583,7 +583,7 @@ def params.tree_bytes (p : params.Params) : Result Std.Usize := do
   i1 / 8#usize
 
 /-- [slh_dsa_aker_core::params::md_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 93:0-93:60
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 154:0-156:1
     Visibility: public -/
 def params.md_bytes (p : params.Params) : Result Std.Usize := do
   let i ← p.k * p.a
@@ -622,7 +622,7 @@ def encode.split_digest_loop
     (md, i)
 
 /-- [slh_dsa_aker_core::encode::split_digest]:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 82:0-98:1
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 82:0-102:1
     Visibility: public -/
 def encode.split_digest
   (p : params.Params) (digest : Slice Std.U8) :
@@ -658,7 +658,7 @@ def encode.split_digest
   ok (md, idx_tree, idx_leaf)
 
 /-- [slh_dsa_aker_core::encode::bytes_to_lanes]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 106:8-109:9
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 110:8-113:9
     Visibility: public -/
 @[rust_loop_body]
 def encode.bytes_to_lanes_loop0_loop0.body
@@ -679,7 +679,7 @@ def encode.bytes_to_lanes_loop0_loop0.body
   else ok (done v)
 
 /-- [slh_dsa_aker_core::encode::bytes_to_lanes]: loop 1:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 106:8-109:9
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 110:8-113:9
     Visibility: public -/
 @[rust_loop]
 def encode.bytes_to_lanes_loop0_loop0
@@ -691,7 +691,7 @@ def encode.bytes_to_lanes_loop0_loop0
     (v, j)
 
 /-- [slh_dsa_aker_core::encode::bytes_to_lanes]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 103:4-112:5
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 107:4-116:5
     Visibility: public -/
 @[rust_loop_body]
 def encode.bytes_to_lanes_loop0.body
@@ -709,7 +709,7 @@ def encode.bytes_to_lanes_loop0.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::encode::bytes_to_lanes]: loop 0:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 103:4-112:5
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 107:4-116:5
     Visibility: public -/
 @[rust_loop]
 def encode.bytes_to_lanes_loop0
@@ -722,7 +722,7 @@ def encode.bytes_to_lanes_loop0
     (out, i)
 
 /-- [slh_dsa_aker_core::encode::bytes_to_lanes]:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 100:0-114:1
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 104:0-118:1
     Visibility: public -/
 @[reducible]
 def encode.bytes_to_lanes
@@ -730,7 +730,7 @@ def encode.bytes_to_lanes
   encode.bytes_to_lanes_loop0 b count (alloc.vec.Vec.new Std.U64) 0#usize
 
 /-- [slh_dsa_aker_core::encode::lanes_to_bytes]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 121:8-124:9
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 125:8-128:9
     Visibility: public -/
 @[rust_loop_body]
 def encode.lanes_to_bytes_loop0_loop0.body
@@ -751,7 +751,7 @@ def encode.lanes_to_bytes_loop0_loop0.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::encode::lanes_to_bytes]: loop 1:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 121:8-124:9
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 125:8-128:9
     Visibility: public -/
 @[rust_loop]
 def encode.lanes_to_bytes_loop0_loop0
@@ -764,7 +764,7 @@ def encode.lanes_to_bytes_loop0_loop0
     (out, j)
 
 /-- [slh_dsa_aker_core::encode::lanes_to_bytes]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 119:4-126:5
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 123:4-130:5
     Visibility: public -/
 @[rust_loop_body]
 def encode.lanes_to_bytes_loop0.body
@@ -781,7 +781,7 @@ def encode.lanes_to_bytes_loop0.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::encode::lanes_to_bytes]: loop 0:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 119:4-126:5
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 123:4-130:5
     Visibility: public -/
 @[rust_loop]
 def encode.lanes_to_bytes_loop0
@@ -793,7 +793,7 @@ def encode.lanes_to_bytes_loop0
     (out, i)
 
 /-- [slh_dsa_aker_core::encode::lanes_to_bytes]:
-    Source: 'slh-dsa-aker/core/src/encode.rs', lines 116:0-128:1
+    Source: 'slh-dsa-aker/core/src/encode.rs', lines 120:0-132:1
     Visibility: public -/
 @[reducible]
 def encode.lanes_to_bytes
@@ -1021,7 +1021,7 @@ def gf.powers
   gf.powers_loop s count (alloc.vec.Vec.new Std.U64) s 0#usize
 
 /-- [slh_dsa_aker_core::keccak::RC]
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 4:0-11:2
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 4:0-29:2
     Visibility: public -/
 @[global_simps, irreducible]
 def keccak.RC : Array Std.U64 24#usize :=
@@ -1036,7 +1036,7 @@ def keccak.RC : Array Std.U64 24#usize :=
     ]
 
 /-- [slh_dsa_aker_core::keccak::ROT]
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 13:0-15:2
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 31:0-33:2
     Visibility: public -/
 @[global_simps, irreducible]
 def keccak.ROT : Array Std.U32 25#usize :=
@@ -1047,7 +1047,7 @@ def keccak.ROT : Array Std.U32 25#usize :=
     ]
 
 /-- [slh_dsa_aker_core::keccak::PI_SRC]
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 17:0-19:2
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 35:0-37:2
     Visibility: public -/
 @[global_simps, irreducible]
 def keccak.PI_SRC : Array Std.Usize 25#usize :=
@@ -1059,7 +1059,7 @@ def keccak.PI_SRC : Array Std.Usize 25#usize :=
     ]
 
 /-- [slh_dsa_aker_core::keccak::rho_pi]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 22:0-50:1
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 40:0-68:1
     Visibility: public -/
 def keccak.rho_pi
   (a : Array Std.U64 25#usize) (d : Array Std.U64 5#usize) :
@@ -1152,7 +1152,7 @@ def keccak.rho_pi
       ])
 
 /-- [slh_dsa_aker_core::keccak::chi]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 53:0-61:1
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 71:0-99:1
     Visibility: public -/
 def keccak.chi
   (b : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
@@ -1263,7 +1263,7 @@ def keccak.chi
       ])
 
 /-- [slh_dsa_aker_core::keccak::theta_d]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 67:4-70:5
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 105:4-108:5
     Visibility: public -/
 @[rust_loop_body]
 def keccak.theta_d_loop0.body
@@ -1293,7 +1293,7 @@ def keccak.theta_d_loop0.body
   else ok (done parity)
 
 /-- [slh_dsa_aker_core::keccak::theta_d]: loop 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 67:4-70:5
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 105:4-108:5
     Visibility: public -/
 @[rust_loop]
 def keccak.theta_d_loop0
@@ -1306,7 +1306,7 @@ def keccak.theta_d_loop0
     (parity, x)
 
 /-- [slh_dsa_aker_core::keccak::theta_d]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 73:4-76:5
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 111:4-114:5
     Visibility: public -/
 @[rust_loop_body]
 def keccak.theta_d_loop1.body
@@ -1330,7 +1330,7 @@ def keccak.theta_d_loop1.body
   else ok (done d)
 
 /-- [slh_dsa_aker_core::keccak::theta_d]: loop 1:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 73:4-76:5
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 111:4-114:5
     Visibility: public -/
 @[rust_loop]
 def keccak.theta_d_loop1
@@ -1343,7 +1343,7 @@ def keccak.theta_d_loop1
     (d, x2)
 
 /-- [slh_dsa_aker_core::keccak::theta_d]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 64:0-78:1
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 102:0-116:1
     Visibility: public -/
 def keccak.theta_d
   (a : Array Std.U64 25#usize) : Result (Array Std.U64 5#usize) := do
@@ -1353,7 +1353,7 @@ def keccak.theta_d
   keccak.theta_d_loop1 parity1 d 0#usize
 
 /-- [slh_dsa_aker_core::keccak::round]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 81:0-87:1
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 119:0-125:1
     Visibility: public -/
 def keccak.round
   (a : Array Std.U64 25#usize) (rc : Std.U64) :
@@ -1367,7 +1367,7 @@ def keccak.round
   Array.update out 0#usize i1
 
 /-- [slh_dsa_aker_core::keccak::permute]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 93:4-96:5
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 131:4-134:5
     Visibility: public -/
 @[rust_loop_body]
 def keccak.permute_loop.body
@@ -1384,7 +1384,7 @@ def keccak.permute_loop.body
   else ok (done a)
 
 /-- [slh_dsa_aker_core::keccak::permute]: loop 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 93:4-96:5
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 131:4-134:5
     Visibility: public -/
 @[rust_loop]
 def keccak.permute_loop
@@ -1396,7 +1396,7 @@ def keccak.permute_loop
     (a, i)
 
 /-- [slh_dsa_aker_core::keccak::permute]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 90:0-98:1
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 128:0-136:1
     Visibility: public -/
 @[reducible]
 def keccak.permute
@@ -1814,7 +1814,7 @@ def key_state.layout_eq
   else ok false
 
 /-- [slh_dsa_aker_core::key_state::mode_eq]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 94:0-102:1
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 95:0-103:1
     Visibility: public -/
 def key_state.mode_eq
   (a : key_state.SigningMode) (b : key_state.SigningMode) : Result Bool := do
@@ -1845,7 +1845,7 @@ def key_state.mode_eq
     | key_state.SigningMode.PrefixOts => ok true
 
 /-- [slh_dsa_aker_core::key_state::mode_requires_cached_layers]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 104:0-110:1
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 106:0-112:1
     Visibility: public -/
 def key_state.mode_requires_cached_layers
   (mode : key_state.SigningMode) : Result Bool := do
@@ -1856,7 +1856,7 @@ def key_state.mode_requires_cached_layers
   | key_state.SigningMode.PrefixOts => ok true
 
 /-- [slh_dsa_aker_core::key_state::bytes_eq_slice]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 117:4-124:1 -/
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 119:4-126:1 -/
 @[rust_loop_body]
 def key_state.bytes_eq_slice_loop.body
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) :
@@ -1874,7 +1874,7 @@ def key_state.bytes_eq_slice_loop.body
   else ok (done true)
 
 /-- [slh_dsa_aker_core::key_state::bytes_eq_slice]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 117:4-124:1 -/
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 119:4-126:1 -/
 @[rust_loop]
 def key_state.bytes_eq_slice_loop
   (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : Result Bool := do
@@ -1883,7 +1883,7 @@ def key_state.bytes_eq_slice_loop
     i
 
 /-- [slh_dsa_aker_core::key_state::bytes_eq_slice]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 112:0-124:1 -/
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 114:0-126:1 -/
 def key_state.bytes_eq_slice
   (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   let i := Slice.len a
@@ -1893,7 +1893,7 @@ def key_state.bytes_eq_slice
   else key_state.bytes_eq_slice_loop a b 0#usize
 
 /-- [slh_dsa_aker_core::key_state::clone_bytes]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 129:4-132:5 -/
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 131:4-134:5 -/
 @[rust_loop_body]
 def key_state.clone_bytes_loop.body
   (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
@@ -1910,7 +1910,7 @@ def key_state.clone_bytes_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::key_state::clone_bytes]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 129:4-132:5 -/
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 131:4-134:5 -/
 @[rust_loop]
 def key_state.clone_bytes_loop
   (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
@@ -1921,14 +1921,14 @@ def key_state.clone_bytes_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::key_state::clone_bytes]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 126:0-134:1 -/
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 128:0-136:1 -/
 @[reducible]
 def key_state.clone_bytes
   (src : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
   key_state.clone_bytes_loop src (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::new]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 137:4-147:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 139:4-149:5
     Visibility: public -/
 def key_state.KeyState.new : Result key_state.KeyState := do
   ok
@@ -1943,14 +1943,14 @@ def key_state.KeyState.new : Result key_state.KeyState := do
     }
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::is_retired]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 150:4-152:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 152:4-154:5
     Visibility: public -/
 def key_state.KeyState.is_retired
   (self : key_state.KeyState) : Result Bool := do
   ok (self.mac_aborts >= key_state.MAX_MAC_ABORTS)
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::record_mac_abort]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 156:4-163:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 158:4-165:5
     Visibility: public -/
 def key_state.KeyState.record_mac_abort
   (self : key_state.KeyState) :
@@ -1965,7 +1965,7 @@ def key_state.KeyState.record_mac_abort
   else ok (core.result.Result.Ok (), { self with mac_aborts := i })
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::begin]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 167:4-240:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 169:4-242:5
     Visibility: public -/
 def key_state.KeyState.begin
   (self : key_state.KeyState) (mode : key_state.SigningMode)
@@ -2583,7 +2583,7 @@ def key_state.KeyState.begin
                   self)
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.register_prefix_loop0.body
@@ -2609,7 +2609,7 @@ def key_state.KeyState.register_prefix_loop0.body
     ok (done (core.result.Result.Ok (), some { l, c }, v1))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.register_prefix_loop0
@@ -2623,7 +2623,7 @@ def key_state.KeyState.register_prefix_loop0
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.register_prefix_loop1.body
@@ -2649,7 +2649,7 @@ def key_state.KeyState.register_prefix_loop1.body
     ok (done (core.result.Result.Ok (), { l, c }, v1))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 1:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.register_prefix_loop1
@@ -2664,7 +2664,7 @@ def key_state.KeyState.register_prefix_loop1
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.register_prefix_loop2.body
@@ -2690,7 +2690,7 @@ def key_state.KeyState.register_prefix_loop2.body
     ok (done (core.result.Result.Ok (), some { l, c }, v1))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 2:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.register_prefix_loop2
@@ -2704,7 +2704,7 @@ def key_state.KeyState.register_prefix_loop2
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.register_prefix_loop3.body
@@ -2730,7 +2730,7 @@ def key_state.KeyState.register_prefix_loop3.body
     ok (done (core.result.Result.Ok (), { l, c }, v1))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 3:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.register_prefix_loop3
@@ -2745,7 +2745,7 @@ def key_state.KeyState.register_prefix_loop3
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 4:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.register_prefix_loop4.body
@@ -2771,7 +2771,7 @@ def key_state.KeyState.register_prefix_loop4.body
     ok (done (core.result.Result.Ok (), some { l, c }, v1))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 4:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.register_prefix_loop4
@@ -2785,7 +2785,7 @@ def key_state.KeyState.register_prefix_loop4
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 5:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.register_prefix_loop5.body
@@ -2811,7 +2811,7 @@ def key_state.KeyState.register_prefix_loop5.body
     ok (done (core.result.Result.Ok (), { l, c }, v1))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 5:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 270:8-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.register_prefix_loop5
@@ -2826,7 +2826,7 @@ def key_state.KeyState.register_prefix_loop5
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 243:4-279:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 245:4-276:5
     Visibility: public -/
 def key_state.KeyState.register_prefix
   (self : key_state.KeyState) (l : Std.Usize) (c : Std.Usize) (pv : Std.U64) :
@@ -2910,7 +2910,7 @@ def key_state.KeyState.register_prefix
                   key_state.KeyStateError.LayoutChanged, self)
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 288:8-300:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 285:8-300:5
     Visibility: public -/
 @[rust_loop_body]
 def key_state.KeyState.reserve_wots_loop.body
@@ -2944,7 +2944,7 @@ def key_state.KeyState.reserve_wots_loop.body
     ok (done (core.result.Result.Ok (), v2))
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 288:8-300:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 285:8-300:5
     Visibility: public -/
 @[rust_loop]
 def key_state.KeyState.reserve_wots_loop
@@ -2958,7 +2958,7 @@ def key_state.KeyState.reserve_wots_loop
     i
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 283:4-300:5
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 280:4-300:5
     Visibility: public -/
 def key_state.KeyState.reserve_wots
   (self : key_state.KeyState) (addr : key_state.WotsAddress)
@@ -2972,6 +2972,21 @@ def key_state.KeyState.reserve_wots
     let (r, v) ←
       key_state.KeyState.reserve_wots_loop self.wots addr root 0#usize
     ok (r, { self with wots := v })
+
+/-- [slh_dsa_aker_core::key_state::{impl core::default::Default for slh_dsa_aker_core::key_state::KeyState}::default]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 304:4-306:5
+    Visibility: public -/
+def key_state.KeyState.Insts.CoreDefaultDefault.default
+  : Result key_state.KeyState := do
+  key_state.KeyState.new
+
+/-- Trait implementation: [slh_dsa_aker_core::key_state::{impl core::default::Default for slh_dsa_aker_core::key_state::KeyState}]
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 303:0-307:1 -/
+@[reducible]
+def key_state.KeyState.Insts.CoreDefaultDefault : core.default.Default
+  key_state.KeyState := {
+  default := key_state.KeyState.Insts.CoreDefaultDefault.default
+}
 
 /-- [slh_dsa_aker_core::xor_into]: loop body 0:
     Source: 'slh-dsa-aker/core/src/lib.rs', lines 28:4-31:5
@@ -3303,7 +3318,7 @@ def mpc_keccak.Triples.Insts.CoreCmpEq : core.cmp.Eq mpc_keccak.Triples := {
 }
 
 /-- [slh_dsa_aker_core::mpc_keccak::kstate_zero]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 22:0-24:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 22:0-28:1
     Visibility: public -/
 def mpc_keccak.kstate_zero : Result mpc_keccak.KState := do
   let a := Array.repeat 25#usize 0#u64
@@ -3312,7 +3327,7 @@ def mpc_keccak.kstate_zero : Result mpc_keccak.KState := do
   ok { bits := a, mac := a1, key := a2 }
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 31:8-38:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 35:8-42:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop0_loop0.body
@@ -3353,7 +3368,7 @@ def mpc_keccak.linear_tags_loop0_loop0.body
   else ok (done par)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 31:8-38:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 35:8-42:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop0_loop0
@@ -3366,7 +3381,7 @@ def mpc_keccak.linear_tags_loop0_loop0
     (par, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 29:4-40:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 33:4-44:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop0.body
@@ -3383,7 +3398,7 @@ def mpc_keccak.linear_tags_loop0.body
   else ok (done par)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 29:4-40:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 33:4-44:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop0
@@ -3396,7 +3411,7 @@ def mpc_keccak.linear_tags_loop0
     (par, x)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 45:8-49:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 49:8-53:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop1_loop0.body
@@ -3428,7 +3443,7 @@ def mpc_keccak.linear_tags_loop1_loop0.body
   else ok (done dd)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 45:8-49:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 49:8-53:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop1_loop0
@@ -3441,7 +3456,7 @@ def mpc_keccak.linear_tags_loop1_loop0
     (dd, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 43:4-51:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 47:4-55:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop1.body
@@ -3458,7 +3473,7 @@ def mpc_keccak.linear_tags_loop1.body
   else ok (done dd)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 43:4-51:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 47:4-55:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop1
@@ -3471,7 +3486,7 @@ def mpc_keccak.linear_tags_loop1
     (dd, x2)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 5:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 58:8-62:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 62:8-66:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop2_loop0.body
@@ -3501,7 +3516,7 @@ def mpc_keccak.linear_tags_loop2_loop0.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 5:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 58:8-62:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 62:8-66:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop2_loop0
@@ -3516,7 +3531,7 @@ def mpc_keccak.linear_tags_loop2_loop0
     (out, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 6:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 64:8-68:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 68:8-72:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop2_loop1.body
@@ -3545,7 +3560,7 @@ def mpc_keccak.linear_tags_loop2_loop1.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 6:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 64:8-68:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 68:8-72:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop2_loop1
@@ -3560,7 +3575,7 @@ def mpc_keccak.linear_tags_loop2_loop1
     (out, z2)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop body 4:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 54:4-70:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 58:4-74:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.linear_tags_loop2.body
@@ -3581,7 +3596,7 @@ def mpc_keccak.linear_tags_loop2.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]: loop 4:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 54:4-70:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 58:4-74:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.linear_tags_loop2
@@ -3594,7 +3609,7 @@ def mpc_keccak.linear_tags_loop2
     (out, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear_tags]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 26:0-72:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 30:0-76:1
     Visibility: public -/
 def mpc_keccak.linear_tags
   (t : Array Std.U64 1600#usize) : Result (Array Std.U64 1600#usize) := do
@@ -3606,7 +3621,7 @@ def mpc_keccak.linear_tags
   mpc_keccak.linear_tags_loop2 t dd1 out 0#usize
 
 /-- [slh_dsa_aker_core::mpc_keccak::linear]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 75:0-82:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 79:0-86:1
     Visibility: public -/
 def mpc_keccak.linear (s : mpc_keccak.KState) : Result mpc_keccak.KState := do
   let d ← keccak.theta_d s.bits
@@ -3616,7 +3631,7 @@ def mpc_keccak.linear (s : mpc_keccak.KState) : Result mpc_keccak.KState := do
   ok { bits := a, mac := a1, key := a2 }
 
 /-- [slh_dsa_aker_core::mpc_keccak::u_lane]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 84:0-86:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 88:0-90:1
     Visibility: public -/
 def mpc_keccak.u_lane (i : Std.Usize) : Result Std.Usize := do
   let i1 ← i / 5#usize
@@ -3626,7 +3641,7 @@ def mpc_keccak.u_lane (i : Std.Usize) : Result Std.Usize := do
   i2 + i4
 
 /-- [slh_dsa_aker_core::mpc_keccak::v_lane]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 88:0-90:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 92:0-94:1
     Visibility: public -/
 def mpc_keccak.v_lane (i : Std.Usize) : Result Std.Usize := do
   let i1 ← i / 5#usize
@@ -3636,7 +3651,7 @@ def mpc_keccak.v_lane (i : Std.Usize) : Result Std.Usize := do
   i2 + i4
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_shares]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 98:4-102:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 102:4-106:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.open_shares_loop.body
@@ -3663,7 +3678,7 @@ def mpc_keccak.open_shares_loop.body
   else ok (done (d, e))
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_shares]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 98:4-102:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 102:4-106:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.open_shares_loop
@@ -3676,7 +3691,7 @@ def mpc_keccak.open_shares_loop
     (d, e, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_shares]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 93:0-104:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 97:0-108:1
     Visibility: public -/
 def mpc_keccak.open_shares
   (party : Std.U8) (b : mpc_keccak.KState) (t : mpc_keccak.Triples) :
@@ -3690,7 +3705,7 @@ def mpc_keccak.open_shares
   mpc_keccak.open_shares_loop b t flip d e 0#usize
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 113:8-116:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 117:8-120:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.open_macs_loop0_loop0.body
@@ -3714,7 +3729,7 @@ def mpc_keccak.open_macs_loop0_loop0.body
   else ok (done (b, t, out))
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 113:8-116:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 117:8-120:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.open_macs_loop0_loop0
@@ -3728,7 +3743,7 @@ def mpc_keccak.open_macs_loop0_loop0
     (out, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 110:4-118:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 114:4-122:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.open_macs_loop0.body
@@ -3748,7 +3763,7 @@ def mpc_keccak.open_macs_loop0.body
   else ok (done (b, t, out))
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 110:4-118:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 114:4-122:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.open_macs_loop0
@@ -3761,7 +3776,7 @@ def mpc_keccak.open_macs_loop0
     (b, t, out, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 123:8-126:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 127:8-130:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.open_macs_loop1_loop0.body
@@ -3785,7 +3800,7 @@ def mpc_keccak.open_macs_loop1_loop0.body
   else ok (done (b, t, out))
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 123:8-126:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 127:8-130:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.open_macs_loop1_loop0
@@ -3799,7 +3814,7 @@ def mpc_keccak.open_macs_loop1_loop0
     (out, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 120:4-128:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 124:4-132:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.open_macs_loop1.body
@@ -3818,7 +3833,7 @@ def mpc_keccak.open_macs_loop1.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 120:4-128:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 124:4-132:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.open_macs_loop1
@@ -3831,7 +3846,7 @@ def mpc_keccak.open_macs_loop1
     (b, t, out, i2)
 
 /-- [slh_dsa_aker_core::mpc_keccak::open_macs]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 107:0-130:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 111:0-134:1
     Visibility: public -/
 def mpc_keccak.open_macs
   (b : mpc_keccak.KState) (t : mpc_keccak.Triples) :
@@ -3849,7 +3864,7 @@ def share.bit (v : Std.U64) (z : Std.Usize) : Result Std.U64 := do
   ok (i &&& 1#u64)
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 147:8-152:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 151:8-154:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.expected_macs_loop0_loop0.body
@@ -3879,7 +3894,7 @@ def mpc_keccak.expected_macs_loop0_loop0.body
   else ok (done (b, t, out))
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 147:8-152:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 151:8-154:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.expected_macs_loop0_loop0
@@ -3894,7 +3909,7 @@ def mpc_keccak.expected_macs_loop0_loop0
     (out, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 144:4-154:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 148:4-156:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.expected_macs_loop0.body
@@ -3915,7 +3930,7 @@ def mpc_keccak.expected_macs_loop0.body
   else ok (done (b, t, out))
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 144:4-154:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 148:4-156:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.expected_macs_loop0
@@ -3930,7 +3945,7 @@ def mpc_keccak.expected_macs_loop0
     (b, t, out, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 159:8-162:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 161:8-164:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.expected_macs_loop1_loop0.body
@@ -3959,7 +3974,7 @@ def mpc_keccak.expected_macs_loop1_loop0.body
   else ok (done (b, t, out))
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 159:8-162:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 161:8-164:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.expected_macs_loop1_loop0
@@ -3974,7 +3989,7 @@ def mpc_keccak.expected_macs_loop1_loop0
     (out, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 156:4-164:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 158:4-166:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.expected_macs_loop1.body
@@ -3993,7 +4008,7 @@ def mpc_keccak.expected_macs_loop1.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 156:4-164:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 158:4-166:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.expected_macs_loop1
@@ -4008,7 +4023,7 @@ def mpc_keccak.expected_macs_loop1
     (b, t, out, i2)
 
 /-- [slh_dsa_aker_core::mpc_keccak::expected_macs]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 133:0-166:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 137:0-168:1
     Visibility: public -/
 def mpc_keccak.expected_macs
   (party : Std.U8) (delta : Std.U64) (b : mpc_keccak.KState)
@@ -4025,7 +4040,7 @@ def mpc_keccak.expected_macs
   mpc_keccak.expected_macs_loop1 delta b1 t1 oe out 0#usize
 
 /-- [slh_dsa_aker_core::mpc_keccak::close_product]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 169:0-171:1 -/
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 171:0-173:1 -/
 def mpc_keccak.close_product
   (adjust : Std.U64) (d : Std.U64) (e : Std.U64) (a : Std.U64) (b : Std.U64)
   (c : Std.U64) :
@@ -4040,7 +4055,7 @@ def mpc_keccak.close_product
   ok (i3 ^^^ i5)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 193:8-200:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 199:8-206:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.close_loop0_loop0.body
@@ -4080,7 +4095,7 @@ def mpc_keccak.close_loop0_loop0.body
   else ok (done (a6, a7))
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 193:8-200:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 199:8-206:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.close_loop0_loop0
@@ -4098,7 +4113,7 @@ def mpc_keccak.close_loop0_loop0
     (a6, a7, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 186:4-202:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 192:4-208:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.close_loop0.body
@@ -4141,7 +4156,7 @@ def mpc_keccak.close_loop0.body
   else ok (done (a1, a2, a3))
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 186:4-202:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 192:4-208:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.close_loop0
@@ -4158,7 +4173,7 @@ def mpc_keccak.close_loop0
     (a1, a2, a3, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 207:8-210:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 213:8-216:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.close_loop1.body
@@ -4179,7 +4194,7 @@ def mpc_keccak.close_loop1.body
   else ok (done a)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 207:8-210:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 213:8-216:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.close_loop1
@@ -4192,7 +4207,7 @@ def mpc_keccak.close_loop1
     (a, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::close]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 174:0-213:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 176:0-219:1
     Visibility: public -/
 def mpc_keccak.close
   (party : Std.U8) (delta : Std.U64) (b : mpc_keccak.KState)
@@ -4216,7 +4231,7 @@ def mpc_keccak.close
     ok { bits := a, mac := a1, key := a3 }
 
 /-- [slh_dsa_aker_core::mpc_keccak::combine]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 218:4-221:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 224:4-227:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.combine_loop.body
@@ -4236,7 +4251,7 @@ def mpc_keccak.combine_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::mpc_keccak::combine]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 218:4-221:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 224:4-227:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.combine_loop
@@ -4249,7 +4264,7 @@ def mpc_keccak.combine_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::mpc_keccak::combine]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 215:0-223:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 221:0-229:1
     Visibility: public -/
 def mpc_keccak.combine
   (mine : Array Std.U64 25#usize) (other : Array Std.U64 25#usize) :
@@ -4259,7 +4274,7 @@ def mpc_keccak.combine
   mpc_keccak.combine_loop mine other out 0#usize
 
 /-- [slh_dsa_aker_core::mpc_keccak::round2]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 226:0-244:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 232:0-250:1
     Visibility: public -/
 def mpc_keccak.round2
   (s0 : mpc_keccak.KState) (s1 : mpc_keccak.KState) (t0 : mpc_keccak.Triples)
@@ -4278,7 +4293,7 @@ def mpc_keccak.round2
   ok (r0, r1)
 
 /-- [slh_dsa_aker_core::mpc_keccak::rc]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 246:0-248:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 252:0-254:1
     Visibility: public -/
 def mpc_keccak.rc (r : Std.Usize) : Result Std.U64 := do
   Array.index_usize keccak.RC r
@@ -4289,7 +4304,7 @@ def mpc_keccak.rc (r : Std.Usize) : Result Std.U64 := do
 @[global_simps, irreducible] def shake.RATE : Std.Usize := 136#usize
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::padded_lanes]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 30:4-35:5
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 33:4-38:5
     Visibility: public -/
 def shake.Sponge.padded_lanes
   (self : shake.Sponge) : Result (Array Std.U64 25#usize) := do
@@ -4308,7 +4323,7 @@ def shake.Sponge.padded_lanes
   Array.update l i8 i10
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 19:8-27:9
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 22:8-30:9
     Visibility: public -/
 @[rust_loop_body]
 def shake.Sponge.absorb_loop.body
@@ -4342,7 +4357,7 @@ def shake.Sponge.absorb_loop.body
   else ok (done self)
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]: loop 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 19:8-27:9
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 22:8-30:9
     Visibility: public -/
 @[rust_loop]
 def shake.Sponge.absorb_loop
@@ -4354,7 +4369,7 @@ def shake.Sponge.absorb_loop
     (self, i)
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 17:4-28:5
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 20:4-31:5
     Visibility: public -/
 @[reducible]
 def shake.Sponge.absorb
@@ -4362,14 +4377,14 @@ def shake.Sponge.absorb
   shake.Sponge.absorb_loop self data 0#usize
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::new]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 13:4-15:5
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 13:4-18:5
     Visibility: public -/
 def shake.Sponge.new : Result shake.Sponge := do
   let a := Array.repeat 25#usize 0#u64
   ok { lanes := a, pos := 0#usize }
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_block]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 250:0-257:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 256:0-263:1
     Visibility: public -/
 def mpc_keccak.tweak_block
   (pk_seed : Slice Std.U8) (ad : Array Std.U8 32#usize) :
@@ -4386,7 +4401,7 @@ def mpc_keccak.tweak_block
   shake.Sponge.padded_lanes s5
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 276:12-279:13
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 282:12-285:13
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop0_loop0.body
@@ -4407,7 +4422,7 @@ def mpc_keccak.tweak_state_loop0_loop0.body
   else ok (done s)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 1:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 276:12-279:13
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 282:12-285:13
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop0_loop0
@@ -4420,7 +4435,7 @@ def mpc_keccak.tweak_state_loop0_loop0
     (s, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 271:4-282:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 277:4-288:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop0.body
@@ -4443,7 +4458,7 @@ def mpc_keccak.tweak_state_loop0.body
   else ok (done s)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 0:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 271:4-282:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 277:4-288:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop0
@@ -4456,7 +4471,7 @@ def mpc_keccak.tweak_state_loop0
     (s, l)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 288:8-292:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 294:8-298:9
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop1_loop0.body
@@ -4489,7 +4504,7 @@ def mpc_keccak.tweak_state_loop1_loop0.body
   else ok (done (a, a1))
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 3:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 288:8-292:9
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 294:8-298:9
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop1_loop0
@@ -4504,7 +4519,7 @@ def mpc_keccak.tweak_state_loop1_loop0
     (a, a1, z)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 285:4-294:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 291:4-300:5
     Visibility: public -/
 @[rust_loop_body]
 def mpc_keccak.tweak_state_loop1.body
@@ -4527,7 +4542,7 @@ def mpc_keccak.tweak_state_loop1.body
   else ok (done s)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]: loop 2:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 285:4-294:5
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 291:4-300:5
     Visibility: public -/
 @[rust_loop]
 def mpc_keccak.tweak_state_loop1
@@ -4541,7 +4556,7 @@ def mpc_keccak.tweak_state_loop1
     (s, k)
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_state]:
-    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 259:0-296:1
+    Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 265:0-302:1
     Visibility: public -/
 def mpc_keccak.tweak_state
   (party : Std.U8) (delta : Std.U64) (pk_seed : Slice Std.U8)
@@ -4632,7 +4647,7 @@ def params.Params.Insts.CoreCmpEq : core.cmp.Eq params.Params := {
 }
 
 /-- [slh_dsa_aker_core::params::SHAKE_128S]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 14:0-14:89
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 14:0-22:2
     Visibility: public -/
 @[global_simps, irreducible]
 def params.SHAKE_128S : params.Params :=
@@ -4647,7 +4662,7 @@ def params.SHAKE_128S : params.Params :=
   }
 
 /-- [slh_dsa_aker_core::params::SHAKE_128F]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 15:0-15:89
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 23:0-31:2
     Visibility: public -/
 @[global_simps, irreducible]
 def params.SHAKE_128F : params.Params :=
@@ -4662,7 +4677,7 @@ def params.SHAKE_128F : params.Params :=
   }
 
 /-- [slh_dsa_aker_core::params::SHAKE_192S]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 16:0-16:89
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 32:0-40:2
     Visibility: public -/
 @[global_simps, irreducible]
 def params.SHAKE_192S : params.Params :=
@@ -4677,7 +4692,7 @@ def params.SHAKE_192S : params.Params :=
   }
 
 /-- [slh_dsa_aker_core::params::SHAKE_192F]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 17:0-17:89
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 41:0-49:2
     Visibility: public -/
 @[global_simps, irreducible]
 def params.SHAKE_192F : params.Params :=
@@ -4692,7 +4707,7 @@ def params.SHAKE_192F : params.Params :=
   }
 
 /-- [slh_dsa_aker_core::params::SHAKE_256S]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 18:0-18:89
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 50:0-58:2
     Visibility: public -/
 @[global_simps, irreducible]
 def params.SHAKE_256S : params.Params :=
@@ -4707,7 +4722,7 @@ def params.SHAKE_256S : params.Params :=
   }
 
 /-- [slh_dsa_aker_core::params::SHAKE_256F]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 19:0-19:89
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 59:0-67:2
     Visibility: public -/
 @[global_simps, irreducible]
 def params.SHAKE_256F : params.Params :=
@@ -4722,7 +4737,7 @@ def params.SHAKE_256F : params.Params :=
   }
 
 /-- [slh_dsa_aker_core::params::by_index]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 22:0-36:1
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 70:0-84:1
     Visibility: public -/
 def params.by_index (i : Std.Usize) : Result params.Params := do
   if i = 0#usize
@@ -4741,7 +4756,7 @@ def params.by_index (i : Std.Usize) : Result params.Params := do
              else ok params.SHAKE_256F
 
 /-- [slh_dsa_aker_core::params::params_eq]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 38:0-46:1
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 86:0-88:1
     Visibility: public -/
 def params.params_eq
   (a : params.Params) (b : params.Params) : Result Bool := do
@@ -4764,7 +4779,7 @@ def params.params_eq
   else ok false
 
 /-- [slh_dsa_aker_core::params::valid_params]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 48:0-55:1
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 90:0-97:1
     Visibility: public -/
 def params.valid_params (p : params.Params) : Result Bool := do
   let b ← params.params_eq p params.SHAKE_128S
@@ -4789,7 +4804,7 @@ def params.valid_params (p : params.Params) : Result Bool := do
           else params.params_eq p params.SHAKE_256F
 
 /-- [slh_dsa_aker_core::params::valid_prefix]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 57:0-79:1
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 99:0-121:1
     Visibility: public -/
 def params.valid_prefix
   (p : params.Params) (l : Std.Usize) (c : Std.Usize) (pv : Std.U64)
@@ -4842,21 +4857,21 @@ def params.valid_prefix
   else ok false
 
 /-- [slh_dsa_aker_core::params::len]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 86:0-86:47
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 132:0-134:1
     Visibility: public -/
 def params.len (p : params.Params) : Result Std.Usize := do
   let i ← 2#usize * p.n
   i + 3#usize
 
 /-- [slh_dsa_aker_core::params::wots_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 87:0-87:55
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 135:0-137:1
     Visibility: public -/
 def params.wots_bytes (p : params.Params) : Result Std.Usize := do
   let i ← params.len p
   i * p.n
 
 /-- [slh_dsa_aker_core::params::xmss_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 88:0-88:64
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 138:0-140:1
     Visibility: public -/
 def params.xmss_bytes (p : params.Params) : Result Std.Usize := do
   let i ← params.len p
@@ -4864,7 +4879,7 @@ def params.xmss_bytes (p : params.Params) : Result Std.Usize := do
   i1 * p.n
 
 /-- [slh_dsa_aker_core::params::fors_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 89:0-89:64
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 141:0-143:1
     Visibility: public -/
 def params.fors_bytes (p : params.Params) : Result Std.Usize := do
   let i ← p.a + 1#usize
@@ -4872,7 +4887,7 @@ def params.fors_bytes (p : params.Params) : Result Std.Usize := do
   i1 * p.n
 
 /-- [slh_dsa_aker_core::params::sig_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 90:0-90:83
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 144:0-146:1
     Visibility: public -/
 def params.sig_bytes (p : params.Params) : Result Std.Usize := do
   let i ← params.fors_bytes p
@@ -4882,13 +4897,13 @@ def params.sig_bytes (p : params.Params) : Result Std.Usize := do
   i1 + i3
 
 /-- [slh_dsa_aker_core::params::pk_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 91:0-91:48
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 147:0-149:1
     Visibility: public -/
 def params.pk_bytes (p : params.Params) : Result Std.Usize := do
   2#usize * p.n
 
 /-- [slh_dsa_aker_core::params::sk_bytes]:
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 92:0-92:48
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 150:0-152:1
     Visibility: public -/
 def params.sk_bytes (p : params.Params) : Result Std.Usize := do
   4#usize * p.n
@@ -5653,7 +5668,7 @@ def prep.triples_from_words_loop
     (c1, i)
 
 /-- [slh_dsa_aker_core::prep::triples_from_words]:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 41:0-71:1
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 41:0-95:1
     Visibility: public -/
 def prep.triples_from_words
   (delta0 : Std.U64) (delta1 : Std.U64) (w : Slice Std.U64) :
@@ -5891,7 +5906,7 @@ def share.Lanes.Insts.CoreOpsDropDrop.drop
   share.zeroize_lanes self
 
 /-- [slh_dsa_aker_core::prep::input_from_words]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 86:8-101:9
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 110:8-125:9
     Visibility: public -/
 @[rust_loop_body]
 def prep.input_from_words_loop0_loop0.body
@@ -5970,7 +5985,7 @@ def prep.input_from_words_loop0_loop0.body
   else ok (done (s0, s1))
 
 /-- [slh_dsa_aker_core::prep::input_from_words]: loop 1:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 86:8-101:9
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 110:8-125:9
     Visibility: public -/
 @[rust_loop]
 def prep.input_from_words_loop0_loop0
@@ -5985,7 +6000,7 @@ def prep.input_from_words_loop0_loop0
     (s0, s1, z)
 
 /-- [slh_dsa_aker_core::prep::input_from_words]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 84:4-108:5
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 108:4-132:5
     Visibility: public -/
 @[rust_loop_body]
 def prep.input_from_words_loop0.body
@@ -6023,7 +6038,7 @@ def prep.input_from_words_loop0.body
   else ok (done (s0, s1))
 
 /-- [slh_dsa_aker_core::prep::input_from_words]: loop 0:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 84:4-108:5
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 108:4-132:5
     Visibility: public -/
 @[rust_loop]
 def prep.input_from_words_loop0
@@ -6038,7 +6053,7 @@ def prep.input_from_words_loop0
     (s0, s1, l)
 
 /-- [slh_dsa_aker_core::prep::input_from_words]:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 73:0-110:1
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 97:0-134:1
     Visibility: public -/
 def prep.input_from_words
   (owner : Std.U8) (delta0 : Std.U64) (delta1 : Std.U64) (x : Slice Std.U64)
@@ -6050,7 +6065,7 @@ def prep.input_from_words
   prep.input_from_words_loop0 owner delta0 delta1 x w n s0 s0 0#usize
 
 /-- [slh_dsa_aker_core::prep::zero]:
-    Source: 'slh-dsa-aker/core/src/prep.rs', lines 112:0-114:1
+    Source: 'slh-dsa-aker/core/src/prep.rs', lines 136:0-138:1
     Visibility: public -/
 def prep.zero : Result mpc_keccak.KState := do
   mpc_keccak.kstate_zero
@@ -6226,7 +6241,7 @@ def randomizer.joint_seed_len : Result Std.Usize := do
   ok randomizer.JOINT_SEED_LEN
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 43:8-51:9
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 46:8-54:9
     Visibility: public -/
 @[rust_loop_body]
 def shake.Sponge.finish_loop.body
@@ -6257,7 +6272,7 @@ def shake.Sponge.finish_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]: loop 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 43:8-51:9
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 46:8-54:9
     Visibility: public -/
 @[rust_loop]
 def shake.Sponge.finish_loop
@@ -6270,7 +6285,7 @@ def shake.Sponge.finish_loop
     (a, out, pos, i)
 
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 37:4-52:5
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 40:4-55:5
     Visibility: public -/
 def shake.Sponge.finish
   (self : shake.Sponge) (out : Slice Std.U8) : Result (Slice Std.U8) := do
@@ -6353,8 +6368,22 @@ def shake.Sponge.Insts.CoreCloneClone : core.clone.Clone shake.Sponge := {
   clone := shake.Sponge.Insts.CoreCloneClone.clone
 }
 
+/-- [slh_dsa_aker_core::shake::{impl core::default::Default for slh_dsa_aker_core::shake::Sponge}::default]:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 59:4-61:5
+    Visibility: public -/
+def shake.Sponge.Insts.CoreDefaultDefault.default : Result shake.Sponge := do
+  shake.Sponge.new
+
+/-- Trait implementation: [slh_dsa_aker_core::shake::{impl core::default::Default for slh_dsa_aker_core::shake::Sponge}]
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 58:0-62:1 -/
+@[reducible]
+def shake.Sponge.Insts.CoreDefaultDefault : core.default.Default shake.Sponge
+  := {
+  default := shake.Sponge.Insts.CoreDefaultDefault.default
+}
+
 /-- [slh_dsa_aker_core::shake::shake256]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 55:0-59:1
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 64:0-68:1
     Visibility: public -/
 def shake.shake256
   (input : Slice Std.U8) (output : Slice Std.U8) : Result (Slice Std.U8) := do
@@ -6363,7 +6392,7 @@ def shake.shake256
   shake.Sponge.finish sponge1 output
 
 /-- [slh_dsa_aker_core::shake::shake256_3]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 61:0-67:1
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 70:0-76:1
     Visibility: public -/
 def shake.shake256_3
   (a : Slice Std.U8) (b : Slice Std.U8) (c : Slice Std.U8)
@@ -6377,7 +6406,7 @@ def shake.shake256_3
   shake.Sponge.finish sponge3 output
 
 /-- [slh_dsa_aker_core::shake::shake256_4]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 69:0-76:1
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 78:0-85:1
     Visibility: public -/
 def shake.shake256_4
   (a : Slice Std.U8) (b : Slice Std.U8) (c : Slice Std.U8) (e : Slice Std.U8)
@@ -7448,7 +7477,7 @@ def slh_core.wots_pk_from_sig
   slh_core.wots_pk_from_ends p1 s pk_seed layer tree keypair
 
 /-- [slh_dsa_aker_core::slh_core::tree_hash]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 149:0-163:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 150:0-164:1
     Visibility: public -/
 def slh_core.tree_hash
   (p : params.Params) (pk_seed : Slice Std.U8) (layer : Std.U32)
@@ -7462,7 +7491,7 @@ def slh_core.tree_hash
   slh_core.hash2 p.n pk_seed a2 l r
 
 /-- [slh_dsa_aker_core::slh_core::xmss_leaves]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 174:4-178:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 169:4-173:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.xmss_leaves_loop.body
@@ -7483,7 +7512,7 @@ def slh_core.xmss_leaves_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::slh_core::xmss_leaves]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 174:4-178:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 169:4-173:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.xmss_leaves_loop
@@ -7498,7 +7527,7 @@ def slh_core.xmss_leaves_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::slh_core::xmss_leaves]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 165:0-180:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 166:0-175:1
     Visibility: public -/
 @[reducible]
 def slh_core.xmss_leaves
@@ -7510,7 +7539,7 @@ def slh_core.xmss_leaves
     Std.U8) 0#u32
 
 /-- [slh_dsa_aker_core::slh_core::xmss_root_auth]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 202:8-215:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 197:8-210:9
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.xmss_root_auth_loop0_loop0.body
@@ -7552,7 +7581,7 @@ def slh_core.xmss_root_auth_loop0_loop0.body
   else ok (done next)
 
 /-- [slh_dsa_aker_core::slh_core::xmss_root_auth]: loop 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 202:8-215:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 197:8-210:9
     Visibility: public -/
 @[rust_loop]
 def slh_core.xmss_root_auth_loop0_loop0
@@ -7569,7 +7598,7 @@ def slh_core.xmss_root_auth_loop0_loop0
     (next, i6)
 
 /-- [slh_dsa_aker_core::slh_core::xmss_root_auth]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 197:4-220:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 192:4-215:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.xmss_root_auth_loop0.body
@@ -7603,7 +7632,7 @@ def slh_core.xmss_root_auth_loop0.body
   else ok (done (level, auth))
 
 /-- [slh_dsa_aker_core::slh_core::xmss_root_auth]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 197:4-220:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 192:4-215:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.xmss_root_auth_loop0
@@ -7621,7 +7650,7 @@ def slh_core.xmss_root_auth_loop0
     (level, auth, count, z, pos)
 
 /-- [slh_dsa_aker_core::slh_core::xmss_root_auth]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 182:0-222:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 177:0-217:1
     Visibility: public -/
 def slh_core.xmss_root_auth
   (p : params.Params) (leaves : Slice Std.U8) (pk_seed : Slice Std.U8)
@@ -7635,7 +7664,7 @@ def slh_core.xmss_root_auth
     p.n level (alloc.vec.Vec.new Std.U8) count 0#u32 pos
 
 /-- [slh_dsa_aker_core::slh_core::xmss_sign]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 224:0-238:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 219:0-233:1
     Visibility: public -/
 def slh_core.xmss_sign
   (p : params.Params) (m : Slice Std.U8) (sk_seed : Slice Std.U8)
@@ -7650,7 +7679,7 @@ def slh_core.xmss_sign
   encode.extend sig s1
 
 /-- [slh_dsa_aker_core::slh_core::root_from_auth]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 254:4-281:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 249:4-276:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.root_from_auth_loop.body
@@ -7708,7 +7737,7 @@ def slh_core.root_from_auth_loop.body
   else ok (done node)
 
 /-- [slh_dsa_aker_core::slh_core::root_from_auth]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 254:4-281:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 249:4-276:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.root_from_auth_loop
@@ -7725,7 +7754,7 @@ def slh_core.root_from_auth_loop
     (node, ti, k)
 
 /-- [slh_dsa_aker_core::slh_core::root_from_auth]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 240:0-283:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 235:0-278:1
     Visibility: public -/
 def slh_core.root_from_auth
   (p : params.Params) (leaf : Slice Std.U8) (auth : Slice Std.U8)
@@ -7737,7 +7766,7 @@ def slh_core.root_from_auth
     layer tree p.n node idx 0#usize
 
 /-- [slh_dsa_aker_core::slh_core::xmss_pk_from_sig]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 285:0-297:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 280:0-300:1
     Visibility: public -/
 def slh_core.xmss_pk_from_sig
   (p : params.Params) (idx : Std.U32) (sig : Slice Std.U8) (m : Slice Std.U8)
@@ -7758,7 +7787,7 @@ def slh_core.xmss_pk_from_sig
   slh_core.root_from_auth p s1 s2 idx pk_seed layer tree
 
 /-- [slh_dsa_aker_core::slh_core::path_at]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 299:0-308:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 302:0-315:1
     Visibility: public -/
 def slh_core.path_at
   (p : params.Params) (idx_tree : Std.U64) (idx_leaf : Std.U32) (j : Std.Usize)
@@ -7781,7 +7810,7 @@ def slh_core.path_at
          ok (tree, leaf)
 
 /-- [slh_dsa_aker_core::slh_core::ht_sign]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 322:4-330:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 329:4-337:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.ht_sign_loop.body
@@ -7813,7 +7842,7 @@ def slh_core.ht_sign_loop.body
   else ok (done sig)
 
 /-- [slh_dsa_aker_core::slh_core::ht_sign]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 322:4-330:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 329:4-337:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.ht_sign_loop
@@ -7828,7 +7857,7 @@ def slh_core.ht_sign_loop
     (sig, root, j)
 
 /-- [slh_dsa_aker_core::slh_core::ht_sign]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 310:0-332:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 317:0-339:1
     Visibility: public -/
 def slh_core.ht_sign
   (p : params.Params) (m : Slice Std.U8) (sk_seed : Slice Std.U8)
@@ -7840,7 +7869,7 @@ def slh_core.ht_sign
     Std.U8) root 0#usize
 
 /-- [slh_dsa_aker_core::slh_core::bytes_eq]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 339:4-346:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 346:4-353:1
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.bytes_eq_loop.body
@@ -7859,7 +7888,7 @@ def slh_core.bytes_eq_loop.body
   else ok (done true)
 
 /-- [slh_dsa_aker_core::slh_core::bytes_eq]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 339:4-346:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 346:4-353:1
     Visibility: public -/
 @[rust_loop]
 def slh_core.bytes_eq_loop
@@ -7869,7 +7898,7 @@ def slh_core.bytes_eq_loop
     i
 
 /-- [slh_dsa_aker_core::slh_core::bytes_eq]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 334:0-346:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 341:0-353:1
     Visibility: public -/
 def slh_core.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   let i := Slice.len a
@@ -7879,7 +7908,7 @@ def slh_core.bytes_eq (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
   else slh_core.bytes_eq_loop a b 0#usize
 
 /-- [slh_dsa_aker_core::slh_core::ht_verify]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 361:4-373:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 368:4-380:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.ht_verify_loop.body
@@ -7905,7 +7934,7 @@ def slh_core.ht_verify_loop.body
   else ok (done node)
 
 /-- [slh_dsa_aker_core::slh_core::ht_verify]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 361:4-373:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 368:4-380:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.ht_verify_loop
@@ -7920,7 +7949,7 @@ def slh_core.ht_verify_loop
     (node, j)
 
 /-- [slh_dsa_aker_core::slh_core::ht_verify]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 348:0-375:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 355:0-382:1
     Visibility: public -/
 def slh_core.ht_verify
   (p : params.Params) (m : Slice Std.U8) (sig : Slice Std.U8)
@@ -7936,7 +7965,7 @@ def slh_core.ht_verify
   slh_core.bytes_eq s pk_root
 
 /-- [slh_dsa_aker_core::slh_core::fors_prf_adrs]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 377:0-382:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 384:0-389:1
     Visibility: public -/
 def slh_core.fors_prf_adrs
   (tree : Std.U64) (keypair : Std.U32) (idx : Std.U32) :
@@ -7947,7 +7976,7 @@ def slh_core.fors_prf_adrs
   adrs.set_tree_index a1 idx
 
 /-- [slh_dsa_aker_core::slh_core::fors_tree_adrs]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 384:0-390:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 391:0-397:1
     Visibility: public -/
 def slh_core.fors_tree_adrs
   (tree : Std.U64) (keypair : Std.U32) (z : Std.U32) (i : Std.U32) :
@@ -7959,7 +7988,7 @@ def slh_core.fors_tree_adrs
   adrs.set_tree_index a2 i
 
 /-- [slh_dsa_aker_core::slh_core::fors_skgen]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 392:0-401:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 399:0-408:1
     Visibility: public -/
 def slh_core.fors_skgen
   (p : params.Params) (sk_seed : Slice Std.U8) (pk_seed : Slice Std.U8)
@@ -7970,7 +7999,7 @@ def slh_core.fors_skgen
   slh_core.prf p.n pk_seed sk_seed a
 
 /-- [slh_dsa_aker_core::slh_core::fors_leaf]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 403:0-412:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 410:0-419:1
     Visibility: public -/
 def slh_core.fors_leaf
   (p : params.Params) (sk : Slice Std.U8) (pk_seed : Slice Std.U8)
@@ -7981,7 +8010,7 @@ def slh_core.fors_leaf
   slh_core.thash p.n pk_seed a sk
 
 /-- [slh_dsa_aker_core::slh_core::fors_root_auth]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 436:8-447:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 443:8-454:9
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.fors_root_auth_loop0_loop0.body
@@ -8020,7 +8049,7 @@ def slh_core.fors_root_auth_loop0_loop0.body
   else ok (done next)
 
 /-- [slh_dsa_aker_core::slh_core::fors_root_auth]: loop 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 436:8-447:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 443:8-454:9
     Visibility: public -/
 @[rust_loop]
 def slh_core.fors_root_auth_loop0_loop0
@@ -8035,7 +8064,7 @@ def slh_core.fors_root_auth_loop0_loop0
     (next, i)
 
 /-- [slh_dsa_aker_core::slh_core::fors_root_auth]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 430:4-452:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 437:4-459:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.fors_root_auth_loop0.body
@@ -8073,7 +8102,7 @@ def slh_core.fors_root_auth_loop0.body
   else ok (done (level, auth))
 
 /-- [slh_dsa_aker_core::slh_core::fors_root_auth]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 430:4-452:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 437:4-459:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.fors_root_auth_loop0
@@ -8090,7 +8119,7 @@ def slh_core.fors_root_auth_loop0
     (level, auth, count, z, pos)
 
 /-- [slh_dsa_aker_core::slh_core::fors_root_auth]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 414:0-454:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 421:0-461:1
     Visibility: public -/
 def slh_core.fors_root_auth
   (p : params.Params) (leaves : Slice Std.U8) (pk_seed : Slice Std.U8)
@@ -8104,7 +8133,7 @@ def slh_core.fors_root_auth
     (alloc.vec.Vec.new Std.U8) count 0#u32 pos
 
 /-- [slh_dsa_aker_core::slh_core::fors_sign]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 470:8-476:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 477:8-483:9
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.fors_sign_loop0_loop0.body
@@ -8137,7 +8166,7 @@ def slh_core.fors_sign_loop0_loop0.body
   else ok (done leaves)
 
 /-- [slh_dsa_aker_core::slh_core::fors_sign]: loop 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 470:8-476:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 477:8-483:9
     Visibility: public -/
 @[rust_loop]
 def slh_core.fors_sign_loop0_loop0
@@ -8153,7 +8182,7 @@ def slh_core.fors_sign_loop0_loop0
     (leaves, j)
 
 /-- [slh_dsa_aker_core::slh_core::fors_sign]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 467:4-483:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 474:4-491:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.fors_sign_loop0.body
@@ -8195,7 +8224,7 @@ def slh_core.fors_sign_loop0.body
   else ok (done sig)
 
 /-- [slh_dsa_aker_core::slh_core::fors_sign]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 467:4-483:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 474:4-491:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.fors_sign_loop0
@@ -8212,7 +8241,7 @@ def slh_core.fors_sign_loop0
     (sig, i7)
 
 /-- [slh_dsa_aker_core::slh_core::fors_sign]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 456:0-485:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 463:0-493:1
     Visibility: public -/
 def slh_core.fors_sign
   (p : params.Params) (md : Slice Std.U8) (sk_seed : Slice Std.U8)
@@ -8224,7 +8253,7 @@ def slh_core.fors_sign
     keypair indices (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [slh_dsa_aker_core::slh_core::fors_pk_from_roots]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 487:0-497:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 495:0-505:1
     Visibility: public -/
 def slh_core.fors_pk_from_roots
   (p : params.Params) (roots : Slice Std.U8) (pk_seed : Slice Std.U8)
@@ -8236,7 +8265,7 @@ def slh_core.fors_pk_from_roots
   slh_core.thash p.n pk_seed a1 roots
 
 /-- [slh_dsa_aker_core::slh_core::fors_pk_from_sig]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 517:8-529:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 525:8-537:9
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.fors_pk_from_sig_loop0_loop0.body
@@ -8286,7 +8315,7 @@ def slh_core.fors_pk_from_sig_loop0_loop0.body
   else ok (done node)
 
 /-- [slh_dsa_aker_core::slh_core::fors_pk_from_sig]: loop 1:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 517:8-529:9
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 525:8-537:9
     Visibility: public -/
 @[rust_loop]
 def slh_core.fors_pk_from_sig_loop0_loop0
@@ -8302,7 +8331,7 @@ def slh_core.fors_pk_from_sig_loop0_loop0
     (node, ti, j)
 
 /-- [slh_dsa_aker_core::slh_core::fors_pk_from_sig]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 511:4-532:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 519:4-540:5
     Visibility: public -/
 @[rust_loop_body]
 def slh_core.fors_pk_from_sig_loop0.body
@@ -8343,7 +8372,7 @@ def slh_core.fors_pk_from_sig_loop0.body
   else ok (done roots)
 
 /-- [slh_dsa_aker_core::slh_core::fors_pk_from_sig]: loop 0:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 511:4-532:5
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 519:4-540:5
     Visibility: public -/
 @[rust_loop]
 def slh_core.fors_pk_from_sig_loop0
@@ -8360,7 +8389,7 @@ def slh_core.fors_pk_from_sig_loop0
     (roots, i6)
 
 /-- [slh_dsa_aker_core::slh_core::fors_pk_from_sig]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 499:0-534:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 507:0-542:1
     Visibility: public -/
 def slh_core.fors_pk_from_sig
   (p : params.Params) (sig : Slice Std.U8) (md : Slice Std.U8)
@@ -8375,7 +8404,7 @@ def slh_core.fors_pk_from_sig
   slh_core.fors_pk_from_roots p s pk_seed tree keypair
 
 /-- [slh_dsa_aker_core::slh_core::slh_keygen_internal]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 536:0-553:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 544:0-561:1
     Visibility: public -/
 def slh_core.slh_keygen_internal
   (p : params.Params) (sk_seed : Slice Std.U8) (sk_prf : Slice Std.U8)
@@ -8399,7 +8428,7 @@ def slh_core.slh_keygen_internal
   ok (sk3, pk1)
 
 /-- [slh_dsa_aker_core::slh_core::slh_sign_with_r]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 555:0-570:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 563:0-578:1
     Visibility: public -/
 def slh_core.slh_sign_with_r
   (p : params.Params) (m : Slice Std.U8) (sk : Slice Std.U8) (r : Slice Std.U8)
@@ -8435,7 +8464,7 @@ def slh_core.slh_sign_with_r
   encode.extend sig1 s6
 
 /-- [slh_dsa_aker_core::slh_core::slh_sign_internal]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 572:0-576:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 580:0-584:1
     Visibility: public -/
 def slh_core.slh_sign_internal
   (p : params.Params) (m : Slice Std.U8) (sk : Slice Std.U8)
@@ -8451,7 +8480,7 @@ def slh_core.slh_sign_internal
   slh_core.slh_sign_with_r p m sk s1
 
 /-- [slh_dsa_aker_core::slh_core::slh_verify_internal]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 578:0-591:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 586:0-607:1
     Visibility: public -/
 def slh_core.slh_verify_internal
   (p : params.Params) (m : Slice Std.U8) (sig : Slice Std.U8)
@@ -8500,7 +8529,7 @@ def slh_core.slh_verify_internal
       slh_core.ht_verify p s3 s4 pk_seed idx_tree idx_leaf pk_root
 
 /-- [slh_dsa_aker_core::slh_core::slh_sign]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 593:0-604:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 609:0-614:1
     Visibility: public -/
 def slh_core.slh_sign
   (p : params.Params) (m : Slice Std.U8) (ctx : Slice Std.U8)
@@ -8516,7 +8545,7 @@ def slh_core.slh_sign
   | core.result.Result.Err _ => ok none
 
 /-- [slh_dsa_aker_core::slh_core::slh_verify]:
-    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 606:0-611:1
+    Source: 'slh-dsa-aker/core/src/slh_core.rs', lines 616:0-621:1
     Visibility: public -/
 def slh_core.slh_verify
   (p : params.Params) (m : Slice Std.U8) (sig : Slice Std.U8)

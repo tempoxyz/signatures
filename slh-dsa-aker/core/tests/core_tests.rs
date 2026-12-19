@@ -44,21 +44,21 @@ fn gf_mul_matches_branchless_clmul() {
 #[test]
 fn mpc_keccak_round2_matches_plain_round() {
     let mut s = [0u64; 25];
-    for i in 0..25 {
-        s[i] = 0x1111_2222_3333_4444u64.wrapping_mul((i + 1) as u64);
+    for (i, slot) in s.iter_mut().enumerate() {
+        *slot = 0x1111_2222_3333_4444u64.wrapping_mul((i + 1) as u64);
     }
     let delta0 = 0xdead_beef_cafe_babe;
     let delta1 = 0x1234_5678_9abc_def1;
     let mut w = vec![0u64; TRIPLE_WORDS];
-    for i in 0..TRIPLE_WORDS {
-        w[i] = (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    for (i, slot) in w.iter_mut().enumerate() {
+        *slot = (i as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
     }
     let (t0, t1) = triples_from_words(delta0, delta1, &w);
     let mut s0 = mpc_keccak::kstate_zero();
     let mut s1 = mpc_keccak::kstate_zero();
-    for i in 0..25 {
+    for (i, &si) in s.iter().enumerate() {
         let mask = 0x5555_aaaa_3333_ccccu64.wrapping_mul((i + 3) as u64);
-        s0.bits[i] = s[i] ^ mask;
+        s0.bits[i] = si ^ mask;
         s1.bits[i] = mask;
         for z in 0..64 {
             let j = 64 * i + z;
@@ -71,8 +71,8 @@ fn mpc_keccak_round2_matches_plain_round() {
     let rc0 = mpc_keccak::rc(0);
     let (r0, r1) = mpc_keccak::round2(&s0, &s1, &t0, &t1, delta0, delta1, rc0);
     let plain = keccak::round(&s, rc0);
-    for i in 0..25 {
-        assert_eq!(r0.bits[i] ^ r1.bits[i], plain[i]);
+    for (i, &pi) in plain.iter().enumerate() {
+        assert_eq!(r0.bits[i] ^ r1.bits[i], pi);
     }
 }
 
@@ -84,7 +84,10 @@ fn party_fsm_blocks_emit_while_pending() {
     fsm.on_expect().unwrap();
     assert!(fsm.has_pending_macs());
     assert_eq!(fsm.open_auth_step(), Ok(OpenAuthStep::FlushCheckFirst));
-    assert_eq!(fsm.open_auth_emit_guard(), Err(FsmError::PendingMacsUnchecked));
+    assert_eq!(
+        fsm.open_auth_emit_guard(),
+        Err(FsmError::PendingMacsUnchecked)
+    );
     // Flush check succeeds -> now emit is allowed
     fsm.on_check_start(true).unwrap();
     fsm.on_check_finish(true).unwrap();
@@ -137,7 +140,11 @@ fn key_state_retirement_layout_and_budgets() {
         ks4.begin(SigningMode::Standard, None, 6),
         Err(KeyStateError::BudgetExhausted)
     );
-    let addr = WotsAddress { layer: 1, tree: 2, leaf: 3 };
+    let addr = WotsAddress {
+        layer: 1,
+        tree: 2,
+        leaf: 3,
+    };
     assert_eq!(ks4.reserve_wots(addr, &[1, 2, 3]), Ok(()));
     assert_eq!(ks4.reserve_wots(addr, &[1, 2, 3]), Ok(()));
     assert_eq!(
@@ -159,7 +166,10 @@ fn randomizer_prefix_skip_and_pure_msg_framing() {
     assert_eq!(max_counter(16, SHAKE_256F.hp), 0); // 16*4 + 8 = 72 >= 64
 
     // Bounded peer prefix skip
-    assert_eq!(allocate_prefix_next(0, MAX_PREFIX_SKIP, 5, 3), Ok(MAX_PREFIX_SKIP));
+    assert_eq!(
+        allocate_prefix_next(0, MAX_PREFIX_SKIP, 5, 3),
+        Ok(MAX_PREFIX_SKIP)
+    );
     assert_eq!(
         allocate_prefix_next(0, MAX_PREFIX_SKIP + 1, 5, 3),
         Err(PrefixAllocError::PeerSkipTooLarge)
@@ -173,10 +183,17 @@ fn randomizer_prefix_skip_and_pure_msg_framing() {
     let mp = pure_message(b"hello", b"ctx").unwrap();
     assert_eq!(mp, b"\x00\x03ctxhello");
     assert_eq!(pure_message(b"m", &[0u8; 255]).unwrap().len(), 258);
-    assert_eq!(pure_message(b"m", &[0u8; 256]), Err(PureMsgError::ContextTooLong));
+    assert_eq!(
+        pure_message(b"m", &[0u8; 256]),
+        Err(PureMsgError::ContextTooLong)
+    );
 
     // Share zeroization
-    let mut s = Lanes { bits: vec![0xdead_beef], mac: vec![42; 64], key: vec![99; 64] };
+    let mut s = Lanes {
+        bits: vec![0xdead_beef],
+        mac: vec![42; 64],
+        key: vec![99; 64],
+    };
     zeroize_lanes(&mut s);
     assert!(s.bits.iter().all(|&x| x == 0));
     assert!(s.mac.iter().all(|&x| x == 0));

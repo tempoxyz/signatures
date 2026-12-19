@@ -1,4 +1,4 @@
-//! Branchless GF(2^64) = GF(2)[X]/(X^64 + X^4 + X^3 + X + 1) arithmetic.
+//! Branchless `GF(2^64) = GF(2)[X]/(X^64 + X^4 + X^3 + X + 1)` arithmetic.
 //!
 //! All field operations (clmul, reduce, gf_mul, gf_inner, powers) are strictly
 //! branchless with respect to secret operands (using arithmetic masks via sel).
@@ -48,7 +48,7 @@ pub fn gf_mul_clmul(a: u64, b: u64) -> u64 {
     reduce(hi, lo)
 }
 
-/// Inner product sum_l coef[l] * tag[l] over GF(2^64).
+/// Inner product `sum_l coef[l] * tag[l]` over `GF(2^64)`.
 pub fn gf_inner(coef: &[u64], tag: &[u64]) -> u64 {
     let mut acc: u64 = 0;
     let mut i: usize = 0;

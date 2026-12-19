@@ -3,14 +3,17 @@ name = "slh-dsa-aker"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0 OR MIT"
-description = "Formally verified Aker two-party SLH-DSA (FIPS 205) signing crate with authenticated transport."
+description = "Formally verified Aker two-party SLH-DSA (FIPS 205) signing crate with Noise XX authenticated transport."
 
 [dependencies]
 slh-dsa-aker-core = { path = "core" }
 chacha20 = "0.9"
-chacha20poly1305 = "0.10"
+ctutils = { workspace = true }
+getrandom = "0.4"
 rayon = "1.12"
-zeroize = { workspace = true }
+shake = { workspace = true }
+snow = "0.10"
+zeroize = { workspace = true, features = ["alloc"] }
 
 [dev-dependencies]
 slh-dsa = { path = "../slh-dsa" }

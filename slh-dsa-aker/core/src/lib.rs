@@ -22,7 +22,7 @@ pub mod shake;
 pub mod share;
 pub mod slh_core;
 
-/// out[i] = a[i] ^ b[i] for i < out.len().
+/// `out[i] = a[i] ^ b[i]` for `i < out.len()`.
 pub fn xor_into(a: &[u8], b: &[u8], out: &mut [u8]) {
     let mut i: usize = 0;
     while i < out.len() {
@@ -88,7 +88,7 @@ pub fn matches_prefix(
     prefix_of(digest_tree(d, md_bytes, tree_bytes, tree_bits), j, hp) == p
 }
 
-/// out[off + i] = src[i] for i < src.len().
+/// `out[off + i] = src[i]` for `i < src.len()`.
 pub fn copy_at(src: &[u8], out: &mut [u8], off: usize) {
     let mut i: usize = 0;
     while i < src.len() {

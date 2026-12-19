@@ -91,6 +91,7 @@ pub fn layout_eq(a: &PrefixLayout, b: &PrefixLayout) -> bool {
     a.l == b.l && a.c == b.c
 }
 
+#[allow(clippy::match_like_matches_macro)]
 pub fn mode_eq(a: SigningMode, b: SigningMode) -> bool {
     match (a, b) {
         (SigningMode::Standard, SigningMode::Standard) => true,
@@ -101,6 +102,7 @@ pub fn mode_eq(a: SigningMode, b: SigningMode) -> bool {
     }
 }
 
+#[allow(clippy::match_like_matches_macro)]
 pub fn mode_requires_cached_layers(mode: SigningMode) -> bool {
     match mode {
         SigningMode::Hybrid => true,
@@ -240,12 +242,7 @@ impl KeyState {
     }
 
     /// Register a newly allocated prefix for this key.
-    pub fn register_prefix(
-        &mut self,
-        l: usize,
-        c: usize,
-        pv: u64,
-    ) -> Result<(), KeyStateError> {
+    pub fn register_prefix(&mut self, l: usize, c: usize, pv: u64) -> Result<(), KeyStateError> {
         if self.mac_aborts >= MAX_MAC_ABORTS {
             return Err(KeyStateError::KeyRetired);
         }
@@ -295,7 +292,16 @@ impl KeyState {
             }
             i += 1;
         }
-        self.wots.push(WotsClaim { addr, root: clone_bytes(root) });
+        self.wots.push(WotsClaim {
+            addr,
+            root: clone_bytes(root),
+        });
         Ok(())
+    }
+}
+
+impl Default for KeyState {
+    fn default() -> Self {
+        Self::new()
     }
 }

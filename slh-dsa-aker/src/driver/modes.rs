@@ -6,6 +6,8 @@ use crate::driver::rollback::{append_suffix, unique_tmp_path};
 use crate::driver::slhmpc::*;
 use crate::driver::state::Claim;
 use rayon::prelude::*;
+use shake::digest::{ExtendableOutput, Update};
+use shake::Shake256;
 use slh_dsa_aker_core::adrs::*;
 use slh_dsa_aker_core::encode::{base_2b, split_digest, wots_digits};
 use slh_dsa_aker_core::key_state::SigningMode;
@@ -13,7 +15,6 @@ use slh_dsa_aker_core::params::*;
 use slh_dsa_aker_core::prefix_alloc::{allocate_prefix_next, PrefixAllocError};
 use slh_dsa_aker_core::pure_msg::pure_message;
 use slh_dsa_aker_core::randomizer::{candidate, joint_seed_len, max_counter};
-use slh_dsa_aker_core::shake::Sponge;
 use slh_dsa_aker_core::share::{zeroize_lanes, Lanes};
 use slh_dsa_aker_core::slh_core as slh;
 use std::collections::{HashMap, HashSet};
@@ -36,7 +37,9 @@ pub fn g_index(p: &Params, idx_tree: u64, idx_leaf: u32) -> u128 {
 }
 
 fn path(p: &Params, idx_tree: u64, idx_leaf: u32) -> Vec<(u64, u32)> {
-    (0..p.d).map(|j| slh::path_at(p, idx_tree, idx_leaf, j)).collect()
+    (0..p.d)
+        .map(|j| slh::path_at(p, idx_tree, idx_leaf, j))
+        .collect()
 }
 
 /// Record any MAC check failure against the per-key MAC abort cap.
@@ -183,9 +186,14 @@ pub(crate) fn sign_with_r(
     let path = path(&p, idx_tree, idx_leaf);
     let indices = base_2b(&md, p.a, p.k);
     let mut jobs = Vec::new();
-    for i in 0..p.k {
+    for (i, &idx) in indices.iter().enumerate().take(p.k) {
         for j in 0..(1usize << p.a) {
-            jobs.push(fors_job(idx_tree, idx_leaf, ((i << p.a) + j) as u32, j as u32 == indices[i]));
+            jobs.push(fors_job(
+                idx_tree,
+                idx_leaf,
+                ((i << p.a) + j) as u32,
+                j as u32 == idx,
+            ));
         }
     }
     let fors_n = jobs.len();
@@ -203,18 +211,25 @@ pub(crate) fn sign_with_r(
         let (t, lf) = path[j];
         if j > lo {
             let msg = pre.unwrap().root(&p, &ps, j - 1, path[j - 1].0);
-            jobs.extend(wots_jobs(&p, j as u32, t, lf, &wots_digits(&p, &msg), false));
+            jobs.extend(wots_jobs(
+                &p,
+                j as u32,
+                t,
+                lf,
+                &wots_digits(&p, &msg),
+                false,
+            ));
         } else {
             jobs.extend(wots_jobs(&p, j as u32, t, lf, &full, true));
         }
     }
     let vals = sweep(party, key, &jobs)?;
     let mut to_open = Vec::new();
-    for i in 0..fors_n {
-        to_open.push(vals[i][1].clone().unwrap());
+    for val in vals.iter().take(fors_n) {
+        to_open.push(val[1].clone().unwrap());
     }
-    for q in fors_n..(fors_n + lo * (l << p.hp)) {
-        to_open.push(vals[q].last().unwrap().clone().unwrap());
+    for val in vals.iter().skip(fors_n).take(lo * (l << p.hp)) {
+        to_open.push(val.last().unwrap().clone().unwrap());
     }
     let opened = open_bytes(party, &to_open)?;
     let mut roots = Vec::new();
@@ -298,14 +313,7 @@ fn usage_id(p: &Params, pre: &Prefix, g: u128, u: Usage) -> u128 {
     }
 }
 
-fn usable(
-    p: &Params,
-    key: &KeyShare,
-    pre: &Prefix,
-    mp: &[u8],
-    r: &[u8],
-    u: Usage,
-) -> Option<u128> {
+fn usable(p: &Params, key: &KeyShare, pre: &Prefix, mp: &[u8], r: &[u8], u: Usage) -> Option<u128> {
     let digest = slh::h_msg(p, r, &key.pk_seed, &key.pk_root, mp);
     let (_, t, lf) = split_digest(p, &digest);
     let g = g_index(p, t, lf);
@@ -355,7 +363,7 @@ pub(crate) fn agree_randomizer(
     let seed_len = joint_seed_len();
     let seed = open_rho(party, seed_len)?;
     let bound = max_counter(pre.l, p.hp);
-    let (r, trials) = if party.id == 0 {
+    let (r, trials) = if party.id() == 0 {
         let block = 1u64 << 14;
         let mut ctr = 0u64;
         let hit = loop {
@@ -365,7 +373,15 @@ pub(crate) fn agree_randomizer(
             let end = (ctr + block).min(bound);
             let pre_ref: &Prefix = pre;
             let found = (ctr..end).into_par_iter().find_first(|&c| {
-                usable(&p, key, pre_ref, mp, &candidate(p.n, &key.pk_seed, &seed, c), u).is_some()
+                usable(
+                    &p,
+                    key,
+                    pre_ref,
+                    mp,
+                    &candidate(p.n, &key.pk_seed, &seed, c),
+                    u,
+                )
+                .is_some()
             });
             if found.is_some() {
                 break found;
@@ -421,18 +437,19 @@ pub fn sign_prefix_cached(
 }
 
 pub fn hgen(n: usize, rho: &[u8], pk_seed: &[u8], mp: &[u8], r: &[u8], ad: &[u8; 32]) -> Vec<u8> {
-    let mut s = Sponge::new();
-    s.absorb(b"Aker/Hgen/v2");
-    s.absorb(rho);
-    s.absorb(pk_seed);
-    s.absorb(r);
-    s.absorb(ad);
-    s.absorb(mp);
+    let mut hasher = Shake256::default();
+    hasher.update(b"Aker/Hgen/v2");
+    hasher.update(rho);
+    hasher.update(pk_seed);
+    hasher.update(r);
+    hasher.update(ad);
+    hasher.update(mp);
     let mut out = vec![0u8; n];
-    s.finish(&mut out);
+    hasher.finalize_xof_into(&mut out);
     out
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn sample_lower(
     p: &Params,
     pk_seed: &[u8],
@@ -447,11 +464,18 @@ pub fn sample_lower(
     let n = p.n;
     let indices = base_2b(md, p.a, p.k);
     let mut fs = Vec::new();
-    for i in 0..p.k {
-        let g = ((i << p.a) as u32) + indices[i];
-        fs.extend(hgen(n, rho, pk_seed, mp, r, &slh::fors_prf_adrs(idx_tree, idx_leaf, g)));
+    for (i, &idx) in indices.iter().enumerate().take(p.k) {
+        let g = ((i << p.a) as u32) + idx;
+        fs.extend(hgen(
+            n,
+            rho,
+            pk_seed,
+            mp,
+            r,
+            &slh::fors_prf_adrs(idx_tree, idx_leaf, g),
+        ));
         for j in 0..p.a {
-            let s = (indices[i] >> j) ^ 1;
+            let s = (idx >> j) ^ 1;
             let gi = ((i as u32) << (p.a - j)) | s;
             fs.extend(hgen(
                 n,
@@ -469,9 +493,9 @@ pub fn sample_lower(
         let (t, lf) = slh::path_at(p, idx_tree, idx_leaf, j);
         let dg = wots_digits(p, &msg);
         let mut sig = Vec::new();
-        for c in 0..len(p) {
+        for (c, &d) in dg.iter().enumerate().take(len(p)) {
             let mut a = slh::wots_hash_adrs(j as u32, t, lf, c as u32);
-            set_hash(&mut a, dg[c]);
+            set_hash(&mut a, d);
             sig.extend(hgen(n, rho, pk_seed, mp, r, &a));
         }
         for z in 0..p.hp {
@@ -525,7 +549,10 @@ pub fn sign_hybrid_ots(
             return party.fail("lower root does not match the prefix");
         }
         let vals = sweep(party, key, &jobs)?;
-        let sel: Vec<Lanes> = vals.iter().map(|v| v.last().unwrap().clone().unwrap()).collect();
+        let sel: Vec<Lanes> = vals
+            .iter()
+            .map(|v| v.last().unwrap().clone().unwrap())
+            .collect();
         key.state.reserve(&claims)?;
         verify_wots_selections(party, key, &sel, &claims)?;
         let sv = open_bytes(party, &sel)?;
@@ -613,7 +640,7 @@ pub fn sign_prefix_ots(
     track_mac_abort(key, res)
 }
 
-/// Durable, fail-closed prefix-allocation record with collision-free .lock / .tmp.<pid> naming.
+/// Durable, fail-closed prefix-allocation record with collision-free `.lock` / `.tmp.<pid>` naming.
 pub struct PrefixRecord {
     path: std::path::PathBuf,
     lock_timeout: std::time::Duration,
@@ -628,9 +655,18 @@ impl PrefixRecord {
 
     pub fn create(path: impl Into<std::path::PathBuf>, l: usize) -> std::io::Result<PrefixRecord> {
         use std::io::Write;
-        let rec = PrefixRecord { path: path.into(), lock_timeout: DEFAULT_LOCK_TIMEOUT };
-        std::fs::OpenOptions::new().write(true).create_new(true).open(rec.lock_path())?;
-        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&rec.path)?;
+        let rec = PrefixRecord {
+            path: path.into(),
+            lock_timeout: DEFAULT_LOCK_TIMEOUT,
+        };
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(rec.lock_path())?;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&rec.path)?;
         write!(f, "{l} 0")?;
         f.sync_all()?;
         sync_dir(&rec.path)?;
@@ -638,7 +674,10 @@ impl PrefixRecord {
     }
 
     pub fn open(path: impl Into<std::path::PathBuf>) -> PrefixRecord {
-        PrefixRecord { path: path.into(), lock_timeout: DEFAULT_LOCK_TIMEOUT }
+        PrefixRecord {
+            path: path.into(),
+            lock_timeout: DEFAULT_LOCK_TIMEOUT,
+        }
     }
 
     pub fn with_lock_timeout(mut self, t: std::time::Duration) -> PrefixRecord {
@@ -668,8 +707,14 @@ impl PrefixRecord {
         let s = std::fs::read_to_string(&self.path)
             .map_err(|_| Abort("prefix record missing or unreadable"))?;
         let mut it = s.split_whitespace();
-        let l = it.next().and_then(|x| x.parse().ok()).ok_or(Abort("prefix record corrupt"))?;
-        let n = it.next().and_then(|x| x.parse().ok()).ok_or(Abort("prefix record corrupt"))?;
+        let l = it
+            .next()
+            .and_then(|x| x.parse().ok())
+            .ok_or(Abort("prefix record corrupt"))?;
+        let n = it
+            .next()
+            .and_then(|x| x.parse().ok())
+            .ok_or(Abort("prefix record corrupt"))?;
         if it.next().is_some() {
             return Err(Abort("prefix record corrupt"));
         }
@@ -680,8 +725,11 @@ impl PrefixRecord {
         use std::io::Write;
         let e = |_| Abort("prefix record write");
         let tmp = unique_tmp_path(&self.path);
-        let mut f =
-            std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp).map_err(e)?;
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+            .map_err(e)?;
         write!(f, "{l} {v}").map_err(e)?;
         f.sync_all().map_err(e)?;
         std::fs::rename(&tmp, &self.path).map_err(e)?;
@@ -725,7 +773,7 @@ pub fn allocate_prefix(
         }
         Ok(o[1])
     };
-    let (guard, mine, theirs) = if party.id == 0 {
+    let (guard, mine, theirs) = if party.id() == 0 {
         let (g, mine) = match local(rec, l) {
             Ok(x) => x,
             Err(e) => {
@@ -813,14 +861,16 @@ pub(crate) fn prepare_prefix_with_pv(
         }
     }
     let nt = trees.len();
-    for j in top..p.d {
-        let (t, lf) = path[j];
+    for (j, &(t, lf)) in path.iter().enumerate().take(p.d).skip(top) {
         for kp in 0..(1u32 << p.hp) {
             jobs.extend(wots_jobs(&p, j as u32, t, kp, &full, kp == lf));
         }
     }
     let vals = sweep(party, key, &jobs)?;
-    let ends: Vec<Lanes> = vals.iter().map(|v| v.last().unwrap().clone().unwrap()).collect();
+    let ends: Vec<Lanes> = vals
+        .iter()
+        .map(|v| v.last().unwrap().clone().unwrap())
+        .collect();
     let ends = open_bytes(party, &ends)?;
     let per = ln << p.hp;
     let mut cache = HashMap::new();
@@ -830,8 +880,7 @@ pub(crate) fn prepare_prefix_with_pv(
             leaves_from_ends(&p, &ps, j as u32, t, &ends[q * per..(q + 1) * per]),
         );
     }
-    let top_msg =
-        slh::xmss_root_auth(&p, &cache[&(top - 1, pv)], &ps, (top - 1) as u32, pv, 0).0;
+    let top_msg = slh::xmss_root_auth(&p, &cache[&(top - 1, pv)], &ps, (top - 1) as u32, pv, 0).0;
     let mut msg = top_msg.clone();
     let mut claims: Vec<Claim> = Vec::new();
     let mut sel = Vec::new();
@@ -845,7 +894,11 @@ pub(crate) fn prepare_prefix_with_pv(
         auths.push(auth);
         let dg = wots_digits(&p, &msg);
         for ch in 0..ln {
-            sel.push(vals[base + (lf as usize) * ln + ch][dg[ch] as usize].clone().unwrap());
+            sel.push(
+                vals[base + (lf as usize) * ln + ch][dg[ch] as usize]
+                    .clone()
+                    .unwrap(),
+            );
         }
         msg = root;
     }
@@ -888,8 +941,9 @@ pub(crate) fn prepare_prefix_with_pv(
                 } else {
                     let child = ((t as u128) << p.hp | kp as u128) as u64;
                     let dg = wots_digits(&p, &pre.root(&p, &ps, j - 1, child));
-                    let v: Vec<Lanes> =
-                        (0..ln).map(|ch| vals[base + ch][dg[ch] as usize].clone().unwrap()).collect();
+                    let v: Vec<Lanes> = (0..ln)
+                        .map(|ch| vals[base + ch][dg[ch] as usize].clone().unwrap())
+                        .collect();
                     pre.retained.insert((j, t, kp), v);
                 }
             }
@@ -907,7 +961,7 @@ pub(crate) fn test_prepare_prefix_clear(
     pv: u64,
 ) -> Result<Prefix, Abort> {
     let p = key.p;
-    let o = open_bytes(party, &[key.sk_seed.clone()])?;
+    let o = open_bytes(party, std::slice::from_ref(&key.sk_seed))?;
     let sk_seed = &o[0];
     let ps = &key.pk_seed;
     let top = p.d - l;
@@ -935,8 +989,7 @@ pub(crate) fn test_prepare_prefix_clear(
     let path = path(&p, (g0 >> p.hp) as u64, (g0 & ((1u128 << p.hp) - 1)) as u32);
     let mut msg = top_msg.clone();
     let mut sigs = Vec::new();
-    for j in top..p.d {
-        let (t, lf) = path[j];
+    for (j, &(t, lf)) in path.iter().enumerate().take(p.d).skip(top) {
         let s = slh::xmss_sign(&p, &msg, sk_seed, lf, ps, j as u32, t);
         msg = slh::xmss_pk_from_sig(&p, lf, &s, &msg, ps, j as u32, t);
         sigs.extend(s);

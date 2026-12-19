@@ -91,7 +91,11 @@ pub fn split_digest(p: &Params, digest: &[u8]) -> (Vec<u8>, u64, u32) {
     }
     let tree_bits = p.h - p.hp;
     let t = to_int(&digest[mb..mb + tb], tb);
-    let idx_tree = if tree_bits >= 64 { t } else { t & ((1u64 << tree_bits) - 1) };
+    let idx_tree = if tree_bits >= 64 {
+        t
+    } else {
+        t & ((1u64 << tree_bits) - 1)
+    };
     let l = to_int(&digest[mb + tb..mb + tb + lb], lb);
     let idx_leaf = (l & ((1u64 << p.hp) - 1)) as u32;
     (md, idx_tree, idx_leaf)

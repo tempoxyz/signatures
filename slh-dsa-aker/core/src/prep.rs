@@ -58,14 +58,38 @@ pub fn triples_from_words(delta0: u64, delta1: u64, w: &[u64]) -> (Triples, Trip
     let k1b = tags1600(w, o + 6400);
     let k1c = tags1600(w, o + 8000);
     let p0 = Triples {
-        a: KState { bits: a0, mac: macs(&a0, &k1a, delta1), key: k0a },
-        b: KState { bits: b0, mac: macs(&b0, &k1b, delta1), key: k0b },
-        c: KState { bits: c0, mac: macs(&c0, &k1c, delta1), key: k0c },
+        a: KState {
+            bits: a0,
+            mac: macs(&a0, &k1a, delta1),
+            key: k0a,
+        },
+        b: KState {
+            bits: b0,
+            mac: macs(&b0, &k1b, delta1),
+            key: k0b,
+        },
+        c: KState {
+            bits: c0,
+            mac: macs(&c0, &k1c, delta1),
+            key: k0c,
+        },
     };
     let p1 = Triples {
-        a: KState { bits: a1, mac: macs(&a1, &k0a, delta0), key: k1a },
-        b: KState { bits: b1, mac: macs(&b1, &k0b, delta0), key: k1b },
-        c: KState { bits: c1, mac: macs(&c1, &k0c, delta0), key: k1c },
+        a: KState {
+            bits: a1,
+            mac: macs(&a1, &k0a, delta0),
+            key: k1a,
+        },
+        b: KState {
+            bits: b1,
+            mac: macs(&b1, &k0b, delta0),
+            key: k1b,
+        },
+        c: KState {
+            bits: c1,
+            mac: macs(&c1, &k0c, delta0),
+            key: k1c,
+        },
     };
     (p0, p1)
 }
