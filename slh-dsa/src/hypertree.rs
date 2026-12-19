@@ -49,10 +49,12 @@ impl<P: HypertreeParams> TryFrom<&[u8]> for HypertreeSig<P> {
         if value.len() != Self::SIZE {
             return Err(());
         }
-        let sig = value
-            .chunks(XmssSig::<P>::SIZE)
-            .map(|c| XmssSig::try_from(c).unwrap())
-            .collect();
+        let mut sig = Array::<XmssSig<P>, P::D>::default();
+        for i in 0..P::D::USIZE {
+            sig[i] = XmssSig::<P>::try_from(
+                &value[i * XmssSig::<P>::SIZE..(i + 1) * XmssSig::<P>::SIZE],
+            )?;
+        }
         Ok(HypertreeSig(sig))
     }
 }

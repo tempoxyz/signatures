@@ -43,31 +43,29 @@ fn dot_minus_portable(
     const R2: i32 = BaseField::MONTGOMERY.r2();
     const R2_QINV: i32 = BaseField::MONTGOMERY.qinv_multiple(R2);
 
-    #[inline(always)]
-    fn product(a: &NttPolynomial, b: &NttPolynomial) -> impl Iterator<Item = i32> {
-        a.0.iter().zip(b.0.iter()).map(|(a, b)| {
-            let wide = <i32 as Lane>::widening_mul(montgomery::signed(*a), montgomery::signed(*b));
-            montgomery::montgomery_reduce::<BaseField>(wide)
-        })
-    }
-
     assert_eq!(a.len(), b.len(), "operands must have the same length");
     // Each term is in `(-q, q)`.
     assert!(a.len() < montgomery::pointwise_max_terms::<BaseField>());
 
     let mut acc = [0i32; 256];
-    for (a, b) in a.iter().zip(b) {
-        for (acc, term) in acc.iter_mut().zip(product(a, b)) {
-            *acc += term;
+    for k in 0..a.len() {
+        let ak = &a[k];
+        let bk = &b[k];
+        for j in 0..256 {
+            let wide =
+                <i32 as Lane>::widening_mul(montgomery::signed(ak.0[j]), montgomery::signed(bk.0[j]));
+            acc[j] += montgomery::montgomery_reduce::<BaseField>(wide);
         }
     }
     if let Some((c, d)) = minus {
-        for (acc, term) in acc.iter_mut().zip(product(c, d)) {
-            *acc -= term;
+        for j in 0..256 {
+            let wide =
+                <i32 as Lane>::widening_mul(montgomery::signed(c.0[j]), montgomery::signed(d.0[j]));
+            acc[j] -= montgomery::montgomery_reduce::<BaseField>(wide);
         }
     }
-    for x in &mut acc {
-        *x = montgomery::fqmul::<BaseField>(*x, R2, R2_QINV);
+    for j in 0..256 {
+        acc[j] = montgomery::fqmul::<BaseField>(acc[j], R2, R2_QINV);
     }
     NttPolynomial::new(montgomery::canonicalize::<BaseField>(&acc))
 }

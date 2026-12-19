@@ -39,15 +39,14 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     --remove-adt-clauses \
     --unbind-item-vars \
     --deallocate-all-locals \
-    --include ml_dsa --include module_lattice --include keccak --include shake \
+    --include ml_dsa --include module_lattice --include keccak --include shake --include signature \
     --opaque ctutils \
-    --opaque hybrid_array \
     --opaque sponge_cursor \
     --dest-file "$TMP_DIR/ml_dsa_extract_harness.llbc" \
     -- --lib
 )
 
-"$AENEAS" -backend lean -split-files -dest "$TMP_DIR/out" "$TMP_DIR/ml_dsa_extract_harness.llbc"
+"$AENEAS" -backend lean -core-arch -split-files -dest "$TMP_DIR/out" "$TMP_DIR/ml_dsa_extract_harness.llbc"
 
 # Align module import prefix with MlDsaExtracted
 sed -i 's/MlDsaExtractHarness\./MlDsaExtracted./g' "$TMP_DIR/out/Funs.lean"

@@ -170,14 +170,18 @@ pub(crate) fn decompose_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> ([u32; 25
 /// Largest `|x mod+- q|` in a chunk. The mask barriers discourage LLVM from
 /// introducing branches on coefficients during the reduction.
 #[inline(never)]
-fn infinity_norm_chunk(x: &[Elem; 32]) -> u32 {
+fn infinity_norm_chunk(x: &[Elem]) -> u32 {
     let half = BaseField::Q >> 1;
     // All ones where x stands for x - q.
-    let mut upper: [u32; 32] =
-        core::array::from_fn(|i| (half.wrapping_sub(x[i].0).cast_signed() >> 31).cast_unsigned());
+    let mut upper = [0u32; 32];
+    for i in 0..32 {
+        upper[i] = (half.wrapping_sub(x[i].0).cast_signed() >> 31).cast_unsigned();
+    }
     core::hint::black_box(&mut upper);
-    let mut v: [u32; 32] =
-        core::array::from_fn(|i| x[i].0 ^ ((x[i].0 ^ (BaseField::Q - x[i].0)) & upper[i]));
+    let mut v = [0u32; 32];
+    for i in 0..32 {
+        v[i] = x[i].0 ^ ((x[i].0 ^ (BaseField::Q - x[i].0)) & upper[i]);
+    }
 
     let mut len = 16;
     while len > 0 {
@@ -295,8 +299,12 @@ impl AlgebraExt for Polynomial {
 
     fn infinity_norm(&self) -> u32 {
         // Reduce the 256 coefficients in eight chunks to bound stack usage.
-        let (chunks, _) = self.0.as_chunks::<32>();
-        chunks.iter().map(infinity_norm_chunk).fold(0, ct_max)
+        let mut max = 0u32;
+        for chunk in 0..8 {
+            let off = chunk * 32;
+            max = ct_max(max, infinity_norm_chunk(&self.0[off..off + 32]));
+        }
+        max
     }
 
     fn power2round(&self) -> (Self, Self) {
@@ -327,7 +335,11 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
     }
 
     fn infinity_norm(&self) -> u32 {
-        self.0.iter().map(AlgebraExt::infinity_norm).fold(0, ct_max)
+        let mut max = 0u32;
+        for i in 0..K::USIZE {
+            max = ct_max(max, self.0[i].infinity_norm());
+        }
+        max
     }
 
     fn power2round(&self) -> (Self, Self) {

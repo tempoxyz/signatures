@@ -21,14 +21,14 @@ set_option maxRecDepth 2048
 namespace slh_dsa_extract_harness
 
 /-- [slh_dsa::verifying_key::PkSeed::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/verifying_key.rs', lines 26:0-26:38
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/verifying_key.rs', lines 26:0-26:38
     Name pattern: [slh_dsa::verifying_key::PkSeed<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[reducible, rust_type
   "slh_dsa::verifying_key::PkSeed<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
 def slh_dsa.verifying_key.PkSeed := Array Std.U8 16#usize
 
 /-- [slh_dsa::verifying_key::VerifyingKey::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/verifying_key.rs', lines 50:0-50:40
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/verifying_key.rs', lines 50:0-50:40
     Name pattern: [slh_dsa::verifying_key::VerifyingKey<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -38,6 +38,12 @@ structure slh_dsa.verifying_key.VerifyingKey where
   pk_root : Array Std.U8 16#usize
   deriving DecidableEq
 
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.verifying_key.VerifyingKey where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { pk_seed := __f0, pk_root := __f1 }
+
 /-- [signature::error::Error]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0/src/error.rs', lines 25:0-25:16
     Name pattern: [signature::error::Error]
@@ -46,7 +52,7 @@ structure slh_dsa.verifying_key.VerifyingKey where
 def signature.error.Error := Unit
 
 /-- [slh_dsa::verifying_key::VerifyingKey#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/verifying_key.rs', lines 50:0-50:40
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/verifying_key.rs', lines 50:0-50:40
     Name pattern: [slh_dsa::verifying_key::VerifyingKey#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -56,22 +62,106 @@ structure slh_dsa.verifying_key.VerifyingKey_1 where
   pk_root : Array Std.U8 16#usize
   deriving DecidableEq
 
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.verifying_key.VerifyingKey_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { pk_seed := __f0, pk_root := __f1 }
+
+/-- [slh_dsa::fors::ForsMTSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 7:0-7:42
+    Name pattern: [slh_dsa::fors::ForsMTSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[rust_type
+  "slh_dsa::fors::ForsMTSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+structure slh_dsa.fors.ForsMTSig where
+  sk : Array Std.U8 16#usize
+  auth : Array (Array Std.U8 16#usize) 12#usize
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.fors.ForsMTSig where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { sk := __f0, auth := __f1 }
+
+/-- [slh_dsa::wots::WotsSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/wots.rs', lines 21:0-21:40
+    Name pattern: [slh_dsa::wots::WotsSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::wots::WotsSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.wots.WotsSig := Array (Array Std.U8 16#usize) 35#usize
+
+/-- [slh_dsa::xmss::XmssSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/xmss.rs', lines 7:0-7:40
+    Name pattern: [slh_dsa::xmss::XmssSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[rust_type
+  "slh_dsa::xmss::XmssSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+structure slh_dsa.xmss.XmssSig where
+  sig : slh_dsa.wots.WotsSig
+  auth : Array (Array Std.U8 16#usize) 9#usize
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.xmss.XmssSig where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { sig := __f0, auth := __f1 }
+
+/-- [slh_dsa::fors::ForsMTSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 7:0-7:42
+    Name pattern: [slh_dsa::fors::ForsMTSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[rust_type
+  "slh_dsa::fors::ForsMTSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+structure slh_dsa.fors.ForsMTSig_1 where
+  sk : Array Std.U8 16#usize
+  auth : Array (Array Std.U8 16#usize) 12#usize
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.fors.ForsMTSig_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { sk := __f0, auth := __f1 }
+
+/-- [slh_dsa::wots::WotsSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/wots.rs', lines 21:0-21:40
+    Name pattern: [slh_dsa::wots::WotsSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::wots::WotsSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.wots.WotsSig_1 := Array (Array Std.U8 16#usize) 35#usize
+
+/-- [slh_dsa::xmss::XmssSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/xmss.rs', lines 7:0-7:40
+    Name pattern: [slh_dsa::xmss::XmssSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[rust_type
+  "slh_dsa::xmss::XmssSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+structure slh_dsa.xmss.XmssSig_1 where
+  sig : slh_dsa.wots.WotsSig_1
+  auth : Array (Array Std.U8 16#usize) 9#usize
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.xmss.XmssSig_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { sig := __f0, auth := __f1 }
+
 /-- [slh_dsa::signing_key::SkPrf::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/signing_key.rs', lines 53:0-53:37
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signing_key.rs', lines 53:0-53:37
     Name pattern: [slh_dsa::signing_key::SkPrf<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[reducible, rust_type
   "slh_dsa::signing_key::SkPrf<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
 def slh_dsa.signing_key.SkPrf := Array Std.U8 16#usize
 
 /-- [slh_dsa::signing_key::SkSeed::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/signing_key.rs', lines 31:0-31:38
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signing_key.rs', lines 31:0-31:38
     Name pattern: [slh_dsa::signing_key::SkSeed<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[reducible, rust_type
   "slh_dsa::signing_key::SkSeed<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
 def slh_dsa.signing_key.SkSeed := Array Std.U8 16#usize
 
 /-- [slh_dsa::signing_key::SigningKey::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/signing_key.rs', lines 76:0-76:38
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signing_key.rs', lines 76:0-76:38
     Name pattern: [slh_dsa::signing_key::SigningKey<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -82,102 +172,29 @@ structure slh_dsa.signing_key.SigningKey where
   verifying_key : slh_dsa.verifying_key.VerifyingKey
   deriving DecidableEq
 
-/-- [slh_dsa::signing_key::SigningKey#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/signing_key.rs', lines 76:0-76:38
-    Name pattern: [slh_dsa::signing_key::SigningKey#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Visibility: public -/
-@[rust_type
-  "slh_dsa::signing_key::SigningKey#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-structure slh_dsa.signing_key.SigningKey_1 where
-  sk_seed : slh_dsa.signing_key.SkSeed
-  sk_prf : slh_dsa.signing_key.SkPrf
-  verifying_key : slh_dsa.verifying_key.VerifyingKey_1
-  deriving DecidableEq
-
-/-- [slh_dsa::fors::ForsMTSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/fors.rs', lines 7:0-7:42
-    Name pattern: [slh_dsa::fors::ForsMTSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[rust_type
-  "slh_dsa::fors::ForsMTSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-structure slh_dsa.fors.ForsMTSig where
-  sk : Array Std.U8 16#usize
-  auth : Array (Array Std.U8 16#usize) 12#usize
-  deriving DecidableEq
-
-/-- [slh_dsa::wots::WotsSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/wots.rs', lines 21:0-21:40
-    Name pattern: [slh_dsa::wots::WotsSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[reducible, rust_type
-  "slh_dsa::wots::WotsSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-def slh_dsa.wots.WotsSig := Array (Array Std.U8 16#usize) 35#usize
-
-/-- [slh_dsa::xmss::XmssSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/xmss.rs', lines 7:0-7:40
-    Name pattern: [slh_dsa::xmss::XmssSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[rust_type
-  "slh_dsa::xmss::XmssSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-structure slh_dsa.xmss.XmssSig where
-  sig : slh_dsa.wots.WotsSig
-  auth : Array (Array Std.U8 16#usize) 9#usize
-  deriving DecidableEq
-
-/-- [slh_dsa::fors::ForsMTSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/fors.rs', lines 7:0-7:42
-    Name pattern: [slh_dsa::fors::ForsMTSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[rust_type
-  "slh_dsa::fors::ForsMTSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-structure slh_dsa.fors.ForsMTSig_1 where
-  sk : Array Std.U8 16#usize
-  auth : Array (Array Std.U8 16#usize) 12#usize
-  deriving DecidableEq
-
-/-- [slh_dsa::wots::WotsSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/wots.rs', lines 21:0-21:40
-    Name pattern: [slh_dsa::wots::WotsSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[reducible, rust_type
-  "slh_dsa::wots::WotsSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-def slh_dsa.wots.WotsSig_1 := Array (Array Std.U8 16#usize) 35#usize
-
-/-- [slh_dsa::xmss::XmssSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/xmss.rs', lines 7:0-7:40
-    Name pattern: [slh_dsa::xmss::XmssSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[rust_type
-  "slh_dsa::xmss::XmssSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-structure slh_dsa.xmss.XmssSig_1 where
-  sig : slh_dsa.wots.WotsSig_1
-  auth : Array (Array Std.U8 16#usize) 9#usize
-  deriving DecidableEq
-
-/-- [slh_dsa::fors::ForsSignature::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/fors.rs', lines 71:0-71:46
-    Name pattern: [slh_dsa::fors::ForsSignature<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[reducible, rust_type
-  "slh_dsa::fors::ForsSignature<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-def slh_dsa.fors.ForsSignature := Array slh_dsa.fors.ForsMTSig 14#usize
-
-/-- [slh_dsa::fors::ForsSignature#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/fors.rs', lines 71:0-71:46
-    Name pattern: [slh_dsa::fors::ForsSignature#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
-@[reducible, rust_type
-  "slh_dsa::fors::ForsSignature#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-def slh_dsa.fors.ForsSignature_1 := Array slh_dsa.fors.ForsMTSig_1 14#usize
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.signing_key.SigningKey where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { sk_seed := __f0, sk_prf := __f1, verifying_key := __f2 }
 
 /-- [slh_dsa::hypertree::HypertreeSig::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/hypertree.rs', lines 11:0-11:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hypertree.rs', lines 11:0-11:50
     Name pattern: [slh_dsa::hypertree::HypertreeSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
 @[reducible, rust_type
   "slh_dsa::hypertree::HypertreeSig<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
 def slh_dsa.hypertree.HypertreeSig := Array slh_dsa.xmss.XmssSig 7#usize
 
-/-- [slh_dsa::hypertree::HypertreeSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/hypertree.rs', lines 11:0-11:50
-    Name pattern: [slh_dsa::hypertree::HypertreeSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+/-- [slh_dsa::fors::ForsSignature::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 71:0-71:46
+    Name pattern: [slh_dsa::fors::ForsSignature<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
 @[reducible, rust_type
-  "slh_dsa::hypertree::HypertreeSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
-def slh_dsa.hypertree.HypertreeSig_1 := Array slh_dsa.xmss.XmssSig_1 7#usize
+  "slh_dsa::fors::ForsSignature<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.fors.ForsSignature := Array slh_dsa.fors.ForsMTSig 14#usize
 
 /-- [slh_dsa::signature_encoding::Signature::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/signature_encoding.rs', lines 34:0-34:37
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signature_encoding.rs', lines 34:0-34:37
     Name pattern: [slh_dsa::signature_encoding::Signature<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -188,8 +205,48 @@ structure slh_dsa.signature_encoding.Signature where
   ht_sig : slh_dsa.hypertree.HypertreeSig
   deriving DecidableEq
 
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.signature_encoding.Signature where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { randomizer := __f0, fors_sig := __f1, ht_sig := __f2 }
+
+/-- [slh_dsa::signing_key::SigningKey#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signing_key.rs', lines 76:0-76:38
+    Name pattern: [slh_dsa::signing_key::SigningKey#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Visibility: public -/
+@[rust_type
+  "slh_dsa::signing_key::SigningKey#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+structure slh_dsa.signing_key.SigningKey_1 where
+  sk_seed : slh_dsa.signing_key.SkSeed
+  sk_prf : slh_dsa.signing_key.SkPrf
+  verifying_key : slh_dsa.verifying_key.VerifyingKey_1
+  deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.signing_key.SigningKey_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { sk_seed := __f0, sk_prf := __f1, verifying_key := __f2 }
+
+/-- [slh_dsa::hypertree::HypertreeSig#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/hypertree.rs', lines 11:0-11:50
+    Name pattern: [slh_dsa::hypertree::HypertreeSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::hypertree::HypertreeSig#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.hypertree.HypertreeSig_1 := Array slh_dsa.xmss.XmssSig_1 7#usize
+
+/-- [slh_dsa::fors::ForsSignature#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/fors.rs', lines 71:0-71:46
+    Name pattern: [slh_dsa::fors::ForsSignature#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
+@[reducible, rust_type
+  "slh_dsa::fors::ForsSignature#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
+def slh_dsa.fors.ForsSignature_1 := Array slh_dsa.fors.ForsMTSig_1 14#usize
+
 /-- [slh_dsa::signature_encoding::Signature#1::<slh_dsa::hashes::sha2::Sha2L1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '/home/hand/pyramid-workspace/wt/sig-slh-dsa/slh-dsa/src/signature_encoding.rs', lines 34:0-34:37
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/slh-dsa/src/signature_encoding.rs', lines 34:0-34:37
     Name pattern: [slh_dsa::signature_encoding::Signature#1<slh_dsa::hashes::sha2::Sha2L1<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -199,5 +256,12 @@ structure slh_dsa.signature_encoding.Signature_1 where
   fors_sig : slh_dsa.fors.ForsSignature_1
   ht_sig : slh_dsa.hypertree.HypertreeSig_1
   deriving DecidableEq
+
+instance : Aeneas.Std.Mono.MonoDefault slh_dsa.signature_encoding.Signature_1 where
+  default := do
+    let __f0 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f1 ← Aeneas.Std.Mono.MonoDefault.default
+    let __f2 ← Aeneas.Std.Mono.MonoDefault.default
+    ok { randomizer := __f0, fors_sig := __f1, ht_sig := __f2 }
 
 end slh_dsa_extract_harness

@@ -26,7 +26,7 @@ noncomputable section
 namespace ml_dsa_extract_harness
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::Q]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 65:12-65:30; this code is generated from a macro invocation at: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 13:0-13:67
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 65:12-65:30; this code is generated from a macro invocation at: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 13:0-13:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::Q]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -35,7 +35,7 @@ def ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q : Std.U32 :=
   8380417#u32
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::small_reduce]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 74:12-74:54; this code is generated from a macro invocation at: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 13:0-13:67
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 74:12-74:54; this code is generated from a macro invocation at: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 13:0-13:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::small_reduce]
     Visibility: public -/
 @[rust_fun
@@ -51,7 +51,7 @@ def ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.small_reduce
   x - i
 
 /-- [ml_dsa::algebra::{impl core::cmp::PartialEq<ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>> for ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::eq::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 25:23-25:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 25:23-25:32
     Name pattern: [ml_dsa::algebra::{core::cmp::PartialEq<ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>, ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>>}::eq<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
     Visibility: public -/
 @[rust_fun
@@ -64,7 +64,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::algebra::{impl core::cmp::PartialEq<ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>> for ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::eq::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 25:23-25:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 25:23-25:32
     Name pattern: [ml_dsa::algebra::{core::cmp::PartialEq<ml_dsa::algebra::NttMatrix<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>, ml_dsa::algebra::NttMatrix<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>}::eq<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_fun
@@ -77,7 +77,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::algebra::{impl core::cmp::PartialEq<ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>> for ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::eq::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 25:23-25:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 25:23-25:32
     Name pattern: [ml_dsa::algebra::{core::cmp::PartialEq<ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::eq<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
     Visibility: public -/
 @[rust_fun
@@ -227,7 +227,7 @@ def I32.Insts.Module_latticeMontgomeryLane.widening_mul
   module_lattice.montgomery.mul_i32 a b
 
 /-- [ml_dsa::algebra::div_rem::SHIFT]
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 75:4-75:20
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 75:4-75:20
     Name pattern: [ml_dsa::algebra::div_rem::SHIFT] -/
 @[global_simps, irreducible, rust_const "ml_dsa::algebra::div_rem::SHIFT"]
 def ml_dsa.algebra.div_rem.SHIFT : Result Std.U32 := do
@@ -237,7 +237,7 @@ def ml_dsa.algebra.div_rem.SHIFT : Result Std.U32 := do
   i + 1#u32
 
 /-- [ml_dsa::algebra::div_rem::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 74:0-74:45
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 74:0-74:45
     Name pattern: [ml_dsa::algebra::div_rem<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::div_rem<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -290,7 +290,7 @@ def typenum.uint.UInt_31.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   523776#u32
 
 /-- [ml_dsa::algebra::div_rem#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 74:0-74:45
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 74:0-74:45
     Name pattern: [ml_dsa::algebra::div_rem#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::div_rem#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -335,30 +335,30 @@ def ml_dsa.algebra.div_rem_1 (x : Std.U32) : Result (Std.U32 × Std.U32) := do
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
-    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
-  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>"]
-def typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>"]
+def typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   8192#u32
 
 /-- [ml_dsa::algebra::div_rem#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 74:0-74:45
-    Name pattern: [ml_dsa::algebra::div_rem#2<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 74:0-74:45
+    Name pattern: [ml_dsa::algebra::div_rem#2<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
-  "ml_dsa::algebra::div_rem#2<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+  "ml_dsa::algebra::div_rem#2<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
 def ml_dsa.algebra.div_rem_2 (x : Std.U32) : Result (Std.U32 × Std.U32) := do
   let b ←
     core.num.U32.is_power_of_two
-      typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32
+      typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32
   if b
   then
     let i ←
       core.num.U32.trailing_zeros
-        typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32
+        typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32
     let i1 ← x >>> i
     let i2 ←
-      typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32 - 1#u32
+      typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32 - 1#u32
     let i3 ← lift (x &&& i2)
     ok (i1, i3)
   else
@@ -371,20 +371,239 @@ def ml_dsa.algebra.div_rem_2 (x : Std.U32) : Result (Std.U32 × Std.U32) := do
     let quotient ← U32.Insts.Module_latticeTruncateTruncateU64.truncate i4
     let i5 ←
       module_lattice.montgomery.wrapping_mul_u32 quotient
-        typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32
+        typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32
     let remainder ← x - i5
     let c ←
       Aeneas.Std.Mono.u32_ct_lt remainder
-        typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32
+        typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32
     let correct ← Aeneas.Std.Mono.choice_not c
     let i6 ← ctutils.choice.Choice.to_u8 correct
     let i7 ← lift (core.convert.num.FromU32U8.from i6)
     let i8 ← quotient + i7
     let i9 ←
       lift (core.num.U32.wrapping_sub remainder
-        typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32)
+        typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32)
     let i10 ← ctutils.choice.Choice.select_u32 correct remainder i9
     ok (i8, i10)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 177:4-179:5
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop_body, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop0.body
+  (x : Slice module_lattice.algebra.Elem) (half : Std.U32)
+  (iter : core.ops.range.Range Std.Usize) (upper : Array Std.U32 32#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U32
+    32#usize)) (Array Std.U32 32#usize))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done upper)
+  | some i =>
+    let e ← Slice.index_usize x i
+    let i1 ← lift (core.num.U32.wrapping_sub half e)
+    let i2 ← core.num.U32.cast_signed i1
+    let i3 ← i2 >>> 31#i32
+    let i4 ← core.num.I32.cast_unsigned i3
+    let (_, index_mut_usize_back) ← Array.index_mut_usize upper i
+    let upper1 := index_mut_usize_back i4
+    ok (cont (iter1, upper1))
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 177:4-179:5
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop0
+  (iter : core.ops.range.Range Std.Usize)
+  (x : Slice module_lattice.algebra.Elem) (half : Std.U32)
+  (upper : Array Std.U32 32#usize) :
+  Result (Array Std.U32 32#usize)
+  := do
+  loop
+    (fun (iter1, upper1) => ml_dsa.algebra.infinity_norm_chunk_loop0.body x
+      half iter1 upper1)
+    (iter, upper)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop body 1:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 182:4-184:5
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop_body, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop1.body
+  (x : Slice module_lattice.algebra.Elem) (upper : Array Std.U32 32#usize)
+  (iter : core.ops.range.Range Std.Usize) (v : Array Std.U32 32#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U32
+    32#usize)) (Array Std.U32 32#usize))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done v)
+  | some i =>
+    let e ← Slice.index_usize x i
+    let i1 ← ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q - e
+    let i2 ← lift (e ^^^ i1)
+    let i3 ← Array.index_usize upper i
+    let i4 ← lift (i2 &&& i3)
+    let (_, index_mut_usize_back) ← Array.index_mut_usize v i
+    let i5 ← lift (e ^^^ i4)
+    let v1 := index_mut_usize_back i5
+    ok (cont (iter1, v1))
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop 1:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 182:4-184:5
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop1
+  (iter : core.ops.range.Range Std.Usize)
+  (x : Slice module_lattice.algebra.Elem) (upper : Array Std.U32 32#usize)
+  (v : Array Std.U32 32#usize) :
+  Result (Array Std.U32 32#usize)
+  := do
+  loop
+    (fun (iter1, v1) => ml_dsa.algebra.infinity_norm_chunk_loop1.body x upper
+      iter1 v1)
+    (iter, v)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop body 3:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 190:8-192:9
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop_body, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop2_loop0.body
+  (v : Array Std.U32 32#usize) (len : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (less : Array Std.U32 16#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U32
+    16#usize)) (Array Std.U32 16#usize))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done less)
+  | some i =>
+    let i1 ← Array.index_usize v i
+    let i2 ← i + len
+    let i3 ← Array.index_usize v i2
+    let i4 ← lift (core.num.U32.wrapping_sub i1 i3)
+    let i5 ← core.num.U32.cast_signed i4
+    let i6 ← i5 >>> 31#i32
+    let i7 ← core.num.I32.cast_unsigned i6
+    let (_, index_mut_usize_back) ← Array.index_mut_usize less i
+    let less1 := index_mut_usize_back i7
+    ok (cont (iter1, less1))
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop 3:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 190:8-192:9
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop2_loop0
+  (iter : core.ops.range.Range Std.Usize) (v : Array Std.U32 32#usize)
+  (len : Std.Usize) (less : Array Std.U32 16#usize) :
+  Result (Array Std.U32 16#usize)
+  := do
+  loop
+    (fun (iter1, less1) => ml_dsa.algebra.infinity_norm_chunk_loop2_loop0.body
+      v len iter1 less1)
+    (iter, less)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop body 4:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 194:8-196:9
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop_body, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop2_loop1.body
+  (len : Std.Usize) (less : Array Std.U32 16#usize)
+  (iter : core.ops.range.Range Std.Usize) (v : Array Std.U32 32#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U32
+    32#usize)) (Array Std.U32 32#usize))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done v)
+  | some i =>
+    let i1 ← Array.index_usize v i
+    let i2 ← i + len
+    let i3 ← Array.index_usize v i2
+    let i4 ← lift (i1 ^^^ i3)
+    let i5 ← Array.index_usize less i
+    let i6 ← lift (i4 &&& i5)
+    let i7 ← lift (i1 ^^^ i6)
+    let (_, index_mut_usize_back) ← Array.index_mut_usize v i
+    let v1 := index_mut_usize_back i7
+    ok (cont (iter1, v1))
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop 4:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 194:8-196:9
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop2_loop1
+  (iter : core.ops.range.Range Std.Usize) (v : Array Std.U32 32#usize)
+  (len : Std.Usize) (less : Array Std.U32 16#usize) :
+  Result (Array Std.U32 32#usize)
+  := do
+  loop
+    (fun (iter1, v1) => ml_dsa.algebra.infinity_norm_chunk_loop2_loop1.body len
+      less iter1 v1)
+    (iter, v)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop body 2:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 187:4-198:5
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop_body, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop2.body
+  (v : Array Std.U32 32#usize) (len : Std.Usize) :
+  Result (ControlFlow ((Array Std.U32 32#usize) × Std.Usize) (Array Std.U32
+    32#usize))
+  := do
+  if len > 0#usize
+  then
+    let less := Array.repeat 16#usize 0#u32
+    let iter ←
+      Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := len }
+    let less1 ←
+      ml_dsa.algebra.infinity_norm_chunk_loop2_loop0 iter v len less
+    let (a, black_box_back) ← core.hint.black_box_1 less1
+    let iter1 ←
+      Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := len }
+    let less2 := black_box_back a
+    let v1 ← ml_dsa.algebra.infinity_norm_chunk_loop2_loop1 iter1 v len less2
+    let len1 ← len >>> 1#i32
+    ok (cont (v1, len1))
+  else ok (done v)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]: loop 2:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 187:4-198:5
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_loop, rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk_loop2
+  (v : Array Std.U32 32#usize) (len : Std.Usize) :
+  Result (Array Std.U32 32#usize)
+  := do
+  loop
+    (fun (v1, len1) => ml_dsa.algebra.infinity_norm_chunk_loop2.body v1 len1)
+    (v, len)
+
+/-- [ml_dsa::algebra::infinity_norm_chunk]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 173:0-173:41
+    Name pattern: [ml_dsa::algebra::infinity_norm_chunk] -/
+@[rust_fun "ml_dsa::algebra::infinity_norm_chunk"]
+def ml_dsa.algebra.infinity_norm_chunk
+  (x : Slice module_lattice.algebra.Elem) : Result Std.U32 := do
+  let half ←
+    ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q >>> 1#i32
+  let upper := Array.repeat 32#usize 0#u32
+  let iter ←
+    Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := 32#usize }
+  let upper1 ← ml_dsa.algebra.infinity_norm_chunk_loop0 iter x half upper
+  let (a, black_box_back) ← core.hint.black_box upper1
+  let v := Array.repeat 32#usize 0#u32
+  let upper2 := black_box_back a
+  let v1 ← ml_dsa.algebra.infinity_norm_chunk_loop1 iter x upper2 v
+  let v2 ← ml_dsa.algebra.infinity_norm_chunk_loop2 v1 16#usize
+  Array.index_usize v2 0#usize
+
+/-- [ml_dsa::algebra::ct_max]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 202:0-202:32
+    Name pattern: [ml_dsa::algebra::ct_max] -/
+@[rust_fun "ml_dsa::algebra::ct_max"]
+def ml_dsa.algebra.ct_max (a : Std.U32) (b : Std.U32) : Result Std.U32 := do
+  let c ← U32.Insts.CtutilsTraitsCt_gtCtGt.ct_gt a b
+  Aeneas.Std.Mono.u32_ct_select b a c
 
 /-- [module_lattice::algebra::{impl core::ops::arith::Sub<module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>> for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::sub::<ml_dsa::algebra::BaseField>]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 150:4-150:41
@@ -428,7 +647,7 @@ def module_lattice.algebra.Elem.Insts.CoreCloneClone.clone
   ok i
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::mod_plus_minus#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 240:4-240:49
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 244:4-244:49
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#1<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#1<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -454,7 +673,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus_1
   module_lattice.algebra.ElemBaseField.new i2
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::Decompose for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::decompose::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 212:4-212:59
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 216:4-216:59
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -487,7 +706,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose
   ok (r1_out, r0_out)
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::mod_plus_minus#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 240:4-240:49
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 244:4-244:49
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#2<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#2<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -513,7 +732,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus_2
   module_lattice.algebra.ElemBaseField.new i2
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::Decompose for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::decompose#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 212:4-212:59
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 216:4-216:59
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -546,10 +765,10 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose_1
   ok (r1_out, r0_out)
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::mod_plus_minus::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 240:4-240:49
-    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 244:4-244:49
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
-  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#49<typenum::uint::UInt#50<typenum::uint::UInt#51<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
 def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus
   (self : module_lattice.algebra.Elem) :
   Result module_lattice.algebra.Elem
@@ -559,12 +778,12 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus
   massert (decide (1#u32 < 32#u32))
   let i1 ←
     lift (Std.U32.wrapping_shr
-      typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32 1#u32)
+      typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32 1#u32)
   let c ← U32.Insts.CtutilsTraitsCt_gtCtGt.ct_gt raw_mod i1
   let in_lower_half ← Aeneas.Std.Mono.choice_not c
   let e ←
     module_lattice.algebra.ElemBaseField.new
-      typenum.uint.UInt_47.Insts.TypenumMarker_traitsUnsigned.U32
+      typenum.uint.UInt_55.Insts.TypenumMarker_traitsUnsigned.U32
   let e1 ←
     module_lattice.algebra.Elem.Insts.CoreOpsArithSubElemBaseField.sub raw_mod
       e
@@ -572,7 +791,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus
   module_lattice.algebra.ElemBaseField.new i2
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::infinity_norm]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 258:4-258:34
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 262:4-262:34
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::infinity_norm] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::infinity_norm"]
@@ -589,16 +808,16 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
-    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#52<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#69<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
-  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#52<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>"]
-def typenum.uint.UInt_52.Insts.TypenumMarker_traitsUnsigned.USIZE
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#69<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>"]
+def typenum.uint.UInt_69.Insts.TypenumMarker_traitsUnsigned.USIZE
   : Std.Usize :=
   13#usize
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::power2round]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 269:4-269:41
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 273:4-273:41
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::power2round] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::power2round"]
@@ -613,12 +832,12 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.power2round
   let e ←
     module_lattice.algebra.Elem.Insts.CoreOpsArithSubElemBaseField.sub r_plus
       r0
-  let i ← e >>> typenum.uint.UInt_52.Insts.TypenumMarker_traitsUnsigned.USIZE
+  let i ← e >>> typenum.uint.UInt_69.Insts.TypenumMarker_traitsUnsigned.USIZE
   let r1 ← module_lattice.algebra.ElemBaseField.new i
   ok (r1, r0)
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::high_bits::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 281:4-281:52
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 285:4-285:52
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -631,7 +850,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits
   ok e
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::high_bits#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 281:4-281:52
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 285:4-285:52
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -644,7 +863,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits_1
   ok e
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::low_bits::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 286:4-286:51
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 290:4-290:51
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -657,7 +876,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits
   ok e
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::low_bits#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/algebra.rs', lines 286:4-286:51
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 290:4-290:51
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits#1<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -668,6 +887,1100 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits_1
   let (_, e) ←
     module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose_1 self
   ok e
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::infinity_norm]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 303:8-306:9
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::infinity_norm] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::infinity_norm"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop.body
+  (iter : core.ops.range.Range Std.Usize)
+  (self : module_lattice.algebra.Polynomial) (max : Std.U32) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Polynomial × Std.U32) Std.U32)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done max)
+  | some chunk =>
+    let off ← chunk * 32#usize
+    let i ← off + 32#usize
+    let s ←
+      Aeneas.Std.Mono.array_index_range self { start := off, «end» := i }
+    let i1 ← ml_dsa.algebra.infinity_norm_chunk s
+    let max1 ← ml_dsa.algebra.ct_max max i1
+    ok (cont (iter1, self, max1))
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::infinity_norm]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 303:8-306:9
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::infinity_norm] -/
+@[rust_loop, rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::infinity_norm"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop
+  (iter : core.ops.range.Range Std.Usize)
+  (self : module_lattice.algebra.Polynomial) (max : Std.U32) :
+  Result Std.U32
+  := do
+  loop
+    (fun (iter1, self1, max1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop.body
+      iter1 self1 max1)
+    (iter, self, max)
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::infinity_norm]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 300:4-300:34
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::infinity_norm] -/
+@[rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::infinity_norm"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
+  (self : module_lattice.algebra.Polynomial) : Result Std.U32 := do
+  let iter ←
+    Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := 8#usize }
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop
+    iter self 0#u32
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>"]
+def typenum.uint.UInt_14.Insts.TypenumMarker_traitsUnsigned.USIZE
+  : Std.Usize :=
+  5#usize
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::infinity_norm::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 339:8-341:9
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::infinity_norm<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::infinity_norm<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+def
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop.body
+  (iter : core.ops.range.Range Std.Usize)
+  (self : module_lattice.algebra.Vector_1) (max : Std.U32) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Vector_1 × Std.U32) Std.U32)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done max)
+  | some i =>
+    let p ← Aeneas.Std.Mono.ha_index_usize self i
+    let i1 ←
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
+        p
+    let max1 ← ml_dsa.algebra.ct_max max i1
+    ok (cont (iter1, self, max1))
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::infinity_norm::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 339:8-341:9
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::infinity_norm<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::infinity_norm<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+def
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop
+  (iter : core.ops.range.Range Std.Usize)
+  (self : module_lattice.algebra.Vector_1) (max : Std.U32) :
+  Result Std.U32
+  := do
+  loop
+    (fun (iter1, self1, max1) =>
+      module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop.body
+      iter1 self1 max1)
+    (iter, self, max)
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::infinity_norm::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/algebra.rs', lines 337:4-337:34
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::infinity_norm<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
+@[rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::infinity_norm<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
+def module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
+  (self : module_lattice.algebra.Vector_1) : Result Std.U32 := do
+  let iter ←
+    Aeneas.Std.Mono.range_into_iter
+      {
+        start := 0#usize,
+        «end» :=
+          typenum.uint.UInt_14.Insts.TypenumMarker_traitsUnsigned.USIZE
+      }
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm_loop
+    iter self 0#u32
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>"]
+def typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE
+  : Std.Usize :=
+  20#usize
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>"]
+def typenum.uint.UInt_4.Insts.TypenumMarker_traitsUnsigned.USIZE : Std.Usize :=
+  2#usize
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>"]
+def typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
+  20#u32
+
+/-- [module_lattice::algebra::{impl core::default::Default for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::default::<ml_dsa::algebra::BaseField>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 170:22-170:29
+    Name pattern: [module_lattice::algebra::{core::default::Default<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::default<ml_dsa::algebra::BaseField>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::algebra::{core::default::Default<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>>}::default<ml_dsa::algebra::BaseField>"]
+def module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
+  : Result module_lattice.algebra.Polynomial := do
+  let a ← Aeneas.Std.Mono.ha_default
+  ok a
+
+/-- [ml_dsa::encode::simple_bit_unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 1:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 68:8-71:9
+    Name pattern: [ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
+def ml_dsa.encode.simple_bit_unpack_loop0_loop0.body
+  (mask : Std.U128) (v_off : Std.Usize) (x : Std.U128)
+  (iter : core.ops.range.Range Std.Usize)
+  (poly : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Polynomial) module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done poly)
+  | some j =>
+    let i ← typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE * j
+    let i1 ← x >>> i
+    let i2 ← lift (i1 &&& mask)
+    let val ← lift (UScalar.cast .U32 i2)
+    let e ← module_lattice.algebra.ElemBaseField.new val
+    let i3 ← v_off + j
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize poly i3
+    let a := ha_index_mut_usize_back e
+    ok (cont (iter1, a))
+
+/-- [ml_dsa::encode::simple_bit_unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop 1:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 68:8-71:9
+    Name pattern: [ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
+def ml_dsa.encode.simple_bit_unpack_loop0_loop0
+  (iter : core.ops.range.Range Std.Usize) (mask : Std.U128)
+  (poly : module_lattice.algebra.Polynomial) (v_off : Std.Usize) (x : Std.U128)
+  :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, poly1) => ml_dsa.encode.simple_bit_unpack_loop0_loop0.body
+      mask v_off x iter1 poly1)
+    (iter, poly)
+
+/-- [ml_dsa::encode::simple_bit_unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 62:4-72:5
+    Name pattern: [ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
+def ml_dsa.encode.simple_bit_unpack_loop0.body
+  (bytes : Array Std.U8 640#usize) (val_step : Std.Usize)
+  (byte_step : Std.Usize) (mask : Std.U128)
+  (iter : core.ops.range.Range Std.Usize)
+  (poly : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Polynomial) module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done poly)
+  | some block =>
+    let v_off ← block * val_step
+    let b_off ← block * byte_step
+    let xb := Array.repeat 16#usize 0#u8
+    let (s, array_index_mut_range_to_back) ←
+      Aeneas.Std.Mono.array_index_mut_range_to xb { «end» := byte_step }
+    let i ← b_off + byte_step
+    let s1 ←
+      Aeneas.Std.Mono.array_index_range bytes { start := b_off, «end» := i }
+    let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
+    let xb1 := array_index_mut_range_to_back s2
+    let x ← lift (core.num.U128.from_le_bytes xb1)
+    let iter2 ←
+      Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := val_step }
+    let poly1 ←
+      ml_dsa.encode.simple_bit_unpack_loop0_loop0 iter2 mask poly v_off x
+    ok (cont (iter1, poly1))
+
+/-- [ml_dsa::encode::simple_bit_unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 62:4-72:5
+    Name pattern: [ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
+def ml_dsa.encode.simple_bit_unpack_loop0
+  (iter : core.ops.range.Range Std.Usize) (bytes : Array Std.U8 640#usize)
+  (val_step : Std.Usize) (byte_step : Std.Usize) (mask : Std.U128)
+  (poly : module_lattice.algebra.Polynomial) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, poly1) => ml_dsa.encode.simple_bit_unpack_loop0.body bytes
+      val_step byte_step mask iter1 poly1)
+    (iter, poly)
+
+/-- [ml_dsa::encode::simple_bit_unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 53:0-55:15
+    Name pattern: [ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_fun
+  "ml_dsa::encode::simple_bit_unpack<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
+def ml_dsa.encode.simple_bit_unpack
+  (bytes : Array Std.U8 640#usize) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  let i ←
+    typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE *
+      typenum.uint.UInt_4.Insts.TypenumMarker_traitsUnsigned.USIZE
+  let byte_step ← i / 8#usize
+  let num_blocks ←
+    256#usize / typenum.uint.UInt_4.Insts.TypenumMarker_traitsUnsigned.USIZE
+  let i1 ←
+    1#u128 <<< typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.U32
+  let mask ← i1 - 1#u128
+  let poly ←
+    module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
+  let iter ←
+    Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := num_blocks }
+  ml_dsa.encode.simple_bit_unpack_loop0 iter bytes
+    typenum.uint.UInt_4.Insts.TypenumMarker_traitsUnsigned.USIZE byte_step mask
+    poly
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>"]
+def typenum.uint.UInt_85.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
+  524288#u32
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::U32<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::U32<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>"]
+def typenum.uint.UInt_76.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
+  524287#u32
+
+/-- [module_lattice::algebra::{impl core::ops::arith::Add<module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>> for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::add::<ml_dsa::algebra::BaseField>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 142:4-142:41
+    Name pattern: [module_lattice::algebra::{core::ops::arith::Add<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>, module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::add<ml_dsa::algebra::BaseField>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::algebra::{core::ops::arith::Add<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>, module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::add<ml_dsa::algebra::BaseField>"]
+def module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add
+  (self : module_lattice.algebra.Elem) (rhs : module_lattice.algebra.Elem) :
+  Result module_lattice.algebra.Elem
+  := do
+  let i ← Aeneas.Std.Mono.u32_add self rhs
+  let i1 ←
+    ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.small_reduce i
+  ok i1
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 1:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 165:16-168:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop0.body
+  (enc : Array Std.U8 640#usize) (b_off : Std.Usize) (hi : Std.U64)
+  (h_idx : Std.Usize) :
+  Result (ControlFlow (Std.U64 × Std.Usize) Std.U64)
+  := do
+  if h_idx > 8#usize
+  then
+    let h_idx1 ← h_idx - 1#usize
+    let i ← hi <<< 8#i32
+    let i1 ← b_off + h_idx1
+    let i2 ← Aeneas.Std.Mono.ha_index_usize enc i1
+    let i3 ← lift (core.convert.num.FromU64U8.from i2)
+    let hi1 ← lift (i ||| i3)
+    ok (cont (hi1, h_idx1))
+  else ok (done hi)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 1:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 165:16-168:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop0
+  (enc : Array Std.U8 640#usize) (b_off : Std.Usize) (hi : Std.U64)
+  (h_idx : Std.Usize) :
+  Result Std.U64
+  := do
+  loop
+    (fun (hi1, h_idx1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop0.body
+      enc b_off hi1 h_idx1)
+    (hi, h_idx)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 2:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 176:16-183:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop1.body
+  (mask : Std.U64) (vals : Array Std.U64 4#usize) (out_off : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Elem × module_lattice.algebra.Polynomial)
+    (module_lattice.algebra.Elem × module_lattice.algebra.Polynomial))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done (b, decoded))
+  | some k =>
+    let i ← Array.index_usize vals k
+    let i1 ← lift (i &&& mask)
+    let val ← lift (UScalar.cast .U32 i1)
+    let diff ← lift (core.num.U32.wrapping_sub b val)
+    let i2 ← diff >>> 31#i32
+    let i3 ← core.num.U32.wrapping_neg i2
+    let i4 ←
+      lift (ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q &&& i3)
+    let i5 ← lift (core.num.U32.wrapping_add diff i4)
+    let e ← module_lattice.algebra.ElemBaseField.new i5
+    let i6 ← out_off + k
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize decoded i6
+    let a := ha_index_mut_usize_back e
+    ok (cont (iter1, b, a))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 2:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 176:16-183:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop1
+  (iter : core.ops.range.Range Std.Usize) (b : module_lattice.algebra.Elem)
+  (mask : Std.U64) (decoded : module_lattice.algebra.Polynomial)
+  (vals : Array Std.U64 4#usize) (out_off : Std.Usize) :
+  Result (module_lattice.algebra.Elem × module_lattice.algebra.Polynomial)
+  := do
+  loop
+    (fun (iter1, b1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop1.body
+      mask vals out_off iter1 b1 decoded1)
+    (iter, b, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 150:12-184:13
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0.body
+  (enc : Array Std.U8 640#usize) (bits : Std.Usize) (mask : Std.U64)
+  (byte_step : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Elem × module_lattice.algebra.Polynomial)
+    module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done decoded)
+  | some block =>
+    let b_off ← block * byte_step
+    let i ← Aeneas.Std.Mono.ha_index_usize enc b_off
+    let i1 ← b_off + 1#usize
+    let i2 ← Aeneas.Std.Mono.ha_index_usize enc i1
+    let i3 ← b_off + 2#usize
+    let i4 ← Aeneas.Std.Mono.ha_index_usize enc i3
+    let i5 ← b_off + 3#usize
+    let i6 ← Aeneas.Std.Mono.ha_index_usize enc i5
+    let i7 ← b_off + 4#usize
+    let i8 ← Aeneas.Std.Mono.ha_index_usize enc i7
+    let i9 ← b_off + 5#usize
+    let i10 ← Aeneas.Std.Mono.ha_index_usize enc i9
+    let i11 ← b_off + 6#usize
+    let i12 ← Aeneas.Std.Mono.ha_index_usize enc i11
+    let i13 ← b_off + 7#usize
+    let i14 ← Aeneas.Std.Mono.ha_index_usize enc i13
+    let lo ←
+      lift (core.num.U64.from_le_bytes
+        (Array.make 8#usize [ i, i2, i4, i6, i8, i10, i12, i14 ]))
+    let hi ←
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop0
+        enc b_off 0#u64 byte_step
+    let i15 ← lo >>> bits
+    let i16 ← 2#usize * bits
+    let i17 ← lo >>> i16
+    let i18 ← 3#usize * bits
+    let i19 ← lo >>> i18
+    let i20 ← 64#usize - i18
+    let i21 ← hi <<< i20
+    let i22 ← lift (i19 ||| i21)
+    let out_off ← block * 4#usize
+    let iter2 ←
+      Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := 4#usize }
+    let (b1, decoded1) ←
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0_loop1
+        iter2 b mask decoded (Array.make 4#usize [ lo, i15, i17, i22 ]) out_off
+    ok (cont (iter1, b1, decoded1))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 150:12-184:13
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0
+  (iter : core.ops.range.Range Std.Usize) (enc : Array Std.U8 640#usize)
+  (b : module_lattice.algebra.Elem) (bits : Std.Usize) (mask : Std.U64)
+  (byte_step : Std.Usize) (decoded : module_lattice.algebra.Polynomial) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, b1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0.body
+      enc bits mask byte_step iter1 b1 decoded1)
+    (iter, b, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 3:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 190:8-194:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop1.body
+  (a : module_lattice.algebra.Elem) (b : module_lattice.algebra.Elem)
+  (iter : core.ops.range.Range Std.Usize)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Polynomial) module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done decoded)
+  | some i =>
+    let z ← Aeneas.Std.Mono.ha_index_usize decoded i
+    let e ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
+    massert (decide (z <= e))
+    let e1 ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithSubElemBaseField.sub b z
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize decoded i
+    let a1 := ha_index_mut_usize_back e1
+    ok (cont (iter1, a1))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 3:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 190:8-194:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop1
+  (iter : core.ops.range.Range Std.Usize) (a : module_lattice.algebra.Elem)
+  (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop1.body
+      a b iter1 decoded1)
+    (iter, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 5:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 165:16-168:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop0.body
+  (enc : Array Std.U8 640#usize) (b_off : Std.Usize) (hi : Std.U64)
+  (h_idx : Std.Usize) :
+  Result (ControlFlow (Std.U64 × Std.Usize) Std.U64)
+  := do
+  if h_idx > 8#usize
+  then
+    let h_idx1 ← h_idx - 1#usize
+    let i ← hi <<< 8#i32
+    let i1 ← b_off + h_idx1
+    let i2 ← Aeneas.Std.Mono.ha_index_usize enc i1
+    let i3 ← lift (core.convert.num.FromU64U8.from i2)
+    let hi1 ← lift (i ||| i3)
+    ok (cont (hi1, h_idx1))
+  else ok (done hi)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 5:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 165:16-168:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop0
+  (enc : Array Std.U8 640#usize) (b_off : Std.Usize) (hi : Std.U64)
+  (h_idx : Std.Usize) :
+  Result Std.U64
+  := do
+  loop
+    (fun (hi1, h_idx1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop0.body
+      enc b_off hi1 h_idx1)
+    (hi, h_idx)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 6:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 176:16-183:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop1.body
+  (mask : Std.U64) (vals : Array Std.U64 4#usize) (out_off : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize) (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Elem × module_lattice.algebra.Polynomial)
+    (module_lattice.algebra.Elem × module_lattice.algebra.Polynomial))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done (b, decoded))
+  | some k =>
+    let i ← Array.index_usize vals k
+    let i1 ← lift (i &&& mask)
+    let val ← lift (UScalar.cast .U32 i1)
+    let diff ← lift (core.num.U32.wrapping_sub b val)
+    let i2 ← diff >>> 31#i32
+    let i3 ← core.num.U32.wrapping_neg i2
+    let i4 ←
+      lift (ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q &&& i3)
+    let i5 ← lift (core.num.U32.wrapping_add diff i4)
+    let e ← module_lattice.algebra.ElemBaseField.new i5
+    let i6 ← out_off + k
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize decoded i6
+    let a := ha_index_mut_usize_back e
+    ok (cont (iter1, b, a))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 6:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 176:16-183:17
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop1
+  (iter : core.ops.range.Range Std.Usize) (b : module_lattice.algebra.Elem)
+  (mask : Std.U64) (decoded : module_lattice.algebra.Polynomial)
+  (vals : Array Std.U64 4#usize) (out_off : Std.Usize) :
+  Result (module_lattice.algebra.Elem × module_lattice.algebra.Polynomial)
+  := do
+  loop
+    (fun (iter1, b1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop1.body
+      mask vals out_off iter1 b1 decoded1)
+    (iter, b, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 4:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 150:12-184:13
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2.body
+  (enc : Array Std.U8 640#usize) (bits : Std.Usize) (mask : Std.U64)
+  (byte_step : Std.Usize) (iter : core.ops.range.Range Std.Usize)
+  (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Elem × module_lattice.algebra.Polynomial)
+    module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done decoded)
+  | some block =>
+    let b_off ← block * byte_step
+    let i ← Aeneas.Std.Mono.ha_index_usize enc b_off
+    let i1 ← b_off + 1#usize
+    let i2 ← Aeneas.Std.Mono.ha_index_usize enc i1
+    let i3 ← b_off + 2#usize
+    let i4 ← Aeneas.Std.Mono.ha_index_usize enc i3
+    let i5 ← b_off + 3#usize
+    let i6 ← Aeneas.Std.Mono.ha_index_usize enc i5
+    let i7 ← b_off + 4#usize
+    let i8 ← Aeneas.Std.Mono.ha_index_usize enc i7
+    let i9 ← b_off + 5#usize
+    let i10 ← Aeneas.Std.Mono.ha_index_usize enc i9
+    let i11 ← b_off + 6#usize
+    let i12 ← Aeneas.Std.Mono.ha_index_usize enc i11
+    let i13 ← b_off + 7#usize
+    let i14 ← Aeneas.Std.Mono.ha_index_usize enc i13
+    let lo ←
+      lift (core.num.U64.from_le_bytes
+        (Array.make 8#usize [ i, i2, i4, i6, i8, i10, i12, i14 ]))
+    let hi ←
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop0
+        enc b_off 0#u64 byte_step
+    let i15 ← lo >>> bits
+    let i16 ← 2#usize * bits
+    let i17 ← lo >>> i16
+    let i18 ← 3#usize * bits
+    let i19 ← lo >>> i18
+    let i20 ← 64#usize - i18
+    let i21 ← hi <<< i20
+    let i22 ← lift (i19 ||| i21)
+    let out_off ← block * 4#usize
+    let iter2 ←
+      Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := 4#usize }
+    let (b1, decoded1) ←
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2_loop1
+        iter2 b mask decoded (Array.make 4#usize [ lo, i15, i17, i22 ]) out_off
+    ok (cont (iter1, b1, decoded1))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 4:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 150:12-184:13
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2
+  (iter : core.ops.range.Range Std.Usize) (enc : Array Std.U8 640#usize)
+  (b : module_lattice.algebra.Elem) (bits : Std.Usize) (mask : Std.U64)
+  (byte_step : Std.Usize) (decoded : module_lattice.algebra.Polynomial) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, b1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2.body
+      enc bits mask byte_step iter1 b1 decoded1)
+    (iter, b, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 7:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 190:8-194:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop3.body
+  (a : module_lattice.algebra.Elem) (b : module_lattice.algebra.Elem)
+  (iter : core.ops.range.Range Std.Usize)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Polynomial) module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done decoded)
+  | some i =>
+    let z ← Aeneas.Std.Mono.ha_index_usize decoded i
+    let e ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
+    massert (decide (z <= e))
+    let e1 ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithSubElemBaseField.sub b z
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize decoded i
+    let a1 := ha_index_mut_usize_back e1
+    ok (cont (iter1, a1))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 7:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 190:8-194:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop3
+  (iter : core.ops.range.Range Std.Usize) (a : module_lattice.algebra.Elem)
+  (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop3.body
+      a b iter1 decoded1)
+    (iter, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 8:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 190:8-194:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop4.body
+  (a : module_lattice.algebra.Elem) (b : module_lattice.algebra.Elem)
+  (iter : core.ops.range.Range Std.Usize)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) ×
+    module_lattice.algebra.Polynomial) module_lattice.algebra.Polynomial)
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done decoded)
+  | some i =>
+    let z ← Aeneas.Std.Mono.ha_index_usize decoded i
+    let e ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
+    massert (decide (z <= e))
+    let e1 ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithSubElemBaseField.sub b z
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize decoded i
+    let a1 := ha_index_mut_usize_back e1
+    ok (cont (iter1, a1))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 8:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 190:8-194:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop4
+  (iter : core.ops.range.Range Std.Usize) (a : module_lattice.algebra.Elem)
+  (b : module_lattice.algebra.Elem)
+  (decoded : module_lattice.algebra.Polynomial) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  loop
+    (fun (iter1, decoded1) =>
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop4.body
+      a b iter1 decoded1)
+    (iter, decoded)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 138:4-138:57
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
+  (enc : Array Std.U8 640#usize) :
+  Result module_lattice.algebra.Polynomial
+  := do
+  let a ←
+    module_lattice.algebra.ElemBaseField.new
+      typenum.uint.UInt_76.Insts.TypenumMarker_traitsUnsigned.U32
+  let b ←
+    module_lattice.algebra.ElemBaseField.new
+      typenum.uint.UInt_85.Insts.TypenumMarker_traitsUnsigned.U32
+  if typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE = 18#usize
+  then
+    let e ←
+      module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
+    let i ←
+      1#u32 <<< typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE
+    let i1 ← i - 1#u32
+    if e = i1
+    then
+      let i2 ←
+        1#u64 <<< typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE
+      let mask ← i2 - 1#u64
+      let byte_step ←
+        typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE >>> 1#i32
+      let decoded ←
+        module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
+      let iter ←
+        Aeneas.Std.Mono.range_into_iter
+          { start := 0#usize, «end» := 64#usize }
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop0
+        iter enc b
+        typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE mask
+        byte_step decoded
+    else
+      let decoded ← ml_dsa.encode.simple_bit_unpack enc
+      let iter ←
+        Aeneas.Std.Mono.range_into_iter
+          { start := 0#usize, «end» := 256#usize }
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop1
+        iter a b decoded
+  else
+    if typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE = 20#usize
+    then
+      let e ←
+        module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
+      let i ←
+        1#u32 <<< typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE
+      let i1 ← i - 1#u32
+      if e = i1
+      then
+        let i2 ←
+          1#u64 <<<
+            typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE
+        let mask ← i2 - 1#u64
+        let byte_step ←
+          typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE >>>
+            1#i32
+        let decoded ←
+          module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
+        let iter ←
+          Aeneas.Std.Mono.range_into_iter
+            { start := 0#usize, «end» := 64#usize }
+        module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop2
+          iter enc b
+          typenum.uint.UInt_98.Insts.TypenumMarker_traitsUnsigned.USIZE mask
+          byte_step decoded
+      else
+        let decoded ← ml_dsa.encode.simple_bit_unpack enc
+        let iter ←
+          Aeneas.Std.Mono.range_into_iter
+            { start := 0#usize, «end» := 256#usize }
+        module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop3
+          iter a b decoded
+    else
+      let decoded ← ml_dsa.encode.simple_bit_unpack enc
+      let iter ←
+        Aeneas.Std.Mono.range_into_iter
+          { start := 0#usize, «end» := 256#usize }
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop4
+        iter a b decoded
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#93<typenum::uint::UInt#94<typenum::uint::UInt#95<typenum::uint::UInt#96<typenum::uint::UInt#97<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#94<typenum::uint::UInt#95<typenum::uint::UInt#96<typenum::uint::UInt#97<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#93<typenum::uint::UInt#94<typenum::uint::UInt#95<typenum::uint::UInt#96<typenum::uint::UInt#97<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#94<typenum::uint::UInt#95<typenum::uint::UInt#96<typenum::uint::UInt#97<typenum::uint::UInt#98<typenum::uint::UInt#99<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>"]
+def typenum.uint.UInt_93.Insts.TypenumMarker_traitsUnsigned.USIZE
+  : Std.Usize :=
+  640#usize
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 232:8-237:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
+  (enc : Array Std.U8 3200#usize) (poly_bytes : Std.Usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (polys : Array module_lattice.algebra.Polynomial 5#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array
+    module_lattice.algebra.Polynomial 5#usize)) (Array
+    module_lattice.algebra.Polynomial 5#usize))
+  := do
+  let (o, iter1) ← Aeneas.Std.Mono.range_next_usize iter
+  match o with
+  | none => ok (done polys)
+  | some i =>
+    let off ← i * poly_bytes
+    let chunk ← Aeneas.Std.Mono.ha_default
+    let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice chunk
+    let i1 ← off + poly_bytes
+    let s1 ←
+      Aeneas.Std.Mono.array_index_range enc { start := off, «end» := i1 }
+    let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
+    let chunk1 := ha_as_mut_slice_back s2
+    let p ←
+      module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
+        chunk1
+    let (_, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize polys i
+    let polys1 := ha_index_mut_usize_back p
+    ok (cont (iter1, polys1))
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 232:8-237:9
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop
+  (iter : core.ops.range.Range Std.Usize) (enc : Array Std.U8 3200#usize)
+  (poly_bytes : Std.Usize)
+  (polys : Array module_lattice.algebra.Polynomial 5#usize) :
+  Result (Array module_lattice.algebra.Polynomial 5#usize)
+  := do
+  loop
+    (fun (iter1, polys1) =>
+      module_lattice.algebra.Vector_1.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
+      enc poly_bytes iter1 polys1)
+    (iter, polys)
+
+/-- [ml_dsa::encode::{impl ml_dsa::encode::BitPack<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::unpack::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/encode.rs', lines 229:4-229:56
+    Name pattern: [ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
+@[rust_fun
+  "ml_dsa::encode::{ml_dsa::encode::BitPack<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::unpack<typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#76<typenum::uint::UInt#77<typenum::uint::UInt#78<typenum::uint::UInt#79<typenum::uint::UInt#80<typenum::uint::UInt#81<typenum::uint::UInt#82<typenum::uint::UInt#83<typenum::uint::UInt#84<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#15<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#85<typenum::uint::UInt#86<typenum::uint::UInt#87<typenum::uint::UInt#88<typenum::uint::UInt#89<typenum::uint::UInt#90<typenum::uint::UInt#55<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#59<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#11<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
+def
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
+  (enc : Array Std.U8 3200#usize) :
+  Result module_lattice.algebra.Vector_1
+  := do
+  let polys ← Aeneas.Std.Mono.ha_default
+  let iter ←
+    Aeneas.Std.Mono.range_into_iter
+      {
+        start := 0#usize,
+        «end» :=
+          typenum.uint.UInt_14.Insts.TypenumMarker_traitsUnsigned.USIZE
+      }
+  let polys1 ←
+    module_lattice.algebra.Vector_1.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop
+      iter enc typenum.uint.UInt_93.Insts.TypenumMarker_traitsUnsigned.USIZE
+      polys
+  ok polys1
+
+/-- [ml_dsa::hint::check_hint_cuts]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 104:4-113:1
+    Name pattern: [ml_dsa::hint::check_hint_cuts] -/
+@[rust_loop_body, rust_fun "ml_dsa::hint::check_hint_cuts"]
+def ml_dsa.hint.check_hint_cuts_loop.body
+  (cuts : Slice Std.U8) (omega : Std.Usize) (prev_cut : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow (Std.Usize × Std.Usize) (Option Std.Usize))
+  := do
+  let i1 := Slice.len cuts
+  if i < i1
+  then
+    let i2 ← Slice.index_usize cuts i
+    let cut ← lift (core.convert.num.FromUsizeU8.from i2)
+    if cut < prev_cut
+    then ok (done none)
+    else
+      if cut > omega
+      then ok (done none)
+      else let i3 ← i + 1#usize
+           ok (cont (cut, i3))
+  else ok (done (some prev_cut))
+
+/-- [ml_dsa::hint::check_hint_cuts]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 104:4-113:1
+    Name pattern: [ml_dsa::hint::check_hint_cuts] -/
+@[rust_loop, rust_fun "ml_dsa::hint::check_hint_cuts"]
+def ml_dsa.hint.check_hint_cuts_loop
+  (cuts : Slice Std.U8) (omega : Std.Usize) (prev_cut : Std.Usize)
+  (i : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  loop
+    (fun (prev_cut1, i1) => ml_dsa.hint.check_hint_cuts_loop.body cuts omega
+      prev_cut1 i1)
+    (prev_cut, i)
+
+/-- [ml_dsa::hint::check_hint_cuts]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 101:0-101:62
+    Name pattern: [ml_dsa::hint::check_hint_cuts] -/
+@[reducible, rust_fun "ml_dsa::hint::check_hint_cuts"]
+def ml_dsa.hint.check_hint_cuts
+  (cuts : Slice Std.U8) (omega : Std.Usize) : Result (Option Std.Usize) := do
+  ml_dsa.hint.check_hint_cuts_loop cuts omega 0#usize 0#usize
+
+/-- [ml_dsa::hint::check_hint_zero_tail]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 118:4-125:1
+    Name pattern: [ml_dsa::hint::check_hint_zero_tail] -/
+@[rust_loop_body, rust_fun "ml_dsa::hint::check_hint_zero_tail"]
+def ml_dsa.hint.check_hint_zero_tail_loop.body
+  (indices : Slice Std.U8) (j : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i := Slice.len indices
+  if j < i
+  then
+    let i1 ← Slice.index_usize indices j
+    if i1 != 0#u8
+    then ok (done false)
+    else let j1 ← j + 1#usize
+         ok (cont j1)
+  else ok (done true)
+
+/-- [ml_dsa::hint::check_hint_zero_tail]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 118:4-125:1
+    Name pattern: [ml_dsa::hint::check_hint_zero_tail] -/
+@[rust_loop, rust_fun "ml_dsa::hint::check_hint_zero_tail"]
+def ml_dsa.hint.check_hint_zero_tail_loop
+  (indices : Slice Std.U8) (j : Std.Usize) : Result Bool := do
+  loop
+    (fun j1 => ml_dsa.hint.check_hint_zero_tail_loop.body indices j1)
+    j
+
+/-- [ml_dsa::hint::check_hint_zero_tail]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 116:0-116:63
+    Name pattern: [ml_dsa::hint::check_hint_zero_tail] -/
+@[reducible, rust_fun "ml_dsa::hint::check_hint_zero_tail"]
+def ml_dsa.hint.check_hint_zero_tail
+  (indices : Slice Std.U8) (max_cut : Std.Usize) : Result Bool := do
+  ml_dsa.hint.check_hint_zero_tail_loop indices max_cut
+
+/-- [ml_dsa::hint::unpack_poly_hints]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 130:4-139:1
+    Name pattern: [ml_dsa::hint::unpack_poly_hints] -/
+@[rust_loop_body, rust_fun "ml_dsa::hint::unpack_poly_hints"]
+def ml_dsa.hint.unpack_poly_hints_loop.body
+  (indices : Slice Std.U8) (out : Array Bool 256#usize) (pos : Std.Usize) :
+  Result (ControlFlow ((Array Bool 256#usize) × Std.Usize) (Bool × (Array
+    Bool 256#usize)))
+  := do
+  let i := Slice.len indices
+  if pos < i
+  then
+    let i1 ← Slice.index_usize indices pos
+    let idx ← lift (core.convert.num.FromUsizeU8.from i1)
+    if pos > 0#usize
+    then
+      let i2 ← pos - 1#usize
+      let i3 ← Slice.index_usize indices i2
+      let i4 ← lift (core.convert.num.FromUsizeU8.from i3)
+      if idx <= i4
+      then ok (done (false, out))
+      else
+        let (_, ha_index_mut_usize_back) ←
+          Aeneas.Std.Mono.ha_index_mut_usize out idx
+        let pos1 ← pos + 1#usize
+        let out1 := ha_index_mut_usize_back true
+        ok (cont (out1, pos1))
+    else
+      let (_, ha_index_mut_usize_back) ←
+        Aeneas.Std.Mono.ha_index_mut_usize out idx
+      let pos1 ← pos + 1#usize
+      let out1 := ha_index_mut_usize_back true
+      ok (cont (out1, pos1))
+  else ok (done (true, out))
+
+/-- [ml_dsa::hint::unpack_poly_hints]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 130:4-139:1
+    Name pattern: [ml_dsa::hint::unpack_poly_hints] -/
+@[rust_loop, rust_fun "ml_dsa::hint::unpack_poly_hints"]
+def ml_dsa.hint.unpack_poly_hints_loop
+  (indices : Slice Std.U8) (out : Array Bool 256#usize) (pos : Std.Usize) :
+  Result (Bool × (Array Bool 256#usize))
+  := do
+  loop
+    (fun (out1, pos1) => ml_dsa.hint.unpack_poly_hints_loop.body indices out1
+      pos1)
+    (out, pos)
+
+/-- [ml_dsa::hint::unpack_poly_hints]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 128:0-128:73
+    Name pattern: [ml_dsa::hint::unpack_poly_hints] -/
+@[reducible, rust_fun "ml_dsa::hint::unpack_poly_hints"]
+def ml_dsa.hint.unpack_poly_hints
+  (indices : Slice Std.U8) (out : Array Bool 256#usize) :
+  Result (Bool × (Array Bool 256#usize))
+  := do
+  ml_dsa.hint.unpack_poly_hints_loop indices out 0#usize
 
 /-- [module_lattice::maybe_box::{impl core::cmp::PartialEq<module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>> for module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>}::eq::<[[bool; 256usize]; 4usize]>]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 5:23-5:32
@@ -684,7 +1997,7 @@ def
   Aeneas.Std.Mono.ha_eq self.inner other.inner
 
 /-- [ml_dsa::hint::{impl core::cmp::PartialEq<ml_dsa::hint::Hint::<ml_dsa::MlDsa44>> for ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 100:16-100:25
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 141:16-141:25
     Name pattern: [ml_dsa::hint::{core::cmp::PartialEq<ml_dsa::hint::Hint<ml_dsa::MlDsa44>, ml_dsa::hint::Hint<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -709,7 +2022,7 @@ def
   Aeneas.Std.Mono.ha_eq self.inner other.inner
 
 /-- [ml_dsa::hint::{impl core::cmp::PartialEq<ml_dsa::hint::Hint::<ml_dsa::MlDsa65>> for ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 100:16-100:25
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 141:16-141:25
     Name pattern: [ml_dsa::hint::{core::cmp::PartialEq<ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>, ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -734,7 +2047,7 @@ def
   Aeneas.Std.Mono.ha_eq self.inner other.inner
 
 /-- [ml_dsa::hint::{impl core::cmp::PartialEq<ml_dsa::hint::Hint::<ml_dsa::MlDsa87>> for ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/hint.rs', lines 100:16-100:25
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 141:16-141:25
     Name pattern: [ml_dsa::hint::{core::cmp::PartialEq<ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>, ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -743,6 +2056,150 @@ def ml_dsa.hint.Hint_2.Insts.CoreCmpPartialEqHint_2MlDsa87.eq
   (self : ml_dsa.hint.Hint_2) (other : ml_dsa.hint.Hint_2) : Result Bool := do
   module_lattice.maybe_box.MaybeBox_17.Insts.CoreCmpPartialEqMaybeBox_17ArrayArrayBool2568.eq
     self other
+
+/-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::new::<[[bool; 256usize]; 6usize]>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 16:4-16:32
+    Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#16<[[bool; 256]; 6]>}::new<[[bool; 256]; 6]>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#16<[[bool; 256]; 6]>}::new<[[bool; 256]; 6]>"]
+def module_lattice.maybe_box.MaybeBox_16ArrayArrayBool2566.new
+  (inner : Array (Array Bool 256#usize) 6#usize) :
+  Result module_lattice.maybe_box.MaybeBox_16
+  := do
+  ok { inner }
+
+/-- [ml_dsa::hint::{impl core::default::Default for ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::default::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 150:4-150:24
+    Name pattern: [ml_dsa::hint::{core::default::Default<ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>>}::default<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::hint::{core::default::Default<ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>>}::default<ml_dsa::MlDsa65>"]
+def ml_dsa.hint.Hint_1.Insts.CoreDefaultDefault.default
+  : Result ml_dsa.hint.Hint_1 := do
+  let a ← Aeneas.Std.Mono.ha_default
+  let mb ← module_lattice.maybe_box.MaybeBox_16ArrayArrayBool2566.new a
+  ok mb
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#91<typenum::uint::UInt#92<typenum::uint::UInt#69<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#92<typenum::uint::UInt#69<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#91<typenum::uint::UInt#92<typenum::uint::UInt#69<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#92<typenum::uint::UInt#69<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>"]
+def typenum.uint.UInt_91.Insts.TypenumMarker_traitsUnsigned.USIZE
+  : Std.Usize :=
+  55#usize
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#10<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>"]
+def typenum.uint.UInt_9.Insts.TypenumMarker_traitsUnsigned.USIZE : Std.Usize :=
+  6#usize
+
+/-- [module_lattice::maybe_box::{impl core::ops::deref::DerefMut for module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::deref_mut::<[[bool; 256usize]; 6usize]>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 53:4-53:48
+    Name pattern: [module_lattice::maybe_box::{core::ops::deref::DerefMut<module_lattice::maybe_box::MaybeBox#16<[[bool; 256]; 6]>>}::deref_mut<[[bool; 256]; 6]>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::maybe_box::{core::ops::deref::DerefMut<module_lattice::maybe_box::MaybeBox#16<[[bool; 256]; 6]>>}::deref_mut<[[bool; 256]; 6]>"]
+def module_lattice.maybe_box.MaybeBox_16.Insts.CoreOpsDerefDerefMut.deref_mut
+  (self : module_lattice.maybe_box.MaybeBox_16) :
+  Result ((Array (Array Bool 256#usize) 6#usize) × (Array (Array Bool
+    256#usize) 6#usize → module_lattice.maybe_box.MaybeBox_16))
+  := do
+  let back := fun a => ({ inner := a } : module_lattice.maybe_box.MaybeBox_16)
+  ok (self.inner, back)
+
+/-- [ml_dsa::param::{impl ml_dsa::param::SignatureParams for ml_dsa::MlDsa65}::split_hint::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/param.rs', lines 423:4-423:95
+    Name pattern: [ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::split_hint<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::split_hint<ml_dsa::MlDsa65>"]
+def ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.split_hint
+  (y : Array Std.U8 61#usize) :
+  Result ((Array Std.U8 55#usize) × (Array Std.U8 6#usize))
+  := do
+  hybrid_array.Array_23U8UInt_67UInt_68UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B0B1.split_ref
+    y
+
+/-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_unpack::<ml_dsa::MlDsa65>]: loop body 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 213:8-223:5
+    Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_unpack<ml_dsa::MlDsa65>] -/
+@[rust_loop_body, rust_fun
+  "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_unpack<ml_dsa::MlDsa65>"]
+def ml_dsa.hint.Hint_1MlDsa65.bit_unpack_loop.body
+  (indices : Array Std.U8 55#usize) (cuts : Array Std.U8 6#usize)
+  (k : Std.Usize) (h : ml_dsa.hint.Hint_1) (start : Std.Usize) (i : Std.Usize)
+  :
+  Result (ControlFlow (ml_dsa.hint.Hint_1 × Std.Usize × Std.Usize) (Option
+    ml_dsa.hint.Hint_1))
+  := do
+  if i < k
+  then
+    let i1 ← Aeneas.Std.Mono.ha_index_usize cuts i
+    let «end» ← lift (core.convert.num.FromUsizeU8.from i1)
+    let s ← Aeneas.Std.Mono.array_index_range indices { start, «end» }
+    let (a, deref_mut_back) ←
+      module_lattice.maybe_box.MaybeBox_16.Insts.CoreOpsDerefDerefMut.deref_mut
+        h
+    let (a1, ha_index_mut_usize_back) ←
+      Aeneas.Std.Mono.ha_index_mut_usize a i
+    let (b, a2) ← ml_dsa.hint.unpack_poly_hints s a1
+    if b
+    then
+      let i2 ← i + 1#usize
+      let a3 := ha_index_mut_usize_back a2
+      let mb := deref_mut_back a3
+      ok (cont (mb, «end», i2))
+    else ok (done none)
+  else ok (done (some h))
+
+/-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_unpack::<ml_dsa::MlDsa65>]: loop 0:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 213:8-223:5
+    Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_unpack<ml_dsa::MlDsa65>] -/
+@[rust_loop, rust_fun
+  "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_unpack<ml_dsa::MlDsa65>"]
+def ml_dsa.hint.Hint_1MlDsa65.bit_unpack_loop
+  (indices : Array Std.U8 55#usize) (cuts : Array Std.U8 6#usize)
+  (k : Std.Usize) (h : ml_dsa.hint.Hint_1) (start : Std.Usize) (i : Std.Usize)
+  :
+  Result (Option ml_dsa.hint.Hint_1)
+  := do
+  loop
+    (fun (h1, start1, i1) => ml_dsa.hint.Hint_1MlDsa65.bit_unpack_loop.body
+      indices cuts k h1 start1 i1)
+    (h, start, i)
+
+/-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_unpack::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/hint.rs', lines 198:4-198:64
+    Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_unpack<ml_dsa::MlDsa65>] -/
+@[rust_fun
+  "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_unpack<ml_dsa::MlDsa65>"]
+def ml_dsa.hint.Hint_1MlDsa65.bit_unpack
+  (y : Array Std.U8 61#usize) : Result (Option ml_dsa.hint.Hint_1) := do
+  let (indices, cuts) ←
+    ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.split_hint y
+  let s ← Aeneas.Std.Mono.ha_as_slice cuts
+  let o ←
+    ml_dsa.hint.check_hint_cuts s
+      typenum.uint.UInt_91.Insts.TypenumMarker_traitsUnsigned.USIZE
+  match o with
+  | none => ok none
+  | some max_cut =>
+    let s1 ← Aeneas.Std.Mono.ha_as_slice indices
+    let b ← ml_dsa.hint.check_hint_zero_tail s1 max_cut
+    if b
+    then
+      let h ← ml_dsa.hint.Hint_1.Insts.CoreDefaultDefault.default
+      ml_dsa.hint.Hint_1MlDsa65.bit_unpack_loop indices cuts
+        typenum.uint.UInt_9.Insts.TypenumMarker_traitsUnsigned.USIZE h 0#usize
+        0#usize
+    else ok none
 
 /-- [module_lattice::algebra::{impl core::cmp::PartialEq<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>> for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::eq::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/algebra.rs', lines 250:32-250:41
@@ -774,7 +2231,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::{impl core::cmp::PartialEq<ml_dsa::Signature::<ml_dsa::MlDsa44>> for ml_dsa::Signature::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 96:23-96:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 96:23-96:32
     Name pattern: [ml_dsa::{core::cmp::PartialEq<ml_dsa::Signature<ml_dsa::MlDsa44>, ml_dsa::Signature<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -822,7 +2279,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::{impl core::cmp::PartialEq<ml_dsa::Signature::<ml_dsa::MlDsa65>> for ml_dsa::Signature::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 96:23-96:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 96:23-96:32
     Name pattern: [ml_dsa::{core::cmp::PartialEq<ml_dsa::Signature#1<ml_dsa::MlDsa65>, ml_dsa::Signature#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -871,7 +2328,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::{impl core::cmp::PartialEq<ml_dsa::Signature::<ml_dsa::MlDsa87>> for ml_dsa::Signature::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 96:23-96:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 96:23-96:32
     Name pattern: [ml_dsa::{core::cmp::PartialEq<ml_dsa::Signature#2<ml_dsa::MlDsa87>, ml_dsa::Signature#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -890,8 +2347,134 @@ def ml_dsa.Signature_2.Insts.CoreCmpPartialEqSignature_2MlDsa87.eq
     else ok false
   else ok false
 
+/-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::deref::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 47:4-47:36
+    Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>>}::deref<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>>}::deref<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"]
+def module_lattice.maybe_box.MaybeBox_9.Insts.CoreOpsDerefDeref.deref
+  (self : module_lattice.maybe_box.MaybeBox_9) :
+  Result module_lattice.algebra.Vector_1
+  := do
+  ok self.inner
+
+/-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::new::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/module-lattice-0.2.7/src/maybe_box.rs', lines 16:4-16:32
+    Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::new<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>]
+    Visibility: public -/
+@[rust_fun
+  "module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>}::new<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#14<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>>"]
+def
+  module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new
+  (inner : module_lattice.algebra.Vector_1) :
+  Result module_lattice.maybe_box.MaybeBox_9
+  := do
+  ok { inner }
+
+/-- [ml_dsa::param::{impl ml_dsa::param::SignatureParams for ml_dsa::MlDsa65}::split_sig::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/param.rs', lines 451:4-451:97
+    Name pattern: [ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::split_sig<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::split_sig<ml_dsa::MlDsa65>"]
+def ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.split_sig
+  (enc : Array Std.U8 3309#usize) :
+  Result ((Array Std.U8 48#usize) × (Array Std.U8 3200#usize) × (Array Std.U8
+    61#usize))
+  := do
+  let (enc1, h) ←
+    hybrid_array.Array_4U8UInt_47UInt_48UInt_49UInt_50UInt_51UInt_52UInt_53UInt_54UInt_8UInt_9UInt_10UInt_5UTermB1B1B0B0B1B1B1B0B1B1B0B1.split_ref
+      enc
+  let (c_tilde, z) ←
+    hybrid_array.Array_24U8UInt_70UInt_71UInt_72UInt_73UInt_74UInt_75UInt_66UInt_54UInt_8UInt_9UInt_10UInt_5UTermB1B1B0B0B1B0B1B1B0B0B0B0.split_ref
+      enc1
+  ok (c_tilde, z, h)
+
+/-- [ml_dsa::param::{impl ml_dsa::param::SignatureParams for ml_dsa::MlDsa65}::decode_z::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/param.rs', lines 439:4-439:56
+    Name pattern: [ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::decode_z<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::decode_z<ml_dsa::MlDsa65>"]
+def ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z
+  (enc : Array Std.U8 3200#usize) :
+  Result module_lattice.algebra.Vector_1
+  := do
+  module_lattice.algebra.Vector_1.Insts.Ml_dsaEncodeBitPackUInt_76UInt_77UInt_78UInt_79UInt_80UInt_81UInt_82UInt_83UInt_84UInt_40UInt_41UInt_42UInt_43UInt_44UInt_45UInt_46UInt_15UInt_10UInt_5UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_85UInt_86UInt_87UInt_88UInt_89UInt_90UInt_55UInt_56UInt_57UInt_58UInt_59UInt_12UInt_13UInt_11UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
+    enc
+
+/-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>"]
+def typenum.uint.UInt_3.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
+  4#u32
+
+/-- [ml_dsa::{impl ml_dsa::param::ParameterSet for ml_dsa::MlDsa65}::TAU]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 246:4-246:20
+    Name pattern: [ml_dsa::{ml_dsa::param::ParameterSet<ml_dsa::MlDsa65>}::TAU]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "ml_dsa::{ml_dsa::param::ParameterSet<ml_dsa::MlDsa65>}::TAU"]
+def ml_dsa.MlDsa65.Insts.Ml_dsaParamParameterSet.TAU : Std.Usize := 49#usize
+
+/-- [ml_dsa::param::ParameterSet::BETA::<ml_dsa::MlDsa65>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/param.rs', lines 115:4-115:19
+    Name pattern: [ml_dsa::param::ParameterSet::BETA<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[global_simps, irreducible, trait_default, rust_const
+  "ml_dsa::param::ParameterSet::BETA<ml_dsa::MlDsa65>"]
+def ml_dsa.param.ParameterSet.BETA.default : Result Std.U32 := do
+  let i ←
+    lift (UScalar.cast .U32 ml_dsa.MlDsa65.Insts.Ml_dsaParamParameterSet.TAU)
+  i * typenum.uint.UInt_3.Insts.TypenumMarker_traitsUnsigned.U32
+
+/-- [ml_dsa::param::{impl ml_dsa::param::SignatureParams for ml_dsa::MlDsa65}::GAMMA1_MINUS_BETA::<ml_dsa::MlDsa65>]
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/param.rs', lines 420:4-420:32
+    Name pattern: [ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::GAMMA1_MINUS_BETA<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[global_simps, irreducible, rust_const
+  "ml_dsa::param::{ml_dsa::param::SignatureParams<ml_dsa::MlDsa65>}::GAMMA1_MINUS_BETA<ml_dsa::MlDsa65>"]
+def ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA
+  : Result Std.U32 := do
+  let i ← ml_dsa.param.ParameterSet.BETA.default
+  typenum.uint.UInt_85.Insts.TypenumMarker_traitsUnsigned.U32 - i
+
+/-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa65>}::decode::<ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 115:4-115:60
+    Name pattern: [ml_dsa::{ml_dsa::Signature#1<ml_dsa::MlDsa65>}::decode<ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::{ml_dsa::Signature#1<ml_dsa::MlDsa65>}::decode<ml_dsa::MlDsa65>"]
+def ml_dsa.Signature_1MlDsa65.decode
+  (enc : Array Std.U8 3309#usize) : Result (Option ml_dsa.Signature_1) := do
+  let (c_tilde, z, h) ←
+    ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.split_sig enc
+  let c_tilde1 ← Aeneas.Std.Mono.ha_clone c_tilde
+  let v ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z
+  let z1 ←
+    module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new
+      v
+  let o ← ml_dsa.hint.Hint_1MlDsa65.bit_unpack h
+  match o with
+  | none => ok none
+  | some h1 =>
+    let v1 ←
+      module_lattice.maybe_box.MaybeBox_9.Insts.CoreOpsDerefDeref.deref z1
+    let i ←
+      module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
+        v1
+    let i1 ←
+      ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA
+    if i >= i1
+    then ok none
+    else ok (some { c_tilde := c_tilde1, z := z1, h := h1 })
+
 /-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa44>}::c_tilde::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 130:4-130:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 132:4-132:50
     Name pattern: [ml_dsa::{ml_dsa::Signature<ml_dsa::MlDsa44>}::c_tilde<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -901,7 +2484,7 @@ def ml_dsa.SignatureMlDsa44.c_tilde
   ok self.c_tilde
 
 /-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa65>}::c_tilde::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 130:4-130:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 132:4-132:50
     Name pattern: [ml_dsa::{ml_dsa::Signature#1<ml_dsa::MlDsa65>}::c_tilde<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -911,7 +2494,7 @@ def ml_dsa.Signature_1MlDsa65.c_tilde
   ok self.c_tilde
 
 /-- [ml_dsa::{ml_dsa::Signature::<ml_dsa::MlDsa87>}::c_tilde::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 130:4-130:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 132:4-132:50
     Name pattern: [ml_dsa::{ml_dsa::Signature#2<ml_dsa::MlDsa87>}::c_tilde<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -920,8 +2503,48 @@ def ml_dsa.Signature_2MlDsa87.c_tilde
   (self : ml_dsa.Signature_2) : Result (Array Std.U8 64#usize) := do
   ok self.c_tilde
 
+/-- [signature::error::{impl core::default::Default for signature::error::Error}::default]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0/src/error.rs', lines 23:9-23:16
+    Name pattern: [signature::error::{core::default::Default<signature::error::Error>}::default]
+    Visibility: public -/
+@[rust_fun
+  "signature::error::{core::default::Default<signature::error::Error>}::default"]
+def signature.error.Error.Insts.CoreDefaultDefault.default
+  : Result signature.error.Error := do
+  ok ()
+
+/-- [signature::error::{signature::error::Error}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0/src/error.rs', lines 34:4-34:24
+    Name pattern: [signature::error::{signature::error::Error}::new]
+    Visibility: public -/
+@[rust_fun "signature::error::{signature::error::Error}::new"]
+def signature.error.Error.new : Result signature.error.Error := do
+  signature.error.Error.Insts.CoreDefaultDefault.default
+
+/-- [ml_dsa::{impl core::convert::TryFrom<&'_ [u8]> for ml_dsa::Signature::<ml_dsa::MlDsa65>}::try_from::<'_, ml_dsa::MlDsa65>]:
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 140:4-140:61
+    Name pattern: [ml_dsa::{core::convert::TryFrom<ml_dsa::Signature#1<ml_dsa::MlDsa65>, &'_ [u8]>}::try_from<'_, ml_dsa::MlDsa65>]
+    Visibility: public -/
+@[rust_fun
+  "ml_dsa::{core::convert::TryFrom<ml_dsa::Signature#1<ml_dsa::MlDsa65>, &'_ [u8]>}::try_from<'_, ml_dsa::MlDsa65>"]
+def ml_dsa.Signature_1.Insts.CoreConvertTryFromSharedSliceU8.try_from
+  (value : Slice Std.U8) :
+  Result (core.result.Result ml_dsa.Signature_1 signature.error.Error)
+  := do
+  let r ← ArrayU83309.Insts.CoreConvertTryFromSharedSliceU8.try_from value
+  match r with
+  | core.result.Result.Ok enc =>
+    let o ← ml_dsa.Signature_1MlDsa65.decode enc
+    match o with
+    | none => let e ← signature.error.Error.new
+              ok (core.result.Result.Err e)
+    | some sig => ok (core.result.Result.Ok sig)
+  | core.result.Result.Err _ =>
+    let e ← signature.error.Error.new
+    ok (core.result.Result.Err e)
+
 /-- [ml_dsa::proof_harness::elem_infinity_norm]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 268:4-268:44
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 275:4-275:44
     Name pattern: [ml_dsa::proof_harness::elem_infinity_norm]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_infinity_norm"]
@@ -931,7 +2554,7 @@ def ml_dsa.proof_harness.elem_infinity_norm
   module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm e
 
 /-- [ml_dsa::proof_harness::elem_power2round]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 272:4-272:49
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 279:4-279:49
     Name pattern: [ml_dsa::proof_harness::elem_power2round]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_power2round"]
@@ -943,7 +2566,7 @@ def ml_dsa.proof_harness.elem_power2round
   ok (r1, r0)
 
 /-- [ml_dsa::proof_harness::elem_decompose_44]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 277:4-277:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 284:4-284:50
     Name pattern: [ml_dsa::proof_harness::elem_decompose_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_decompose_44"]
@@ -955,7 +2578,7 @@ def ml_dsa.proof_harness.elem_decompose_44
   ok (r1, r0)
 
 /-- [ml_dsa::proof_harness::elem_decompose_65_87]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 282:4-282:53
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 289:4-289:53
     Name pattern: [ml_dsa::proof_harness::elem_decompose_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_decompose_65_87"]
@@ -967,7 +2590,7 @@ def ml_dsa.proof_harness.elem_decompose_65_87
   ok (r1, r0)
 
 /-- [ml_dsa::proof_harness::elem_high_bits_44]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 287:4-287:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 294:4-294:43
     Name pattern: [ml_dsa::proof_harness::elem_high_bits_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_high_bits_44"]
@@ -976,7 +2599,7 @@ def ml_dsa.proof_harness.elem_high_bits_44 (x : Std.U32) : Result Std.U32 := do
   module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits e
 
 /-- [ml_dsa::proof_harness::elem_high_bits_65_87]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 293:4-293:46
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 300:4-300:46
     Name pattern: [ml_dsa::proof_harness::elem_high_bits_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_high_bits_65_87"]
@@ -986,7 +2609,7 @@ def ml_dsa.proof_harness.elem_high_bits_65_87
   module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits_1 e
 
 /-- [ml_dsa::proof_harness::elem_low_bits_44]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 299:4-299:42
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 306:4-306:42
     Name pattern: [ml_dsa::proof_harness::elem_low_bits_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_low_bits_44"]
@@ -995,7 +2618,7 @@ def ml_dsa.proof_harness.elem_low_bits_44 (x : Std.U32) : Result Std.U32 := do
   module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits e
 
 /-- [ml_dsa::proof_harness::elem_low_bits_65_87]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/lib.rs', lines 305:4-305:45
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/lib.rs', lines 312:4-312:45
     Name pattern: [ml_dsa::proof_harness::elem_low_bits_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_low_bits_65_87"]
@@ -1017,7 +2640,7 @@ def module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::as_seed::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 117:4-117:34
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 117:4-117:34
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::as_seed<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1027,7 +2650,7 @@ def ml_dsa.signing.SigningKeyMlDsa44.as_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::as_seed::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 117:4-117:34
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 117:4-117:34
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::as_seed<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1037,7 +2660,7 @@ def ml_dsa.signing.SigningKey_1MlDsa65.as_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::as_seed::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 117:4-117:34
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 117:4-117:34
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::as_seed<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1047,7 +2670,7 @@ def ml_dsa.signing.SigningKey_2MlDsa87.as_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::to_seed::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 130:4-130:33
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 130:4-130:33
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::to_seed<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1057,7 +2680,7 @@ def ml_dsa.signing.SigningKeyMlDsa44.to_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::to_seed::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 130:4-130:33
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 130:4-130:33
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::to_seed<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1067,7 +2690,7 @@ def ml_dsa.signing.SigningKey_1MlDsa65.to_seed
   module_lattice.maybe_box.MaybeBox_1.Insts.CoreOpsDerefDeref.deref self.seed
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::to_seed::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 130:4-130:33
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 130:4-130:33
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::to_seed<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1089,7 +2712,7 @@ def module_lattice.maybe_box.MaybeBox.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::expanded_key::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 137:4-137:56
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 137:4-137:56
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>}::expanded_key<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1114,7 +2737,7 @@ def module_lattice.maybe_box.MaybeBox_5.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::expanded_key::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 137:4-137:56
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 137:4-137:56
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>}::expanded_key<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1139,7 +2762,7 @@ def module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::signing::{ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::expanded_key::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 137:4-137:56
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 137:4-137:56
     Name pattern: [ml_dsa::signing::{ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>}::expanded_key<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1168,7 +2791,7 @@ def
   Aeneas.Std.Mono.slice_ct_eq s s1
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa44>> for ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa44>}::ct_eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 706:4-706:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 706:4-706:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey<ml_dsa::MlDsa44>, ml_dsa::signing::ExpandedSigningKey<ml_dsa::MlDsa44>>}::ct_eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1198,7 +2821,7 @@ def
   Aeneas.Std.Mono.choice_and c8 c9
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::ct_eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 230:4-230:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 230:4-230:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>, ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>>}::ct_eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1226,7 +2849,7 @@ def
   Aeneas.Std.Mono.choice_and c c1
 
 /-- [ml_dsa::signing::{impl core::cmp::PartialEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 224:4-224:38
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 224:4-224:38
     Name pattern: [ml_dsa::signing::{core::cmp::PartialEq<ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>, ml_dsa::signing::SigningKey<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1273,7 +2896,7 @@ def
   Aeneas.Std.Mono.slice_ct_eq s s1
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>> for ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa65>}::ct_eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 706:4-706:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 706:4-706:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>, ml_dsa::signing::ExpandedSigningKey#1<ml_dsa::MlDsa65>>}::ct_eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1303,7 +2926,7 @@ def
   Aeneas.Std.Mono.choice_and c8 c9
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::ct_eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 230:4-230:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 230:4-230:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>, ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>>}::ct_eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1331,7 +2954,7 @@ def
   Aeneas.Std.Mono.choice_and c c1
 
 /-- [ml_dsa::signing::{impl core::cmp::PartialEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 224:4-224:38
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 224:4-224:38
     Name pattern: [ml_dsa::signing::{core::cmp::PartialEq<ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>, ml_dsa::signing::SigningKey#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1378,7 +3001,7 @@ def
   Aeneas.Std.Mono.slice_ct_eq s s1
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>> for ml_dsa::signing::ExpandedSigningKey::<ml_dsa::MlDsa87>}::ct_eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 706:4-706:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 706:4-706:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>, ml_dsa::signing::ExpandedSigningKey#2<ml_dsa::MlDsa87>>}::ct_eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1408,7 +3031,7 @@ def
   Aeneas.Std.Mono.choice_and c8 c9
 
 /-- [ml_dsa::signing::{impl ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::ct_eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 230:4-230:43
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 230:4-230:43
     Name pattern: [ml_dsa::signing::{ctutils::traits::ct_eq::CtEq<ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>, ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>>}::ct_eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1436,7 +3059,7 @@ def
   Aeneas.Std.Mono.choice_and c c1
 
 /-- [ml_dsa::signing::{impl core::cmp::PartialEq<ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>> for ml_dsa::signing::SigningKey::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/signing.rs', lines 224:4-224:38
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/signing.rs', lines 224:4-224:38
     Name pattern: [ml_dsa::signing::{core::cmp::PartialEq<ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>, ml_dsa::signing::SigningKey#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1465,7 +3088,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>> for ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 32:23-32:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 32:23-32:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>, ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1505,7 +3128,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa44>> for ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa44>}::eq::<ml_dsa::MlDsa44>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 18:23-18:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 18:23-18:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey<ml_dsa::MlDsa44>, ml_dsa::verifying::VerifyingKey<ml_dsa::MlDsa44>>}::eq<ml_dsa::MlDsa44>]
     Visibility: public -/
 @[rust_fun
@@ -1543,7 +3166,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>> for ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 32:23-32:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 32:23-32:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>, ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1612,7 +3235,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa65>> for ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa65>}::eq::<ml_dsa::MlDsa65>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 18:23-18:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 18:23-18:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>, ml_dsa::verifying::VerifyingKey#1<ml_dsa::MlDsa65>>}::eq<ml_dsa::MlDsa65>]
     Visibility: public -/
 @[rust_fun
@@ -1651,7 +3274,7 @@ def
   Aeneas.Std.Mono.ha_eq self other
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>> for ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 32:23-32:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 32:23-32:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>, ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -1720,7 +3343,7 @@ def
     self.inner other.inner
 
 /-- [ml_dsa::verifying::{impl core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa87>> for ml_dsa::verifying::VerifyingKey::<ml_dsa::MlDsa87>}::eq::<ml_dsa::MlDsa87>]:
-    Source: '/home/hand/pyramid-workspace/src/signatures/ml-dsa/src/verifying.rs', lines 18:23-18:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/verifying.rs', lines 18:23-18:32
     Name pattern: [ml_dsa::verifying::{core::cmp::PartialEq<ml_dsa::verifying::VerifyingKey#2<ml_dsa::MlDsa87>, ml_dsa::verifying::VerifyingKey#2<ml_dsa::MlDsa87>>}::eq<ml_dsa::MlDsa87>]
     Visibility: public -/
 @[rust_fun
@@ -2023,5 +3646,14 @@ def ml_dsa_elem_low_bits_44 (x : Std.U32) : Result Std.U32 := do
     Visibility: public -/
 def ml_dsa_elem_low_bits_65_87 (x : Std.U32) : Result Std.U32 := do
   ml_dsa.proof_harness.elem_low_bits_65_87 x
+
+/-- [ml_dsa_extract_harness::ml_dsa_65_sig_try_from]:
+    Source: 'src/lib.rs', lines 125:0-127:1
+    Visibility: public -/
+def ml_dsa_65_sig_try_from
+  (bytes : Slice Std.U8) : Result (Option ml_dsa.Signature_1) := do
+  let r ←
+    ml_dsa.Signature_1.Insts.CoreConvertTryFromSharedSliceU8.try_from bytes
+  ok (core.result.Result.ok_opt r)
 
 end ml_dsa_extract_harness

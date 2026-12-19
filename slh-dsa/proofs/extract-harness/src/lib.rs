@@ -29,6 +29,9 @@ pub fn shake128s_vk_eq(a: &VerifyingKey<Shake128s>, b: &VerifyingKey<Shake128s>)
 pub fn shake128s_sig_eq(a: &Signature<Shake128s>, b: &Signature<Shake128s>) -> bool {
     *a == *b
 }
+pub fn shake128s_sig_try_from(bytes: &[u8]) -> Result<Signature<Shake128s>, Error> {
+    Signature::<Shake128s>::try_from(bytes)
+}
 
 pub fn sha2_128s_verifying_key(sk: &SigningKey<Sha2_128s>) -> VerifyingKey<Sha2_128s> {
     sk.as_ref().clone()
@@ -56,4 +59,7 @@ pub fn sha2_128s_vk_eq(a: &VerifyingKey<Sha2_128s>, b: &VerifyingKey<Sha2_128s>)
 }
 pub fn sha2_128s_sig_eq(a: &Signature<Sha2_128s>, b: &Signature<Sha2_128s>) -> bool {
     *a == *b
+}
+pub fn sha2_128s_sig_try_from(bytes: &[u8]) -> Result<Signature<Sha2_128s>, Error> {
+    Signature::<Sha2_128s>::try_from(bytes)
 }

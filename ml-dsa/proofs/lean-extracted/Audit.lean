@@ -40,3 +40,6 @@ import MlDsaExtracted.Proofs
 #print axioms MlDsaExtracted.Proofs.ml_dsa_elem_low_bits_44_eq_decompose_snd
 #print axioms MlDsaExtracted.Proofs.ml_dsa_elem_high_bits_65_87_eq_decompose_fst
 #print axioms MlDsaExtracted.Proofs.ml_dsa_elem_low_bits_65_87_eq_decompose_snd
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_try_from_bad_len
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_decode_rejects_bad_hint
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_decode_rejects_large_z_norm

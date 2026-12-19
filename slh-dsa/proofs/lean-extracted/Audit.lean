@@ -20,3 +20,5 @@ import SlhDsaExtracted.Proofs
 #print axioms SlhDsaExtracted.Proofs.shake128s_sk_roundtrip
 #print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_to_bytes_exact
 #print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_roundtrip
+#print axioms SlhDsaExtracted.Proofs.shake128s_sig_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sig_try_from_bad_len

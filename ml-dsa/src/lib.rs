@@ -117,7 +117,9 @@ impl<P: MlDsaParams> Signature<P> {
 
         let c_tilde = c_tilde.clone();
         let z = MaybeBox::new(P::decode_z(z));
-        let h = Hint::bit_unpack(h)?;
+        let Some(h) = Hint::bit_unpack(h) else {
+            return None;
+        };
 
         if z.infinity_norm() >= P::GAMMA1_MINUS_BETA {
             return None;
@@ -136,8 +138,13 @@ impl<'a, P: MlDsaParams> TryFrom<&'a [u8]> for Signature<P> {
     type Error = Error;
 
     fn try_from(value: &'a [u8]) -> Result<Self, Self::Error> {
-        let enc = EncodedSignature::<P>::try_from(value).map_err(|_| Error::new())?;
-        Self::decode(&enc).ok_or(Error::new())
+        let Ok(enc) = EncodedSignature::<P>::try_from(value) else {
+            return Err(Error::new());
+        };
+        let Some(sig) = Self::decode(&enc) else {
+            return Err(Error::new());
+        };
+        Ok(sig)
     }
 }
 

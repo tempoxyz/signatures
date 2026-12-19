@@ -463,10 +463,10 @@ pub(super) fn dot_minus(
     const R2: i32 = to_montgomery((1 << 32) % (Q as u64));
     let r2 = Factor::splat(R2);
     let mut v: Vectors = [_mm256_setzero_si256(); 32];
-    for (i, v) in v.iter_mut().enumerate() {
+    for i in 0..32 {
         let (mut even, mut odd) = (_mm256_setzero_si256(), _mm256_setzero_si256());
-        for (a, b) in a.iter().zip(b) {
-            let term = widening_multiply(coefficients(a, i), coefficients(b, i));
+        for k in 0..a.len() {
+            let term = widening_multiply(coefficients(&a[k], i), coefficients(&b[k], i));
             even = _mm256_add_epi64(even, term.0);
             odd = _mm256_add_epi64(odd, term.1);
         }
@@ -475,7 +475,7 @@ pub(super) fn dot_minus(
             even = _mm256_sub_epi64(even, term.0);
             odd = _mm256_sub_epi64(odd, term.1);
         }
-        *v = multiply(montgomery_reduce(even, odd), r2);
+        v[i] = multiply(montgomery_reduce(even, odd), r2);
     }
     NttPolynomial::new(store(v))
 }

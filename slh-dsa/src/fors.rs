@@ -85,12 +85,13 @@ impl<P: ForsParams> TryFrom<&[u8]> for ForsSignature<P> {
         if slice.len() != Self::SIZE {
             return Err(());
         }
-        Ok(Self(
-            slice
-                .chunks(ForsMTSig::<P>::SIZE)
-                .map(|c| c.try_into().unwrap())
-                .collect(),
-        ))
+        let mut sig = Array::<ForsMTSig<P>, P::K>::default();
+        for i in 0..P::K::USIZE {
+            sig[i] = ForsMTSig::<P>::try_from(
+                &slice[i * ForsMTSig::<P>::SIZE..(i + 1) * ForsMTSig::<P>::SIZE],
+            )?;
+        }
+        Ok(Self(sig))
     }
 }
 

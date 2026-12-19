@@ -121,3 +121,7 @@ pub fn ml_dsa_elem_low_bits_44(x: u32) -> u32 {
 pub fn ml_dsa_elem_low_bits_65_87(x: u32) -> u32 {
     ml_dsa::proof_harness::elem_low_bits_65_87(x)
 }
+
+pub fn ml_dsa_65_sig_try_from(bytes: &[u8]) -> Option<Signature<MlDsa65>> {
+    Signature::<MlDsa65>::try_from(bytes).ok()
+}

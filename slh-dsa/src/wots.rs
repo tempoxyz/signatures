@@ -28,6 +28,12 @@ impl<P: WotsParams> PartialEq for WotsSig<P> {
 
 impl<P: WotsParams> Eq for WotsSig<P> {}
 
+impl<P: WotsParams> Default for WotsSig<P> {
+    fn default() -> Self {
+        Self(Array::default())
+    }
+}
+
 impl<P: WotsParams> WotsSig<P> {
     pub(crate) const SIZE: usize = P::N::USIZE * P::WotsSigLen::USIZE;
 

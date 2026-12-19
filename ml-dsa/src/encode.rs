@@ -7,6 +7,73 @@ use module_lattice::{ArraySize, Encode, EncodingSize, Field, VectorEncodingSize}
 
 use crate::algebra::{BaseField, Elem, Polynomial, Vector};
 
+/// Plain-loop FIPS 204 Algorithm 16 `SimpleBitPack` for a single polynomial.
+pub(crate) fn simple_bit_pack<D: EncodingSize>(
+    poly: &Polynomial,
+) -> Array<u8, D::EncodedPolynomialSize> {
+    let val_step = D::ValueStep::USIZE;
+    let byte_step = (D::USIZE * val_step) / 8;
+    let num_blocks = 256 / val_step;
+    let mut bytes = Array::<u8, D::EncodedPolynomialSize>::default();
+
+    for block in 0..num_blocks {
+        let v_off = block * val_step;
+        let b_off = block * byte_step;
+        let mut x = 0u128;
+        for j in 0..val_step {
+            x |= u128::from(poly.0[v_off + j].0) << (D::USIZE * j);
+        }
+        let xb = x.to_le_bytes();
+        bytes[b_off..b_off + byte_step].copy_from_slice(&xb[..byte_step]);
+    }
+
+    bytes
+}
+
+/// Plain-loop FIPS 204 Algorithm 16 `SimpleBitPack` for a polynomial vector.
+pub(crate) fn simple_bit_pack_vec<D, K>(
+    vec: &Vector<K>,
+) -> Array<u8, <D as VectorEncodingSize<K>>::EncodedVectorSize>
+where
+    D: VectorEncodingSize<K>,
+    K: ArraySize,
+{
+    let poly_bytes = D::EncodedPolynomialSize::USIZE;
+    let mut out = Array::<u8, <D as VectorEncodingSize<K>>::EncodedVectorSize>::default();
+    for i in 0..K::USIZE {
+        let enc = simple_bit_pack::<D>(&vec.0[i]);
+        let off = i * poly_bytes;
+        out[off..off + poly_bytes].copy_from_slice(enc.as_slice());
+    }
+    out
+}
+
+/// Plain-loop FIPS 204 Algorithm 18 `SimpleBitUnpack` for a single polynomial.
+#[allow(clippy::cast_possible_truncation)]
+pub(crate) fn simple_bit_unpack<D: EncodingSize>(
+    bytes: &Array<u8, D::EncodedPolynomialSize>,
+) -> Polynomial {
+    let val_step = D::ValueStep::USIZE;
+    let byte_step = (D::USIZE * val_step) / 8;
+    let num_blocks = 256 / val_step;
+    let mask = (1u128 << D::U32) - 1;
+    let mut poly = Polynomial::default();
+
+    for block in 0..num_blocks {
+        let v_off = block * val_step;
+        let b_off = block * byte_step;
+        let mut xb = [0u8; 16];
+        xb[..byte_step].copy_from_slice(&bytes[b_off..b_off + byte_step]);
+        let x = u128::from_le_bytes(xb);
+        for j in 0..val_step {
+            let val = ((x >> (D::USIZE * j)) & mask) as u32;
+            poly.0[v_off + j] = Elem::new(val);
+        }
+    }
+
+    poly
+}
+
 /// A pair of integers that describes a range
 pub trait RangeEncodingSize {
     type Min: Unsigned;
@@ -78,41 +145,52 @@ where
         // decoder shifts a 128-bit word once per coefficient.
         if (bits == 18 || bits == 20) && (a + b).0 == (1 << bits) - 1 {
             let mask = (1u64 << bits) - 1;
+            let byte_step = bits >> 1;
             let mut decoded = Self::default();
-            for (out, bytes) in decoded
-                .0
-                .as_chunks_mut::<4>()
-                .0
-                .iter_mut()
-                .zip(enc.chunks_exact(bits >> 1))
-            {
-                let (lo, hi) = bytes.split_at(8);
-                let lo = u64::from_le_bytes(lo.try_into().expect("split at 8 bytes"));
-                let hi = hi
-                    .iter()
-                    .rev()
-                    .fold(0, |hi, &byte| (hi << 8) | u64::from(byte));
+            for block in 0..64 {
+                let b_off = block * byte_step;
+                let lo_bytes: [u8; 8] = [
+                    enc[b_off],
+                    enc[b_off + 1],
+                    enc[b_off + 2],
+                    enc[b_off + 3],
+                    enc[b_off + 4],
+                    enc[b_off + 5],
+                    enc[b_off + 6],
+                    enc[b_off + 7],
+                ];
+                let lo = u64::from_le_bytes(lo_bytes);
+                let mut hi = 0u64;
+                let mut h_idx = byte_step;
+                while h_idx > 8 {
+                    h_idx -= 1;
+                    hi = (hi << 8) | u64::from(enc[b_off + h_idx]);
+                }
                 let vals = [
                     lo,
                     lo >> bits,
                     lo >> (2 * bits),
                     (lo >> (3 * bits)) | (hi << (64 - 3 * bits)),
                 ];
-                for (out, val) in out.iter_mut().zip(vals) {
-                    let val = u32::try_from(val & mask).expect("masked to at most 20 bits");
+                let out_off = block * 4;
+                for k in 0..4 {
+                    #[allow(clippy::cast_possible_truncation)]
+                    let val = (vals[k] & mask) as u32;
                     // `b - val mod q`, adding `q` back where the difference is negative.
                     let diff = b.0.wrapping_sub(val);
-                    *out = Elem::new(diff.wrapping_add(BaseField::Q & (diff >> 31).wrapping_neg()));
+                    decoded.0[out_off + k] =
+                        Elem::new(diff.wrapping_add(BaseField::Q & (diff >> 31).wrapping_neg()));
                 }
             }
             return decoded;
         }
 
-        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+        let mut decoded: Self = simple_bit_unpack::<RangeEncodingBits<A, B>>(enc);
 
-        for z in &mut decoded.0 {
+        for i in 0..256 {
+            let z = decoded.0[i];
             assert!(z.0 <= (a + b).0);
-            *z = b - *z;
+            decoded.0[i] = b - z;
         }
 
         decoded
@@ -122,7 +200,7 @@ where
         let a = Elem::new(RangeMin::<A, B>::U32);
         let b = Elem::new(RangeMax::<A, B>::U32);
 
-        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+        let mut decoded: Self = simple_bit_unpack::<RangeEncodingBits<A, B>>(enc);
 
         for z in &mut decoded.0 {
             if z.0 > (a + b).0 {
@@ -149,13 +227,15 @@ where
     }
 
     fn unpack(enc: &RangeEncodedVector<A, B, K>) -> Self {
-        let unfold = RangeEncodingBits::<A, B>::unflatten(enc);
-        Self(
-            unfold
-                .into_iter()
-                .map(|x| <Polynomial as BitPack<A, B>>::unpack(x))
-                .collect(),
-        )
+        let poly_bytes = RangeEncodedPolynomialSize::<A, B>::USIZE;
+        let mut polys = Array::<Polynomial, K>::default();
+        for i in 0..K::USIZE {
+            let off = i * poly_bytes;
+            let mut chunk = RangeEncodedPolynomial::<A, B>::default();
+            chunk.copy_from_slice(&enc[off..off + poly_bytes]);
+            polys[i] = <Polynomial as BitPack<A, B>>::unpack(&chunk);
+        }
+        Self(polys)
     }
 
     fn try_unpack(enc: &RangeEncodedVector<A, B, K>) -> Option<Self> {

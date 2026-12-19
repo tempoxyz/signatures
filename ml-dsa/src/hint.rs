@@ -97,6 +97,47 @@ fn use_hint_polynomial<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polyn
     use_hint_inline::<TwoGamma2>(h, r);
 }
 
+/// Verifies that hint cut offsets are non-decreasing and bounded by `omega`, returning `max_cut`.
+fn check_hint_cuts(cuts: &[u8], omega: usize) -> Option<usize> {
+    let mut prev_cut = 0usize;
+    let mut i = 0usize;
+    while i < cuts.len() {
+        let cut = usize::from(cuts[i]);
+        if cut < prev_cut || cut > omega {
+            return None;
+        }
+        prev_cut = cut;
+        i += 1;
+    }
+    Some(prev_cut)
+}
+
+/// Verifies that trailing unused hint index entries are all zero.
+fn check_hint_zero_tail(indices: &[u8], max_cut: usize) -> bool {
+    let mut j = max_cut;
+    while j < indices.len() {
+        if indices[j] != 0 {
+            return false;
+        }
+        j += 1;
+    }
+    true
+}
+
+/// Unpacks strictly increasing hint indices for a single polynomial.
+fn unpack_poly_hints(indices: &[u8], out: &mut Array<bool, U256>) -> bool {
+    let mut pos = 0usize;
+    while pos < indices.len() {
+        let idx = usize::from(indices[pos]);
+        if pos > 0 && idx <= usize::from(indices[pos - 1]) {
+            return false;
+        }
+        out[idx] = true;
+        pos += 1;
+    }
+    true
+}
+
 #[derive(Clone, PartialEq, Debug)]
 pub(crate) struct Hint<P>(pub MaybeBox<Array<Array<bool, U256>, P::K>>)
 where
@@ -130,8 +171,8 @@ where
     }
 
     pub(crate) fn use_hint(&self, r: &mut Vector<P::K>) {
-        for (hint, poly) in self.0.iter().zip(r.0.iter_mut()) {
-            use_hint_polynomial::<P::TwoGamma2>(hint, poly);
+        for i in 0..P::K::USIZE {
+            use_hint_polynomial::<P::TwoGamma2>(&self.0[i], &mut r.0[i]);
         }
     }
 
@@ -156,34 +197,26 @@ where
 
     pub(crate) fn bit_unpack(y: &EncodedHint<P>) -> Option<Self> {
         let (indices, cuts) = P::split_hint(y);
-        let cuts: Array<usize, P::K> = cuts.iter().map(|x| usize::from(*x)).collect();
+        let omega = P::Omega::USIZE;
+        let k = P::K::USIZE;
 
-        let indices: Array<usize, P::Omega> = indices.iter().map(|x| usize::from(*x)).collect();
-        let max_cut: usize = cuts.iter().copied().max().expect("should have a maximum");
-
-        // cuts must be monotonic but can repeat
-        if !cuts.windows(2).all(|w| w[0] <= w[1])
-            || max_cut > indices.len()
-            || indices[max_cut..].iter().copied().max().unwrap_or(0) > 0
-        {
+        let Some(max_cut) = check_hint_cuts(cuts.as_slice(), omega) else {
+            return None;
+        };
+        if !check_hint_zero_tail(indices.as_slice(), max_cut) {
             return None;
         }
 
         let mut h = Self::default();
-        let mut start = 0;
-        for (i, &end) in cuts.iter().enumerate() {
-            let indices = &indices[start..end];
-
-            // indices must be strictly increasing
-            if !indices.windows(2).all(|w| w[0] < w[1]) {
+        let mut start = 0usize;
+        let mut i = 0usize;
+        while i < k {
+            let end = usize::from(cuts[i]);
+            if !unpack_poly_hints(&indices[start..end], &mut h.0[i]) {
                 return None;
             }
-
-            for &j in indices {
-                h.0[i][j] = true;
-            }
-
             start = end;
+            i += 1;
         }
 
         Some(h)

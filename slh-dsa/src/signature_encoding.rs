@@ -92,8 +92,12 @@ impl<P: ParameterSet> TryFrom<&[u8]> for Signature<P> {
         let randomizer = Array::clone_from_slice(rand_bytes);
 
         let (fors_bytes, ht_bytes) = rest.split_at(ForsSignature::<P>::SIZE);
-        let fors_sig = ForsSignature::try_from(fors_bytes).map_err(|()| Error::new())?;
-        let ht_sig = HypertreeSig::try_from(ht_bytes).map_err(|()| Error::new())?;
+        let Ok(fors_sig) = ForsSignature::try_from(fors_bytes) else {
+            return Err(Error::new());
+        };
+        let Ok(ht_sig) = HypertreeSig::try_from(ht_bytes) else {
+            return Err(Error::new());
+        };
 
         Ok(Signature {
             randomizer,

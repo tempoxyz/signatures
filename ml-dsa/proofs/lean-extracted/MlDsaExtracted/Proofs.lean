@@ -548,4 +548,97 @@ theorem ml_dsa_elem_low_bits_65_87_eq_decompose_snd (x : Std.U32) :
   simp only [bind_ok]
   exact result_bind_snd _
 
+private theorem cloneListLen_id {α : Type} (l : List α) :
+    Aeneas.Std.Mono.cloneListLen (fun x => ok x) l = ok ⟨l, rfl⟩ := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+    simp [Aeneas.Std.Mono.cloneListLen, ih]
+
+private theorem ha_clone_u8_eq {N : Usize} (a : Array Std.U8 N) :
+    Aeneas.Std.Mono.ha_clone a = ok a := by
+  simp only [Aeneas.Std.Mono.ha_clone, Aeneas.Std.Mono.MonoClone.clone, cloneListLen_id, bind_ok]
+  congr 1
+  rw [Array.eq_iff, Array.from_val]
+
+/-- 41. Extracted `Signature<MlDsa65>::try_from` rejects any byte slice whose length is not 3309
+    without panicking (FIPS 204 ML-DSA-65 signature length check). -/
+theorem ml_dsa_65_sig_try_from_bad_len (s : Slice Std.U8) (hne : s.val.length ≠ 3309) :
+    ml_dsa_65_sig_try_from s = ok none := by
+  unfold ml_dsa_65_sig_try_from
+    ml_dsa.Signature_1.Insts.CoreConvertTryFromSharedSliceU8.try_from
+    ArrayU83309.Insts.CoreConvertTryFromSharedSliceU8.try_from
+    signature.error.Error.new
+    signature.error.Error.Insts.CoreDefaultDefault.default
+  simp [hne, core.result.Result.ok_opt]
+
+/-- 42. Extracted `Signature<MlDsa65>::decode` rejects any 3309-byte signature whose hint bytes
+    fail `Hint::bit_unpack` (non-monotonic cuts, cut > ω, non-zero tail, or non-increasing indices). -/
+theorem ml_dsa_65_sig_decode_rejects_bad_hint
+    (enc : Array Std.U8 3309#usize)
+    (c_tilde : Array Std.U8 48#usize)
+    (z_bytes : Array Std.U8 3200#usize)
+    (h_bytes : Array Std.U8 61#usize)
+    (z_vec : module_lattice.algebra.Vector_1)
+    (hsplit : ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.split_sig enc =
+      ok (c_tilde, z_bytes, h_bytes))
+    (hdz : ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z_bytes = ok z_vec)
+    (hbad : ml_dsa.hint.Hint_1MlDsa65.bit_unpack h_bytes = ok none) :
+    ml_dsa.Signature_1MlDsa65.decode enc = ok none := by
+  unfold ml_dsa.Signature_1MlDsa65.decode
+  rw [hsplit, bind_ok]
+  change (do
+    let c_tilde1 ← Aeneas.Std.Mono.ha_clone c_tilde
+    let v ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z_bytes
+    let z1 ← module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new v
+    let o ← ml_dsa.hint.Hint_1MlDsa65.bit_unpack h_bytes
+    match o with
+    | none => ok none
+    | some h1 => do
+      let v1 ← module_lattice.maybe_box.MaybeBox_9.Insts.CoreOpsDerefDeref.deref z1
+      let i ← module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm v1
+      let i1 ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA
+      if i >= i1 then ok none else ok (some ({ c_tilde := c_tilde1, z := z1, h := h1 } : ml_dsa.Signature_1))) = ok none
+  rw [ha_clone_u8_eq, bind_ok, hdz, bind_ok]
+  simp [module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new, hbad]
+
+/-- 43. Extracted `Signature<MlDsa65>::decode` rejects any 3309-byte signature whose decoded `z`
+    violates the FIPS 204 ML-DSA-65 norm bound `‖z‖∞ < γ1 - β` (524092). -/
+theorem ml_dsa_65_sig_decode_rejects_large_z_norm
+    (enc : Array Std.U8 3309#usize)
+    (c_tilde : Array Std.U8 48#usize)
+    (z_bytes : Array Std.U8 3200#usize)
+    (h_bytes : Array Std.U8 61#usize)
+    (z_vec : module_lattice.algebra.Vector_1)
+    (h_val : ml_dsa.hint.Hint_1)
+    (z_norm : Std.U32)
+    (hsplit : ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.split_sig enc =
+      ok (c_tilde, z_bytes, h_bytes))
+    (hdz : ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z_bytes = ok z_vec)
+    (hgood : ml_dsa.hint.Hint_1MlDsa65.bit_unpack h_bytes = ok (some h_val))
+    (hnorm : module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm z_vec =
+      ok z_norm)
+    (hbound : ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA = ok 524092#u32)
+    (hge : z_norm.val ≥ 524092) :
+    ml_dsa.Signature_1MlDsa65.decode enc = ok none := by
+  unfold ml_dsa.Signature_1MlDsa65.decode
+  rw [hsplit, bind_ok]
+  change (do
+    let c_tilde1 ← Aeneas.Std.Mono.ha_clone c_tilde
+    let v ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z z_bytes
+    let z1 ← module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new v
+    let o ← ml_dsa.hint.Hint_1MlDsa65.bit_unpack h_bytes
+    match o with
+    | none => ok none
+    | some h1 => do
+      let v1 ← module_lattice.maybe_box.MaybeBox_9.Insts.CoreOpsDerefDeref.deref z1
+      let i ← module_lattice.algebra.Vector_1.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm v1
+      let i1 ← ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.GAMMA1_MINUS_BETA
+      if i >= i1 then ok none else ok (some ({ c_tilde := c_tilde1, z := z1, h := h1 } : ml_dsa.Signature_1))) = ok none
+  rw [ha_clone_u8_eq, bind_ok, hdz, bind_ok]
+  simp only [module_lattice.maybe_box.MaybeBox_9Vector_1BaseFieldUInt_14UInt_4UInt_5UTermB1B0B1.new,
+    module_lattice.maybe_box.MaybeBox_9.Insts.CoreOpsDerefDeref.deref,
+    hgood, hnorm, hbound, bind_ok]
+  simp [hge]
+
 end MlDsaExtracted.Proofs

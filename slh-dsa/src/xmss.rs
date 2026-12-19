@@ -17,6 +17,15 @@ impl<P: XmssParams> PartialEq for XmssSig<P> {
 
 impl<P: XmssParams> Eq for XmssSig<P> {}
 
+impl<P: XmssParams> Default for XmssSig<P> {
+    fn default() -> Self {
+        Self {
+            sig: WotsSig::default(),
+            auth: Array::default(),
+        }
+    }
+}
+
 impl<P: XmssParams> XmssSig<P> {
     pub(crate) const SIZE: usize = WotsSig::<P>::SIZE + P::HPrime::USIZE * P::N::USIZE;
 

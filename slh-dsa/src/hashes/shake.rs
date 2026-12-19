@@ -25,8 +25,19 @@ const RATE: usize = 17;
 #[inline(always)]
 #[allow(clippy::inline_always)]
 fn load(bytes: &[u8], words: &mut [u64]) {
-    for (word, chunk) in words.iter_mut().zip(bytes.chunks_exact(8)) {
-        *word = u64::from_le_bytes(chunk.try_into().expect("chunk is 8 bytes"));
+    let n = words.len().min(bytes.len() / 8);
+    for i in 0..n {
+        let off = i * 8;
+        words[i] = u64::from_le_bytes([
+            bytes[off],
+            bytes[off + 1],
+            bytes[off + 2],
+            bytes[off + 3],
+            bytes[off + 4],
+            bytes[off + 5],
+            bytes[off + 6],
+            bytes[off + 7],
+        ]);
     }
 }
 
@@ -34,8 +45,11 @@ fn load(bytes: &[u8], words: &mut [u64]) {
 #[inline(always)]
 #[allow(clippy::inline_always)]
 fn store(words: &[u64], bytes: &mut [u8]) {
-    for (chunk, word) in bytes.chunks_exact_mut(8).zip(words) {
-        chunk.copy_from_slice(&word.to_le_bytes());
+    let n = words.len().min(bytes.len() / 8);
+    for i in 0..n {
+        let off = i * 8;
+        let le = words[i].to_le_bytes();
+        bytes[off..off + 8].copy_from_slice(&le);
     }
 }
 

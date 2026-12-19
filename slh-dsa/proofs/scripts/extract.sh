@@ -39,7 +39,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     --remove-adt-clauses \
     --unbind-item-vars \
     --deallocate-all-locals \
-    --include slh_dsa --include keccak --include shake \
+    --include slh_dsa --include keccak --include shake --include signature \
     --opaque ctutils \
     --opaque sponge_cursor \
     --dest-file "$TMP_DIR/slh_dsa_extract_harness.llbc" \

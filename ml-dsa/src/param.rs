@@ -425,7 +425,7 @@ where
     }
 
     fn encode_w1(w1: &Vector<Self::K>) -> EncodedW1<Self> {
-        Encode::<Self::W1Bits>::encode(w1)
+        crate::encode::simple_bit_pack_vec::<Self::W1Bits, Self::K>(w1)
     }
 
     fn decode_w1(enc: &EncodedW1<Self>) -> Vector<Self::K> {

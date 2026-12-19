@@ -102,43 +102,31 @@ private theorem slice_copy_from_slice_ok {T : Type} (dst src : Slice T)
     simpa [Slice.len] using hlen
   simp [h]
 
-private theorem usize_mul_16_2 : (16#usize * 2#usize : Result Usize) = ok 32#usize := by
-  change UScalar.tryMk .Usize ((16#usize).val * (2#usize).val) = ok 32#usize
-  have h := UScalar.tryMkOpt_eq .Usize ((16#usize).val * (2#usize).val)
-  unfold UScalar.tryMk
-  cases hopt : UScalar.tryMkOpt .Usize ((16#usize).val * (2#usize).val) with
-  | none =>
-    rw [hopt] at h
-    exfalso; apply h
-    unfold UScalar.inBounds
-    scalar_tac
-  | some y =>
-    rw [hopt] at h
-    simp only [Result.ofOption]
-    congr 1
-    apply UScalar.eq_of_val_eq
-    have hval : (16#usize).val * (2#usize).val = 32 := by decide
-    have h32 : (32#usize).val = 32 := by decide
+private theorem usize_mul_16_2 :
+    (lift (Std.Usize.wrapping_mul 16#usize 2#usize) : Result Usize) = ok 32#usize := by
+  change ok (Std.Usize.wrapping_mul 16#usize 2#usize) = ok 32#usize
+  congr 1
+  apply UScalar.eq_of_val_eq
+  simp only [Std.Usize.wrapping_mul, UScalar.wrapping_mul, UScalar.val]
+  have hbits : 32 ≤ System.Platform.numBits := by
+    cases System.Platform.numBits_eq <;> omega
+  have hpow : 32 < 2 ^ System.Platform.numBits := by
+    have : (2 : Nat) ^ 32 ≤ 2 ^ System.Platform.numBits := Nat.pow_le_pow_right (by omega) hbits
     omega
+  simp [BitVec.toNat_mul, Nat.mod_eq_of_lt hpow]
 
-private theorem usize_mul_2_16 : (2#usize * 16#usize : Result Usize) = ok 32#usize := by
-  change UScalar.tryMk .Usize ((2#usize).val * (16#usize).val) = ok 32#usize
-  have h := UScalar.tryMkOpt_eq .Usize ((2#usize).val * (16#usize).val)
-  unfold UScalar.tryMk
-  cases hopt : UScalar.tryMkOpt .Usize ((2#usize).val * (16#usize).val) with
-  | none =>
-    rw [hopt] at h
-    exfalso; apply h
-    unfold UScalar.inBounds
-    scalar_tac
-  | some y =>
-    rw [hopt] at h
-    simp only [Result.ofOption]
-    congr 1
-    apply UScalar.eq_of_val_eq
-    have hval : (2#usize).val * (16#usize).val = 32 := by decide
-    have h32 : (32#usize).val = 32 := by decide
+private theorem usize_mul_2_16 :
+    (lift (Std.Usize.wrapping_mul 2#usize 16#usize) : Result Usize) = ok 32#usize := by
+  change ok (Std.Usize.wrapping_mul 2#usize 16#usize) = ok 32#usize
+  congr 1
+  apply UScalar.eq_of_val_eq
+  simp only [Std.Usize.wrapping_mul, UScalar.wrapping_mul, UScalar.val]
+  have hbits : 32 ≤ System.Platform.numBits := by
+    cases System.Platform.numBits_eq <;> omega
+  have hpow : 32 < 2 ^ System.Platform.numBits := by
+    have : (2 : Nat) ^ 32 ≤ 2 ^ System.Platform.numBits := Nat.pow_le_pow_right (by omega) hbits
     omega
+  simp [BitVec.toNat_mul, Nat.mod_eq_of_lt hpow]
 
 private theorem array_index_mut_range_to_val {T : Type} {N : Usize}
     (a : Array T N) (k : Usize) (hk : k.val ≤ N.val) :
@@ -363,7 +351,6 @@ theorem shake128s_vk_to_bytes_exact (vk : slh_dsa.verifying_key.VerifyingKey) :
   unfold shake128s_vk_to_bytes
     slh_dsa.verifying_key.VerifyingKeyShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.to_bytes
     typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    typenum.uint.UInt_9.Insts.TypenumMarker_traitsUnsigned.USIZE
   obtain ⟨s0, b0, h0, hs0, hb0⟩ :=
     array_index_mut_range_to_val (Array.repeat 32#usize 0#u8) 16#usize (by decide)
   have hlen1 : s0.length = (Array.to_slice vk.pk_seed).length := by
@@ -379,7 +366,7 @@ theorem shake128s_vk_to_bytes_exact (vk : slh_dsa.verifying_key.VerifyingKey) :
     simp [hs3, Slice.length, vk.pk_root.property]
   have hcopy2 := slice_copy_from_slice_ok s3 (Array.to_slice vk.pk_root) hlen2
   refine ⟨b3 (Array.to_slice vk.pk_root), ?_, ?_⟩
-  · simp [ha_default_u8, usize_mul_16_2, massert, h0, ha_as_slice, hcopy1, bytes1, h3, hcopy2]
+  · simp [ha_default_u8, h0, ha_as_slice, hcopy1, bytes1, h3, hcopy2]
   · have hval := hb3 (Array.to_slice vk.pk_root)
       (by simp [Slice.length, vk.pk_root.property])
     rw [hval, hbytes1_val, to_slice_val]
@@ -586,7 +573,6 @@ theorem sha2_128s_vk_to_bytes_exact (vk : slh_dsa.verifying_key.VerifyingKey_1) 
   unfold sha2_128s_vk_to_bytes
     slh_dsa.verifying_key.VerifyingKey_1Sha2L1UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.to_bytes
     typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    typenum.uint.UInt_9.Insts.TypenumMarker_traitsUnsigned.USIZE
   obtain ⟨s0, b0, h0, hs0, hb0⟩ :=
     array_index_mut_range_to_val (Array.repeat 32#usize 0#u8) 16#usize (by decide)
   have hcopy1 := slice_copy_from_slice_ok s0 (Array.to_slice vk.pk_seed)
@@ -600,7 +586,7 @@ theorem sha2_128s_vk_to_bytes_exact (vk : slh_dsa.verifying_key.VerifyingKey_1) 
   have hcopy2 := slice_copy_from_slice_ok s3 (Array.to_slice vk.pk_root)
     (by simp [hs3, Slice.length, vk.pk_root.property])
   refine ⟨b3 (Array.to_slice vk.pk_root), ?_, ?_⟩
-  · simp [ha_default_u8, usize_mul_16_2, massert, h0, ha_as_slice, hcopy1, bytes1, h3, hcopy2]
+  · simp [ha_default_u8, h0, ha_as_slice, hcopy1, bytes1, h3, hcopy2]
   · have hval := hb3 (Array.to_slice vk.pk_root)
       (by simp [Slice.length, vk.pk_root.property])
     rw [hval, hbytes1_val, to_slice_val]
@@ -642,5 +628,31 @@ theorem sha2_128s_vk_roundtrip (vk : slh_dsa.verifying_key.VerifyingKey_1) :
   have heq2 : Array.from (Array.to_slice vk.pk_root).val hpr' = vk.pk_root := by
     rw [Array.eq_iff, Array.from_val, to_slice_val]
   rw [heq1, heq2]
+
+/-- 21. shake128s_sig_try_from rejects any slice whose length is not 7856 (FIPS 205 SLH-DSA-SHAKE-128s). -/
+theorem shake128s_sig_try_from_bad_len (s : Slice U8) (hne : s.val.length ≠ 7856) :
+    shake128s_sig_try_from s = ok (.Err ()) := by
+  unfold shake128s_sig_try_from
+    slh_dsa.signature_encoding.Signature.Insts.CoreConvertTryFromSharedSliceU8.try_from
+    typenum.uint.UInt_22.Insts.TypenumMarker_traitsUnsigned.USIZE
+    signature.error.Error.new
+    signature.error.Error.Insts.CoreDefaultDefault.default
+  have hne' : (Slice.len s != 7856#usize) = true := by
+    simp [bne_iff_ne]
+    exact hne
+  simp [hne']
+
+/-- 22. sha2_128s_sig_try_from rejects any slice whose length is not 7856 (FIPS 205 SLH-DSA-SHA2-128s). -/
+theorem sha2_128s_sig_try_from_bad_len (s : Slice U8) (hne : s.val.length ≠ 7856) :
+    sha2_128s_sig_try_from s = ok (.Err ()) := by
+  unfold sha2_128s_sig_try_from
+    slh_dsa.signature_encoding.Signature_1.Insts.CoreConvertTryFromSharedSliceU8.try_from
+    typenum.uint.UInt_22.Insts.TypenumMarker_traitsUnsigned.USIZE
+    signature.error.Error.new
+    signature.error.Error.Insts.CoreDefaultDefault.default
+  have hne' : (Slice.len s != 7856#usize) = true := by
+    simp [bne_iff_ne]
+    exact hne
+  simp [hne']
 
 end SlhDsaExtracted.Proofs
