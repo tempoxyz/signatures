@@ -75,10 +75,89 @@ type Block<B> = [Array<u64, <B as Backend>::ParSize1600>; RATE];
 
 /// A block with every state set to the rate words of `template`.
 fn splat<B: Backend>(template: &State1600) -> Block<B> {
-    core::array::from_fn(|i| Array::from_fn(|_| template[i]))
+    let mut block: Block<B> = core::array::from_fn(|_| Array::default());
+    for i in 0..RATE {
+        for l in 0..B::ParSize1600::USIZE {
+            block[i][l] = template[i];
+        }
+    }
+    block
+}
+
+/// Runs the first-block Keccak-f[1600] permutation on `block`, writing `W` words into `digest`.
+#[inline(always)]
+#[allow(clippy::inline_always, unexpected_cfgs)]
+fn run_first_block<B: Backend, const W: usize>(
+    block: &Block<B>,
+    input_words: usize,
+    digest: &mut [Array<u64, B::ParSize1600>; W],
+) {
+    #[cfg(keccak_backend = "soft")]
+    {
+        for l in 0..B::ParSize1600::USIZE {
+            let mut hasher = Shake256::default();
+            for i in 0..input_words {
+                hasher.update(&block[i][l].to_le_bytes());
+            }
+            let mut out = [0u8; 32];
+            hasher.finalize_xof_into(&mut out[..W * 8]);
+            for i in 0..W {
+                let off = i * 8;
+                digest[i][l] = u64::from_le_bytes([
+                    out[off],
+                    out[off + 1],
+                    out[off + 2],
+                    out[off + 3],
+                    out[off + 4],
+                    out[off + 5],
+                    out[off + 6],
+                    out[off + 7],
+                ]);
+            }
+        }
+    }
+    #[cfg(not(keccak_backend = "soft"))]
+    {
+        let _ = input_words;
+        let first_block = B::get_par_f1600_first_block::<RATE, W>();
+        first_block(block, digest);
+    }
+}
+
+/// Feeds a single slice of message fragments into `hasher`.
+fn update_msg_group(hasher: &mut Shake256, group: &[impl AsRef<[u8]>]) {
+    if let Some((first, rest)) = group.split_first() {
+        hasher.update(first.as_ref());
+        update_msg_group(hasher, rest);
+    }
+}
+
+/// Feeds a slice of message fragment groups into `hasher`.
+fn update_msg_parts(hasher: &mut Shake256, msg: &[&[impl AsRef<[u8]>]]) {
+    if let Some((first, rest)) = msg.split_first() {
+        update_msg_group(hasher, first);
+        update_msg_parts(hasher, rest);
+    }
+}
+
+/// Advances `(want, next)` to the next chain index in `steps` of length `want`.
+fn find_next_chain(steps: &[u32], want: &mut u32, next: &mut usize) -> bool {
+    while *want > 0 {
+        while *next < steps.len() && steps[*next] != *want {
+            *next += 1;
+        }
+        if *next < steps.len() {
+            return true;
+        }
+        *want -= 1;
+        *next = 0;
+    }
+    false
 }
 
 /// Where the message of each hash in a [`Many`] batch comes from.
+#[cfg(not(keccak_backend = "soft"))]
+#[allow(unexpected_cfgs)]
 enum Input<'a, N: ArraySize> {
     /// The output slot itself, which is overwritten (`F`).
     InPlace,
@@ -90,58 +169,71 @@ enum Input<'a, N: ArraySize> {
 
 /// Independent single-block hashes under one address with a per-hash adjustment, as many at a
 /// time as the backend supports.
-struct Many<'a, N: ArraySize, A, S> {
+#[cfg(not(keccak_backend = "soft"))]
+#[allow(unexpected_cfgs)]
+struct Many<'a, 'b, N: ArraySize, A, S> {
     pk_seed: &'a [u64; 4],
     adrs: &'a A,
     at: S,
     input: Input<'a, N>,
-    out: &'a mut [Array<u8, N>],
+    out: &'b mut [Array<u8, N>],
 }
 
-impl<N: ArraySize, A: Address + Clone, S: Fn(&mut A, usize)> Many<'_, N, A, S> {
+#[cfg(not(keccak_backend = "soft"))]
+#[allow(unexpected_cfgs)]
+impl<N: ArraySize, A: Address + Clone, S: Fn(&mut A, usize)> Many<'_, '_, N, A, S> {
     /// The batch on backend `B`, for values of `W` words.
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn run<B: Backend, const W: usize>(self) {
-        let first_block = B::get_par_f1600_first_block::<RATE, W>();
         let pairs = matches!(self.input, Input::Pairs(_));
         let msg = if pairs { 2 * W } else { W };
         let mut block = splat::<B>(&template(self.pk_seed, W, msg));
         let mut digest: [Array<u64, B::ParSize1600>; W] =
             core::array::from_fn(|_| Array::default());
         let mut adrs = self.adrs.clone();
-        let mut first = 0;
+        let par = B::ParSize1600::USIZE;
+        let total = self.out.len();
+        let mut first = 0usize;
 
-        for group in self.out.chunks_mut(B::ParSize1600::USIZE) {
-            for (l, slot) in group.iter().enumerate() {
+        while first < total {
+            let count = (total - first).min(par);
+            for l in 0..count {
                 let i = first + l;
                 (self.at)(&mut adrs, i);
                 // The address and the message: at most two values of four words.
                 let mut words = [0u64; ADRS + 8];
                 load(adrs.as_ref(), &mut words[..ADRS]);
                 match self.input {
-                    Input::InPlace => load(slot, &mut words[ADRS..ADRS + W]),
+                    Input::InPlace => load(&self.out[i], &mut words[ADRS..ADRS + W]),
                     Input::Fixed(m) => load(m, &mut words[ADRS..ADRS + W]),
                     Input::Pairs(pairs) => {
                         load(&pairs[2 * i], &mut words[ADRS..ADRS + W]);
                         load(&pairs[2 * i + 1], &mut words[ADRS + W..ADRS + 2 * W]);
                     }
                 }
-                for (lane, word) in block[W..].iter_mut().zip(&words[..ADRS + msg]) {
-                    lane[l] = *word;
+                for k in 0..(ADRS + msg) {
+                    block[W + k][l] = words[k];
                 }
             }
-            first_block(&block, &mut digest);
-            for (l, slot) in group.iter_mut().enumerate() {
-                let value: [u64; W] = core::array::from_fn(|k| digest[k][l]);
-                store(&value, slot);
+            run_first_block::<B, W>(&block, W + ADRS + msg, &mut digest);
+            for l in 0..count {
+                let mut value = [0u64; W];
+                for k in 0..W {
+                    value[k] = digest[k][l];
+                }
+                store(&value, &mut self.out[first + l]);
             }
-            first += group.len();
+            first += count;
         }
     }
 }
 
-impl<N: ArraySize, A: Address + Clone, S: Fn(&mut A, usize)> BackendClosure for Many<'_, N, A, S> {
+#[cfg(not(keccak_backend = "soft"))]
+#[allow(unexpected_cfgs)]
+impl<N: ArraySize, A: Address + Clone, S: Fn(&mut A, usize)> BackendClosure
+    for Many<'_, '_, N, A, S>
+{
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn call_once<B: Backend>(self) {
@@ -167,22 +259,22 @@ struct Lane {
 /// state is kept, lane-sliced, and of it only the hash address and the value change between
 /// steps: the backend returns the new value alone. A state whose chain is finished picks up the
 /// next pending chain, so chains of different lengths keep the states full.
-struct Chains<'a, N: ArraySize, S> {
+struct Chains<'a, 'b, N: ArraySize, S> {
     pk_seed: &'a [u64; 4],
     adrs: &'a WotsHash,
     at: S,
-    vals: &'a mut [Array<u8, N>],
+    vals: &'b mut [Array<u8, N>],
     start: &'a [u32],
     steps: &'a [u32],
 }
 
-impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
+impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, '_, N, S> {
     /// The chains on backend `B`, for values of `W` words.
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn run<B: Backend, const W: usize>(self) {
-        let first_block = B::get_par_f1600_first_block::<RATE, W>();
         let msg = W + ADRS;
+        let par = B::ParSize1600::USIZE;
         let mut block = splat::<B>(&template(self.pk_seed, W, W));
         let mut digest: [Array<u64, B::ParSize1600>; W] =
             core::array::from_fn(|_| Array::default());
@@ -190,41 +282,34 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
         // Chains are handed out longest first, so the states finish close together instead of
         // one long chain running alone at the end. `want` is the length being handed out and
         // `next` scans for the next chain of that length.
-        let mut want = self.steps.iter().copied().max().unwrap_or(0);
-        let mut next = 0;
+        let mut want = 0u32;
+        for i in 0..self.steps.len() {
+            if self.steps[i] > want {
+                want = self.steps[i];
+            }
+        }
+        let mut next = 0usize;
 
         loop {
             let mut busy = false;
-            for (l, lane) in lanes.iter_mut().enumerate() {
-                if lane.is_none() {
-                    while want > 0 {
-                        while next < self.vals.len() && self.steps[next] != want {
-                            next += 1;
-                        }
-                        if next < self.vals.len() {
-                            break;
-                        }
-                        want -= 1;
-                        next = 0;
+            for l in 0..par {
+                if lanes[l].is_none() && find_next_chain(self.steps, &mut want, &mut next) {
+                    let mut adrs = self.adrs.clone();
+                    (self.at)(&mut adrs, next);
+                    let mut words = [0u64; ADRS + 4];
+                    load(adrs.as_ref(), &mut words[..ADRS]);
+                    load(&self.vals[next], &mut words[ADRS..ADRS + W]);
+                    for k in 0..(ADRS + W) {
+                        block[W + k][l] = words[k];
                     }
-                    if want > 0 {
-                        let mut adrs = self.adrs.clone();
-                        (self.at)(&mut adrs, next);
-                        let mut words = [0u64; ADRS + 4];
-                        load(adrs.as_ref(), &mut words[..ADRS]);
-                        load(&self.vals[next], &mut words[ADRS..ADRS + W]);
-                        for (state, word) in block[W..].iter_mut().zip(&words[..ADRS + W]) {
-                            state[l] = *word;
-                        }
-                        *lane = Some(Lane {
-                            chain: next,
-                            hash: self.start[next],
-                            left: self.steps[next],
-                        });
-                        next += 1;
-                    }
+                    lanes[l] = Some(Lane {
+                        chain: next,
+                        hash: self.start[next],
+                        left: self.steps[next],
+                    });
+                    next += 1;
                 }
-                if let Some(lane) = lane {
+                if let Some(ref lane) = lanes[l] {
                     // The hash address is the last four bytes of the address, big-endian.
                     let word = &mut block[msg - 1][l];
                     *word = (*word & 0xffff_ffff)
@@ -236,18 +321,24 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
                 break;
             }
 
-            first_block(&block, &mut digest);
+            run_first_block::<B, W>(&block, W + ADRS + W, &mut digest);
 
             // The output becomes the message of the next step.
-            block[msg..msg + W].clone_from_slice(&digest);
-            for (l, slot) in lanes.iter_mut().enumerate() {
-                if let Some(lane) = slot {
+            for k in 0..W {
+                block[msg + k] = digest[k].clone();
+            }
+            for l in 0..par {
+                if let Some(ref mut lane) = lanes[l] {
                     lane.hash += 1;
                     lane.left -= 1;
                     if lane.left == 0 {
-                        let value: [u64; W] = core::array::from_fn(|k| digest[k][l]);
-                        store(&value, &mut self.vals[lane.chain]);
-                        *slot = None;
+                        let chain = lane.chain;
+                        let mut value = [0u64; W];
+                        for k in 0..W {
+                            value[k] = digest[k][l];
+                        }
+                        store(&value, &mut self.vals[chain]);
+                        lanes[l] = None;
                     }
                 }
             }
@@ -255,7 +346,7 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
     }
 }
 
-impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> BackendClosure for Chains<'_, N, S> {
+impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> BackendClosure for Chains<'_, '_, N, S> {
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn call_once<B: Backend>(self) {
@@ -557,7 +648,7 @@ impl<N: ArraySize, M: ArraySize> Shake<N, M> {
     /// state. Every part is a whole number of words, so the input is absorbed a word at a time
     /// with no buffering, which the single hashes on the verification path are dominated by.
     #[inline(always)]
-    #[allow(clippy::inline_always)]
+    #[allow(clippy::inline_always, unexpected_cfgs)]
     fn direct<'p>(
         &self,
         adrs: &impl Address,
@@ -565,6 +656,20 @@ impl<N: ArraySize, M: ArraySize> Shake<N, M> {
     ) -> Array<u8, N> {
         let n = N::USIZE / 8;
         let mut out = Array::<u8, N>::default();
+        #[cfg(keccak_backend = "soft")]
+        {
+            let mut hasher = Shake256::default();
+            let mut seed_bytes = [0u8; 32];
+            store(&self.pk_seed[..n], &mut seed_bytes[..N::USIZE]);
+            hasher.update(&seed_bytes[..N::USIZE]);
+            hasher.update(adrs.as_ref());
+            for part in parts {
+                hasher.update(part);
+            }
+            hasher.finalize_xof_into(&mut out);
+            return out;
+        }
+        #[cfg(not(keccak_backend = "soft"))]
         self.keccak.with_f1600(|f1600| {
             let mut state = State1600::default();
             state[..n].copy_from_slice(&self.pk_seed[..n]);
@@ -617,13 +722,10 @@ where
         opt_rand: &Array<u8, Self::N>,
         msg: &[&[impl AsRef<[u8]>]],
     ) -> Array<u8, Self::N> {
-        let mut hasher = Shake256::default()
-            .chain(sk_prf.as_ref())
-            .chain(opt_rand.as_slice());
-        msg.iter()
-            .copied()
-            .flatten()
-            .for_each(|msg_part| hasher.update(msg_part.as_ref()));
+        let mut hasher = Shake256::default();
+        hasher.update(sk_prf.as_ref());
+        hasher.update(opt_rand.as_slice());
+        update_msg_parts(&mut hasher, msg);
         let mut output = Array::<u8, Self::N>::default();
         hasher.finalize_xof_into(&mut output);
         output
@@ -635,14 +737,11 @@ where
         pk_root: &Array<u8, Self::N>,
         msg: &[&[impl AsRef<[u8]>]],
     ) -> Array<u8, Self::M> {
-        let mut hasher = Shake256::default()
-            .chain(rand.as_slice())
-            .chain(pk_seed.as_ref())
-            .chain(<Array<u8, N> as AsRef<[u8]>>::as_ref(pk_root));
-        msg.iter()
-            .copied()
-            .flatten()
-            .for_each(|msg_part| hasher.update(msg_part.as_ref()));
+        let mut hasher = Shake256::default();
+        hasher.update(rand.as_slice());
+        hasher.update(pk_seed.as_ref());
+        hasher.update(<Array<u8, N> as AsRef<[u8]>>::as_ref(pk_root));
+        update_msg_parts(&mut hasher, msg);
         let mut output = Array::<u8, Self::M>::default();
         hasher.finalize_xof_into(&mut output);
         output
@@ -652,11 +751,28 @@ where
         self.direct(adrs, [sk_seed.as_ref()])
     }
 
+    #[allow(unexpected_cfgs)]
     fn t<L: ArraySize>(
         &self,
         adrs: &impl Address,
         m: &Array<Array<u8, Self::N>, L>,
     ) -> Array<u8, Self::N> {
+        #[cfg(keccak_backend = "soft")]
+        {
+            let n = N::USIZE / 8;
+            let mut hasher = Shake256::default();
+            let mut seed_bytes = [0u8; 32];
+            store(&self.pk_seed[..n], &mut seed_bytes[..N::USIZE]);
+            hasher.update(&seed_bytes[..N::USIZE]);
+            hasher.update(adrs.as_ref());
+            for i in 0..L::USIZE {
+                hasher.update(m[i].as_slice());
+            }
+            let mut out = Array::<u8, Self::N>::default();
+            hasher.finalize_xof_into(&mut out);
+            return out;
+        }
+        #[cfg(not(keccak_backend = "soft"))]
         self.direct(adrs, m.iter().map(Array::as_slice))
     }
 
@@ -673,6 +789,7 @@ where
         self.direct(adrs, [m.as_slice()])
     }
 
+    #[allow(unexpected_cfgs)]
     fn prf_sk_many<A: Address + Clone>(
         &self,
         sk_seed: &SkSeed<Self::N>,
@@ -680,6 +797,16 @@ where
         at: impl Fn(&mut A, usize),
         out: &mut [Array<u8, Self::N>],
     ) {
+        #[cfg(keccak_backend = "soft")]
+        {
+            let mut a = adrs.clone();
+            for i in 0..out.len() {
+                at(&mut a, i);
+                out[i] = self.prf_sk(sk_seed, &a);
+            }
+            return;
+        }
+        #[cfg(not(keccak_backend = "soft"))]
         self.keccak.with_backend(Many {
             pk_seed: &self.pk_seed,
             adrs,
@@ -689,12 +816,23 @@ where
         });
     }
 
+    #[allow(unexpected_cfgs)]
     fn f_many<A: Address + Clone>(
         &self,
         adrs: &A,
         at: impl Fn(&mut A, usize),
         vals: &mut [Array<u8, Self::N>],
     ) {
+        #[cfg(keccak_backend = "soft")]
+        {
+            let mut a = adrs.clone();
+            for i in 0..vals.len() {
+                at(&mut a, i);
+                vals[i] = self.f(&a, &vals[i]);
+            }
+            return;
+        }
+        #[cfg(not(keccak_backend = "soft"))]
         self.keccak.with_backend(Many {
             pk_seed: &self.pk_seed,
             adrs,
@@ -704,6 +842,7 @@ where
         });
     }
 
+    #[allow(unexpected_cfgs)]
     fn h_many<A: Address + Clone>(
         &self,
         adrs: &A,
@@ -711,6 +850,16 @@ where
         pairs: &[Array<u8, Self::N>],
         out: &mut [Array<u8, Self::N>],
     ) {
+        #[cfg(keccak_backend = "soft")]
+        {
+            let mut a = adrs.clone();
+            for i in 0..out.len() {
+                at(&mut a, i);
+                out[i] = self.h(&a, &pairs[2 * i], &pairs[2 * i + 1]);
+            }
+            return;
+        }
+        #[cfg(not(keccak_backend = "soft"))]
         self.keccak.with_backend(Many {
             pk_seed: &self.pk_seed,
             adrs,
