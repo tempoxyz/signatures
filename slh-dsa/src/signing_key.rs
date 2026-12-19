@@ -213,10 +213,79 @@ impl<P: ParameterSet> SigningKey<P> {
         let digest = P::h_msg(&randomizer, pk_seed, &self.verifying_key.pk_root, msg);
         let (md, idx_tree, idx_leaf) = split_digest::<P>(&digest);
         let adrs = ForsTree::new(idx_tree, idx_leaf);
-        let fors_sig = ht.fors_sign(md, sk_seed, &adrs);
 
-        let fors_pk = ht.fors_pk_from_sig(&fors_sig, md, &adrs);
-        let ht_sig = ht.ht_sign(&fors_pk, sk_seed, idx_tree, idx_leaf);
+        #[cfg(not(feature = "parallel"))]
+        let (fors_sig, ht_sig) = {
+            let fors_sig = ht.fors_sign(md, sk_seed, &adrs);
+            let fors_pk = ht.fors_pk_from_sig(&fors_sig, md, &adrs);
+            let ht_sig = ht.ht_sign(&fors_pk, sk_seed, idx_tree, idx_leaf);
+            (fors_sig, ht_sig)
+        };
+
+        #[cfg(feature = "parallel")]
+        let (fors_sig, ht_sig) = {
+            use core::sync::atomic::{AtomicUsize, Ordering};
+            use std::sync::Mutex;
+
+            let d = P::D::USIZE;
+            let mut coords = alloc::vec::Vec::with_capacity(d);
+            let (mut t, mut l) = (idx_tree, idx_leaf);
+            coords.push((t, l));
+            for _ in 1..d {
+                l = (t & ((1u64 << P::HPrime::U32) - 1))
+                    .try_into()
+                    .expect("H' is less than 32");
+                t >>= P::HPrime::U64;
+                coords.push((t, l));
+            }
+
+            let fors_out = Mutex::new(None);
+            let auths_out: alloc::vec::Vec<_> = (0..d).map(|_| Mutex::new(None)).collect();
+            let next_task = AtomicUsize::new(0);
+            let total_tasks = d + 1;
+            let workers = std::thread::available_parallelism()
+                .map_or(1, core::num::NonZeroUsize::get)
+                .min(total_tasks);
+
+            let worker = || loop {
+                let task = next_task.fetch_add(1, Ordering::Relaxed);
+                if task >= total_tasks {
+                    break;
+                }
+                if task == 0 {
+                    let fsig = ht.fors_sign(md, sk_seed, &adrs);
+                    let fpk = ht.fors_pk_from_sig(&fsig, md, &adrs);
+                    *fors_out.lock().unwrap() = Some((fsig, fpk));
+                } else {
+                    let j = task - 1;
+                    let (ltree, lleaf) = coords[j];
+                    let mut ladrs = crate::address::WotsHash::default();
+                    ladrs
+                        .layer_adrs
+                        .set(u32::try_from(j).expect("layer fits in u32"));
+                    ladrs.tree_adrs_low.set(ltree);
+                    ladrs.key_pair_adrs.set(lleaf);
+                    let auth = ht.xmss_auth_path(sk_seed, lleaf, &ladrs);
+                    *auths_out[j].lock().unwrap() = Some(auth);
+                }
+            };
+
+            std::thread::scope(|s| {
+                for _ in 1..workers {
+                    s.spawn(worker);
+                }
+                worker();
+            });
+
+            let (fors_sig, fors_pk) = fors_out.into_inner().unwrap().unwrap();
+            let auths = Array::from_iter(
+                auths_out
+                    .into_iter()
+                    .map(|m| m.into_inner().unwrap().unwrap()),
+            );
+            let ht_sig = ht.ht_sign_with_auth(&fors_pk, sk_seed, &coords, auths);
+            (fors_sig, ht_sig)
+        };
 
         Signature {
             randomizer,
@@ -451,5 +520,46 @@ mod tests {
         let bytes = sk.to_bytes();
         let incorrect_bytes = &bytes[..bytes.len() - 1];
         assert!(SigningKey::<Shake128f>::try_from(incorrect_bytes).is_err());
+    }
+
+    #[cfg(feature = "parallel")]
+    fn test_parallel_matches_sequential<P: ParameterSet>() {
+        use crate::{Signature, address::ForsTree, signing_key::split_digest};
+
+        let mut rng = rand::rng();
+        let sk = SigningKey::<P>::new(&mut rng);
+        let msg: &[&[u8]] = &[b"parallel hypertree equivalence test"];
+
+        let par_sig = sk.slh_sign_internal(msg, None);
+
+        let pk_seed = &sk.verifying_key.pk_seed;
+        let sk_seed = &sk.sk_seed;
+        let ht = P::new_from_pk_seed(pk_seed);
+        let randomizer = P::prf_msg(&sk.sk_prf, &pk_seed.0, &[msg]);
+        let digest = P::h_msg(&randomizer, pk_seed, &sk.verifying_key.pk_root, &[msg]);
+        let (md, idx_tree, idx_leaf) = split_digest::<P>(&digest);
+        let adrs = ForsTree::new(idx_tree, idx_leaf);
+        let fors_sig = ht.fors_sign(md, sk_seed, &adrs);
+        let fors_pk = ht.fors_pk_from_sig(&fors_sig, md, &adrs);
+        let ht_sig = ht.ht_sign(&fors_pk, sk_seed, idx_tree, idx_leaf);
+        let seq_sig = Signature {
+            randomizer,
+            fors_sig,
+            ht_sig,
+        };
+
+        assert_eq!(par_sig.to_bytes(), seq_sig.to_bytes());
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn test_parallel_matches_sequential_shake128f() {
+        test_parallel_matches_sequential::<Shake128f>();
+    }
+
+    #[cfg(feature = "parallel")]
+    #[test]
+    fn test_parallel_matches_sequential_shake128s() {
+        test_parallel_matches_sequential::<Shake128s>();
     }
 }

@@ -286,8 +286,8 @@ impl<N: ArraySize, M: ArraySize> Shake<N, M> {
 
 impl<N: ArraySize, M: ArraySize> HashSuite for Shake<N, M>
 where
-    N: Debug + Clone + PartialEq + Eq,
-    M: Debug + Clone + PartialEq + Eq,
+    N: Debug + Clone + PartialEq + Eq + Send + Sync,
+    M: Debug + Clone + PartialEq + Eq + Send + Sync,
 {
     type N = N;
     type M = M;

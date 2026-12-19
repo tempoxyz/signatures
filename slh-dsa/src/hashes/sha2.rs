@@ -112,8 +112,8 @@ where
     Sum<Sum<N, N>, U32>: ArraySize,
     U64: core::ops::Sub<N>,
     Diff<U64, N>: ArraySize,
-    N: Debug + PartialEq + Eq,
-    M: Debug + PartialEq + Eq,
+    N: Debug + PartialEq + Eq + Send + Sync,
+    M: Debug + PartialEq + Eq + Send + Sync,
 {
     type N = N;
     type M = M;
@@ -271,8 +271,8 @@ where
     Diff<U64, N>: ArraySize,
     U128: core::ops::Sub<N>,
     Diff<U128, N>: ArraySize,
-    N: core::fmt::Debug + PartialEq + Eq,
-    M: core::fmt::Debug + PartialEq + Eq,
+    N: core::fmt::Debug + PartialEq + Eq + Send + Sync,
+    M: core::fmt::Debug + PartialEq + Eq + Send + Sync,
 {
     type N = N;
     type M = M;
