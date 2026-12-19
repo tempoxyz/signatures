@@ -122,6 +122,24 @@ pub(crate) trait XmssParams: WotsParams + Sized {
         }
     }
 
+    /// Computes the XMSS authentication path for leaf `idx`. This depends only on
+    /// `(sk_seed, idx, adrs)` and is independent of the message being signed.
+    fn xmss_auth_path(
+        &self,
+        sk_seed: &SkSeed<Self::N>,
+        mut idx: u32,
+        adrs: &address::WotsHash,
+    ) -> Array<Array<u8, Self::N>, Self::HPrime> {
+        let mut auth = Array::<Array<u8, Self::N>, Self::HPrime>::default();
+        for j in 0..Self::HPrime::U32 {
+            let node = self.xmss_node(sk_seed, idx ^ 1, j, adrs);
+            idx >>= 1;
+            auth[j as usize] = node;
+        }
+        auth
+    }
+
+    #[cfg(any(not(feature = "parallel"), test))]
     fn xmss_sign(
         &self,
         m: &Array<u8, Self::N>,
@@ -133,14 +151,7 @@ pub(crate) trait XmssParams: WotsParams + Sized {
         adrs.key_pair_adrs.set(idx);
 
         let sig = self.wots_sign(m, sk_seed, &adrs);
-
-        let mut auth = Array::<Array<u8, Self::N>, Self::HPrime>::default();
-        let mut idx = idx;
-        for j in 0..Self::HPrime::U32 {
-            let node = self.xmss_node(sk_seed, idx ^ 1, j, &adrs);
-            idx >>= 1;
-            auth[j as usize] = node;
-        }
+        let auth = self.xmss_auth_path(sk_seed, idx, &adrs);
 
         XmssSig { sig, auth }
     }
