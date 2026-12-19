@@ -23,6 +23,14 @@ const MAX_NOISE_PACKET: usize = 65_535;
 const NOISE_TAG_LEN: usize = 16;
 const CHUNK_HEADER_LEN: usize = 8; // num_chunks (4 B) || chunk_idx (4 B)
 const MAX_CHUNK_PAYLOAD: usize = 60_000;
+const MAX_META_BYTES: usize = 1024;
+const MIN_CHUNK_FRAME_BYTES: usize = 4 + CHUNK_HEADER_LEN + NOISE_TAG_LEN;
+
+/// Maximum plaintext message size accepted over a single `EncryptedChannel` frame (16 MiB).
+pub const MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
+
+/// Strict upper bound on chunks per frame, derived from `MAX_MESSAGE_BYTES`.
+pub const MAX_CHUNKS: usize = (4 + MAX_META_BYTES + MAX_MESSAGE_BYTES).div_ceil(MAX_CHUNK_PAYLOAD);
 
 /// Metadata authenticated alongside every payload to prevent cross-phase/cross-party swaps.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,7 +196,13 @@ impl EncryptedChannel {
         meta: &ChannelMeta<'_>,
         plaintext: &[u8],
     ) -> Result<Vec<u8>, ChannelError> {
+        if plaintext.len() > MAX_MESSAGE_BYTES {
+            return Err(ChannelError::PayloadTooLarge);
+        }
         let meta_bytes = meta.encode();
+        if meta_bytes.len() > MAX_META_BYTES {
+            return Err(ChannelError::PayloadTooLarge);
+        }
         let meta_len =
             u32::try_from(meta_bytes.len()).map_err(|_| ChannelError::PayloadTooLarge)?;
 
@@ -198,6 +212,9 @@ impl EncryptedChannel {
         inner.extend_from_slice(plaintext);
 
         let chunks: Vec<&[u8]> = inner.chunks(MAX_CHUNK_PAYLOAD).collect();
+        if chunks.is_empty() || chunks.len() > MAX_CHUNKS {
+            return Err(ChannelError::PayloadTooLarge);
+        }
         let num_chunks = u32::try_from(chunks.len()).map_err(|_| ChannelError::PayloadTooLarge)?;
 
         let mut frame = Vec::with_capacity(
@@ -236,35 +253,50 @@ impl EncryptedChannel {
                 .try_into()
                 .map_err(|_| ChannelError::MalformedFrame)?,
         );
-        if num_chunks == 0 {
+        let num_chunks_usize = num_chunks as usize;
+        if num_chunks == 0 || num_chunks_usize > MAX_CHUNKS {
+            return Err(ChannelError::MalformedFrame);
+        }
+        // Reject frames too short to hold the claimed chunks before any allocation.
+        let min_frame_len = num_chunks_usize
+            .checked_mul(MIN_CHUNK_FRAME_BYTES)
+            .and_then(|n| n.checked_add(4))
+            .ok_or(ChannelError::MalformedFrame)?;
+        if frame.len() < min_frame_len {
             return Err(ChannelError::MalformedFrame);
         }
 
         // Pre-validate exact frame boundaries before advancing Noise transport state.
-        let mut ct_slices = Vec::with_capacity(num_chunks as usize);
+        // Allocate incrementally rather than trusting the unauthenticated header.
+        let mut ct_slices = Vec::new();
         let mut off = 4usize;
-        for _ in 0..num_chunks {
-            if off + 4 > frame.len() {
+        for _ in 0..num_chunks_usize {
+            let len_end = off.checked_add(4).ok_or(ChannelError::MalformedFrame)?;
+            if len_end > frame.len() {
                 return Err(ChannelError::MalformedFrame);
             }
             let ct_len = u32::from_le_bytes(
-                frame[off..off + 4]
+                frame[off..len_end]
                     .try_into()
                     .map_err(|_| ChannelError::MalformedFrame)?,
             ) as usize;
-            off += 4;
+            off = len_end;
+            let chunk_end = off
+                .checked_add(ct_len)
+                .ok_or(ChannelError::MalformedFrame)?;
             if !(CHUNK_HEADER_LEN + NOISE_TAG_LEN..=MAX_NOISE_PACKET).contains(&ct_len)
-                || off + ct_len > frame.len()
+                || chunk_end > frame.len()
             {
                 return Err(ChannelError::MalformedFrame);
             }
-            ct_slices.push(&frame[off..off + ct_len]);
-            off += ct_len;
+            ct_slices.push(&frame[off..chunk_end]);
+            off = chunk_end;
         }
         if off != frame.len() {
             return Err(ChannelError::MalformedFrame);
         }
 
+        let max_assembled = 4 + MAX_META_BYTES + MAX_MESSAGE_BYTES;
         let mut pt_buf = Zeroizing::new(vec![0u8; MAX_NOISE_PACKET]);
         let mut assembled = Zeroizing::new(Vec::new());
         for (idx, ct) in ct_slices.iter().enumerate() {
@@ -279,6 +311,14 @@ impl EncryptedChannel {
             let hdr_idx = u32::from_le_bytes(pt_buf[4..8].try_into().unwrap());
             if hdr_total != num_chunks || hdr_idx != idx as u32 {
                 return Err(ChannelError::AuthenticationFailed);
+            }
+            let payload_len = n - CHUNK_HEADER_LEN;
+            if assembled
+                .len()
+                .checked_add(payload_len)
+                .is_none_or(|total| total > max_assembled)
+            {
+                return Err(ChannelError::PayloadTooLarge);
             }
             assembled.extend_from_slice(&pt_buf[CHUNK_HEADER_LEN..n]);
         }

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/ml-dsa-pebble-proofs.yml"
+      - "ml-dsa/**"
       - "ml-dsa-pebble/**"
       - "slh-dsa/proofs/scripts/setup-aeneas-lean.sh"
       - "slh-dsa/proofs/scripts/kernel-bypass-ban.sh"

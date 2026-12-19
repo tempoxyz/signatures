@@ -68,6 +68,22 @@ pub fn consume_attempt(st: EpochState, expected_epoch: u64) -> Option<EpochState
     })
 }
 
+/// Check that an `EpochState` satisfies the monotonic epoch invariant:
+/// `1 <= max_epochs <= MAX_Q_SIGN`, `spent_epoch <= epoch <= max_epochs`,
+/// and `active => spent_epoch < epoch`.
+pub fn epoch_state_valid(st: EpochState) -> bool {
+    if st.max_epochs < 1 || st.max_epochs > MAX_Q_SIGN {
+        return false;
+    }
+    if st.spent_epoch > st.epoch || st.epoch > st.max_epochs {
+        return false;
+    }
+    if st.active && st.spent_epoch >= st.epoch {
+        return false;
+    }
+    true
+}
+
 /// Irreversibly halt the key session.
 pub fn halt_state(st: EpochState) -> EpochState {
     EpochState {

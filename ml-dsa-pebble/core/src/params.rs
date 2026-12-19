@@ -369,8 +369,6 @@ pub fn valid_sigma(sigma: u64) -> bool {
 pub fn max_shares_per_party(n: u32, t: u32) -> u32 {
     if n == 2 && t == 2 {
         1
-    } else if n == 2 && t == 3 {
-        0
     } else if n == 3 && t == 2 {
         2
     } else if n == 3 && t == 3 {

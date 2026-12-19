@@ -647,63 +647,73 @@ def epoch_fsm.consume_attempt
               { st with spent_epoch := expected_epoch, active := false })
     else ok none
 
+/-- [ml_dsa_pebble_core::epoch_fsm::epoch_state_valid]:
+    Source: 'core/src/epoch_fsm.rs', lines 74:0-85:1
+    Visibility: public -/
+def epoch_fsm.epoch_state_valid (st : epoch_fsm.EpochState) : Result Bool := do
+  if st.max_epochs < 1#u64
+  then ok false
+  else
+    if st.max_epochs > epoch_fsm.MAX_Q_SIGN
+    then ok false
+    else
+      if st.spent_epoch > st.epoch
+      then ok false
+      else
+        if st.epoch > st.max_epochs
+        then ok false
+        else
+          if st.active
+          then if st.spent_epoch >= st.epoch
+               then ok false
+               else ok true
+          else ok true
+
 /-- [ml_dsa_pebble_core::epoch_fsm::halt_state]:
-    Source: 'core/src/epoch_fsm.rs', lines 72:0-80:1
+    Source: 'core/src/epoch_fsm.rs', lines 88:0-96:1
     Visibility: public -/
 def epoch_fsm.halt_state
   (st : epoch_fsm.EpochState) : Result epoch_fsm.EpochState := do
   ok { st with halted := true }
 
-/-- [ml_dsa_pebble_core::fixed::PI_Q64]
-    Source: 'core/src/fixed.rs', lines 4:0-4:46
-    Visibility: public -/
-@[global_simps, irreducible]
-def fixed.PI_Q64 : Std.U128 := 57952155664616982739#u128
-
 /-- [ml_dsa_pebble_core::fixed::PI_Q96]
-    Source: 'core/src/fixed.rs', lines 6:0-6:56
+    Source: 'core/src/fixed.rs', lines 4:0-4:56
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.PI_Q96 : Std.U128 := 248902613312231085230521944622#u128
 
 /-- [ml_dsa_pebble_core::fixed::LN2_Q64]
-    Source: 'core/src/fixed.rs', lines 8:0-8:47
+    Source: 'core/src/fixed.rs', lines 6:0-6:47
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.LN2_Q64 : Std.U128 := 12786308645202655659#u128
 
 /-- [ml_dsa_pebble_core::fixed::LOG2E_Q32]
-    Source: 'core/src/fixed.rs', lines 10:0-10:39
+    Source: 'core/src/fixed.rs', lines 8:0-8:39
     Visibility: public -/
 @[global_simps, irreducible] def fixed.LOG2E_Q32 : Std.U128 := 6196328018#u128
 
-/-- [ml_dsa_pebble_core::fixed::ONE_Q64]
-    Source: 'core/src/fixed.rs', lines 12:0-12:47
-    Visibility: public -/
-@[global_simps, irreducible]
-def fixed.ONE_Q64 : Std.U128 := 18446744073709551616#u128
-
 /-- [ml_dsa_pebble_core::fixed::X_CAP]
-    Source: 'core/src/fixed.rs', lines 14:0-14:47
+    Source: 'core/src/fixed.rs', lines 10:0-10:47
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.X_CAP : Std.U128 := 2361183241434822606848#u128
 
 /-- [ml_dsa_pebble_core::fixed::ALL_ONES]
-    Source: 'core/src/fixed.rs', lines 16:0-16:67
+    Source: 'core/src/fixed.rs', lines 12:0-12:67
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.ALL_ONES : Std.U128 := 340282366920938463463374607431768211455#u128
 
 /-- [ml_dsa_pebble_core::fixed::mask128]:
-    Source: 'core/src/fixed.rs', lines 19:0-21:1
+    Source: 'core/src/fixed.rs', lines 15:0-17:1
     Visibility: public -/
 def fixed.mask128 (b : Bool) : Result Std.U128 := do
   let i ← lift (UScalar.cast_fromBool .U128 b)
   fixed.ALL_ONES * i
 
 /-- [ml_dsa_pebble_core::fixed::min128]:
-    Source: 'core/src/fixed.rs', lines 24:0-27:1
+    Source: 'core/src/fixed.rs', lines 20:0-23:1
     Visibility: public -/
 def fixed.min128 (a : Std.U128) (b : Std.U128) : Result Std.U128 := do
   let m ← fixed.mask128 (a < b)
@@ -713,7 +723,7 @@ def fixed.min128 (a : Std.U128) (b : Std.U128) : Result Std.U128 := do
   ok (i ||| i2)
 
 /-- [ml_dsa_pebble_core::fixed::reduce]:
-    Source: 'core/src/fixed.rs', lines 30:0-43:1
+    Source: 'core/src/fixed.rs', lines 26:0-39:1
     Visibility: public -/
 def fixed.reduce (x : Std.U128) : Result (Std.U32 × Std.U128) := do
   let hi ← x >>> 32#i32
@@ -740,7 +750,7 @@ def fixed.reduce (x : Std.U128) : Result (Std.U32 × Std.U128) := do
   ok (k, r3)
 
 /-- [ml_dsa_pebble_core::fixed::INV_FACT]
-    Source: 'core/src/fixed.rs', lines 46:0-72:2
+    Source: 'core/src/fixed.rs', lines 42:0-68:2
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.INV_FACT : Array Std.U128 25#usize :=
@@ -755,7 +765,7 @@ def fixed.INV_FACT : Array Std.U128 25#usize :=
     ]
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_small]: loop body 0:
-    Source: 'core/src/fixed.rs', lines 78:4-82:5
+    Source: 'core/src/fixed.rs', lines 74:4-78:5
     Visibility: public -/
 @[rust_loop_body]
 def fixed.exp_neg_small_loop.body
@@ -774,7 +784,7 @@ def fixed.exp_neg_small_loop.body
   else ok (done p)
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_small]: loop 0:
-    Source: 'core/src/fixed.rs', lines 78:4-82:5
+    Source: 'core/src/fixed.rs', lines 74:4-78:5
     Visibility: public -/
 @[rust_loop]
 def fixed.exp_neg_small_loop
@@ -784,14 +794,14 @@ def fixed.exp_neg_small_loop
     (p, i)
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_small]:
-    Source: 'core/src/fixed.rs', lines 75:0-84:1
+    Source: 'core/src/fixed.rs', lines 71:0-80:1
     Visibility: public -/
 def fixed.exp_neg_small (r : Std.U128) : Result Std.U128 := do
   let p ← Array.index_usize fixed.INV_FACT 24#usize
   fixed.exp_neg_small_loop r p 24#usize
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_q64]:
-    Source: 'core/src/fixed.rs', lines 87:0-94:1
+    Source: 'core/src/fixed.rs', lines 83:0-90:1
     Visibility: public -/
 def fixed.exp_neg_q64 (x : Std.U128) : Result Std.U64 := do
   let i ← fixed.X_CAP - 1#u128
@@ -1893,7 +1903,7 @@ def params.valid_sigma (sigma : Std.U64) : Result Bool := do
   else ok false
 
 /-- [ml_dsa_pebble_core::params::max_shares_per_party]:
-    Source: 'core/src/params.rs', lines 369:0-381:1
+    Source: 'core/src/params.rs', lines 369:0-379:1
     Visibility: public -/
 def params.max_shares_per_party
   (n : Std.U32) (t : Std.U32) : Result Std.U32 := do
@@ -1901,67 +1911,6 @@ def params.max_shares_per_party
   then
     if t = 2#u32
     then ok 1#u32
-    else
-      if n = 2#u32
-      then
-        if t = 3#u32
-        then ok 0#u32
-        else
-          if n = 3#u32
-          then
-            if t = 2#u32
-            then ok 2#u32
-            else
-              if n = 3#u32
-              then if t = 3#u32
-                   then ok 1#u32
-                   else ok 16#u32
-              else ok 16#u32
-          else
-            if n = 3#u32
-            then if t = 3#u32
-                 then ok 1#u32
-                 else ok 16#u32
-            else ok 16#u32
-      else
-        if n = 3#u32
-        then
-          if t = 2#u32
-          then ok 2#u32
-          else
-            if n = 3#u32
-            then if t = 3#u32
-                 then ok 1#u32
-                 else ok 16#u32
-            else ok 16#u32
-        else
-          if n = 3#u32
-          then if t = 3#u32
-               then ok 1#u32
-               else ok 16#u32
-          else ok 16#u32
-  else
-    if n = 2#u32
-    then
-      if t = 3#u32
-      then ok 0#u32
-      else
-        if n = 3#u32
-        then
-          if t = 2#u32
-          then ok 2#u32
-          else
-            if n = 3#u32
-            then if t = 3#u32
-                 then ok 1#u32
-                 else ok 16#u32
-            else ok 16#u32
-        else
-          if n = 3#u32
-          then if t = 3#u32
-               then ok 1#u32
-               else ok 16#u32
-          else ok 16#u32
     else
       if n = 3#u32
       then
@@ -1979,9 +1928,26 @@ def params.max_shares_per_party
              then ok 1#u32
              else ok 16#u32
         else ok 16#u32
+  else
+    if n = 3#u32
+    then
+      if t = 2#u32
+      then ok 2#u32
+      else
+        if n = 3#u32
+        then if t = 3#u32
+             then ok 1#u32
+             else ok 16#u32
+        else ok 16#u32
+    else
+      if n = 3#u32
+      then if t = 3#u32
+           then ok 1#u32
+           else ok 16#u32
+      else ok 16#u32
 
 /-- [ml_dsa_pebble_core::params::per_party_z_bound]:
-    Source: 'core/src/params.rs', lines 387:0-397:1
+    Source: 'core/src/params.rs', lines 385:0-395:1
     Visibility: public -/
 def params.per_party_z_bound
   (p : params.CoreParams) (is_designated : Bool) : Result Std.I32 := do
@@ -2004,7 +1970,7 @@ def params.per_party_z_bound
   i3 + 1#i32
 
 /-- [ml_dsa_pebble_core::params::ad_verify_norm_sq_ok]:
-    Source: 'core/src/params.rs', lines 402:0-409:1
+    Source: 'core/src/params.rs', lines 400:0-407:1
     Visibility: public -/
 def params.ad_verify_norm_sq_ok
   (sq_norm : Std.U128) (sigma1 : Std.U64) (t : Std.U32) (k : Std.U32) :

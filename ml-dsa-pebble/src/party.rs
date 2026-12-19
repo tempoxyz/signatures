@@ -25,6 +25,7 @@ use crate::poly::{
 use crate::rng::ZeroizingRng;
 use crate::{Abort, Res, abort};
 use ctutils::CtEq;
+use ml_dsa_pebble_core::checks::ct_eq_32;
 use ml_dsa_pebble_core::gauss::coef_q96;
 use ml_dsa_pebble_core::reject::{accept, exponent_q64, stat};
 use ml_dsa_pebble_core::rss::{recover, valid_act};
@@ -310,7 +311,7 @@ impl SigningSession<Round2> {
                 return abort(j, "malformed round-2 message");
             }
             // Verify Round-1 transcript echo digest matches across ALL active signers.
-            if !opening.r1_echo.ct_eq(&expected_echo).to_bool() {
+            if !ct_eq_32(&opening.r1_echo, &expected_echo) {
                 return abort(j, "round-1 transcript echo mismatch");
             }
             if j == i {
@@ -489,7 +490,7 @@ impl Party {
             .field(&self.key.pk)
             .u64(self.key.i as u64)
             .out();
-        if !self.owner.ct_eq(&expected).to_bool() {
+        if !ct_eq_32(&self.owner, &expected) {
             return abort(usize::MAX, "guard owner integrity check failed");
         }
         Ok(())

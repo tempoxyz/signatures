@@ -39,9 +39,14 @@ import PebbleExtracted.Proofs
 #print axioms PebbleExtracted.Proofs.rss_coalition_lt_t_key_recovery_impossible
 #print axioms PebbleExtracted.Proofs.rss_coalition_lt_t_missing_share_extracted
 
--- Canonical 23-bit wire codec
+-- Canonical 23-bit wire codec (full loop refinement, canonicality, roundtrip, & uniqueness)
 #print axioms PebbleExtracted.Proofs.wire_packed_len_spec
 #print axioms PebbleExtracted.Proofs.wire_unpack23_rejects_bad_len
+#print axioms PebbleExtracted.Proofs.wire_pack23_spec
+#print axioms PebbleExtracted.Proofs.wire_unpack23_spec
+#print axioms PebbleExtracted.Proofs.wire_unpack23_canonical
+#print axioms PebbleExtracted.Proofs.wire_unpack23_pack23_roundtrip
+#print axioms PebbleExtracted.Proofs.wire_pack23_unpack23_roundtrip
 
 -- DKG state machine (|I| >= 2, no N-of-N/singleton, pk+t0 echo)
 #print axioms PebbleExtracted.Proofs.dkg_subset_size_ok_iff
@@ -50,6 +55,7 @@ import PebbleExtracted.Proofs
 #print axioms PebbleExtracted.Proofs.dkg_strict_phase_progression
 
 -- O(1) MonotonicEpochGuard FSM & nonce-reuse / rollback impossibility
+#print axioms PebbleExtracted.Proofs.epoch_state_valid_iff_inv
 #print axioms PebbleExtracted.Proofs.epoch_new_establishes_inv
 #print axioms PebbleExtracted.Proofs.epoch_begin_strictly_monotonic_and_capped
 #print axioms PebbleExtracted.Proofs.epoch_consume_anti_rollback
@@ -64,8 +70,12 @@ import PebbleExtracted.Proofs
 #print axioms PebbleExtracted.Proofs.params_ln_m_65_2_2_eq_ln2
 #print axioms PebbleExtracted.Proofs.params_ln_m_65_2_2_approx_log2
 #print axioms PebbleExtracted.Proofs.params_ln_m_ada_44_verified
+#print axioms PebbleExtracted.Proofs.params_ln_m_pebble_all_verified
 #print axioms PebbleExtracted.Proofs.params_approved_pebble_ada_only_44
 #print axioms PebbleExtracted.Proofs.params_approved_pebble_valid
+#print axioms PebbleExtracted.Proofs.params_with_sessions_preserves_valid
+#print axioms PebbleExtracted.Proofs.params_max_shares_per_party_bounds_recover
+#print axioms PebbleExtracted.Proofs.params_per_party_z_bound_spec
 #print axioms PebbleExtracted.Proofs.ada_binding_kl_of_equal_dim
 #print axioms PebbleExtracted.Proofs.ada_binding_kl_separate_44_T2
 #print axioms PebbleExtracted.Proofs.ada_binding_kl_separate_44_T3

@@ -9,10 +9,10 @@
 //! - Enforces strict monotonicity, single-use epoch consumption (anti-rollback),
 //!   active-attempt crash fence, `Q_Sign` lifetime cap, and irreversible halt.
 
-use ctutils::CtEq;
+use ml_dsa_pebble_core::checks::ct_eq_32;
 use ml_dsa_pebble_core::epoch_fsm::{
-    EpochState, MAX_Q_SIGN, begin_attempt as fsm_begin, consume_attempt as fsm_consume, epoch_new,
-    halt_state as fsm_halt,
+    EpochState, begin_attempt as fsm_begin, consume_attempt as fsm_consume, epoch_new,
+    epoch_state_valid, halt_state as fsm_halt,
 };
 use rand::TryRngCore;
 use shake::{
@@ -72,33 +72,33 @@ fn encode_slot(identity: &[u8; 32], rec: SlotRecord) -> [u8; SLOT_LEN] {
 }
 
 fn decode_slot(expected_identity: &[u8; 32], buf: &[u8; SLOT_LEN]) -> Option<SlotRecord> {
-    if &buf[0..8] != MAGIC || &buf[8..40] != expected_identity {
+    let slot_id: [u8; 32] = buf[8..40].try_into().ok()?;
+    if &buf[0..8] != MAGIC || !ct_eq_32(&slot_id, expected_identity) {
         return None;
     }
     if buf[72] > 1 || buf[73] > 1 || buf[74..80] != [0u8; 6] {
         return None;
     }
     let expected_mac = slot_mac(expected_identity, &buf[..SLOT_BODY_LEN]);
-    if !buf[SLOT_BODY_LEN..SLOT_LEN].ct_eq(&expected_mac).to_bool() {
+    let actual_mac: [u8; 32] = buf[SLOT_BODY_LEN..SLOT_LEN].try_into().ok()?;
+    if !ct_eq_32(&actual_mac, &expected_mac) {
         return None;
     }
     let seq = u64::from_le_bytes(buf[40..48].try_into().ok()?);
     let epoch = u64::from_le_bytes(buf[48..56].try_into().ok()?);
     let spent_epoch = u64::from_le_bytes(buf[56..64].try_into().ok()?);
     let max_epochs = u64::from_le_bytes(buf[64..72].try_into().ok()?);
-    if !(1..=MAX_Q_SIGN).contains(&max_epochs) {
+    let state = EpochState {
+        epoch,
+        spent_epoch,
+        max_epochs,
+        active: buf[72] == 1,
+        halted: buf[73] == 1,
+    };
+    if !epoch_state_valid(state) {
         return None;
     }
-    Some(SlotRecord {
-        seq,
-        state: EpochState {
-            epoch,
-            spent_epoch,
-            max_epochs,
-            active: buf[72] == 1,
-            halted: buf[73] == 1,
-        },
-    })
+    Some(SlotRecord { seq, state })
 }
 
 /// RAII exclusive advisory file lock backed by safe `std::fs::File::lock` / `unlock`.
@@ -322,7 +322,10 @@ impl MonotonicEpochGuard {
         let mut id = [0u8; 33];
         let mut f = Self::open_entry_raw(&self.dir, "identity", libc::O_RDONLY)?;
         f.read_exact(&mut id[..32])?;
-        if f.read(&mut id[32..])? != 0 || id[..32] != self.identity {
+        let id_bytes: [u8; 32] = id[..32]
+            .try_into()
+            .map_err(|_| denied("guard identity mismatch"))?;
+        if f.read(&mut id[32..])? != 0 || !ct_eq_32(&id_bytes, &self.identity) {
             return Err(denied("guard identity mismatch"));
         }
         let mut fmt = Vec::new();

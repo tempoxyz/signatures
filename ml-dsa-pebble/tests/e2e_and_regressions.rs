@@ -3,7 +3,7 @@
 //! exact integer fixed-point parameters, per-party share norms, branchless arithmetic,
 //! monotonic epoch guards, fallible validation, zeroization, AEAD transport, and ADA self-checks.
 
-use ml_dsa_pebble::channel::{ChannelError, ChannelMeta, EncryptedChannel};
+use ml_dsa_pebble::channel::{ChannelError, ChannelMeta, EncryptedChannel, MAX_CHUNKS};
 #[cfg(feature = "test-utils")]
 use ml_dsa_pebble::combine::mu_of;
 use ml_dsa_pebble::combine::verify_ad;
@@ -657,6 +657,45 @@ fn encrypted_channel_rejects_tamper_replay_and_aad_mismatch() {
     let big = vec![0xA5u8; 150_000];
     let f_big = tx.seal(&meta, &big).unwrap();
     assert_eq!(rx.open(&meta, &f_big).unwrap(), big);
+}
+
+#[test]
+fn encrypted_channel_rejects_unauthenticated_num_chunks_without_oom() {
+    let (mut tx, mut rx) = EncryptedChannel::handshake_pair().unwrap();
+    let meta = ChannelMeta {
+        phase: "sign",
+        round: 2,
+        from: 0,
+        to: 1,
+        tag: "w",
+    };
+
+    // 4-byte frame with num_chunks = u32::MAX must cleanly return Err without panic/OOM.
+    let oom_probe = u32::MAX.to_le_bytes();
+    assert_eq!(
+        rx.open(&meta, &oom_probe),
+        Err(ChannelError::MalformedFrame)
+    );
+
+    // num_chunks == 0 and num_chunks == MAX_CHUNKS + 1 must also be rejected cleanly.
+    assert_eq!(
+        rx.open(&meta, &0u32.to_le_bytes()),
+        Err(ChannelError::MalformedFrame)
+    );
+    assert_eq!(
+        rx.open(&meta, &((MAX_CHUNKS as u32) + 1).to_le_bytes()),
+        Err(ChannelError::MalformedFrame)
+    );
+
+    // Valid num_chunks == MAX_CHUNKS with truncated body must be rejected before allocation.
+    assert_eq!(
+        rx.open(&meta, &(MAX_CHUNKS as u32).to_le_bytes()),
+        Err(ChannelError::MalformedFrame)
+    );
+
+    // Rejecting malformed frames must NOT advance Noise transport state.
+    let valid_frame = tx.seal(&meta, b"still-in-sync").unwrap();
+    assert_eq!(rx.open(&meta, &valid_frame).unwrap(), b"still-in-sync");
 }
 
 #[cfg(feature = "test-utils")]

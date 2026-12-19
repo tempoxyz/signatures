@@ -32,7 +32,9 @@ impl ApprovedParams {
     /// Approved Pebble Table 3 parameters for `level in {44, 65, 87}` and `(t, n) in {(2,2), (2,3), (3,3)}`.
     pub fn pebble(level: u32, t: u32, n: u32) -> Option<Self> {
         let inner = approved_pebble(level, t, n)?;
-        debug_assert!(params_valid(inner));
+        if !params_valid(inner) {
+            return None;
+        }
         Some(Self { inner })
     }
 
@@ -40,14 +42,18 @@ impl ApprovedParams {
     /// `sigma_ad = 105424`). Returns `None` for ML-DSA-65 and ML-DSA-87.
     pub fn pebble_ada(level: u32, t: u32, n: u32) -> Option<Self> {
         let inner = approved_pebble_ada(level, t, n)?;
-        debug_assert!(params_valid(inner));
+        if !params_valid(inner) {
+            return None;
+        }
         Some(Self { inner })
     }
 
     /// Adjust the parallel session count `K` within `[1, 1024]` via the extracted core check.
     pub fn with_sessions(self, k_sessions: u32) -> Option<Self> {
         let inner = with_sessions(self.inner, k_sessions)?;
-        debug_assert!(params_valid(inner));
+        if !params_valid(inner) {
+            return None;
+        }
         Some(Self { inner })
     }
 

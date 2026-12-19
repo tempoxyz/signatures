@@ -1,15 +1,11 @@
 //! Q64 fixed-point `exp(-x)` with branchless constant-time operations.
 
-/// `floor(pi * 2^64)`.
-pub const PI_Q64: u128 = 57952155664616982739;
 /// `floor(pi * 2^96)`.
 pub const PI_Q96: u128 = 248902613312231085230521944622;
 /// `floor(ln 2 * 2^64)`.
 pub const LN2_Q64: u128 = 12786308645202655659;
 /// `floor(log2(e) * 2^32)`.
 pub const LOG2E_Q32: u128 = 6196328018;
-/// `2^64`.
-pub const ONE_Q64: u128 = 18446744073709551616;
 /// Inputs clamped below `128 * 2^64`.
 pub const X_CAP: u128 = 2361183241434822606848;
 /// `2^128 - 1`.

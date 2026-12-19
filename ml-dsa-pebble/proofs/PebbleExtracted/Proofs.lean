@@ -109,14 +109,14 @@ theorem Q_HALF_val : checks.Q_HALF.val = 4190208 := by simp [checks.Q_HALF]
 theorem BARRETT_MU_val : checks.BARRETT_MU.val = 9232386939138740611 := by simp [checks.BARRETT_MU]
 
 /-- Extracted branchless `checks.center` computes the exact centred representative
-in `[-4190208, 4190208]` for every `r < Q` with zero branches. -/
+in `[-checks.Q_HALF, checks.Q_HALF]` for every `r < checks.Q` with zero branches. -/
 @[step]
-theorem checks_center_spec (r : U32) (hr : r.val < q) :
-    checks.center r ⦃ x => x.val = Spec.center r.val ∧ -4190208 ≤ x.val ∧ x.val ≤ 4190208 ⦄ := by
+theorem checks_center_spec (r : U32) (hr : r.val < checks.Q.val) :
+    checks.center r ⦃ x => x.val = Spec.center r.val ∧ -checks.Q_HALF.val ≤ x.val ∧ x.val ≤ checks.Q_HALF.val ⦄ := by
   unfold checks.center
   have hQ := Q_val
   have hQH := Q_HALF_val
-  have hr' : r.val < 8380417 := hr
+  have hr' : r.val < 8380417 := by rw [← hQ]; exact hr
   have hri_b : Int.bmod (r.val : ℤ) (2 ^ 32) = r.val := bmod_nat_small _ 32 (by omega) (by omega)
   have hq_b : Int.bmod (checks.Q.val : ℤ) (2 ^ 32) = 8380417 := by
     rw [bmod_nat_small _ 32 (by omega) (by simp [hQ]), hQ]; rfl
@@ -147,7 +147,7 @@ theorem checks_center_spec (r : U32) (hr : r.val < q) :
   · have : I32.min = -2 ^ 31 := by simp [I32.min, I32.numBits]
     have : I32.max = 2 ^ 31 - 1 := by simp [I32.max, I32.numBits]
     rw [hri, hi2]; split_ifs <;> omega
-  simp only [Spec.center, Spec.q]
+  simp only [Spec.center, Spec.q, hQH]
   rw [x_post, hri, hi2]
   split_ifs <;> omega
 
@@ -176,7 +176,7 @@ private theorem barrett_r0_bounds (x : ℤ) (hx1 : -(2 ^ 63) ≤ x) (hx2 : x < 2
 in `[0, Q)` for **EVERY** `x : I64` with zero `% Q` division and zero branches. -/
 @[step]
 theorem checks_reduce_signed_spec (x : I64) :
-    checks.reduce_signed x ⦃ r => r.val = Spec.reduceSigned x.val ∧ r.val < q ⦄ := by
+    checks.reduce_signed x ⦃ r => r.val = Spec.reduceSigned x.val ∧ r.val < checks.Q.val ⦄ := by
   unfold checks.reduce_signed
   have hQ := Q_val
   have hMU := BARRETT_MU_val
@@ -246,7 +246,7 @@ theorem checks_reduce_signed_spec (x : I64) :
   all_goals try (try rw [hmin128]; try rw [hmax128]; omega)
   have hr2_b : 0 ≤ r2.val ∧ r2.val < 8380417 ∧ r2.val = x.val % 8380417 := by
     rw [r2_post, hi5]; split_ifs <;> omega
-  simp only [WP.spec_ok, IScalar.hcast_val_eq, UScalarTy.numBits, Spec.reduceSigned, Spec.q]
+  simp only [WP.spec_ok, IScalar.hcast_val_eq, UScalarTy.numBits, Spec.reduceSigned, Spec.q, hQ]
   have hmod : (r2.val % 2 ^ 32).toNat = r2.val.toNat := by
     rw [Int.emod_eq_of_lt (by omega) (by omega)]
   rw [hmod, hr2_b.2.2]
@@ -653,15 +653,16 @@ private theorem corr_val (r m a : U128)
     simp [h', h]
 
 @[step]
-theorem fixed_reduce_spec (x : U128) (hx : x.val < XCAP) :
+theorem fixed_reduce_spec (x : U128) (hx : x.val < fixed.X_CAP.val) :
     fixed.reduce x ⦃ p => p.1.val = (Spec.reduce x.val).1 ∧ p.2.val = (Spec.reduce x.val).2 ⦄ := by
   unfold fixed.reduce
   have hL := LN2_val
   have hE := LOG2E_val
-  have hb := reduce_k0_bounds x.val (by simpa using hx)
+  have hx' : x.val < XCAP := by rw [← XCAP_val]; exact hx
+  have hb := reduce_k0_bounds x.val (by simpa using hx')
   have hdiv : x.val >>> 32 = x.val / 2 ^ 32 := Nat.shiftRight_eq_div_pow _ _
   have hX : XCAP = 2361183241434822606848 := rfl
-  have ha : x.val / 2 ^ 32 < 2 ^ 39 := (Nat.div_lt_iff_lt_mul (by norm_num)).2 (by rw [hX] at hx; omega)
+  have ha : x.val / 2 ^ 32 < 2 ^ 39 := (Nat.div_lt_iff_lt_mul (by norm_num)).2 (by rw [hX] at hx'; omega)
   have hk : x.val / 2 ^ 32 * LOG2E / 2 ^ 64 < 256 := by
     apply (Nat.div_lt_iff_lt_mul (by norm_num)).2
     have : x.val / 2 ^ 32 * LOG2E ≤ 2 ^ 39 * LOG2E := Nat.mul_le_mul_right _ ha.le
@@ -675,7 +676,7 @@ theorem fixed_reduce_spec (x : U128) (hx : x.val < XCAP) :
   clear hdiv ha hk0 i_post hi_post hi_post1 k0_post
   have hL' : LN2 = 12786308645202655659 := rfl
   rw [hL'] at hb1 hb2 hL
-  rw [hX] at hx
+  rw [hX] at hx'
   have hbase : k0.val * fixed.LN2_Q64.val ≤ U128.max := by rw [hL]; scalar_tac
   step
   have hb0 : base.val = k0.val * 12786308645202655659 := by rw [base_post, hL]
@@ -1561,6 +1562,741 @@ theorem wire_unpack23_rejects_bad_len (b : Slice U8) (count : Usize)
       simpa [Slice.len_val, i2_post] using this
     simp [bne_iff_ne, hne2]
 
+private theorem nat_lor_mul_two_pow (a b k : ℕ) (ha : a < 2 ^ k) :
+    a ||| (b * 2 ^ k) = a + b * 2 ^ k := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_or, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq,
+    Nat.testBit_eq_decide_div_mod_eq]
+  by_cases hik : i < k
+  · have hpow : 2 ^ k = 2 ^ (k - i) * 2 ^ i := by
+      rw [← pow_add, Nat.sub_add_cancel (le_of_lt hik)]
+    have heven : 2 ^ (k - i) % 2 = 0 := by
+      have h1 : k - i = (k - i - 1) + 1 := by omega
+      rw [h1, pow_succ]; omega
+    have hdiv1 : (b * 2 ^ k) / 2 ^ i = b * 2 ^ (k - i) := by
+      rw [hpow, ← mul_assoc, Nat.mul_div_cancel _ (by positivity)]
+    have hdiv2 : (a + b * 2 ^ k) / 2 ^ i = a / 2 ^ i + b * 2 ^ (k - i) := by
+      rw [hpow, ← mul_assoc, Nat.add_mul_div_right _ _ (by positivity)]
+    have hbm : (b * 2 ^ (k - i)) % 2 = 0 := by rw [Nat.mul_mod, heven]; simp
+    rw [hdiv1, hdiv2, hbm, Nat.add_mod, hbm, add_zero, Nat.mod_mod]
+    simp
+  · have hki : k ≤ i := by omega
+    have hpow : 2 ^ i = 2 ^ k * 2 ^ (i - k) := by
+      rw [← pow_add, Nat.add_sub_cancel' hki]
+    have hlt_i : a < 2 ^ i := lt_of_lt_of_le ha (Nat.pow_le_pow_right (by norm_num) hki)
+    have ha0 : a / 2 ^ i = 0 := Nat.div_eq_of_lt hlt_i
+    have hdiv1 : (b * 2 ^ k) / 2 ^ i = b / 2 ^ (i - k) := by
+      rw [hpow, ← Nat.div_div_eq_div_mul, Nat.mul_div_cancel _ (by positivity)]
+    have hdiv2 : (a + b * 2 ^ k) / 2 ^ i = b / 2 ^ (i - k) := by
+      rw [hpow, ← Nat.div_div_eq_div_mul, Nat.add_mul_div_right _ _ (by positivity),
+        Nat.div_eq_of_lt ha, zero_add]
+    rw [ha0, hdiv1, hdiv2]
+    simp
+
+private theorem byteNum_append (xs ys : List ℕ) :
+    byteNum (xs ++ ys) = byteNum xs + 2 ^ (8 * xs.length) * byteNum ys := by
+  induction xs with
+  | nil => simp [byteNum]
+  | cons x xs ih =>
+    simp only [List.cons_append, byteNum, List.length_cons, ih]
+    rw [show 8 * (xs.length + 1) = 8 + 8 * xs.length by omega, pow_add]
+    ring
+
+private theorem byteNum_lt (xs : List ℕ) (h : ∀ x ∈ xs, x < 2 ^ 8) :
+    byteNum xs < 2 ^ (8 * xs.length) := by
+  induction xs with
+  | nil => simp [byteNum]
+  | cons x xs ih =>
+    simp only [byteNum, List.length_cons]
+    have hx : x < 2 ^ 8 := h x (List.mem_cons_self ..)
+    have hxs : byteNum xs < 2 ^ (8 * xs.length) := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    rw [show 8 * (xs.length + 1) = 8 + 8 * xs.length by omega, pow_add]
+    have : 2 ^ 8 * (byteNum xs + 1) ≤ 2 ^ 8 * 2 ^ (8 * xs.length) := Nat.mul_le_mul_left _ (by omega)
+    omega
+
+private theorem byteNum_getElem (xs : List ℕ) (h : ∀ x ∈ xs, x < 2 ^ 8) (k : ℕ) (hk : k < xs.length) :
+    byteNum xs / 2 ^ (8 * k) % 2 ^ 8 = xs[k] := by
+  induction xs generalizing k with
+  | nil => simp at hk
+  | cons x xs ih =>
+    cases k with
+    | zero =>
+      simp only [Nat.mul_zero, pow_zero, Nat.div_one, byteNum, List.getElem_cons_zero]
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (h x (List.mem_cons_self ..))]
+    | succ k' =>
+      simp only [byteNum, List.getElem_cons_succ]
+      rw [show 8 * (k' + 1) = 8 + 8 * k' by omega, pow_add, ← Nat.div_div_eq_div_mul,
+        Nat.add_mul_div_left _ _ (by norm_num),
+        Nat.div_eq_of_lt (h x (List.mem_cons_self ..)), zero_add]
+      exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) k' (by simpa using hk)
+
+private theorem packNum_append (xs ys : List ℕ) :
+    packNum (xs ++ ys) = packNum xs + 2 ^ (23 * xs.length) * packNum ys := by
+  induction xs with
+  | nil => simp [packNum]
+  | cons x xs ih =>
+    simp only [List.cons_append, packNum, List.length_cons, ih]
+    rw [show 23 * (xs.length + 1) = 23 + 23 * xs.length by omega, pow_add]
+    ring
+
+private theorem packNum_lt (xs : List ℕ) :
+    packNum xs < 2 ^ (23 * xs.length) := by
+  induction xs with
+  | nil => simp [packNum]
+  | cons x xs ih =>
+    simp only [packNum, List.length_cons]
+    have hx : x % 2 ^ 23 < 2 ^ 23 := Nat.mod_lt _ (by norm_num)
+    rw [show 23 * (xs.length + 1) = 23 + 23 * xs.length by omega, pow_add]
+    have : 2 ^ 23 * (packNum xs + 1) ≤ 2 ^ 23 * 2 ^ (23 * xs.length) := Nat.mul_le_mul_left _ (by omega)
+    omega
+
+private theorem packNum_getElem (xs : List ℕ) (j : ℕ) (hj : j < xs.length) :
+    packNum xs / 2 ^ (23 * j) % 2 ^ 23 = xs[j] % 2 ^ 23 := by
+  induction xs generalizing j with
+  | nil => simp at hj
+  | cons x xs ih =>
+    cases j with
+    | zero =>
+      simp only [Nat.mul_zero, pow_zero, Nat.div_one, packNum, List.getElem_cons_zero]
+      rw [Nat.add_mul_mod_self_left, Nat.mod_mod]
+    | succ j' =>
+      simp only [packNum, List.getElem_cons_succ]
+      rw [show 23 * (j' + 1) = 23 + 23 * j' by omega, pow_add, ← Nat.div_div_eq_div_mul,
+        Nat.add_mul_div_left _ _ (by norm_num),
+        Nat.div_eq_of_lt (Nat.mod_lt x (by norm_num)), zero_add]
+      exact ih j' (by simpa using hj)
+
+private theorem byteNum_bytes_of_nat (N m : ℕ) :
+    byteNum ((List.range m).map (fun k => N / 2 ^ (8 * k) % 2 ^ 8)) = N % 2 ^ (8 * m) := by
+  induction m with
+  | zero => simp [byteNum, Nat.mod_one]
+  | succ m ih =>
+    rw [List.range_succ, List.map_append, byteNum_append, ih]
+    simp only [List.map_cons, List.map_nil, List.length_map, List.length_range, byteNum, mul_zero, add_zero]
+    rw [show 8 * (m + 1) = 8 * m + 8 by omega, pow_add]
+    have h1 := Nat.mod_add_div (N % (2 ^ (8 * m) * 2 ^ 8)) (2 ^ (8 * m))
+    have h2 : N % (2 ^ (8 * m) * 2 ^ 8) % 2 ^ (8 * m) = N % 2 ^ (8 * m) :=
+      Nat.mod_mul_right_mod N (2 ^ (8 * m)) (2 ^ 8)
+    have h3 : N % (2 ^ (8 * m) * 2 ^ 8) / 2 ^ (8 * m) = N / 2 ^ (8 * m) % 2 ^ 8 := by
+      rw [Nat.mod_mul_right_div_self]
+    rw [h2, h3] at h1
+    exact h1
+
+private theorem byteNum_pack23 (v : List ℕ) (hmod : v.length % 8 = 0) :
+    byteNum (Spec.pack23 v) = packNum v := by
+  unfold Spec.pack23
+  rw [byteNum_bytes_of_nat]
+  have hbits : 8 * (23 * v.length / 8) = 23 * v.length := by omega
+  rw [hbits]
+  exact Nat.mod_eq_of_lt (packNum_lt v)
+
+private theorem fields_pack23 (v : List ℕ) (hmod : v.length % 8 = 0) (h23 : ∀ x ∈ v, x < 2 ^ 23) :
+    Spec.fields v.length (Spec.pack23 v) = v := by
+  apply List.ext_getElem (by simp [Spec.fields])
+  intro j hj _
+  simp only [Spec.fields, List.length_map, List.length_range] at hj
+  simp only [Spec.fields, List.getElem_map, List.getElem_range, byteNum_pack23 v hmod]
+  rw [packNum_getElem v j hj]
+  exact Nat.mod_eq_of_lt (h23 _ (List.getElem_mem hj))
+
+private theorem packNum_fields (count : ℕ) (b : List ℕ) (hmod : count % 8 = 0)
+    (hlen : b.length = packedLen count) (hb : ∀ x ∈ b, x < 2 ^ 8) :
+    packNum (Spec.fields count b) = byteNum b := by
+  have hbits : 23 * count = 8 * b.length := by unfold packedLen at hlen; omega
+  have hrec : ∀ m : ℕ, m ≤ count →
+      packNum ((List.range m).map (fun j => byteNum b / 2 ^ (23 * j) % 2 ^ 23)) =
+        byteNum b % 2 ^ (23 * m) := by
+    intro m _
+    induction m with
+    | zero => simp [packNum, Nat.mod_one]
+    | succ m ih =>
+      rw [List.range_succ, List.map_append, packNum_append, ih (by omega)]
+      simp only [List.map_cons, List.map_nil, List.length_map, List.length_range, packNum, mul_zero,
+        add_zero, Nat.mod_mod]
+      rw [show 23 * (m + 1) = 23 * m + 23 by omega, pow_add]
+      have h1 := Nat.mod_add_div (byteNum b % (2 ^ (23 * m) * 2 ^ 23)) (2 ^ (23 * m))
+      have h2 : byteNum b % (2 ^ (23 * m) * 2 ^ 23) % 2 ^ (23 * m) = byteNum b % 2 ^ (23 * m) :=
+        Nat.mod_mul_right_mod (byteNum b) (2 ^ (23 * m)) (2 ^ 23)
+      have h3 : byteNum b % (2 ^ (23 * m) * 2 ^ 23) / 2 ^ (23 * m) = byteNum b / 2 ^ (23 * m) % 2 ^ 23 := by
+        rw [Nat.mod_mul_right_div_self]
+      rw [h2, h3] at h1
+      exact h1
+  unfold Spec.fields
+  rw [hrec count le_rfl, hbits]
+  exact Nat.mod_eq_of_lt (byteNum_lt b hb)
+
+private theorem pack23_fields (count : ℕ) (b : List ℕ) (hmod : count % 8 = 0)
+    (hlen : b.length = packedLen count) (hb : ∀ x ∈ b, x < 2 ^ 8) :
+    Spec.pack23 (Spec.fields count b) = b := by
+  have hlen_p : (Spec.pack23 (Spec.fields count b)).length = b.length := by
+    simp only [Spec.pack23, Spec.fields, List.length_map, List.length_range]
+    unfold packedLen at hlen; omega
+  apply List.ext_getElem hlen_p
+  intro k hk _
+  simp only [Spec.pack23, List.getElem_map, List.getElem_range]
+  rw [packNum_fields count b hmod hlen hb]
+  exact byteNum_getElem b hb k (by omega)
+
+/-- Inner byte-draining loop refinement for extracted `wire.pack23`. -/
+@[step]
+theorem wire_pack23_inner_spec (out : alloc.vec.Vec U8) (acc : U64) (nb : U32)
+    (hnb : nb.val ≤ 30) (hacc : acc.val < 2 ^ nb.val)
+    (hcap : out.length + nb.val / 8 ≤ Usize.max) :
+    wire.pack23_loop0_loop0 out acc nb ⦃ res =>
+      res.2.2.val < 8 ∧
+      res.2.1.val < 2 ^ res.2.2.val ∧
+      8 * res.1.length + res.2.2.val = 8 * out.length + nb.val ∧
+      byteNum (res.1.val.map (·.val)) + 2 ^ (8 * res.1.length) * res.2.1.val =
+        byteNum (out.val.map (·.val)) + 2 ^ (8 * out.length) * acc.val ⦄ := by
+  unfold wire.pack23_loop0_loop0
+  apply loop.spec_decr_nat
+    (measure := fun (p : alloc.vec.Vec U8 × U64 × U32) => p.2.2.val)
+    (inv := fun (p : alloc.vec.Vec U8 × U64 × U32) =>
+      p.2.2.val ≤ 30 ∧
+      p.2.1.val < 2 ^ p.2.2.val ∧
+      p.1.length + p.2.2.val / 8 ≤ Usize.max ∧
+      8 * p.1.length + p.2.2.val = 8 * out.length + nb.val ∧
+      byteNum (p.1.val.map (·.val)) + 2 ^ (8 * p.1.length) * p.2.1.val =
+        byteNum (out.val.map (·.val)) + 2 ^ (8 * out.length) * acc.val)
+  · rintro ⟨oo, aa, nn⟩ ⟨hnn, haa, hcp, hbits, hval⟩
+    simp only at hnn haa hcp hbits hval
+    simp only [wire.pack23_loop0_loop0.body]
+    by_cases hge : nn ≥ 8#u32
+    · have hge' : 8 ≤ nn.val := hge
+      simp only [hge, ite_true]
+      have hpush_ok : oo.length + 1 ≤ Usize.max := by omega
+      step; step; step; step; step
+      have hi_val : i.val = aa.val % 256 := by
+        rw [i_post, UScalar.val_and]
+        exact Nat.and_two_pow_sub_one_eq_mod aa.val 8
+      have hi1_val : i1.val = aa.val % 256 := by
+        rw [i1_post, UScalar.cast_val_eq, hi_val]
+        simp only [UScalarTy.numBits]
+        exact Nat.mod_eq_of_lt (Nat.mod_lt _ (by norm_num))
+      have hacc1 : acc1.val = aa.val / 256 := by
+        rw [acc1_post, Nat.shiftRight_eq_div_pow]
+      have hnb1 : nb1.val = nn.val - 8 := by scalar_tac
+      have hlen1 : out1.length = oo.length + 1 := by simp [out1_post]
+      have hmap1 : out1.val.map (·.val) = oo.val.map (·.val) ++ [aa.val % 256] := by
+        simp [out1_post, hi1_val]
+      refine ⟨?_, ?_, ?_, ?_, ?_, by omega⟩
+      · omega
+      · rw [hacc1, hnb1]
+        apply (Nat.div_lt_iff_lt_mul (by norm_num)).2
+        calc aa.val < 2 ^ nn.val := haa
+          _ = 2 ^ (nn.val - 8) * 256 := by
+              rw [show 256 = 2 ^ 8 by norm_num, ← pow_add, Nat.sub_add_cancel hge']
+      · omega
+      · omega
+      · rw [hmap1, byteNum_append, hlen1, hacc1]
+        simp only [List.length_map, byteNum, mul_zero, add_zero]
+        have hpow : 2 ^ (8 * (oo.length + 1)) = 2 ^ (8 * oo.length) * 256 := by
+          rw [show 8 * (oo.length + 1) = 8 * oo.length + 8 by omega, pow_add]; norm_num
+        rw [hpow, ← hval]
+        have hdivmod : aa.val % 256 + 256 * (aa.val / 256) = aa.val := by omega
+        change byteNum (oo.val.map (·.val)) + 2 ^ (8 * oo.length) * (aa.val % 256) +
+            2 ^ (8 * oo.length) * 256 * (aa.val / 256) =
+            byteNum (oo.val.map (·.val)) + 2 ^ (8 * oo.length) * aa.val
+        have : 2 ^ (8 * oo.length) * (aa.val % 256) + 2 ^ (8 * oo.length) * 256 * (aa.val / 256) =
+            2 ^ (8 * oo.length) * aa.val := by
+          calc 2 ^ (8 * oo.length) * (aa.val % 256) + 2 ^ (8 * oo.length) * 256 * (aa.val / 256)
+              = 2 ^ (8 * oo.length) * (aa.val % 256 + 256 * (aa.val / 256)) := by ring
+            _ = 2 ^ (8 * oo.length) * aa.val := by rw [hdivmod]
+        omega
+    · have hlt' : nn.val < 8 := by have : ¬ 8 ≤ nn.val := hge; omega
+      simp only [hge, ite_false, WP.spec_ok]
+      exact ⟨hlt', haa, hbits, hval⟩
+  · exact ⟨hnb, hacc, hcap, rfl, rfl⟩
+
+/-- Outer loop refinement for extracted `wire.pack23`. -/
+@[step]
+theorem wire_pack23_loop_spec (v : Slice U32) (hfit : 23 * v.length / 8 ≤ Usize.max)
+    (out : alloc.vec.Vec U8) (acc : U64) (nb : U32) (j : Usize)
+    (hj : j.val ≤ v.length) (hnb : nb.val < 8) (hacc : acc.val < 2 ^ nb.val)
+    (hbits : 8 * out.length + nb.val = 23 * j.val)
+    (hval : byteNum (out.val.map (·.val)) + 2 ^ (8 * out.length) * acc.val =
+      packNum ((v.val.map (·.val)).take j.val)) :
+    wire.pack23_loop0 v out acc nb j ⦃ res =>
+      res.val.map (·.val) = Spec.pack23 (v.val.map (·.val)) ∧
+      res.length = 23 * v.length / 8 ⦄ := by
+  unfold wire.pack23_loop0
+  apply loop.spec_decr_nat
+    (measure := fun (p : alloc.vec.Vec U8 × U64 × U32 × Usize) => v.length - p.2.2.2.val)
+    (inv := fun (p : alloc.vec.Vec U8 × U64 × U32 × Usize) =>
+      p.2.2.2.val ≤ v.length ∧
+      p.2.2.1.val < 8 ∧
+      p.2.1.val < 2 ^ p.2.2.1.val ∧
+      8 * p.1.length + p.2.2.1.val = 23 * p.2.2.2.val ∧
+      byteNum (p.1.val.map (·.val)) + 2 ^ (8 * p.1.length) * p.2.1.val =
+        packNum ((v.val.map (·.val)).take p.2.2.2.val))
+  · rintro ⟨oo, aa, nn, jj⟩ ⟨hjj, hnn, haa, hbt, hvl⟩
+    simp only at hjj hnn haa hbt hvl
+    simp only [wire.pack23_loop0.body]
+    split
+    · have hjlt : jj.val < v.length := by scalar_tac
+      step
+      step
+      have hi2 : i2.val = i1.val % 2 ^ 23 := by
+        rw [i2_post, UScalar.val_and]
+        exact Nat.and_two_pow_sub_one_eq_mod i1.val 23
+      have hi2_lt : i2.val < 2 ^ 23 := by rw [hi2]; exact Nat.mod_lt _ (by norm_num)
+      step
+      have hi3 : i3.val = i1.val % 2 ^ 23 := by
+        rw [i3_post, UScalar.cast_val_eq, hi2]
+        simp only [UScalarTy.numBits]
+        exact Nat.mod_eq_of_lt (by omega)
+      step
+      have hpow_nn : 2 ^ nn.val ≤ 2 ^ 7 := Nat.pow_le_pow_right (by norm_num) (by omega)
+      have hi4 : i4.val = (i1.val % 2 ^ 23) * 2 ^ nn.val := by
+        rw [i4_post, Nat.shiftLeft_eq, hi3]
+        have hlt64 : (i1.val % 2 ^ 23) * 2 ^ nn.val < 2 ^ 64 := by
+          have : i1.val % 2 ^ 23 < 2 ^ 23 := Nat.mod_lt _ (by norm_num)
+          have : (i1.val % 2 ^ 23) * 2 ^ nn.val ≤ (2 ^ 23 - 1) * 2 ^ 7 := Nat.mul_le_mul (by omega) hpow_nn
+          omega
+        exact Nat.mod_eq_of_lt (by simpa [U64.size, U64.numBits] using hlt64)
+      step
+      have hacc1 : acc1.val = aa.val + (i1.val % 2 ^ 23) * 2 ^ nn.val := by
+        rw [acc1_post, UScalar.val_or, hi4]
+        exact nat_lor_mul_two_pow aa.val (i1.val % 2 ^ 23) nn.val haa
+      step
+      have hnb1_le : nb1.val ≤ 30 := by omega
+      have hacc1_lt : acc1.val < 2 ^ nb1.val := by
+        rw [hacc1, nb1_post, pow_add]
+        have hm : i1.val % 2 ^ 23 + 1 ≤ 2 ^ 23 := by
+          have := Nat.mod_lt i1.val (show 0 < 2 ^ 23 by norm_num); omega
+        have : (i1.val % 2 ^ 23 + 1) * 2 ^ nn.val ≤ 2 ^ 23 * 2 ^ nn.val :=
+          Nat.mul_le_mul_right _ hm
+        calc aa.val + i1.val % 2 ^ 23 * 2 ^ nn.val
+            < 2 ^ nn.val + i1.val % 2 ^ 23 * 2 ^ nn.val := Nat.add_lt_add_right haa _
+          _ = (i1.val % 2 ^ 23 + 1) * 2 ^ nn.val := by ring
+          _ ≤ 2 ^ 23 * 2 ^ nn.val := this
+          _ = 2 ^ nn.val * 2 ^ 23 := by ring
+      have hcap1 : oo.length + nb1.val / 8 ≤ Usize.max := by
+        have h1 : 8 * oo.length + nb1.val = 23 * (jj.val + 1) := by omega
+        have h2 : 23 * (jj.val + 1) ≤ 23 * v.length := Nat.mul_le_mul_left 23 hjlt
+        omega
+      step with wire_pack23_inner_spec oo acc1 nb1 hnb1_le hacc1_lt hcap1
+      step
+      have htake : (v.val.map (·.val)).take (jj.val + 1) =
+          (v.val.map (·.val)).take jj.val ++ [i1.val] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hjlt)]
+        simp [i1_post]
+      refine ⟨by scalar_tac, out1_post, out1_post1, by omega, ?_, by scalar_tac⟩
+      rw [out1_post3, hacc1, j1_post, htake, packNum_append]
+      simp only [List.length_take, List.length_map, Nat.min_eq_left (le_of_lt hjlt),
+        packNum, mul_zero, add_zero]
+      rw [← hvl, ← hbt, pow_add]
+      ring
+    · simp only [WP.spec_ok]
+      have hjeq : jj.val = v.length := by scalar_tac
+      have hlen_oo : oo.length = 23 * v.length / 8 := by omega
+      have htake_all : (v.val.map (·.val)).take jj.val = v.val.map (·.val) := by
+        rw [List.take_of_length_le (by simp [hjeq])]
+      rw [htake_all] at hvl
+      have hbytes_lt : ∀ x ∈ oo.val.map (·.val), x < 2 ^ 8 := by
+        intro x hx; rcases List.mem_map.mp hx with ⟨u, _, rfl⟩; scalar_tac
+      have hoo_lt : byteNum (oo.val.map (·.val)) < 2 ^ (8 * oo.length) := by
+        simpa using byteNum_lt (oo.val.map (·.val)) hbytes_lt
+      refine ⟨?_, hlen_oo⟩
+      apply List.ext_getElem
+      · simp [Spec.pack23, hlen_oo]
+      · intro k hk _
+        simp only [List.getElem_map, Spec.pack23, List.getElem_range]
+        have hk_oo : k < (oo.val.map (·.val)).length := by simpa using hk
+        have hget := byteNum_getElem (oo.val.map (·.val)) hbytes_lt k hk_oo
+        simp only [List.getElem_map] at hget
+        rw [← hget, ← hvl]
+        have hk_lt : k < oo.length := by simpa using hk
+        have h8k : 8 * (k + 1) ≤ 8 * oo.length := by omega
+        have hpow : 2 ^ (8 * oo.length) = 2 ^ (8 * k) * (2 ^ 8 * 2 ^ (8 * oo.length - 8 * k - 8)) := by
+          rw [← pow_add, ← pow_add]; congr 1; omega
+        have hmul : 2 ^ (8 * oo.length) * aa.val =
+            2 ^ (8 * k) * (2 ^ 8 * (2 ^ (8 * oo.length - 8 * k - 8) * aa.val)) := by
+          rw [hpow]; ring
+        rw [hmul, Nat.add_mul_div_left _ _ (Nat.pow_pos (by norm_num)), Nat.add_mul_mod_self_left]
+  · exact ⟨hj, hnb, hacc, hbits, hval⟩
+
+/-- Full loop refinement of extracted `wire.pack23` against `Spec.pack23`. -/
+@[step]
+theorem wire_pack23_spec (v : Slice U32) (hfit : 23 * v.length / 8 ≤ Usize.max) :
+    wire.pack23 v ⦃ out =>
+      out.val.map (·.val) = Spec.pack23 (v.val.map (·.val)) ∧
+      out.length = 23 * v.length / 8 ⦄ := by
+  unfold wire.pack23
+  exact wire_pack23_loop_spec v hfit (alloc.vec.Vec.new U8) 0#u64 0#u32 0#usize
+    (Nat.zero_le _) (by decide) (by decide) (by simp) (by simp [byteNum, packNum])
+
+/-- Inner byte-refill loop refinement for extracted `wire.unpack23`. -/
+@[step]
+theorem wire_unpack23_inner_spec (b : Slice U8) (count : Usize)
+    (hmod : count.val % 8 = 0) (hlen : b.length = packedLen count.val)
+    (out : alloc.vec.Vec U32) (hout_lt : out.length < count.val)
+    (acc : U64) (nb : U32) (i : Usize)
+    (hnb : nb.val < 31) (hacc : acc.val < 2 ^ nb.val)
+    (hi : i.val ≤ b.length) (hbits : 8 * i.val = 23 * out.length + nb.val)
+    (hval : packNum (out.val.map (·.val)) + 2 ^ (23 * out.length) * acc.val =
+      byteNum ((b.val.map (·.val)).take i.val)) :
+    wire.unpack23_loop0_loop0 b acc nb i ⦃ res =>
+      23 ≤ res.2.1.val ∧
+      res.2.1.val < 31 ∧
+      res.1.val < 2 ^ res.2.1.val ∧
+      res.2.2.val ≤ b.length ∧
+      8 * res.2.2.val = 23 * out.length + res.2.1.val ∧
+      packNum (out.val.map (·.val)) + 2 ^ (23 * out.length) * res.1.val =
+        byteNum ((b.val.map (·.val)).take res.2.2.val) ⦄ := by
+  unfold wire.unpack23_loop0_loop0
+  apply loop.spec_decr_nat
+    (measure := fun (p : U64 × U32 × Usize) => 23 - p.2.1.val)
+    (inv := fun (p : U64 × U32 × Usize) =>
+      p.2.1.val < 31 ∧
+      p.1.val < 2 ^ p.2.1.val ∧
+      p.2.2.val ≤ b.length ∧
+      8 * p.2.2.val = 23 * out.length + p.2.1.val ∧
+      packNum (out.val.map (·.val)) + 2 ^ (23 * out.length) * p.1.val =
+        byteNum ((b.val.map (·.val)).take p.2.2.val))
+  · rintro ⟨aa, nn, ii⟩ ⟨hnn, haa, hii, hbt, hvl⟩
+    simp only at hnn haa hii hbt hvl
+    simp only [wire.unpack23_loop0_loop0.body]
+    by_cases hlt : nn < 23#u32
+    · have hlt' : nn.val < 23 := hlt
+      simp only [hlt, ite_true]
+      have h8b : 8 * b.length = 23 * count.val := by unfold packedLen at hlen; omega
+      have hilt : ii.val < b.length := by omega
+      step; step
+      have hi2 : i2.val = i1.val := by
+        rw [i2_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]
+        have : i1.val < 2 ^ 8 := by scalar_tac
+        exact Nat.mod_eq_of_lt (by omega)
+      step
+      have hi3 : i3.val = i1.val * 2 ^ nn.val := by
+        rw [i3_post, Nat.shiftLeft_eq, hi2]
+        have hi1_lt : i1.val < 2 ^ 8 := by scalar_tac
+        have hpow_nn : 2 ^ nn.val ≤ 2 ^ 22 := Nat.pow_le_pow_right (by norm_num) (by omega)
+        have hlt64 : i1.val * 2 ^ nn.val < 2 ^ 64 := by
+          have : i1.val * 2 ^ nn.val ≤ (2 ^ 8 - 1) * 2 ^ 22 := Nat.mul_le_mul (by omega) hpow_nn
+          omega
+        exact Nat.mod_eq_of_lt (by simpa [U64.size, U64.numBits] using hlt64)
+      step
+      have hacc1 : acc1.val = aa.val + i1.val * 2 ^ nn.val := by
+        rw [acc1_post, UScalar.val_or, hi3]
+        exact nat_lor_mul_two_pow aa.val i1.val nn.val haa
+      step; step
+      have htake : (b.val.map (·.val)).take (ii.val + 1) =
+          (b.val.map (·.val)).take ii.val ++ [i1.val] := by
+        rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hilt)]
+        simp [i1_post]
+      refine ⟨by omega, ?_, by omega, by omega, ?_, by omega⟩
+      · rw [hacc1, nb1_post, pow_add]
+        have hi1_le : i1.val + 1 ≤ 2 ^ 8 := by
+          have : i1.val < 2 ^ 8 := by scalar_tac
+          omega
+        have : (i1.val + 1) * 2 ^ nn.val ≤ 2 ^ 8 * 2 ^ nn.val := Nat.mul_le_mul_right _ hi1_le
+        calc aa.val + i1.val * 2 ^ nn.val
+            < 2 ^ nn.val + i1.val * 2 ^ nn.val := Nat.add_lt_add_right haa _
+          _ = (i1.val + 1) * 2 ^ nn.val := by ring
+          _ ≤ 2 ^ 8 * 2 ^ nn.val := this
+          _ = 2 ^ nn.val * 2 ^ 8 := by ring
+      · rw [i4_post, htake, byteNum_append, hacc1]
+        simp only [List.length_take, List.length_map, Nat.min_eq_left (le_of_lt hilt),
+          byteNum, mul_zero, add_zero]
+        rw [← hvl, hbt, pow_add]
+        ring
+    · have hge' : 23 ≤ nn.val := by have : ¬ nn.val < 23 := hlt; omega
+      simp only [hlt, ite_false, WP.spec_ok]
+      exact ⟨hge', hnn, haa, hii, hbt, hvl⟩
+  · exact ⟨hnb, hacc, hi, hbits, hval⟩
+
+/-- Outer loop refinement for extracted `wire.unpack23`. -/
+@[step]
+theorem wire_unpack23_loop_spec (b : Slice U8) (count : Usize)
+    (hmod : count.val % 8 = 0) (hlen : b.length = packedLen count.val)
+    (out : alloc.vec.Vec U32) (acc : U64) (nb : U32) (i : Usize)
+    (hout_le : out.length ≤ count.val)
+    (hnb : nb.val < 8) (hacc : acc.val < 2 ^ nb.val)
+    (hi : i.val ≤ b.length) (hbits : 8 * i.val = 23 * out.length + nb.val)
+    (hpref : out.val.map (·.val) = (Spec.fields count.val (b.val.map (·.val))).take out.length)
+    (hcan : ∀ x ∈ out.val, x.val < checks.Q.val)
+    (hval : packNum (out.val.map (·.val)) + 2 ^ (23 * out.length) * acc.val =
+      byteNum ((b.val.map (·.val)).take i.val)) :
+    wire.unpack23_loop0 b count out acc nb i ⦃ res =>
+      res.map (fun v => v.val.map (·.val)) = Spec.unpack23 (b.val.map (·.val)) count.val ∧
+      ∀ v, res = some v → v.length = count.val ∧ ∀ x ∈ v.val, x.val < checks.Q.val ⦄ := by
+  unfold wire.unpack23_loop0
+  apply loop.spec_decr_nat
+    (measure := fun (p : alloc.vec.Vec U32 × U64 × U32 × Usize) => count.val - p.1.length)
+    (inv := fun (p : alloc.vec.Vec U32 × U64 × U32 × Usize) =>
+      p.1.length ≤ count.val ∧
+      p.2.2.1.val < 8 ∧
+      p.2.1.val < 2 ^ p.2.2.1.val ∧
+      p.2.2.2.val ≤ b.length ∧
+      8 * p.2.2.2.val = 23 * p.1.length + p.2.2.1.val ∧
+      p.1.val.map (·.val) = (Spec.fields count.val (b.val.map (·.val))).take p.1.length ∧
+      (∀ x ∈ p.1.val, x.val < checks.Q.val) ∧
+      packNum (p.1.val.map (·.val)) + 2 ^ (23 * p.1.length) * p.2.1.val =
+        byteNum ((b.val.map (·.val)).take p.2.2.2.val))
+  · rintro ⟨oo, aa, nn, ii⟩ ⟨hole, hnn, haa, hii, hbt, hpr, hcn, hvl⟩
+    simp only at hole hnn haa hii hbt hpr hcn hvl
+    simp only [wire.unpack23_loop0.body]
+    split
+    · have holt : oo.length < count.val := by scalar_tac
+      step with wire_unpack23_inner_spec b count hmod hlen oo holt aa nn ii (by omega) haa hii hbt hvl
+      step; step
+      have hi3 : i3.val = acc1.val % 2 ^ 23 := by
+        rw [i3_post, UScalar.val_and]
+        exact Nat.and_two_pow_sub_one_eq_mod acc1.val 23
+      have hx : x.val = acc1.val % 2 ^ 23 := by
+        rw [x_post, UScalar.cast_val_eq, hi3]; simp only [UScalarTy.numBits]
+        have : acc1.val % 2 ^ 23 < 2 ^ 23 := Nat.mod_lt _ (by norm_num)
+        exact Nat.mod_eq_of_lt (by omega)
+      -- Connect x.val to the next coefficient in Spec.fields count.val (b.val.map val)
+      have hx_field : x.val = byteNum (b.val.map (·.val)) / 2 ^ (23 * oo.length) % 2 ^ 23 := by
+        have hsplit : b.val.map (·.val) =
+            (b.val.map (·.val)).take i2.val ++ (b.val.map (·.val)).drop i2.val :=
+          (List.take_append_drop _ _).symm
+        have hb_eq : byteNum (b.val.map (·.val)) =
+            byteNum ((b.val.map (·.val)).take i2.val) +
+            2 ^ (8 * i2.val) * byteNum ((b.val.map (·.val)).drop i2.val) := by
+          conv_lhs => rw [hsplit]
+          rw [byteNum_append]
+          simp [List.length_take, Nat.min_eq_left acc1_post3]
+        have hpow_hi : 2 ^ (8 * i2.val) =
+            2 ^ (23 * oo.length) * (2 ^ 23 * 2 ^ (nb1.val - 23)) := by
+          rw [← pow_add, ← pow_add]; congr 1; omega
+        have hpk_lt : packNum (oo.val.map (·.val)) < 2 ^ (23 * oo.length) := by
+          simpa using packNum_lt (oo.val.map (·.val))
+        have hmul : 2 ^ (23 * oo.length) * acc1.val +
+              2 ^ (8 * i2.val) * byteNum ((b.val.map (·.val)).drop i2.val) =
+            2 ^ (23 * oo.length) * (acc1.val + 2 ^ 23 * (2 ^ (nb1.val - 23) * byteNum ((b.val.map (·.val)).drop i2.val))) := by
+          rw [hpow_hi]; ring
+        rw [hb_eq, ← acc1_post5, add_assoc, hmul,
+          Nat.add_mul_div_left _ _ (Nat.pow_pos (by norm_num)),
+          Nat.div_eq_of_lt hpk_lt, zero_add, Nat.add_mul_mod_self_left, hx]
+      by_cases hge : x ≥ checks.Q
+      · have hge' : ¬ x.val < q := by
+          have : checks.Q.val ≤ x.val := hge
+          rw [Q_val] at this; unfold Spec.q; omega
+        simp only [hge, ite_true, WP.spec_ok]
+        refine ⟨?_, fun _ hc => by cases hc⟩
+        unfold Spec.unpack23
+        have hok_len : ¬ (count.val % 8 ≠ 0 ∨ (b.val.map (·.val)).length ≠ packedLen count.val) := by
+          simp [hmod, hlen]
+        have hall_false : (Spec.fields count.val (b.val.map (·.val))).all (fun y => decide (y < q)) = false := by
+          rw [List.all_eq_false]
+          refine ⟨x.val, ?_, by simp [hge']⟩
+          rw [Spec.fields, List.mem_map]
+          exact ⟨oo.length, List.mem_range.mpr holt, hx_field.symm⟩
+        simp only [hok_len, ite_false, hall_false, Bool.false_eq_true, Option.map_none]
+      · have hxltQ : x.val < checks.Q.val := by have : ¬ checks.Q.val ≤ x.val := hge; omega
+        simp only [hge, ite_false]
+        have hpush_ok : oo.length + 1 ≤ Usize.max := by scalar_tac
+        step; step; step
+        have hacc2 : acc2.val = acc1.val / 2 ^ 23 := by
+          rw [acc2_post, Nat.shiftRight_eq_div_pow]
+        have hnb2 : nb2.val = nb1.val - 23 := by scalar_tac
+        have hlen1 : out1.length = oo.length + 1 := by simp [out1_post]
+        have hmap1 : out1.val.map (·.val) = oo.val.map (·.val) ++ [x.val] := by
+          simp [out1_post]
+        have htake_f : (Spec.fields count.val (b.val.map (·.val))).take (oo.length + 1) =
+            (Spec.fields count.val (b.val.map (·.val))).take oo.length ++ [x.val] := by
+          rw [List.take_add_one, List.getElem?_eq_getElem (by simp [Spec.fields, holt])]
+          simp [Spec.fields, hx_field]
+        refine ⟨by omega, by omega, ?_, acc1_post3, by omega, ?_, ?_, ?_, by omega⟩
+        · rw [hacc2, hnb2]
+          apply (Nat.div_lt_iff_lt_mul (by norm_num)).2
+          calc acc1.val < 2 ^ nb1.val := acc1_post2
+            _ = 2 ^ (nb1.val - 23) * 2 ^ 23 := by rw [← pow_add, Nat.sub_add_cancel acc1_post]
+        · rw [hlen1, hmap1, hpr, htake_f]
+        · intro y hy
+          rw [out1_post, List.mem_append] at hy
+          rcases hy with hy | hy
+          · exact hcn y hy
+          · simp only [List.mem_singleton] at hy; subst hy; exact hxltQ
+        · rw [hmap1, packNum_append, hlen1, hacc2]
+          simp only [List.length_map, packNum, mul_zero, add_zero]
+          have hx23 : x.val % 2 ^ 23 = x.val := by
+            have : x.val < 2 ^ 23 := by rw [Q_val] at hxltQ; omega
+            exact Nat.mod_eq_of_lt this
+          rw [hx23, show 23 * (oo.length + 1) = 23 * oo.length + 23 by omega, pow_add, ← acc1_post5]
+          have hdm : x.val + 2 ^ 23 * (acc1.val / 2 ^ 23) = acc1.val := by
+            rw [hx]; exact Nat.mod_add_div acc1.val (2 ^ 23)
+          calc packNum (oo.val.map (·.val)) + 2 ^ (23 * oo.length) * x.val +
+                2 ^ (23 * oo.length) * 2 ^ 23 * (acc1.val / 2 ^ 23)
+              = packNum (oo.val.map (·.val)) + 2 ^ (23 * oo.length) * (x.val + 2 ^ 23 * (acc1.val / 2 ^ 23)) := by ring
+            _ = packNum (oo.val.map (·.val)) + 2 ^ (23 * oo.length) * acc1.val := by rw [hdm]
+    · simp only [WP.spec_ok]
+      have hoeq : oo.length = count.val := by scalar_tac
+      have hpr_all : oo.val.map (·.val) = Spec.fields count.val (b.val.map (·.val)) := by
+        rw [hpr, hoeq, List.take_of_length_le (by simp [Spec.fields])]
+      have hok_len : ¬ (count.val % 8 ≠ 0 ∨ (b.val.map (·.val)).length ≠ packedLen count.val) := by
+        simp [hmod, hlen]
+      have hall_true : (Spec.fields count.val (b.val.map (·.val))).all (fun y => decide (y < q)) = true := by
+        rw [← hpr_all, List.all_eq_true]
+        intro y hy
+        rcases List.mem_map.mp hy with ⟨u, hu, rfl⟩
+        have hlt := hcn u hu
+        rw [Q_val] at hlt
+        simp [Spec.q, hlt]
+      refine ⟨?_, fun v hv => by cases hv; exact ⟨hoeq, hcn⟩⟩
+      unfold Spec.unpack23
+      simp only [hok_len, ite_false, hall_true, ite_true, Option.map_some, hpr_all]
+  · exact ⟨hout_le, hnb, hacc, hi, hbits, hpref, hcan, hval⟩
+
+/-- Full loop refinement of extracted `wire.unpack23` against `Spec.unpack23`. -/
+@[step]
+theorem wire_unpack23_spec (b : Slice U8) (count : Usize)
+    (hfit : count.val / 8 * 23 ≤ Usize.max) :
+    wire.unpack23 b count ⦃ res =>
+      res.map (fun v => v.val.map (·.val)) = Spec.unpack23 (b.val.map (·.val)) count.val ⦄ := by
+  by_cases hbad : count.val % 8 ≠ 0 ∨ b.length ≠ packedLen count.val
+  · refine WP.spec_mono (wire_unpack23_rejects_bad_len b count hfit hbad) fun res hres => ?_
+    rw [hres]; unfold Spec.unpack23
+    have hbad' : count.val % 8 ≠ 0 ∨ (b.val.map (·.val)).length ≠ packedLen count.val := by
+      simpa using hbad
+    simp only [hbad', ite_true, Option.map_none]
+  · push Not at hbad
+    obtain ⟨hmod, hlen⟩ := hbad
+    unfold wire.unpack23
+    step
+    have hi0 : i = 0#usize := UScalar.eq_of_val_eq (by rw [i_post, hmod]; rfl)
+    simp only [bne_iff_ne, ne_eq, hi0, not_true_eq_false, ite_false]
+    step
+    have hlen_eq : Slice.len b = i2 := UScalar.eq_of_val_eq (by rw [Slice.len_val, i2_post, hlen])
+    simp only [bne_iff_ne, ne_eq, hlen_eq, not_true_eq_false, ite_false]
+    refine WP.spec_mono (wire_unpack23_loop_spec b count hmod hlen (alloc.vec.Vec.new U32) 0#u64 0#u32 0#usize
+      (Nat.zero_le _) (by decide) (by decide) (Nat.zero_le _) (by simp) (by simp)
+      (by intro x hx; cases hx) (by simp [packNum, byteNum])) fun res hres => hres.1
+
+/-- **Wire canonicality**: EVERY vector accepted by extracted `wire.unpack23` has exact length
+`count` and EVERY decoded coefficient is strictly canonical (`< checks.Q`). -/
+theorem wire_unpack23_canonical (b : Slice U8) (count : Usize)
+    (hfit : count.val / 8 * 23 ≤ Usize.max) :
+    wire.unpack23 b count ⦃ res =>
+      ∀ v, res = some v → v.length = count.val ∧ ∀ x ∈ v.val, x.val < checks.Q.val ⦄ := by
+  by_cases hbad : count.val % 8 ≠ 0 ∨ b.length ≠ packedLen count.val
+  · exact WP.spec_mono (wire_unpack23_rejects_bad_len b count hfit hbad) fun res hres v hv => by
+      rw [hres] at hv; cases hv
+  · push Not at hbad
+    obtain ⟨hmod, hlen⟩ := hbad
+    unfold wire.unpack23
+    step
+    have hi0 : i = 0#usize := UScalar.eq_of_val_eq (by rw [i_post, hmod]; rfl)
+    simp only [bne_iff_ne, ne_eq, hi0, not_true_eq_false, ite_false]
+    step
+    have hlen_eq : Slice.len b = i2 := UScalar.eq_of_val_eq (by rw [Slice.len_val, i2_post, hlen])
+    simp only [bne_iff_ne, ne_eq, hlen_eq, not_true_eq_false, ite_false]
+    exact WP.spec_mono (wire_unpack23_loop_spec b count hmod hlen (alloc.vec.Vec.new U32) 0#u64 0#u32 0#usize
+      (Nat.zero_le _) (by decide) (by decide) (Nat.zero_le _) (by simp) (by simp)
+      (by intro x hx; cases hx) (by simp [packNum, byteNum])) fun res hres => hres.2
+
+/-- **Wire codec roundtrip**: packing any canonical coefficient slice (`v.length % 8 = 0` and every
+entry `< checks.Q`) with extracted `wire.pack23` and decoding with extracted `wire.unpack23`
+ALWAYS succeeds and recovers the EXACT input coefficient array. -/
+theorem wire_unpack23_pack23_roundtrip (v : Slice U32)
+    (hmod : v.length % 8 = 0)
+    (hfit : packedLen v.length ≤ Usize.max)
+    (hcan : ∀ x ∈ v.val, x.val < checks.Q.val) :
+    wire.pack23 v ⦃ packed =>
+      wire.unpack23 packed.slice (Slice.len v) ⦃ res =>
+        ∃ out, res = some out ∧ out.val = v.val ⦄ ⦄ := by
+  have hfit' : 23 * v.length / 8 ≤ Usize.max := by
+    unfold packedLen at hfit; omega
+  refine WP.spec_mono (wire_pack23_spec v hfit') fun packed ⟨hpack, hplen⟩ => ?_
+  have hfit_len : (Slice.len v).val / 8 * 23 ≤ Usize.max := by
+    simpa [Slice.len_val, packedLen] using hfit
+  refine WP.spec_mono (wire_unpack23_spec packed.slice (Slice.len v) hfit_len) fun res hres => ?_
+  have h23 : ∀ x ∈ v.val.map (·.val), x < 2 ^ 23 := by
+    intro x hx; rcases List.mem_map.mp hx with ⟨u, hu, rfl⟩
+    have := hcan u hu; rw [Q_val] at this; omega
+  have hq_all : ∀ x ∈ v.val.map (·.val), x < q := by
+    intro x hx; rcases List.mem_map.mp hx with ⟨u, hu, rfl⟩
+    have := hcan u hu; rw [Q_val] at this; exact this
+  have hfields : Spec.fields v.length (packed.slice.val.map (·.val)) = v.val.map (·.val) := by
+    have hpeq : packed.slice.val.map (·.val) = Spec.pack23 (v.val.map (·.val)) := hpack
+    rw [hpeq]
+    simpa using fields_pack23 (v.val.map (·.val)) (by simpa using hmod) h23
+  have hspec_some : Spec.unpack23 (packed.slice.val.map (·.val)) (Slice.len v).val =
+      some (v.val.map (·.val)) := by
+    unfold Spec.unpack23
+    have hlen_ok : ¬ ((Slice.len v).val % 8 ≠ 0 ∨ (packed.slice.val.map (·.val)).length ≠ packedLen (Slice.len v).val) := by
+      rw [Slice.len_val, List.length_map, packedLen]
+      have hplen' : packed.slice.val.length = v.length / 8 * 23 := by
+        change packed.length = v.length / 8 * 23; omega
+      simp [hmod, hplen']
+    have hall : (Spec.fields (Slice.len v).val (packed.slice.val.map (·.val))).all (fun x => decide (x < q)) = true := by
+      rw [Slice.len_val, hfields, List.all_eq_true]
+      intro x hx; simp [hq_all x hx]
+    simp only [hlen_ok, ite_false, hall, ite_true]
+    rw [Slice.len_val, hfields]
+  rw [hspec_some] at hres
+  cases res with
+  | none => cases hres
+  | some out =>
+    simp only [Option.map_some, Option.some.injEq] at hres
+    refine ⟨out, rfl, ?_⟩
+    have hlen_out : out.val.length = v.val.length := by
+      have := congrArg List.length hres; simpa using this
+    apply List.ext_getElem hlen_out
+    intro k hk _
+    have hk1 : k < (out.val.map (·.val)).length := by simpa using hk
+    have hk2 : k < (v.val.map (·.val)).length := by simpa [hlen_out] using hk
+    have hget : (out.val.map (·.val))[k]'hk1 = (v.val.map (·.val))[k]'hk2 := by
+      have h := congrArg (fun l => l[k]?) hres
+      rw [List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hk2] at h
+      exact Option.some.inj h
+    simp only [List.getElem_map] at hget
+    exact UScalar.eq_of_val_eq hget
+
+/-- **Wire canonical encoding uniqueness (anti-malleability)**: for ANY byte slice accepted by
+extracted `wire.unpack23 b count`, re-packing the decoded vector via extracted `wire.pack23`
+recovers the EXACT input byte slice `b`. No two distinct wire encodings decode to the same vector. -/
+theorem wire_pack23_unpack23_roundtrip (b : Slice U8) (count : Usize)
+    (hfit : count.val / 8 * 23 ≤ Usize.max) :
+    wire.unpack23 b count ⦃ res =>
+      ∀ out, res = some out →
+        wire.pack23 out.slice ⦃ packed => packed.val = b.val ⦄ ⦄ := by
+  by_cases hbad : count.val % 8 ≠ 0 ∨ b.length ≠ packedLen count.val
+  · exact WP.spec_mono (wire_unpack23_rejects_bad_len b count hfit hbad) fun res hres out hout => by
+      rw [hres] at hout; cases hout
+  · push Not at hbad
+    obtain ⟨hmod, hlen⟩ := hbad
+    refine WP.spec_mono (wire_unpack23_spec b count hfit) fun res hres out hout => ?_
+    rw [hout] at hres
+    simp only [Option.map_some] at hres
+    unfold Spec.unpack23 at hres
+    have hok_len : ¬ (count.val % 8 ≠ 0 ∨ (b.val.map (·.val)).length ≠ packedLen count.val) := by
+      simp [hmod, hlen]
+    simp only [hok_len, ite_false] at hres
+    split at hres
+    · simp only [Option.some.injEq] at hres
+      have hout_len : out.slice.length = count.val := by
+        have := congrArg List.length hres
+        simp [Spec.fields] at this
+        exact this
+      have hfit' : 23 * out.slice.length / 8 ≤ Usize.max := by
+        rw [hout_len]; omega
+      refine WP.spec_mono (wire_pack23_spec out.slice hfit') fun packed ⟨hpack, _⟩ => ?_
+      have hb_lt : ∀ x ∈ b.val.map (·.val), x < 2 ^ 8 := by
+        intro x hx; rcases List.mem_map.mp hx with ⟨u, _, rfl⟩; scalar_tac
+      have hmap_eq : packed.val.map (·.val) = b.val.map (·.val) := by
+        rw [hpack]
+        change Spec.pack23 (out.val.map (·.val)) = b.val.map (·.val)
+        rw [hres]
+        exact pack23_fields count.val (b.val.map (·.val)) hmod (by simpa using hlen) hb_lt
+      have hlen_p : packed.val.length = b.val.length := by
+        have := congrArg List.length hmap_eq; simpa using this
+      apply List.ext_getElem hlen_p
+      intro k hk _
+      have hk1 : k < (packed.val.map (·.val)).length := by simpa using hk
+      have hk2 : k < (b.val.map (·.val)).length := by simpa [hlen_p] using hk
+      have hget : (packed.val.map (·.val))[k]'hk1 = (b.val.map (·.val))[k]'hk2 := by
+        have h := congrArg (fun l => l[k]?) hmap_eq
+        rw [List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hk2] at h
+        exact Option.some.inj h
+      simp only [List.getElem_map] at hget
+      exact UScalar.eq_of_val_eq hget
+    · cases hres
+
 /-! ## 7. DKG State Machine (`core/src/dkg_fsm.rs`) -/
 
 def dkgPhaseRank : dkg_fsm.DkgPhase → ℕ
@@ -1651,29 +2387,64 @@ theorem dkg_strict_phase_progression (st : dkg_fsm.DkgState) (count : U32) (flag
 def EpochInv (st : epoch_fsm.EpochState) : Prop :=
   st.spent_epoch.val ≤ st.epoch.val ∧
   st.epoch.val ≤ st.max_epochs.val ∧
-  st.max_epochs.val ≤ Spec.MAX_Q_SIGN ∧
+  st.max_epochs.val ≤ epoch_fsm.MAX_Q_SIGN.val ∧
   (st.active = true → st.spent_epoch.val < st.epoch.val)
 
 theorem MAX_Q_SIGN_val : epoch_fsm.MAX_Q_SIGN.val = Spec.MAX_Q_SIGN := by
   simp [epoch_fsm.MAX_Q_SIGN, Spec.MAX_Q_SIGN]
 
-/-- Extracted `epoch_fsm.epoch_new` establishes `EpochInv` iff `1 ≤ max_epochs ≤ MAX_Q_SIGN`. -/
+/-- Extracted `epoch_fsm.epoch_state_valid` (invoked on every disk deserialization in `src/epoch.rs`)
+holds iff `1 ≤ st.max_epochs ∧ EpochInv st`. -/
+@[step]
+theorem epoch_state_valid_iff_inv (st : epoch_fsm.EpochState) :
+    epoch_fsm.epoch_state_valid st ⦃ b =>
+      b = true ↔ (1 ≤ st.max_epochs.val ∧ EpochInv st) ⦄ := by
+  unfold epoch_fsm.epoch_state_valid EpochInv
+  by_cases h1 : st.max_epochs < 1#u64
+  · have : st.max_epochs.val < 1 := h1; simp [h1]; omega
+  · have : 1 ≤ st.max_epochs.val := by have : ¬ st.max_epochs.val < 1 := h1; omega
+    simp only [h1, ite_false]
+    by_cases h2 : st.max_epochs > epoch_fsm.MAX_Q_SIGN
+    · have : epoch_fsm.MAX_Q_SIGN.val < st.max_epochs.val := h2; simp [h2]; omega
+    · have : st.max_epochs.val ≤ epoch_fsm.MAX_Q_SIGN.val := by
+        have : ¬ epoch_fsm.MAX_Q_SIGN.val < st.max_epochs.val := h2; omega
+      simp only [h2, ite_false]
+      by_cases h3 : st.spent_epoch > st.epoch
+      · have : st.epoch.val < st.spent_epoch.val := h3; simp [h3]; omega
+      · have : st.spent_epoch.val ≤ st.epoch.val := by
+          have : ¬ st.epoch.val < st.spent_epoch.val := h3; omega
+        simp only [h3, ite_false]
+        by_cases h4 : st.epoch > st.max_epochs
+        · have : st.max_epochs.val < st.epoch.val := h4; simp [h4]; omega
+        · have : st.epoch.val ≤ st.max_epochs.val := by
+            have : ¬ st.max_epochs.val < st.epoch.val := h4; omega
+          simp only [h4, ite_false]
+          cases ha : st.active
+          · simp [this, ‹1 ≤ st.max_epochs.val›, ‹st.max_epochs.val ≤ epoch_fsm.MAX_Q_SIGN.val›,
+              ‹st.spent_epoch.val ≤ st.epoch.val›]
+          · simp only [ite_true]
+            by_cases h5 : st.spent_epoch ≥ st.epoch
+            · have : st.epoch.val ≤ st.spent_epoch.val := h5; simp [h5]; omega
+            · have : st.spent_epoch.val < st.epoch.val := by
+                have : ¬ st.epoch.val ≤ st.spent_epoch.val := h5; omega
+              simp [h5, this, ‹1 ≤ st.max_epochs.val›, ‹st.max_epochs.val ≤ epoch_fsm.MAX_Q_SIGN.val›,
+                ‹st.spent_epoch.val ≤ st.epoch.val›, ‹st.epoch.val ≤ st.max_epochs.val›]
+
+/-- Extracted `epoch_fsm.epoch_new` establishes `EpochInv` iff `1 ≤ max_epochs ≤ epoch_fsm.MAX_Q_SIGN`. -/
 theorem epoch_new_establishes_inv (max_epochs : U64) :
     epoch_fsm.epoch_new max_epochs ⦃ res =>
       (∀ st, res = some st → EpochInv st ∧ st.epoch.val = 0 ∧ st.halted = false) ∧
-      (res = none ↔ max_epochs.val < 1 ∨ Spec.MAX_Q_SIGN < max_epochs.val) ⦄ := by
+      (res = none ↔ max_epochs.val < 1 ∨ epoch_fsm.MAX_Q_SIGN.val < max_epochs.val) ⦄ := by
   unfold epoch_fsm.epoch_new
-  have hM := MAX_Q_SIGN_val
   by_cases h1 : max_epochs < 1#u64
   · have h1' : max_epochs.val < 1 := h1
     simp [h1, h1']
   · have h1' : ¬ max_epochs.val < 1 := h1
     simp only [h1, ite_false]
     by_cases h2 : max_epochs > epoch_fsm.MAX_Q_SIGN
-    · have h2' : Spec.MAX_Q_SIGN < max_epochs.val := by
-        have : epoch_fsm.MAX_Q_SIGN.val < max_epochs.val := h2; omega
+    · have h2' : epoch_fsm.MAX_Q_SIGN.val < max_epochs.val := h2
       simp [h2, h2']
-    · have h2' : max_epochs.val ≤ Spec.MAX_Q_SIGN := by
+    · have h2' : max_epochs.val ≤ epoch_fsm.MAX_Q_SIGN.val := by
         have : ¬ epoch_fsm.MAX_Q_SIGN.val < max_epochs.val := h2; omega
       simp only [h2, ite_false, WP.spec_ok]
       refine ⟨?_, ?_⟩
@@ -1706,6 +2477,7 @@ theorem epoch_begin_strictly_monotonic_and_capped (st : epoch_fsm.EpochState) (h
           have : ¬ st.max_epochs.val ≤ st.epoch.val := hge; omega
         simp only [hge, ite_false]
         have hsum : st.epoch.val + 1 ≤ U64.max := by
+          have hM := MAX_Q_SIGN_val
           have : Spec.MAX_Q_SIGN = 1073741824 := rfl
           have : U64.max = 2 ^ 64 - 1 := by simp [U64.max, U64.numBits]
           omega
@@ -1882,49 +2654,60 @@ theorem epoch_no_two_consumes_same_epoch
 
 /-! ## 9. Parameters, Fixed-Point `ln(M)`, & Separate-`(k, l, n)` Weak AD-Binding -/
 
-/-- Extracted `params.valid_sigma` holds iff `2 ≤ sigma < 2^20`. -/
+/-- Extracted `params.valid_sigma` holds iff `2 ≤ sigma < params.MAX_SIGMA`. -/
 @[step]
 theorem params_valid_sigma_iff (σ : U64) :
-    params.valid_sigma σ ⦃ b => b = true ↔ (2 ≤ σ.val ∧ σ.val < 1048576) ⦄ := by
+    params.valid_sigma σ ⦃ b => b = true ↔ (2 ≤ σ.val ∧ σ.val < params.MAX_SIGMA.val) ⦄ := by
   unfold params.valid_sigma
-  have hM : params.MAX_SIGMA.val = 1048576 := by simp [params.MAX_SIGMA]
-  split_ifs <;> simp_all [UScalar.le_equiv, UScalar.lt_equiv, hM] <;> omega
+  split_ifs <;> simp_all [UScalar.le_equiv, UScalar.lt_equiv] <;> omega
 
-/-- Extracted `params.ad_verify_norm_sq_ok` checks the exact `k`-part bound using `sigma1`. -/
+/-- Extracted `params.ad_verify_norm_sq_ok` checks the exact `k`-part bound using `sigma1`
+for ALL `sq : U128` (overflow-safe across the entire `u128` range). -/
 @[step]
 theorem params_ad_verify_norm_sq_ok_spec (sq : U128) (sigma1 : U64) (t k : U32)
-    (hsq : sq.val ≤ 1000000000000000000000000000000)
-    (hs1 : sigma1.val < 1048576) (ht : t.val ≤ 16) (hk : k.val ≤ 16) :
+    (hs1 : sigma1.val < params.MAX_SIGMA.val) (ht : t.val ≤ 16) (hk : k.val ≤ 16) :
     params.ad_verify_norm_sq_ok sq sigma1 t k ⦃ b =>
       b = decide (sq.val * 10000 ≤ 2809 * sigma1.val * sigma1.val * t.val * k.val * 256) ⦄ := by
   unfold params.ad_verify_norm_sq_ok
-  have hng : ¬ sq > 1000000000000000000000000000000#u128 := by
-    intro hc; have : 1000000000000000000000000000000 < sq.val := hc; omega
-  simp only [hng, ite_false]
-  have hmax128 : U128.max = 2 ^ 128 - 1 := by simp [U128.max, U128.numBits]
-  step
-  have hsp : sp.val = sigma1.val := by
-    rw [sp_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
-  have hsp_lt : sp.val < 1048576 := by omega
-  step; all_goals try (rw [hmax128]; nlinarith)
-  have hi_le : i.val ≤ 2809 * 1048576 := by rw [i_post]; nlinarith
-  step; all_goals try (rw [hmax128]; nlinarith)
-  have hi1_le : i1.val ≤ 2809 * 1048576 * 1048576 := by rw [i1_post]; nlinarith
-  step
-  have hi2 : i2.val = t.val := by
-    rw [i2_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
-  have hi2_le : i2.val ≤ 16 := by omega
-  step; all_goals try (rw [hmax128]; nlinarith)
-  have hi3_le : i3.val ≤ 2809 * 1048576 * 1048576 * 16 := by rw [i3_post]; nlinarith
-  step
-  have hi4 : i4.val = k.val := by
-    rw [i4_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
-  have hi4_le : i4.val ≤ 16 := by omega
-  step; all_goals try (rw [hmax128]; nlinarith)
-  have hi5_le : i5.val ≤ 2809 * 1048576 * 1048576 * 16 * 16 := by rw [i5_post]; nlinarith
-  step; all_goals try (rw [hmax128]; nlinarith)
-  step; all_goals try (rw [hmax128]; omega)
-  simp only [UScalar.le_equiv, i6_post, rhs_post, i5_post, i3_post, i1_post, i_post, hsp, hi2, hi4]
+  have hM : params.MAX_SIGMA.val = 1048576 := by simp [params.MAX_SIGMA]
+  have hs1' : sigma1.val < 1048576 := by omega
+  by_cases hbig : sq > 1000000000000000000000000000000#u128
+  · have hbig' : 1000000000000000000000000000000 < sq.val := hbig
+    simp only [hbig, ite_true, WP.spec_ok]
+    have hrhs_le : 2809 * sigma1.val * sigma1.val * t.val * k.val * 256 ≤
+        2809 * 1048576 * 1048576 * 16 * 16 * 256 := by
+      have h1 : sigma1.val * sigma1.val ≤ 1048576 * 1048576 := Nat.mul_le_mul (by omega) (by omega)
+      have h2 : t.val * k.val ≤ 16 * 16 := Nat.mul_le_mul ht hk
+      nlinarith
+    have hnot : ¬ (sq.val * 10000 ≤ 2809 * sigma1.val * sigma1.val * t.val * k.val * 256) := by omega
+    simp [hnot]
+  · have hsq : sq.val ≤ 1000000000000000000000000000000 := by
+      have : ¬ 1000000000000000000000000000000 < sq.val := hbig; omega
+    simp only [hbig, ite_false]
+    have hmax128 : U128.max = 2 ^ 128 - 1 := by simp [U128.max, U128.numBits]
+    step
+    have hsp : sp.val = sigma1.val := by
+      rw [sp_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
+    have hsp_lt : sp.val < 1048576 := by omega
+    step; all_goals try (rw [hmax128]; nlinarith)
+    have hi_le : i.val ≤ 2809 * 1048576 := by rw [i_post]; nlinarith
+    step; all_goals try (rw [hmax128]; nlinarith)
+    have hi1_le : i1.val ≤ 2809 * 1048576 * 1048576 := by rw [i1_post]; nlinarith
+    step
+    have hi2 : i2.val = t.val := by
+      rw [i2_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
+    have hi2_le : i2.val ≤ 16 := by omega
+    step; all_goals try (rw [hmax128]; nlinarith)
+    have hi3_le : i3.val ≤ 2809 * 1048576 * 1048576 * 16 := by rw [i3_post]; nlinarith
+    step
+    have hi4 : i4.val = k.val := by
+      rw [i4_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
+    have hi4_le : i4.val ≤ 16 := by omega
+    step; all_goals try (rw [hmax128]; nlinarith)
+    have hi5_le : i5.val ≤ 2809 * 1048576 * 1048576 * 16 * 16 := by rw [i5_post]; nlinarith
+    step; all_goals try (rw [hmax128]; nlinarith)
+    step; all_goals try (rw [hmax128]; omega)
+    simp only [UScalar.le_equiv, i6_post, rhs_post, i5_post, i3_post, i1_post, i_post, hsp, hi2, hi4]
 
 /-- Extracted `params.LN_M_65_2_2` equals exact `LN2_Q64` (`M = 2.00`). -/
 theorem params_ln_m_65_2_2_eq_ln2 : params.LN_M_65_2_2 = fixed.LN2_Q64 := by
@@ -1998,15 +2781,40 @@ theorem params_ln_m_ada_44_verified :
   · apply exp_approx_of_half _ 3.32 <;> (try simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) <;> norm_num
   · apply exp_approx_of_half _ 2.83 <;> (try simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) <;> norm_num
 
+/-- All 9 extracted plain Pebble Table-3 integer `params.LN_M_*` constants satisfy
+`|exp(LN_M / 2^64) - M| < 10^-5` (verified in Lean without `f64::ln()`). -/
+theorem params_ln_m_pebble_all_verified :
+    |Real.exp ((params.LN_M_44_2_2.val : ℝ) / 2 ^ 64) - 1.86| < 1e-5 ∧
+    |Real.exp ((params.LN_M_44_2_3.val : ℝ) / 2 ^ 64) - 2.43| < 1e-5 ∧
+    |Real.exp ((params.LN_M_44_3_3.val : ℝ) / 2 ^ 64) - 1.95| < 1e-5 ∧
+    |Real.exp ((params.LN_M_65_2_2.val : ℝ) / 2 ^ 64) - 2.00| < 1e-5 ∧
+    |Real.exp ((params.LN_M_65_2_3.val : ℝ) / 2 ^ 64) - 2.68| < 1e-5 ∧
+    |Real.exp ((params.LN_M_65_3_3.val : ℝ) / 2 ^ 64) - 2.64| < 1e-5 ∧
+    |Real.exp ((params.LN_M_87_2_2.val : ℝ) / 2 ^ 64) - 1.57| < 1e-5 ∧
+    |Real.exp ((params.LN_M_87_2_3.val : ℝ) / 2 ^ 64) - 1.88| < 1e-5 ∧
+    |Real.exp ((params.LN_M_87_3_3.val : ℝ) / 2 ^ 64) - 1.86| < 1e-5 := by
+  have h1 : (params.LN_M_44_2_2.val : ℝ) = 11447615647226658958 := by simp [params.LN_M_44_2_2]
+  have h2 : (params.LN_M_44_2_3.val : ℝ) = 16378702789664960153 := by simp [params.LN_M_44_2_3]
+  have h3 : (params.LN_M_44_3_3.val : ℝ) = 12319277520809140032 := by simp [params.LN_M_44_3_3]
+  have h4 : (params.LN_M_65_2_2.val : ℝ) = 12786308645202655659 := by simp [params.LN_M_65_2_2]
+  have h5 : (params.LN_M_65_2_3.val : ℝ) = 18185110112126167754 := by simp [params.LN_M_65_2_3]
+  have h6 : (params.LN_M_65_3_3.val : ℝ) = 17907710236970659002 := by simp [params.LN_M_65_3_3]
+  have h7 : (params.LN_M_87_2_2.val : ℝ) = 8320876508227942701 := by simp [params.LN_M_87_2_2]
+  have h8 : (params.LN_M_87_2_3.val : ℝ) = 11644908908357639633 := by simp [params.LN_M_87_2_3]
+  have h9 : (params.LN_M_87_3_3.val : ℝ) = 11447615647226658958 := by simp [params.LN_M_87_3_3]
+  rw [h1, h2, h3, h4, h5, h6, h7, h8, h9]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals (apply exp_approx_of_half _ _ <;> (try simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]) <;> norm_num)
+
 /-- **Weak AD-Binding guard (extracted Rust)**: Extracted `params.approved_pebble_ada` returns `none`
 for ALL `level ≠ 44` (including ML-DSA-65 and ML-DSA-87), and EVERY accepted `CoreParams` has
-`level = 44, k = l = 4, sigma_ad = 105424`, and passes extracted `params.params_valid`. -/
+`level = 44, k = l = 4, lambda_bytes = 32, sigma_ad = params.ADA_44_SIGMA_AD`, and passes extracted `params.params_valid`. -/
 theorem params_approved_pebble_ada_only_44 (level t n : U32) :
     params.approved_pebble_ada level t n ⦃ res =>
       (level.val ≠ 44 → res = none) ∧
       (∀ p, res = some p →
-        p.level.val = 44 ∧ p.k.val = 4 ∧ p.l.val = 4 ∧
-        p.sigma_ad.val = 105424 ∧
+        p.level.val = 44 ∧ p.k.val = 4 ∧ p.l.val = 4 ∧ p.lambda_bytes.val = 32 ∧
+        p.sigma_ad = params.ADA_44_SIGMA_AD ∧
         ((p.t.val = 2 ∧ p.sigma0.val = 12000 ∧ p.sigma1.val = 12000) ∨
          (p.t.val = 3 ∧ p.sigma0.val = 9798 ∧ p.sigma1.val = 9798)) ∧
         (params.params_valid p ⦃ b => b = true ⦄)) ⦄ := by
@@ -2019,7 +2827,7 @@ theorem params_approved_pebble_ada_only_44 (level t n : U32) :
     split_ifs <;> simp only [WP.spec_ok]
     all_goals refine ⟨fun hc => absurd rfl hc, fun p hp => ?_⟩
     all_goals try cases hp
-    all_goals refine ⟨rfl, rfl, rfl, by simp [params.ADA_44_SIGMA_AD], ?_, ?_⟩
+    all_goals refine ⟨rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
     all_goals try (left; exact ⟨rfl, rfl, rfl⟩)
     all_goals try (right; exact ⟨rfl, rfl, rfl⟩)
     all_goals (unfold params.params_valid; simp [params.MAX_SIGMA, params.ADA_44_SIGMA_AD]; step*)
@@ -2035,6 +2843,308 @@ theorem params_approved_pebble_valid (level t n : U32) :
   all_goals try cases hp
   all_goals refine ⟨?_, rfl⟩
   all_goals (unfold params.params_valid; simp [params.MAX_SIGMA]; step*)
+
+/-- Extracted `params.with_sessions` preserves `params.params_valid` and all security parameters,
+and rejects `k_sessions < 1 ∨ k_sessions > 1024`. -/
+theorem params_with_sessions_preserves_valid (p : params.CoreParams) (k_sessions : U32)
+    (hvalid : params.params_valid p ⦃ b => b = true ⦄) :
+    params.with_sessions p k_sessions ⦃ res =>
+      (res = none ↔ k_sessions.val < 1 ∨ 1024 < k_sessions.val) ∧
+      (∀ q, res = some q →
+        q = { p with k_sessions := k_sessions } ∧
+        (params.params_valid q ⦃ b => b = true ⦄)) ⦄ := by
+  unfold params.with_sessions
+  by_cases h1 : k_sessions < 1#u32
+  · have : k_sessions.val < 1 := h1; simp [h1, this]
+  · have hk1 : 1 ≤ k_sessions.val := by have : ¬ k_sessions.val < 1 := h1; omega
+    simp only [h1, ite_false]
+    by_cases h2 : k_sessions > 1024#u32
+    · have : 1024 < k_sessions.val := h2; simp [h2, this]
+    · have hk2 : k_sessions.val ≤ 1024 := by have : ¬ 1024 < k_sessions.val := h2; omega
+      simp only [h2, ite_false, WP.spec_ok]
+      refine ⟨?_, ?_⟩
+      · exact ⟨fun hc => (by cases hc), fun hc => (by omega)⟩
+      · intro q hq; cases hq
+        refine ⟨rfl, ?_⟩
+        unfold params.params_valid at hvalid ⊢
+        by_cases ht1 : p.t < 1#u32
+        · simp [ht1] at hvalid
+        · simp only [ht1, ite_false] at hvalid ⊢
+          by_cases htn : p.t > p.n
+          · simp [htn] at hvalid
+          · simp only [htn, ite_false] at hvalid ⊢
+            by_cases hn16 : p.n > 16#u32
+            · simp [hn16] at hvalid
+            · simp only [hn16, ite_false] at hvalid ⊢
+              simp only [h1, h2, ite_false]
+              by_cases hpk1 : p.k_sessions < 1#u32
+              · simp [hpk1] at hvalid
+              · simp only [hpk1, ite_false] at hvalid
+                by_cases hpk2 : p.k_sessions > 1024#u32
+                · simp [hpk2] at hvalid
+                · simp only [hpk2, ite_false] at hvalid
+                  exact hvalid
+
+private theorem validAct_2_2_eq (a : ℕ) (h : validAct 2 2 a = true) : a = 3 := by
+  have hlt : a < 4 := by
+    unfold validAct at h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    omega
+  interval_cases a <;> (try rfl) <;> exfalso <;> revert h <;> decide
+
+private theorem validAct_3_2_eq (a : ℕ) (h : validAct 3 2 a = true) : a = 3 ∨ a = 5 ∨ a = 6 := by
+  have hlt : a < 8 := by
+    unfold validAct at h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    omega
+  interval_cases a <;> (try exact Or.inl rfl) <;> (try exact Or.inr (Or.inl rfl)) <;>
+    (try exact Or.inr (Or.inr rfl)) <;> exfalso <;> revert h <;> decide
+
+private theorem validAct_3_3_eq (a : ℕ) (h : validAct 3 3 a = true) : a = 7 := by
+  have hlt : a < 8 := by
+    unfold validAct at h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    omega
+  interval_cases a <;> (try rfl) <;> exfalso <;> revert h <;> decide
+
+private theorem recover_2_2_le (i : ℕ) : (Spec.recover 2 2 3 i).length ≤ 1 := by
+  have hss : Spec.shareSubsets 2 2 = [1, 2] := by decide
+  have o1 : Spec.owner 1 3 = 0 := by decide
+  have o2 : Spec.owner 2 3 = 1 := by decide
+  unfold Spec.recover; rw [hss]
+  simp only [List.filter_cons, List.filter_nil, o1, o2]
+  by_cases h0 : (0 : ℕ) = i <;> by_cases h1 : (1 : ℕ) = i <;> simp_all
+
+private theorem recover_3_2_le (a i : ℕ) (ha : a = 3 ∨ a = 5 ∨ a = 6) :
+    (Spec.recover 3 2 a i).length ≤ 2 := by
+  have hss : Spec.shareSubsets 3 2 = [3, 5, 6] := by decide
+  unfold Spec.recover; rw [hss]
+  rcases ha with rfl | rfl | rfl
+  · have o1 : Spec.owner 3 3 = 1 := by decide
+    have o2 : Spec.owner 5 3 = 0 := by decide
+    have o3 : Spec.owner 6 3 = 1 := by decide
+    simp only [List.filter_cons, List.filter_nil, o1, o2, o3]
+    by_cases h0 : (0 : ℕ) = i <;> by_cases h1 : (1 : ℕ) = i <;> simp_all
+  · have o1 : Spec.owner 3 5 = 0 := by decide
+    have o2 : Spec.owner 5 5 = 2 := by decide
+    have o3 : Spec.owner 6 5 = 2 := by decide
+    simp only [List.filter_cons, List.filter_nil, o1, o2, o3]
+    by_cases h0 : (0 : ℕ) = i <;> by_cases h2 : (2 : ℕ) = i <;> simp_all
+  · have o1 : Spec.owner 3 6 = 1 := by decide
+    have o2 : Spec.owner 5 6 = 2 := by decide
+    have o3 : Spec.owner 6 6 = 2 := by decide
+    simp only [List.filter_cons, List.filter_nil, o1, o2, o3]
+    by_cases h1 : (1 : ℕ) = i <;> by_cases h2 : (2 : ℕ) = i <;> simp_all
+
+private theorem recover_3_3_le (i : ℕ) : (Spec.recover 3 3 7 i).length ≤ 1 := by
+  have hss : Spec.shareSubsets 3 3 = [1, 2, 4] := by decide
+  have o1 : Spec.owner 1 7 = 0 := by decide
+  have o2 : Spec.owner 2 7 = 1 := by decide
+  have o3 : Spec.owner 4 7 = 2 := by decide
+  unfold Spec.recover; rw [hss]
+  simp only [List.filter_cons, List.filter_nil, o1, o2, o3]
+  by_cases h0 : (0 : ℕ) = i <;> by_cases h1 : (1 : ℕ) = i <;> by_cases h2 : (2 : ℕ) = i <;> simp_all
+
+/-- Extracted `params.max_shares_per_party` strictly upper-bounds the number of RSS shares
+assigned by extracted `rss.recover n t act i` for EVERY approved `(n, t) ∈ {(2,2), (3,2), (3,3)}`,
+EVERY valid signing set `act` accepted by `rss.valid_act`, and EVERY party `i`. -/
+theorem params_max_shares_per_party_bounds_recover (n t act i : U32)
+    (hnt : (n = 2#u32 ∧ t = 2#u32) ∨ (n = 3#u32 ∧ t = 2#u32) ∨ (n = 3#u32 ∧ t = 3#u32)) :
+    rss.valid_act n t act ⦃ okAct =>
+      okAct = true →
+        params.max_shares_per_party n t ⦃ cap =>
+          rss.recover n t act i ⦃ out => out.length ≤ cap.val ⦄ ⦄ ⦄ := by
+  refine WP.spec_mono (rss_valid_act_spec n t act) fun okAct hok htrue => ?_
+  rw [htrue] at hok
+  have hva : validAct n.val t.val act.val = true := hok.symm
+  have h32 : (3#u32 : U32) ≠ 2#u32 := by decide
+  rcases hnt with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · unfold params.max_shares_per_party
+    simp only [ite_true, WP.spec_ok]
+    refine WP.spec_mono (rss_recover_spec 2#u32 2#u32 act i (by decide) (by decide)) fun out hout => ?_
+    have hlen : out.length = (Spec.recover 2 2 act.val i.val).length := by
+      have := congrArg List.length hout; simpa using this
+    rw [hlen, validAct_2_2_eq act.val hva]
+    exact recover_2_2_le i.val
+  · unfold params.max_shares_per_party
+    simp only [h32, ite_false, ite_true, WP.spec_ok]
+    refine WP.spec_mono (rss_recover_spec 3#u32 2#u32 act i (by decide) (by decide)) fun out hout => ?_
+    have hlen : out.length = (Spec.recover 3 2 act.val i.val).length := by
+      have := congrArg List.length hout; simpa using this
+    rw [hlen]
+    exact recover_3_2_le act.val i.val (validAct_3_2_eq act.val hva)
+  · unfold params.max_shares_per_party
+    simp only [h32, ite_false, ite_true, WP.spec_ok]
+    refine WP.spec_mono (rss_recover_spec 3#u32 3#u32 act i (by decide) (by decide)) fun out hout => ?_
+    have hlen : out.length = (Spec.recover 3 3 act.val i.val).length := by
+      have := congrArg List.length hout; simpa using this
+    rw [hlen, validAct_3_3_eq act.val hva]
+    exact recover_3_3_le i.val
+
+private theorem bitsFor_le_22_of_lt_max_sigma (σ : ℕ) (hσ : σ < 1048576) : bitsFor σ ≤ 23 := by
+  unfold bitsFor
+  exact Nat.find_min' ⟨40, Or.inl rfl⟩ (Or.inr (by omega))
+
+private theorem per_party_z_bound_of_approved_core (p : params.CoreParams) (is_designated : Bool)
+    (hs0 : p.sigma0.val < 1048576) (hsad_lt : p.sigma_ad.val < 1048576)
+    (hnt : (p.n = 2#u32 ∧ p.t = 2#u32) ∨ (p.n = 3#u32 ∧ p.t = 2#u32) ∨ (p.n = 3#u32 ∧ p.t = 3#u32))
+    (hbeta : p.beta.val ≤ 1024) :
+    params.per_party_z_bound p is_designated ⦃ bound =>
+      0 < bound.val ∧
+      ∀ (y0 ady cs : ℤ),
+        |y0| < (2 : ℤ) ^ bitsFor p.sigma0.val →
+        |ady| < (if is_designated && 0 < p.sigma_ad.val then (2 : ℤ) ^ bitsFor p.sigma_ad.val else 1) →
+        (¬ (is_designated && 0 < p.sigma_ad.val) → ady = 0) →
+        |cs| ≤ (p.beta.val : ℤ) * (if p.n = 3#u32 ∧ p.t = 2#u32 then 2 else 1) →
+        |y0 + ady + cs| < bound.val ⦄ := by
+  unfold params.per_party_z_bound
+  have hb0_le : bitsFor p.sigma0.val ≤ 23 := bitsFor_le_22_of_lt_max_sigma _ hs0
+  have hbad_le : bitsFor p.sigma_ad.val ≤ 23 := bitsFor_le_22_of_lt_max_sigma _ hsad_lt
+  have hpow23 : (2 : ℕ) ^ 23 = 8388608 := by norm_num
+  step with gauss_bits_for_spec p.sigma0
+  have hb0_lt32 : b0.val < 32 := by omega
+  step
+  have hy_cap : y_cap.val = (2 : ℤ) ^ bitsFor p.sigma0.val := by
+    have hle23 : 2 ^ b0.val ≤ 2 ^ 23 := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have hlt31 : (2 : ℕ) ^ b0.val < 2 ^ 31 := lt_of_le_of_lt hle23 (by norm_num)
+    rw [y_cap_post, ← b0_post]
+    have h1 : (1 : ℤ) <<< b0.val = (2 : ℤ) ^ b0.val := by rw [Int.shiftLeft_eq, one_mul]
+    have hsz : I32.size = 2 ^ 32 := by simp [I32.size, I32.numBits]
+    rw [h1, hsz]
+    exact_mod_cast bmod_nat_small (2 ^ b0.val) 32 (by omega) hlt31
+  have hy_cap_le : y_cap.val ≤ 8388608 := by
+    rw [hy_cap]; exact_mod_cast (Nat.pow_le_pow_right (by norm_num) hb0_le)
+  have hy_cap_pos : 0 < y_cap.val := by rw [hy_cap]; positivity
+  -- max_shares_per_party
+  have hmax_spec : params.max_shares_per_party p.n p.t ⦃ m =>
+      m.val = (if p.n = 3#u32 ∧ p.t = 2#u32 then 2 else 1) ⦄ := by
+    rcases hnt with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      simp [params.max_shares_per_party, h1, h2]
+  step with hmax_spec
+  step
+  · have : i.val ≤ 2 := by rw [i_post]; split_ifs <;> omega
+    scalar_tac
+  step
+  have hscap : s_cap.val = (p.beta.val : ℤ) * (if p.n = 3#u32 ∧ p.t = 2#u32 then 2 else 1) := by
+    rw [s_cap_post, UScalar.hcast_val_eq]; simp only [IScalarTy.numBits]
+    have hi1_le : i1.val ≤ 2048 := by rw [i1_post, i_post]; split_ifs <;> omega
+    rw [bmod_nat_small i1.val 32 (by omega) (by omega), i1_post, i_post]
+    split_ifs <;> push_cast <;> rfl
+  have hscap_le : 0 ≤ s_cap.val ∧ s_cap.val ≤ 2048 := by
+    rw [hscap]; split_ifs <;> constructor <;> omega
+  -- ad_cap
+  have had_spec : (if is_designated then
+      if p.sigma_ad > 0#u64 then do
+        let i2 ← gauss.bits_for p.sigma_ad
+        1#i32 <<< i2
+      else ok 0#i32
+    else ok 0#i32) ⦃ ad_cap =>
+      ad_cap.val = (if is_designated && 0 < p.sigma_ad.val then (2 : ℤ) ^ bitsFor p.sigma_ad.val else 0) ∧
+      0 ≤ ad_cap.val ∧ ad_cap.val ≤ 8388608 ⦄ := by
+    cases is_designated
+    · simp
+    · by_cases hpos : p.sigma_ad > 0#u64
+      · have hpos' : 0 < p.sigma_ad.val := hpos
+        simp only [ite_true, hpos]
+        step with gauss_bits_for_spec p.sigma_ad
+        have hi2_lt32 : i2.val < 32 := by omega
+        step
+        have hle23 : 2 ^ i2.val ≤ 2 ^ 23 := Nat.pow_le_pow_right (by norm_num) (by omega)
+        have hlt31 : (2 : ℕ) ^ i2.val < 2 ^ 31 := lt_of_le_of_lt hle23 (by norm_num)
+        have hv : ad_cap.val = (2 : ℤ) ^ bitsFor p.sigma_ad.val := by
+          rw [ad_cap_post, ← i2_post]
+          have h1 : (1 : ℤ) <<< i2.val = (2 : ℤ) ^ i2.val := by rw [Int.shiftLeft_eq, one_mul]
+          have hsz : I32.size = 2 ^ 32 := by simp [I32.size, I32.numBits]
+          rw [h1, hsz]
+          exact_mod_cast bmod_nat_small (2 ^ i2.val) 32 (by omega) hlt31
+        have hle : ad_cap.val ≤ 8388608 := by
+          rw [hv]; exact_mod_cast (Nat.pow_le_pow_right (by norm_num) hbad_le)
+        have h0 : 0 ≤ ad_cap.val := by rw [hv]; positivity
+        exact ⟨by simp [hpos', hv], h0, hle⟩
+      · have hnp : ¬ (0 < p.sigma_ad.val) := hpos
+        simp [hpos, hnp]
+  step with had_spec
+  have hmin32 : I32.min = -2 ^ 31 := by simp [I32.min, I32.numBits]
+  have hmax32 : I32.max = 2 ^ 31 - 1 := by simp [I32.max, I32.numBits]
+  step; all_goals try (rw [hmin32, hmax32]; omega)
+  step; all_goals try (rw [hmin32, hmax32]; omega)
+  step; all_goals try (rw [hmin32, hmax32]; omega)
+  refine ⟨by omega, fun y0 ady cs hy0 hady had0 hcs => ?_⟩
+  have htri : |y0 + ady + cs| ≤ |y0| + |ady| + |cs| := by
+    calc |y0 + ady + cs| ≤ |y0 + ady| + |cs| := abs_add_le _ _
+      _ ≤ |y0| + |ady| + |cs| := by linarith [abs_add_le y0 ady]
+  have had_le : |ady| ≤ ad_cap.val := by
+    rw [ad_cap_post]
+    by_cases hcond : is_designated && 0 < p.sigma_ad.val
+    · simp only [hcond, ite_true] at hady ⊢; linarith
+    · have := had0 hcond; subst this; simp [hcond]
+  have hsum_eq : bound.val = y_cap.val + ad_cap.val + s_cap.val + 1 := by
+    rw [bound_post, i3_post, i2_post]
+  rw [hsum_eq, hy_cap, hscap]
+  linarith
+
+/-- **Honest Round-3 Share Norm Safety (End-to-End Extracted Rust)**:
+For EVERY `CoreParams` returned by extracted `params.approved_pebble` OR `params.approved_pebble_ada`,
+extracted `params.per_party_z_bound p is_designated` succeeds without overflow, returns `bound > 0`,
+and strictly upper-bounds any honest party's Round-3 share coefficient `|y0 + ad_y + c * s|`. -/
+theorem params_per_party_z_bound_spec (level t n : U32) (is_designated : Bool) :
+    (params.approved_pebble level t n ⦃ res =>
+      ∀ p, res = some p →
+        params.per_party_z_bound p is_designated ⦃ bound =>
+          0 < bound.val ∧
+          ∀ (y0 cs : ℤ),
+            |y0| < (2 : ℤ) ^ bitsFor p.sigma0.val →
+            |cs| ≤ (p.beta.val : ℤ) * (if p.n = 3#u32 ∧ p.t = 2#u32 then 2 else 1) →
+            |y0 + cs| < bound.val ⦄ ⦄) ∧
+    (params.approved_pebble_ada level t n ⦃ res =>
+      ∀ p, res = some p →
+        params.per_party_z_bound p is_designated ⦃ bound =>
+          0 < bound.val ∧
+          ∀ (y0 ady cs : ℤ),
+            |y0| < (2 : ℤ) ^ bitsFor p.sigma0.val →
+            |ady| < (if is_designated then (2 : ℤ) ^ bitsFor p.sigma_ad.val else 1) →
+            (is_designated = false → ady = 0) →
+            |cs| ≤ (p.beta.val : ℤ) * (if p.n = 3#u32 ∧ p.t = 2#u32 then 2 else 1) →
+            |y0 + ady + cs| < bound.val ⦄ ⦄) := by
+  have hpeb_nt : params.approved_pebble level t n ⦃ res =>
+      ∀ p, res = some p →
+        p.sigma0.val < 1048576 ∧ p.sigma_ad.val < 1048576 ∧
+        ((p.n = 2#u32 ∧ p.t = 2#u32) ∨ (p.n = 3#u32 ∧ p.t = 2#u32) ∨ (p.n = 3#u32 ∧ p.t = 3#u32)) ∧
+        p.beta.val ≤ 1024 ⦄ := by
+    unfold params.approved_pebble
+    split_ifs <;> simp only [WP.spec_ok]
+    all_goals intro p hp
+    all_goals try cases hp
+    all_goals exact ⟨by decide, by decide, by decide, by decide⟩
+  have hada_nt : params.approved_pebble_ada level t n ⦃ res =>
+      ∀ p, res = some p →
+        p.sigma0.val < 1048576 ∧ p.sigma_ad.val < 1048576 ∧
+        ((p.n = 2#u32 ∧ p.t = 2#u32) ∨ (p.n = 3#u32 ∧ p.t = 2#u32) ∨ (p.n = 3#u32 ∧ p.t = 3#u32)) ∧
+        p.beta.val ≤ 1024 ⦄ := by
+    unfold params.approved_pebble_ada
+    split_ifs <;> simp only [WP.spec_ok]
+    all_goals intro p hp
+    all_goals try cases hp
+    all_goals exact ⟨by decide, by simp [params.ADA_44_SIGMA_AD], by decide, by decide⟩
+  constructor
+  · refine WP.spec_mono (WP.spec_and (params_approved_pebble_valid level t n) hpeb_nt)
+      fun res ⟨h1, h2⟩ p hp => ?_
+    obtain ⟨_, hsad0⟩ := h1 p hp
+    obtain ⟨hs0, hsad_lt, hnt, hbeta⟩ := h2 p hp
+    refine WP.spec_mono (per_party_z_bound_of_approved_core p is_designated hs0 hsad_lt hnt hbeta)
+      fun bound ⟨hpos, hbd⟩ => ⟨hpos, fun y0 cs hy0 hcs => ?_⟩
+    have hcond : (is_designated && decide (0 < p.sigma_ad.val)) = false := by simp [hsad0]
+    have := hbd y0 0 cs hy0 (by simp [hcond]) (fun _ => rfl) hcs
+    simpa using this
+  · refine WP.spec_mono (WP.spec_and (params_approved_pebble_ada_only_44 level t n) hada_nt)
+      fun res ⟨h1, h2⟩ p hp => ?_
+    obtain ⟨_, _, _, _, hsad, _, _⟩ := h1.2 p hp
+    obtain ⟨hs0, hsad_lt, hnt, hbeta⟩ := h2 p hp
+    have hsad_pos : 0 < p.sigma_ad.val := by rw [hsad]; simp [params.ADA_44_SIGMA_AD]
+    refine WP.spec_mono (per_party_z_bound_of_approved_core p is_designated hs0 hsad_lt hnt hbeta)
+      fun bound ⟨hpos, hbd⟩ => ⟨hpos, fun y0 ady cs hy0 hady had0 hcs => ?_⟩
+    exact hbd y0 ady cs hy0 (by simpa [hsad_pos] using hady)
+      (fun hc => had0 (by cases h : is_designated <;> simp [h, hsad_pos] at hc ⊢)) hcs
 
 /-! ### Weak AD-Binding with Separate `(k, l, n)` Exponents (`R₁^(k·n) / σ_ad^(l·n)`) -/
 
@@ -2131,15 +3241,34 @@ theorem ada_binding_kl_of_equal_dim (k n lam : ℕ) (hlam : 128 ≤ lam) (hkn : 
     nlinarith
   exact ⟨hfull_bound, hhalf_bound⟩
 
-/-- ML-DSA-44 (`T = 2`): Separate-(k, l, n) Weak AD-Binding holds for `k = l = 4, σ_ad = 105424`. -/
+/-- ML-DSA-44 (`T = 2`): Extracted `params.approved_pebble_ada 44 2 2` succeeds (non-vacuous)
+and its extracted `(k, l, 4 * lambda_bytes, sigma1, t, sigma_ad)` satisfy separate-(k, l, n) Weak AD-Binding. -/
 theorem ada_binding_kl_separate_44_T2 :
-    adaBindingKL 4 4 256 128 12000 2 105424 ∧ adaBindingKLHalf 4 4 256 128 12000 2 105424 := by
+    params.approved_pebble_ada 44#u32 2#u32 2#u32 ⦃ res =>
+      ∃ p, res = some p ∧
+        adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ∧
+        adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ⦄ := by
+  unfold params.approved_pebble_ada
+  simp only [WP.spec_ok, bne_iff_ne, ne_eq, not_true_eq_false, ite_false, ite_true]
+  refine ⟨_, rfl, ?_⟩
+  have had : (params.ADA_44_SIGMA_AD.val : ℝ) = 105424 := by simp [params.ADA_44_SIGMA_AD]
+  simp only [had]
   apply ada_binding_kl_of_equal_dim 4 256 128 (by norm_num) (by norm_num) 12000 2 105424 (by norm_num)
   nlinarith [sqrt_two_lt]
 
-/-- ML-DSA-44 (`T = 3`): Separate-(k, l, n) Weak AD-Binding holds for `k = l = 4, σ_ad = 105424`. -/
+/-- ML-DSA-44 (`T = 3`): Extracted `params.approved_pebble_ada 44 3 3` succeeds (non-vacuous)
+and its extracted `(k, l, 4 * lambda_bytes, sigma1, t, sigma_ad)` satisfy separate-(k, l, n) Weak AD-Binding. -/
 theorem ada_binding_kl_separate_44_T3 :
-    adaBindingKL 4 4 256 128 9798 3 105424 ∧ adaBindingKLHalf 4 4 256 128 9798 3 105424 := by
+    params.approved_pebble_ada 44#u32 3#u32 3#u32 ⦃ res =>
+      ∃ p, res = some p ∧
+        adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ∧
+        adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ⦄ := by
+  have h32 : (3#u32 : U32) ≠ 2#u32 := by decide
+  unfold params.approved_pebble_ada
+  simp only [WP.spec_ok, bne_iff_ne, ne_eq, h32, not_true_eq_false, ite_false, ite_true]
+  refine ⟨_, rfl, ?_⟩
+  have had : (params.ADA_44_SIGMA_AD.val : ℝ) = 105424 := by simp [params.ADA_44_SIGMA_AD]
+  simp only [had]
   apply ada_binding_kl_of_equal_dim 4 256 128 (by norm_num) (by norm_num) 9798 3 105424 (by norm_num)
   nlinarith [sqrt_three_lt]
 
@@ -2178,77 +3307,133 @@ private theorem adaR1_gt_of_lb (σpre T lb : ℝ) (hσ0 : 0 ≤ σpre) (hT : 0 �
     have := Real.sqrt_nonneg T; nlinarith
   nlinarith
 
-/-- ML-DSA-65 (`k = 6, l = 5, T = 2`, even with width `σ_ad = 294564`):
-`R₁^(6·256) / σ_ad^(5·256) > 1`, so Weak AD-Binding FAILS! -/
+/-- ML-DSA-65 (`T = 2`): Extracted `params.approved_pebble_ada 65 2 2` rejects (`none`), and
+for the extracted ML-DSA-65 `(k, l, 4 * lambda_bytes, t)` from `params.approved_pebble 65 2 2`,
+`l < k` causes Weak AD-Binding to FAIL even at `σ_ad = 294564`! -/
 theorem ada_binding_kl_fails_65_T2 :
-    ¬ adaBindingKL 6 5 256 192 26000 2 294564 ∧ ¬ adaBindingKLHalf 6 5 256 192 26000 2 294564 := by
-  have hR1 : (160000 : ℝ) < adaR1 26000 2 := by
-    apply adaR1_gt_of_lb 26000 2 160000 (by norm_num) (by norm_num)
-    nlinarith [sqrt_two_gt]
-  have hpow : (294564 : ℝ) ^ 5 < adaR1 26000 2 ^ 6 := by
-    have h1 : (294564 : ℝ) ^ 5 < (160000 : ℝ) ^ 6 := by norm_num
-    have h2 : (160000 : ℝ) ^ 6 < adaR1 26000 2 ^ 6 :=
-      pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
-    linarith
-  have h := ada_binding_kl_fails_of_base_gt_one 6 5 256 192 (by norm_num) 26000 2 294564 (by norm_num) hpow
-  exact ⟨h.2.1, h.2.2⟩
+    (params.approved_pebble_ada 65#u32 2#u32 2#u32 ⦃ r => r = none ⦄) ∧
+    (params.approved_pebble 65#u32 2#u32 2#u32 ⦃ res =>
+      ∃ p, res = some p ∧ p.l.val < p.k.val ∧
+        ¬ adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 26000 (p.t.val : ℝ) 294564 ∧
+        ¬ adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 26000 (p.t.val : ℝ) 294564 ⦄) := by
+  constructor
+  · unfold params.approved_pebble_ada; simp
+  · have h65_44 : (65#u32 : U32) ≠ 44#u32 := by decide
+    unfold params.approved_pebble
+    simp only [WP.spec_ok, h65_44, ite_true, ite_false]
+    refine ⟨_, rfl, by decide, ?_⟩
+    have hR1 : (160000 : ℝ) < adaR1 26000 2 := by
+      apply adaR1_gt_of_lb 26000 2 160000 (by norm_num) (by norm_num)
+      nlinarith [sqrt_two_gt]
+    have hpow : (294564 : ℝ) ^ 5 < adaR1 26000 2 ^ 6 := by
+      have h1 : (294564 : ℝ) ^ 5 < (160000 : ℝ) ^ 6 := by norm_num
+      have h2 : (160000 : ℝ) ^ 6 < adaR1 26000 2 ^ 6 :=
+        pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
+      linarith
+    have h := ada_binding_kl_fails_of_base_gt_one 6 5 256 192 (by norm_num) 26000 2 294564 (by norm_num) hpow
+    exact ⟨h.2.1, h.2.2⟩
 
-/-- ML-DSA-65 (`k = 6, l = 5, T = 3, σ_ad = 294552`): Weak AD-Binding fails because `k > l`. -/
+/-- ML-DSA-65 (`T = 3`): Extracted `params.approved_pebble_ada 65 3 3` rejects (`none`), and
+for the extracted ML-DSA-65 `(k, l, 4 * lambda_bytes, t)` from `params.approved_pebble 65 3 3`,
+`l < k` causes Weak AD-Binding to FAIL at `σ_ad = 294552`! -/
 theorem ada_binding_kl_fails_65_T3 :
-    ¬ adaBindingKL 6 5 256 192 21228 3 294552 ∧ ¬ adaBindingKLHalf 6 5 256 192 21228 3 294552 := by
-  have hR1 : (160000 : ℝ) < adaR1 21228 3 := by
-    apply adaR1_gt_of_lb 21228 3 160000 (by norm_num) (by norm_num)
-    nlinarith [sqrt_three_gt]
-  have hpow : (294552 : ℝ) ^ 5 < adaR1 21228 3 ^ 6 := by
-    have h1 : (294552 : ℝ) ^ 5 < (160000 : ℝ) ^ 6 := by norm_num
-    have h2 : (160000 : ℝ) ^ 6 < adaR1 21228 3 ^ 6 :=
-      pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
-    linarith
-  have h := ada_binding_kl_fails_of_base_gt_one 6 5 256 192 (by norm_num) 21228 3 294552 (by norm_num) hpow
-  exact ⟨h.2.1, h.2.2⟩
+    (params.approved_pebble_ada 65#u32 3#u32 3#u32 ⦃ r => r = none ⦄) ∧
+    (params.approved_pebble 65#u32 3#u32 3#u32 ⦃ res =>
+      ∃ p, res = some p ∧ p.l.val < p.k.val ∧
+        ¬ adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 21228 (p.t.val : ℝ) 294552 ∧
+        ¬ adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 21228 (p.t.val : ℝ) 294552 ⦄) := by
+  constructor
+  · unfold params.approved_pebble_ada; simp
+  · have h65_44 : (65#u32 : U32) ≠ 44#u32 := by decide
+    have h32 : (3#u32 : U32) ≠ 2#u32 := by decide
+    unfold params.approved_pebble
+    simp only [WP.spec_ok, h65_44, h32, ite_true, ite_false]
+    refine ⟨_, rfl, by decide, ?_⟩
+    have hR1 : (160000 : ℝ) < adaR1 21228 3 := by
+      apply adaR1_gt_of_lb 21228 3 160000 (by norm_num) (by norm_num)
+      nlinarith [sqrt_three_gt]
+    have hpow : (294552 : ℝ) ^ 5 < adaR1 21228 3 ^ 6 := by
+      have h1 : (294552 : ℝ) ^ 5 < (160000 : ℝ) ^ 6 := by norm_num
+      have h2 : (160000 : ℝ) ^ 6 < adaR1 21228 3 ^ 6 :=
+        pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
+      linarith
+    have h := ada_binding_kl_fails_of_base_gt_one 6 5 256 192 (by norm_num) 21228 3 294552 (by norm_num) hpow
+    exact ⟨h.2.1, h.2.2⟩
 
-/-- ML-DSA-87 (`k = 8, l = 7, T = 2, σ_ad = 294564`): Weak AD-Binding fails because `k > l`. -/
+/-- ML-DSA-87 (`T = 2`): Extracted `params.approved_pebble_ada 87 2 2` rejects (`none`), and
+for the extracted ML-DSA-87 `(k, l, 4 * lambda_bytes, t)` from `params.approved_pebble 87 2 2`,
+`l < k` causes Weak AD-Binding to FAIL at `σ_ad = 294564`! -/
 theorem ada_binding_kl_fails_87_T2 :
-    ¬ adaBindingKL 8 7 256 256 26000 2 294564 ∧ ¬ adaBindingKLHalf 8 7 256 256 26000 2 294564 := by
-  have hR1 : (160000 : ℝ) < adaR1 26000 2 := by
-    apply adaR1_gt_of_lb 26000 2 160000 (by norm_num) (by norm_num)
-    nlinarith [sqrt_two_gt]
-  have hpow : (294564 : ℝ) ^ 7 < adaR1 26000 2 ^ 8 := by
-    have h1 : (294564 : ℝ) ^ 7 < (160000 : ℝ) ^ 8 := by norm_num
-    have h2 : (160000 : ℝ) ^ 8 < adaR1 26000 2 ^ 8 :=
-      pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
-    linarith
-  have h := ada_binding_kl_fails_of_base_gt_one 8 7 256 256 (by norm_num) 26000 2 294564 (by norm_num) hpow
-  exact ⟨h.2.1, h.2.2⟩
+    (params.approved_pebble_ada 87#u32 2#u32 2#u32 ⦃ r => r = none ⦄) ∧
+    (params.approved_pebble 87#u32 2#u32 2#u32 ⦃ res =>
+      ∃ p, res = some p ∧ p.l.val < p.k.val ∧
+        ¬ adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 26000 (p.t.val : ℝ) 294564 ∧
+        ¬ adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 26000 (p.t.val : ℝ) 294564 ⦄) := by
+  constructor
+  · unfold params.approved_pebble_ada; simp
+  · have h87_44 : (87#u32 : U32) ≠ 44#u32 := by decide
+    have h87_65 : (87#u32 : U32) ≠ 65#u32 := by decide
+    unfold params.approved_pebble
+    simp only [WP.spec_ok, h87_44, h87_65, ite_true, ite_false]
+    refine ⟨_, rfl, by decide, ?_⟩
+    have hR1 : (160000 : ℝ) < adaR1 26000 2 := by
+      apply adaR1_gt_of_lb 26000 2 160000 (by norm_num) (by norm_num)
+      nlinarith [sqrt_two_gt]
+    have hpow : (294564 : ℝ) ^ 7 < adaR1 26000 2 ^ 8 := by
+      have h1 : (294564 : ℝ) ^ 7 < (160000 : ℝ) ^ 8 := by norm_num
+      have h2 : (160000 : ℝ) ^ 8 < adaR1 26000 2 ^ 8 :=
+        pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
+      linarith
+    have h := ada_binding_kl_fails_of_base_gt_one 8 7 256 256 (by norm_num) 26000 2 294564 (by norm_num) hpow
+    exact ⟨h.2.1, h.2.2⟩
 
-/-- ML-DSA-87 (`k = 8, l = 7, T = 3, σ_ad = 294552`): Weak AD-Binding fails because `k > l`. -/
+/-- ML-DSA-87 (`T = 3`): Extracted `params.approved_pebble_ada 87 3 3` rejects (`none`), and
+for the extracted ML-DSA-87 `(k, l, 4 * lambda_bytes, t)` from `params.approved_pebble 87 3 3`,
+`l < k` causes Weak AD-Binding to FAIL at `σ_ad = 294552`! -/
 theorem ada_binding_kl_fails_87_T3 :
-    ¬ adaBindingKL 8 7 256 256 21228 3 294552 ∧ ¬ adaBindingKLHalf 8 7 256 256 21228 3 294552 := by
-  have hR1 : (160000 : ℝ) < adaR1 21228 3 := by
-    apply adaR1_gt_of_lb 21228 3 160000 (by norm_num) (by norm_num)
-    nlinarith [sqrt_three_gt]
-  have hpow : (294552 : ℝ) ^ 7 < adaR1 21228 3 ^ 8 := by
-    have h1 : (294552 : ℝ) ^ 7 < (160000 : ℝ) ^ 8 := by norm_num
-    have h2 : (160000 : ℝ) ^ 8 < adaR1 21228 3 ^ 8 :=
-      pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
-    linarith
-  have h := ada_binding_kl_fails_of_base_gt_one 8 7 256 256 (by norm_num) 21228 3 294552 (by norm_num) hpow
-  exact ⟨h.2.1, h.2.2⟩
+    (params.approved_pebble_ada 87#u32 3#u32 3#u32 ⦃ r => r = none ⦄) ∧
+    (params.approved_pebble 87#u32 3#u32 3#u32 ⦃ res =>
+      ∃ p, res = some p ∧ p.l.val < p.k.val ∧
+        ¬ adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 21228 (p.t.val : ℝ) 294552 ∧
+        ¬ adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) 21228 (p.t.val : ℝ) 294552 ⦄) := by
+  constructor
+  · unfold params.approved_pebble_ada; simp
+  · have h87_44 : (87#u32 : U32) ≠ 44#u32 := by decide
+    have h87_65 : (87#u32 : U32) ≠ 65#u32 := by decide
+    have h32 : (3#u32 : U32) ≠ 2#u32 := by decide
+    unfold params.approved_pebble
+    simp only [WP.spec_ok, h87_44, h87_65, h32, ite_true, ite_false]
+    refine ⟨_, rfl, by decide, ?_⟩
+    have hR1 : (160000 : ℝ) < adaR1 21228 3 := by
+      apply adaR1_gt_of_lb 21228 3 160000 (by norm_num) (by norm_num)
+      nlinarith [sqrt_three_gt]
+    have hpow : (294552 : ℝ) ^ 7 < adaR1 21228 3 ^ 8 := by
+      have h1 : (294552 : ℝ) ^ 7 < (160000 : ℝ) ^ 8 := by norm_num
+      have h2 : (160000 : ℝ) ^ 8 < adaR1 21228 3 ^ 8 :=
+        pow_lt_pow_left₀ hR1 (by norm_num) (by norm_num)
+      linarith
+    have h := ada_binding_kl_fails_of_base_gt_one 8 7 256 256 (by norm_num) 21228 3 294552 (by norm_num) hpow
+    exact ⟨h.2.1, h.2.2⟩
 
 /-- **Weak AD-Binding `(k, l)` Mismatch Impossibility (End-to-End Refinement)**: EVERY `CoreParams` accepted by the extracted Rust function
 `params.approved_pebble_ada` satisfies BOTH `adaBindingKL` and `adaBindingKLHalf` with
-separate `(k, l, n)` exponents (`k = l = 4, n = 256, σ_ad = 105424`). -/
+separate `(k, l, n)` exponents using its extracted `(p.k, p.l, 4 * p.lambda_bytes, p.sigma1, p.t, p.sigma_ad)`. -/
 theorem approved_pebble_ada_implies_ada_binding_kl (level t n : U32) :
     params.approved_pebble_ada level t n ⦃ res =>
       ∀ p, res = some p →
-        adaBindingKL p.k.val p.l.val 256 128 (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ∧
-        adaBindingKLHalf p.k.val p.l.val 256 128 (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ⦄ := by
+        adaBindingKL p.k.val p.l.val 256 (4 * p.lambda_bytes.val) (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ∧
+        adaBindingKLHalf p.k.val p.l.val 256 (4 * p.lambda_bytes.val) (p.sigma1.val : ℝ) (p.t.val : ℝ) (p.sigma_ad.val : ℝ) ⦄ := by
   have h := params_approved_pebble_ada_only_44 level t n
   refine WP.spec_mono h fun res hres p hp => ?_
-  obtain ⟨_, hk, hl, hsad, hcases, _⟩ := hres.2 p hp
-  rw [hk, hl, hsad]
+  obtain ⟨_, hk, hl, hlam, hsad, hcases, _⟩ := hres.2 p hp
+  have had : (params.ADA_44_SIGMA_AD.val : ℝ) = 105424 := by simp [params.ADA_44_SIGMA_AD]
+  rw [hk, hl, hlam, hsad, had]
   rcases hcases with ⟨ht, _, hs1⟩ | ⟨ht, _, hs1⟩
-  · rw [ht, hs1]; norm_num; exact ada_binding_kl_separate_44_T2
-  · rw [ht, hs1]; norm_num; exact ada_binding_kl_separate_44_T3
+  · rw [ht, hs1]; norm_num
+    apply ada_binding_kl_of_equal_dim 4 256 128 (by norm_num) (by norm_num) 12000 2 105424 (by norm_num)
+    nlinarith [sqrt_two_lt]
+  · rw [ht, hs1]; norm_num
+    apply ada_binding_kl_of_equal_dim 4 256 128 (by norm_num) (by norm_num) 9798 3 105424 (by norm_num)
+    nlinarith [sqrt_three_lt]
 
 end PebbleExtracted.Proofs
