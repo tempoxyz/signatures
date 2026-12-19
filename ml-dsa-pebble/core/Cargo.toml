@@ -1,0 +1,9 @@
+[package]
+name = "ml-dsa-pebble-core"
+version = "0.1.0"
+edition = "2021"
+description = "Formally verified pure protocol and arithmetic core of Pebble threshold ML-DSA in the Charon/Aeneas-translatable subset of safe Rust"
+license = "Apache-2.0 OR MIT"
+
+[lib]
+name = "ml_dsa_pebble_core"

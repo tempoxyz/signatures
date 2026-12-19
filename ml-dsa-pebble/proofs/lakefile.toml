@@ -1,0 +1,13 @@
+name = "pebble_extracted"
+defaultTargets = ["PebbleExtracted"]
+packagesDir = "../../slh-dsa/proofs/.tools/aeneas/backends/lean/.lake/packages"
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "aeneas"
+path = "../../slh-dsa/proofs/.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "PebbleExtracted"

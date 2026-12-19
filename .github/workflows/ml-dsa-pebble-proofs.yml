@@ -1,0 +1,41 @@
+name: ml-dsa-pebble-proofs
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/ml-dsa-pebble-proofs.yml"
+      - "ml-dsa-pebble/**"
+      - "slh-dsa/proofs/scripts/setup-aeneas-lean.sh"
+      - "slh-dsa/proofs/scripts/kernel-bypass-ban.sh"
+      - "slh-dsa/proofs/aeneas-patches/**"
+  push:
+    branches:
+      - pq/main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  rust-tests:
+    name: Pebble threshold ML-DSA Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run ml-dsa-pebble tests (with test-utils)
+        run: cargo test --manifest-path ml-dsa-pebble/Cargo.toml --features test-utils
+
+  lean-extracted:
+    name: Aeneas extracted ml-dsa-pebble-core proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+      - name: Setup patched Aeneas, build PebbleExtracted, and audit axioms
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          ./ml-dsa-pebble/proofs/check.sh
