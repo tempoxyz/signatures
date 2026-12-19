@@ -68,7 +68,7 @@ pub use signature::{self, Error, Keypair, SignatureEncoding, Signer, Verifier};
 pub use common::Generate;
 
 use crate::{
-    algebra::{AlgebraExt, Vector},
+    algebra::{Vector, norm_reaches},
     crypto::H,
     hint::Hint,
     param::{ParameterSet, QMinus1},
@@ -119,7 +119,7 @@ impl<P: MlDsaParams> Signature<P> {
         let z = MaybeBox::new(P::decode_z(z));
         let h = Hint::bit_unpack(h)?;
 
-        if z.infinity_norm() >= P::GAMMA1_MINUS_BETA {
+        if norm_reaches(&z, P::GAMMA1_MINUS_BETA) {
             return None;
         }
 
@@ -359,6 +359,64 @@ mod test {
         sign_verify_round_trip_test::<MlDsa44>();
         sign_verify_round_trip_test::<MlDsa65>();
         sign_verify_round_trip_test::<MlDsa87>();
+    }
+
+    #[cfg(feature = "getrandom")]
+    fn randomized_signer_test<P>()
+    where
+        P: MlDsaParams,
+    {
+        use signature::{
+            RandomizedDigestSigner, RandomizedMultipartSigner, RandomizedSigner,
+            rand_core::UnwrapErr,
+        };
+
+        let ssk = SigningKey::<P>::from_seed(&Array::default());
+        let vk = ssk.verifying_key();
+        let mut rng = UnwrapErr(getrandom::SysRng);
+        let msg = b"Hello world";
+
+        // The `Signer` implementation is deterministic: two signatures are identical
+        let det1 = ssk.sign(msg);
+        let det2 = ssk.sign(msg);
+        assert_eq!(det1, det2);
+
+        // The `RandomizedSigner` implementation is hedged: fresh randomness each time,
+        // and every signature verifies
+        let sig1 = ssk.sign_with_rng(&mut rng, msg);
+        let sig2 = ssk.sign_with_rng(&mut rng, msg);
+        assert_ne!(sig1, sig2);
+        assert_ne!(sig1, det1);
+        assert!(vk.verify(msg, &sig1).is_ok());
+        assert!(vk.verify(msg, &sig2).is_ok());
+
+        // It agrees with the `ExpandedSigningKey` implementation, which it forwards to
+        let sig3 = ssk
+            .expanded_key()
+            .sign_randomized(msg, &[], &mut rng)
+            .unwrap();
+        assert!(vk.verify(msg, &sig3).is_ok());
+
+        // The multipart and digest variants are hedged too, and verify
+        let parts: [&[u8]; 2] = [b"Hello ", b"world"];
+        let sig4 = ssk.multipart_sign_with_rng(&mut rng, &parts);
+        let sig5 = ssk.multipart_sign_with_rng(&mut rng, &parts);
+        assert_ne!(sig4, sig5);
+        assert!(vk.verify(msg, &sig4).is_ok());
+        assert!(vk.verify(msg, &sig5).is_ok());
+
+        let sig6 = ssk.sign_digest_with_rng(&mut rng, |d: &mut Shake256| {
+            d.update(msg);
+        });
+        assert!(vk.verify(msg, &sig6).is_ok());
+    }
+
+    #[test]
+    #[cfg(feature = "getrandom")]
+    fn randomized_signer_on_signing_key() {
+        randomized_signer_test::<MlDsa44>();
+        randomized_signer_test::<MlDsa65>();
+        randomized_signer_test::<MlDsa87>();
     }
 
     #[test]

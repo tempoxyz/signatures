@@ -2,9 +2,9 @@
 
 use crate::{
     B32, B64, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature,
-    algebra::{Elem, NttMatrix, NttVector, Vector},
+    algebra::{NttMatrix, NttVector, Vector, shift_left_13},
     crypto::H,
-    ntt::{Ntt, NttInverse},
+    ntt::Ntt,
     param::ParameterSet,
     param::VerifyingKeySize,
     sampling::{expand_a, sample_in_ball},
@@ -44,7 +44,9 @@ struct PrecomputedValues<P: ParameterSet> {
 
 impl<P: MlDsaParams> PrecomputedValues<P> {
     fn new(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
-        let t1_2d_hat = (Elem::new(1 << 13) * t1).ntt();
+        let mut t1_2d = t1.clone();
+        shift_left_13(&mut t1_2d);
+        let t1_2d_hat = t1_2d.ntt();
 
         Self {
             A_hat,
@@ -117,11 +119,14 @@ impl<P: MlDsaParams> VerifyingKey<P> {
 
         let z_hat = sigma.z.ntt();
         let c_hat = c.ntt();
-        let Az_hat = &self.precomputed_values.A_hat * &z_hat;
-        // Reconstruct one polynomial at a time to avoid two temporary K-vectors.
+        // Reconstruct one polynomial at a time to avoid temporary K-vectors.
         let mut w1p = Vector::new(Array::from_fn(|i| {
-            let ct1_2d_hat = &c_hat * &self.precomputed_values.t1_2d_hat.0[i];
-            (&Az_hat.0[i] - &ct1_2d_hat).ntt_inverse()
+            self.precomputed_values.A_hat.mul_sub_row_ntt_inverse(
+                i,
+                &z_hat,
+                &c_hat,
+                &self.precomputed_values.t1_2d_hat.0[i],
+            )
         }));
         sigma.h.use_hint(&mut w1p);
 

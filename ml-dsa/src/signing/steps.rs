@@ -5,42 +5,38 @@
 
 use crate::{
     MlDsaParams,
-    algebra::{AlgebraExt, NttPolynomial, NttVector, Vector},
-    ntt::NttInverse,
+    algebra::{NttPolynomial, NttVector, Vector, add_assign, sub_assign},
+    ntt::mul_ntt_inverse,
 };
 
-/// Intermediate values used by the first rejection check and hint computation.
-pub(crate) struct Response<P: MlDsaParams> {
-    pub(crate) z: Vector<P::L>,
-    pub(crate) cs2: Vector<P::K>,
-    pub(crate) r0: Vector<P::K>,
-}
-
-/// Compute the response `z`, `cs2`, and the low bits `r0` checked before hint generation.
+/// Returns the response `z`, and replaces the low bits `w0` of `w` with `r0 = w0 - cs2`, the
+/// value checked before hint generation.
+///
+/// `cs2` is at most `beta`, so `w0 - cs2` is below `gamma2 - beta` exactly when the low bits of
+/// `w - cs2` are, and it then equals them.
 #[inline]
 pub(crate) fn response<P: MlDsaParams>(
     y: &Vector<P::L>,
-    w: &Vector<P::K>,
+    w0: &mut Vector<P::K>,
     c_hat: &NttPolynomial,
     s1_hat: &NttVector<P::L>,
     s2_hat: &NttVector<P::K>,
-) -> Response<P> {
-    let cs1 = (c_hat * s1_hat).ntt_inverse();
-    let cs2 = (c_hat * s2_hat).ntt_inverse();
-    let z = y + &cs1;
-    let r0 = (w - &cs2).low_bits::<P::TwoGamma2>();
-    Response { z, cs2, r0 }
+) -> Vector<P::L> {
+    let mut z = mul_ntt_inverse(c_hat, s1_hat);
+    add_assign(&mut z, y);
+    let cs2 = mul_ntt_inverse(c_hat, s2_hat);
+    sub_assign(w0, &cs2);
+    z
 }
 
-/// Compute `ct0` and `w - cs2 + ct0` for hint construction.
+/// Returns `ct0`, and adds it to `r0` for hint construction.
 #[inline]
 pub(crate) fn hint_polynomials<P: MlDsaParams>(
-    w: &Vector<P::K>,
-    cs2: &Vector<P::K>,
+    r0: &mut Vector<P::K>,
     c_hat: &NttPolynomial,
     t0_hat: &NttVector<P::K>,
-) -> (Vector<P::K>, Vector<P::K>) {
-    let ct0 = (c_hat * t0_hat).ntt_inverse();
-    let w_cs2_ct0 = &(w - cs2) + &ct0;
-    (ct0, w_cs2_ct0)
+) -> Vector<P::K> {
+    let ct0 = mul_ntt_inverse(c_hat, t0_hat);
+    add_assign(r0, &ct0);
+    ct0
 }

@@ -1,14 +1,16 @@
 use crate::{
-    algebra::{AlgebraExt, BaseField, Decompose, Elem, NttPolynomial, Polynomial},
-    ntt::{Ntt, NttInverse},
+    algebra::{self, AlgebraExt, BaseField, Elem, NttPolynomial, Polynomial, Vector},
+    ntt::{Ntt, dot_minus_ntt_inverse},
+    param::SignatureParams,
+    params::Params,
     rng::{PrivateRng, PublicRng},
 };
 use checkct_macros::checkct;
-use core::hint::black_box;
+use core::{hint::black_box, slice};
 use ctutils::{CtLt, CtSelect};
-use hybrid_array::Array;
+use hybrid_array::{Array, typenum::U1};
 use ml_dsa::{MlDsa44, MlDsa65, MlDsaParams};
-use module_lattice::{Field, MultiplyNtt};
+use module_lattice::Field;
 
 // All canonical field elements are reachable. Use hardened selection rather
 // than a secret-dependent guard (which would itself fail the analysis).
@@ -37,23 +39,40 @@ probe!(field_add, secret_elem() + secret_elem());
 probe!(field_sub, secret_elem() - secret_elem());
 probe!(field_mul, secret_elem() * secret_elem());
 probe!(field_neg, -secret_elem());
-probe!(power2round, secret_elem().power2round());
+probe!(power2round, secret_poly().power2round());
 probe!(decompose_44, decompose::<MlDsa44>());
 probe!(decompose_65_87, decompose::<MlDsa65>());
-probe!(infinity_norm, secret_poly().infinity_norm());
+probe!(
+    norm_reaches,
+    algebra::norm_reaches(
+        &Vector::<U1>::new(Array::from([secret_poly()])),
+        Params::<MlDsa65>::GAMMA1_MINUS_BETA,
+    )
+);
 probe!(ntt, secret_poly().ntt());
 probe!(
-    ntt_inverse,
-    NttPolynomial::new(secret_poly().0).ntt_inverse()
+    row_sum_ntt_inverse,
+    dot_minus_ntt_inverse(
+        slice::from_ref(&NttPolynomial::new(secret_poly().0)),
+        slice::from_ref(&NttPolynomial::new(secret_poly().0)),
+        None,
+    )
 );
 probe!(
-    multiply_ntt,
-    BaseField::multiply_ntt(
-        &NttPolynomial::new(secret_poly().0),
-        &NttPolynomial::new(secret_poly().0),
+    row_sum_minus_ntt_inverse,
+    dot_minus_ntt_inverse(
+        slice::from_ref(&NttPolynomial::new(secret_poly().0)),
+        slice::from_ref(&NttPolynomial::new(secret_poly().0)),
+        Some((
+            &NttPolynomial::new(secret_poly().0),
+            &NttPolynomial::new(secret_poly().0),
+        )),
     )
 );
 
-fn decompose<P: MlDsaParams>() -> (Elem, Elem) {
-    secret_elem().decompose::<P::TwoGamma2>()
+fn decompose<P: MlDsaParams>() -> (Vector<U1>, Vector<U1>) {
+    let mut r1 = Vector::<U1>::default();
+    let mut r = Vector::new(Array::from([secret_poly()]));
+    algebra::decompose::<U1, P::TwoGamma2>(&mut r1, &mut r);
+    (r1, r)
 }

@@ -3,9 +3,9 @@ use hybrid_array::{
     Array,
     typenum::{Len, Length, Sum, Unsigned},
 };
-use module_lattice::{ArraySize, Encode, EncodingSize, VectorEncodingSize};
+use module_lattice::{ArraySize, Encode, EncodingSize, Truncate, VectorEncodingSize};
 
-use crate::algebra::{Elem, Polynomial, Vector};
+use crate::algebra::{Elem, Polynomial, Vector, sub_from};
 
 /// A pair of integers that describes a range
 pub trait RangeEncodingSize {
@@ -54,15 +54,15 @@ where
         let a = Elem::new(RangeMin::<A, B>::U32);
         let b = Elem::new(RangeMax::<A, B>::U32);
 
-        let to_encode = Self::new(
-            self.0
-                .iter()
-                .map(|w| {
-                    assert!(w.0 <= b.0 || w.0 >= (-a).0);
-                    b - *w
-                })
-                .collect(),
-        );
+        // A coefficient is out of range if it is above `b` and below `-a`, where both
+        // differences are negative.
+        let lower = (-a).0;
+        let out_of_range = self.0.iter().fold(0, |acc, w| {
+            acc | (b.0.wrapping_sub(w.0) & w.0.wrapping_sub(lower))
+        });
+        assert!(out_of_range >> 31 == 0);
+        let mut to_encode = self.clone();
+        sub_from(b.0, &mut to_encode);
         Encode::<RangeEncodingBits<A, B>>::encode(&to_encode)
     }
 
@@ -70,13 +70,53 @@ where
     fn unpack(enc: &RangeEncodedPolynomial<A, B>) -> Self {
         let a = Elem::new(RangeMin::<A, B>::U32);
         let b = Elem::new(RangeMax::<A, B>::U32);
-        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+        let bits = RangeEncodingBits::<A, B>::USIZE;
 
-        for z in &mut decoded.0 {
-            assert!(z.0 <= (a + b).0);
-            *z = b - *z;
+        // `z` is 18 or 20 bits wide and fills its range, so no value is out of it. Four
+        // coefficients then come from nine or ten bytes with 64-bit shifts, where the generic
+        // decoder shifts a 128-bit word once per coefficient.
+        if (bits == 18 || bits == 20) && (a + b).0 == (1 << bits) - 1 {
+            let mask = (1u64 << bits) - 1;
+            let mut decoded = Self::default();
+            for (out, bytes) in decoded
+                .0
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(enc.chunks_exact(bits >> 1))
+            {
+                let (lo, hi) = bytes.split_at(8);
+                let lo = u64::from_le_bytes(lo.try_into().expect("split at 8 bytes"));
+                let hi = hi
+                    .iter()
+                    .rev()
+                    .fold(0, |hi, &byte| (hi << 8) | u64::from(byte));
+                let vals = [
+                    lo,
+                    lo >> bits,
+                    lo >> (2 * bits),
+                    (lo >> (3 * bits)) | (hi << (64 - 3 * bits)),
+                ];
+                for (out, val) in out.iter_mut().zip(vals) {
+                    // A checked conversion would branch on the value, which is secret for the
+                    // signing mask.
+                    let val: u32 = Truncate::truncate(val & mask);
+                    *out = Elem::new(val);
+                }
+            }
+            sub_from(b.0, &mut decoded);
+            return decoded;
         }
 
+        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+
+        let bound = (a + b).0;
+        let out_of_range = decoded
+            .0
+            .iter()
+            .fold(0, |acc, z| acc | bound.wrapping_sub(z.0));
+        assert!(out_of_range >> 31 == 0);
+        sub_from(b.0, &mut decoded);
         decoded
     }
 }
@@ -236,6 +276,71 @@ pub(crate) mod tests {
 
         let actual_reencoded = BitPack::<A, B>::pack(&decoded);
         assert_eq!(actual_reencoded, actual_encoded);
+    }
+
+    /// The `z` decoder against the generic decoder, which it bypasses, on arbitrary bytes.
+    fn unpack_z_test<A, B>()
+    where
+        A: Unsigned,
+        B: Unsigned,
+        (A, B): RangeEncodingSize,
+    {
+        let b = Elem::new(B::U32);
+        let mut rng = UnwrapErr(SysRng);
+        for fill in [None, Some(0x00), Some(0xff)] {
+            let mut encoded = RangeEncodedPolynomial::<A, B>::default();
+            match fill {
+                Some(byte) => encoded.fill(byte),
+                None => rng.fill_bytes(&mut encoded),
+            }
+
+            let mut expected: Polynomial = Encode::<RangeEncodingBits<A, B>>::decode(&encoded);
+            for z in &mut expected.0 {
+                *z = b - *z;
+            }
+            let actual: Polynomial = BitPack::<A, B>::unpack(&encoded);
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
+    fn unpack_z_matches_the_generic_decoder() {
+        unpack_z_test::<Diff<Shleft<U1, U17>, U1>, Shleft<U1, U17>>();
+        unpack_z_test::<Diff<Shleft<U1, U19>, U1>, Shleft<U1, U19>>();
+    }
+
+    fn polynomial_with(x: u32) -> Polynomial {
+        Polynomial::new(Array::from_fn(|i| Elem::new(if i == 200 { x } else { 0 })))
+    }
+
+    #[test]
+    fn bit_pack_accepts_the_ends_of_the_range() {
+        for x in [2, BaseField::Q - 2] {
+            let p = polynomial_with(x);
+            let packed = BitPack::<U2, U2>::pack(&p);
+            let unpacked: Polynomial = BitPack::<U2, U2>::unpack(&packed);
+            assert_eq!(unpacked, p);
+        }
+    }
+
+    #[test]
+    #[should_panic]
+    fn bit_pack_rejects_a_coefficient_above_the_range() {
+        let _ = BitPack::<U2, U2>::pack(&polynomial_with(3));
+    }
+
+    #[test]
+    #[should_panic]
+    fn bit_pack_rejects_a_coefficient_below_the_range() {
+        let _ = BitPack::<U2, U2>::pack(&polynomial_with(BaseField::Q - 3));
+    }
+
+    #[test]
+    #[should_panic]
+    fn bit_unpack_rejects_an_encoding_above_the_range() {
+        let mut encoded = RangeEncodedPolynomial::<U2, U2>::default();
+        encoded[75] = 0b101;
+        let _: Polynomial = BitPack::<U2, U2>::unpack(&encoded);
     }
 
     #[test]

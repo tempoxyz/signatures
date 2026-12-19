@@ -1,28 +1,28 @@
-//! Algorithms 41 and 42 with AVX2 intrinsics.
+//! FIPS 204 Algorithms 41, 42, and 45 with AVX2 intrinsics.
 //!
-//! The arithmetic is the portable one on eight lanes. The layers shorter than a vector move
-//! their operands into whole vectors first.
+//! Short NTT layers move their operands into whole vectors. Pointwise products
+//! accumulate in 64-bit lanes so the row sum can be reduced once per coefficient.
 
 #![allow(
     clippy::as_conversions,
     reason = "conversions between the signed and unsigned forms"
 )]
 
-use crate::algebra::{BaseField, Elem};
+use crate::algebra::{BaseField, Elem, NttPolynomial};
 use core::arch::x86_64::{
-    __m256i, _mm256_add_epi32, _mm256_and_si256, _mm256_blend_epi32, _mm256_loadu_si256,
-    _mm256_mul_epi32, _mm256_permute2x128_si256, _mm256_set1_epi32, _mm256_slli_epi32,
-    _mm256_srai_epi32, _mm256_srli_epi64, _mm256_sub_epi32, _mm256_sub_epi64,
-    _mm256_unpackhi_epi32, _mm256_unpackhi_epi64, _mm256_unpacklo_epi32, _mm256_unpacklo_epi64,
+    __m256i, _mm256_add_epi32, _mm256_add_epi64, _mm256_and_si256, _mm256_blend_epi32,
+    _mm256_loadu_si256, _mm256_mul_epi32, _mm256_permute2x128_si256, _mm256_set1_epi32,
+    _mm256_setzero_si256, _mm256_slli_epi32, _mm256_srai_epi32, _mm256_srli_epi64,
+    _mm256_sub_epi32, _mm256_sub_epi64, _mm256_unpackhi_epi32, _mm256_unpackhi_epi64,
+    _mm256_unpacklo_epi32, _mm256_unpacklo_epi64,
 };
 use hybrid_array::{Array, typenum::U256};
-use module_lattice::Field;
+use module_lattice::montgomery::MontgomeryField;
 
-const Q: i32 = BaseField::Q.cast_signed();
+const Q: i32 = BaseField::MONTGOMERY.q();
 
 /// `q^-1 mod 2^32`.
-const QINV: i32 = 58_728_449;
-const _: () = assert!(Q.wrapping_mul(QINV) == 1);
+const QINV: i32 = BaseField::MONTGOMERY.qinv();
 
 /// `base^exponent mod q`.
 #[allow(clippy::integer_division_remainder_used, reason = "constant")]
@@ -57,7 +57,14 @@ const ZETAS: [i32; 256] = {
 };
 
 /// `256^-1 * 2^32 mod q`, the final scaling of `NTT^-1` in Montgomery form.
+#[cfg(test)]
 const INVERSE_256: i32 = to_montgomery(8_347_681);
+
+/// `256^-1 * R * 2^32 mod q` for `R = 2^32`, the final scaling of `NTT^-1` for an input of
+/// `s / R` in Montgomery form.
+#[allow(clippy::integer_division_remainder_used, reason = "constant")]
+const INVERSE_256_R: i32 =
+    to_montgomery(8_347_681 * BaseField::MONTGOMERY.r_mod_q() as u64 % Q as u64);
 
 /// Coefficients in vectors of eight.
 type Vectors = [__m256i; 32];
@@ -344,8 +351,8 @@ pub(super) fn ntt(input: &Array<Elem, U256>) -> Array<Elem, U256> {
         }
     }
 
-    for (j, block) in v.chunks_exact_mut(8).enumerate() {
-        let mut x: [_; 8] = core::array::from_fn(|m| block[m]);
+    for (j, block) in v.as_chunks_mut::<8>().0.iter_mut().enumerate() {
+        let mut x = *block;
         ntt_layer::<2>(&mut x, 8, 2 * j);
         ntt_layer::<1>(&mut x, 16, 4 * j);
 
@@ -370,12 +377,18 @@ pub(super) fn ntt(input: &Array<Elem, U256>) -> Array<Elem, U256> {
 }
 
 /// Algorithm 42: `NTT^-1`.
+#[cfg(test)]
 #[target_feature(enable = "avx2")]
 pub(super) fn ntt_inverse(input: &Array<Elem, U256>) -> Array<Elem, U256> {
-    let mut v = load(input);
+    ntt_inverse_vectors(load(input), INVERSE_256)
+}
 
-    // Eight layers take canonical values to at most `256 (q - 1) < 2^31`.
-    for (j, block) in v.chunks_exact_mut(8).enumerate() {
+/// Apply Algorithm 42 to values in `(-q, q)`, with `scale` as the final scaling.
+#[inline]
+#[target_feature(enable = "avx2")]
+fn ntt_inverse_vectors(mut v: Vectors, scale: i32) -> Array<Elem, U256> {
+    // Eight layers take values in `(-q, q)` to at most `256 (q - 1) < 2^31` in magnitude.
+    for (j, block) in v.as_chunks_mut::<8>().0.iter_mut().enumerate() {
         let mut x = [_mm256_set1_epi32(0); 8];
         for pair in 0..4 {
             let i = 4 * j + pair;
@@ -396,10 +409,10 @@ pub(super) fn ntt_inverse(input: &Array<Elem, U256>) -> Array<Elem, U256> {
 
         ntt_inverse_layer::<1>(&mut x, 16, 4 * j);
         ntt_inverse_layer::<2>(&mut x, 8, 2 * j);
-        block.copy_from_slice(&x);
+        *block = x;
     }
 
-    let scale = Factor::splat(INVERSE_256);
+    let scale = Factor::splat(scale);
     for offset in 0..4 {
         let mut x: [_; 8] = core::array::from_fn(|m| v[offset + 4 * m]);
         ntt_inverse_layer::<1>(&mut x, 4, 0);
@@ -413,13 +426,102 @@ pub(super) fn ntt_inverse(input: &Array<Elem, U256>) -> Array<Elem, U256> {
     store(v)
 }
 
+/// Coefficients `8 * i` to `8 * i + 7`.
+#[allow(unsafe_code, reason = "loads from a reference")]
+#[allow(clippy::cast_possible_wrap, reason = "the value is below q")]
+#[inline]
+#[target_feature(enable = "avx2")]
+fn coefficients(f: &NttPolynomial, i: usize) -> __m256i {
+    let lanes: [i32; 8] = core::array::from_fn(|j| f.0[8 * i + j].0 as i32);
+    // SAFETY: the reference is valid for eight values.
+    unsafe { _mm256_loadu_si256(lanes.as_ptr().cast()) }
+}
+
+/// The products of the even lanes and of the odd lanes, at 64 bits.
+#[inline]
+#[target_feature(enable = "avx2")]
+fn widening_multiply(a: __m256i, b: __m256i) -> (__m256i, __m256i) {
+    (
+        _mm256_mul_epi32(a, b),
+        _mm256_mul_epi32(_mm256_srli_epi64::<32>(a), _mm256_srli_epi64::<32>(b)),
+    )
+}
+
+/// `a / R mod q` in `(-q, q)` for the even and the odd lanes `a` of eight 64-bit values with
+/// `|a| < 2^31 q`.
+#[inline]
+#[target_feature(enable = "avx2")]
+fn montgomery_reduce(even: __m256i, odd: __m256i) -> __m256i {
+    let q = _mm256_set1_epi32(Q);
+    let qinv = _mm256_set1_epi32(QINV);
+    let quotient = |a: __m256i| _mm256_sub_epi64(a, _mm256_mul_epi32(_mm256_mul_epi32(a, qinv), q));
+    _mm256_blend_epi32::<0b1010_1010>(_mm256_srli_epi64::<32>(quotient(even)), quotient(odd))
+}
+
+/// Accumulate `s = sum_j a[j] * b[j]` over a row of at most 256 terms, optionally subtract
+/// `c * d`, and reduce to `s / R mod q` in `(-q, q)` for R = 2^32.
+#[inline]
+#[target_feature(enable = "avx2")]
+fn dot_minus_montgomery(
+    a: &[NttPolynomial],
+    b: &[NttPolynomial],
+    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+) -> Vectors {
+    let mut v: Vectors = [_mm256_setzero_si256(); 32];
+    for (i, v) in v.iter_mut().enumerate() {
+        let (mut even, mut odd) = (_mm256_setzero_si256(), _mm256_setzero_si256());
+        for (a, b) in a.iter().zip(b) {
+            let term = widening_multiply(coefficients(a, i), coefficients(b, i));
+            even = _mm256_add_epi64(even, term.0);
+            odd = _mm256_add_epi64(odd, term.1);
+        }
+        if let Some((c, d)) = minus {
+            let term = widening_multiply(coefficients(c, i), coefficients(d, i));
+            even = _mm256_sub_epi64(even, term.0);
+            odd = _mm256_sub_epi64(odd, term.1);
+        }
+
+        *v = montgomery_reduce(even, odd);
+    }
+    v
+}
+
+/// FIPS 204 Algorithm 45 over a row of at most 256 terms. Accumulate
+/// `sum_j a[j] * b[j]` and optionally subtract `c * d` before reduction.
+#[target_feature(enable = "avx2")]
+pub(super) fn dot_minus(
+    a: &[NttPolynomial],
+    b: &[NttPolynomial],
+    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+) -> NttPolynomial {
+    let r2 = Factor::splat(BaseField::MONTGOMERY.r2());
+    let mut v = dot_minus_montgomery(a, b, minus);
+    for v in &mut v {
+        // For R = 2^32, reducing the sum s gives s/R mod q. Montgomery
+        // multiplication by R^2 restores (s/R) * R^2 / R = s mod q.
+        *v = multiply(*v, r2);
+    }
+    NttPolynomial::new(store(v))
+}
+
+/// Apply Algorithm 42 to the row sum `s` of [`dot_minus`]. Its final scaling restores `s` from
+/// `s / R`.
+#[target_feature(enable = "avx2")]
+pub(super) fn dot_minus_ntt_inverse(
+    a: &[NttPolynomial],
+    b: &[NttPolynomial],
+    minus: Option<(&NttPolynomial, &NttPolynomial)>,
+) -> Array<Elem, U256> {
+    ntt_inverse_vectors(dot_minus_montgomery(a, b, minus), INVERSE_256_R)
+}
+
 #[cfg(test)]
 #[allow(unsafe_code, reason = "tests")]
 #[allow(clippy::cast_possible_truncation, reason = "tests")]
 #[allow(clippy::cast_possible_wrap, reason = "tests")]
 mod tests {
     use super::*;
-    use module_lattice::montgomery::{MontgomeryField, fqmul};
+    use module_lattice::montgomery::fqmul;
 
     fn lanes(v: __m256i) -> [i32; 8] {
         // SAFETY: both types are 32 bytes of plain data.
@@ -495,6 +597,44 @@ mod tests {
                     assert_eq!(product[lane], expected);
                 }
             }
+        }
+    }
+
+    #[test]
+    #[allow(clippy::integer_division_remainder_used, reason = "public test inputs")]
+    fn ntt_inverse_of_signed_values() {
+        if !super::super::avx2_cpuid::get() {
+            return;
+        }
+
+        let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut random = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % (2 * Q as u64 - 1)) as i32 - (Q - 1)
+        };
+        let extremes: [[i32; 256]; 3] = [
+            [Q - 1; 256],
+            [1 - Q; 256],
+            core::array::from_fn(|i| if i % 2 == 0 { Q - 1 } else { 1 - Q }),
+        ];
+        let inputs = extremes
+            .into_iter()
+            .chain((0..64).map(|_| core::array::from_fn(|_| random())));
+        for input in inputs {
+            let canonical = Array::from_fn(|i| Elem::new(input[i].rem_euclid(Q) as u32));
+            // SAFETY: the CPU supports AVX2, and both types are 1024 bytes of plain data.
+            let (inverse, expected) = unsafe {
+                (
+                    ntt_inverse_vectors(
+                        core::mem::transmute::<[i32; 256], Vectors>(input),
+                        INVERSE_256,
+                    ),
+                    ntt_inverse(&canonical),
+                )
+            };
+            assert_eq!(inverse, expected);
         }
     }
 

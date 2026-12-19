@@ -17,6 +17,7 @@ checkct_macros = { path = "checkct_macros" }
 ml-dsa = { path = "..", default-features = false }
 ctutils.workspace = true
 hybrid-array.workspace = true
+keccak = { version = "0.2.3", features = ["parallel"] }
 module-lattice.workspace = true
 shake.workspace = true
 zeroize = { workspace = true, optional = true }
@@ -27,7 +28,7 @@ rand_core = "0.10"
 rand_core_09 = { package = "rand_core", version = "0.9" }
 rand_core_06 = { package = "rand_core", version = "0.6" }
 
-# The source-included `ntt` module detects AVX2 at run time.
+# The source-included `ntt` and `sampling` modules detect AVX2 at run time.
 [target.'cfg(all(target_arch = "x86_64", target_feature = "sse2"))'.dependencies]
 cpufeatures = "0.3"
 
@@ -36,4 +37,4 @@ cpufeatures = "0.3"
 zeroize = ["ml-dsa/zeroize", "dep:zeroize"]
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ml_dsa_checkct)", "cfg(ml_dsa_cortex_m3)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(ml_dsa_checkct)", "cfg(ml_dsa_cortex_m3)", "cfg(ctverify_wasmcop)"] }

@@ -1,7 +1,7 @@
 //! Signing-stage probes. No intermediate value is declassified.
 use crate::{
     B64, MlDsaParams,
-    algebra::{AlgebraExt, NttPolynomial, NttVector, Vector},
+    algebra::{NttPolynomial, NttVector, Vector, norm_reaches},
     driver::secret_poly,
     param::MaskSamplingSize,
     params::Params,
@@ -11,7 +11,7 @@ use crate::{
 };
 use checkct_macros::checkct;
 use core::hint::black_box;
-use hybrid_array::{Array, ArraySize};
+use hybrid_array::{Array, ArraySize, typenum::Unsigned};
 use ml_dsa::{MlDsa44, MlDsa65, MlDsa87};
 
 fn secret_vector<K: ArraySize>() -> Vector<K> {
@@ -39,37 +39,79 @@ fn mask_unpack<P: MlDsaParams>() {
     black_box(P::Gamma1::unpack(&bytes));
 }
 
+#[cfg(not(target_arch = "riscv32"))]
+fn commitment<P: MlDsaParams>() {
+    use crate::ntt::Ntt;
+
+    // TODO: Restore ExpandA here once BINSEC supports NEON TBL (binsec/binsec#74).
+    let a_hat = if cfg!(all(
+        target_arch = "aarch64",
+        target_endian = "little",
+        target_feature = "neon"
+    )) {
+        use crate::algebra::{BaseField, Elem, NttMatrix};
+        use module_lattice::Field;
+
+        // A_hat is public and already in the NTT domain. Reducing each public
+        // word modulo q lets the probe cover every valid coefficient.
+        let coefficient = |_| Elem::new(PublicRng.next_u32() % BaseField::Q);
+        NttMatrix::<P::K, P::L>::from_fn(|_| {
+            NttVector::new(Array::from_fn(|_| {
+                NttPolynomial::new(Array::from_fn(coefficient))
+            }))
+        })
+    } else {
+        crate::sampling::expand_a::<P::K, P::L>(&[0x2a; 32])
+    };
+
+    let y = secret_vector::<P::L>();
+    black_box(a_hat.mul_ntt_inverse(&y.ntt()));
+}
+
 fn response<P: MlDsaParams>() {
-    let signing_steps::Response { z, cs2, r0 } = signing_steps::response::<P>(
+    let mut r0 = secret_vector();
+    let z = signing_steps::response::<P>(
         &secret_vector(),
-        &secret_vector(),
+        &mut r0,
         &NttPolynomial::new(secret_poly().0),
         &secret_ntt_vector(),
         &secret_ntt_vector(),
     );
     // Check both complete norm computations, stopping before rejection branches.
-    black_box((z.infinity_norm(), r0.infinity_norm(), z, cs2));
+    black_box((
+        norm_reaches(&z, P::GAMMA1_MINUS_BETA),
+        norm_reaches(&r0, P::GAMMA2_MINUS_BETA),
+        z,
+        r0,
+    ));
 }
 
 fn hint_polynomials<P: MlDsaParams>() {
-    let (ct0, r) = signing_steps::hint_polynomials::<P>(
-        &secret_vector(),
-        &secret_vector(),
+    let mut r = secret_vector();
+    let ct0 = signing_steps::hint_polynomials::<P>(
+        &mut r,
         &NttPolynomial::new(secret_poly().0),
         &secret_ntt_vector(),
     );
-    black_box((ct0.infinity_norm(), -&ct0, r));
+    black_box((norm_reaches(&ct0, P::Gamma2::U32), r));
 }
 
 fn hint<P: MlDsaParams>() {
-    let h = crate::hint::Hint::<P>::new(&secret_vector(), &secret_vector());
+    let h = crate::hint::Hint::<P>::from_low_bits(&secret_vector(), &secret_vector());
     // Use fresh secret inputs at this boundary to keep Thumb-2 solver queries
     // tractable. No input is declassified or constrained to an accepted attempt.
     black_box((h.hamming_weight(), h));
 }
 
 macro_rules! probes {
-    ($p:ty, $response:ident, $polynomials:ident, $hint:ident) => {
+    ($p:ty, $response:ident, $polynomials:ident, $hint:ident, $commitment:ident) => {
+        // On riscv32 the solver does not finish this probe within the CI limit of 120 seconds.
+        #[cfg(not(target_arch = "riscv32"))]
+        #[checkct]
+        pub fn $commitment() {
+            black_box(PublicRng.next_u32());
+            commitment::<Params<$p>>();
+        }
         #[checkct]
         pub fn $response() {
             black_box(PublicRng.next_u32());
@@ -92,21 +134,24 @@ probes!(
     MlDsa44,
     signing_response_44,
     signing_hint_polynomials_44,
-    signing_hint_44
+    signing_hint_44,
+    signing_commitment_44
 );
 
 probes!(
     MlDsa65,
     signing_response_65,
     signing_hint_polynomials_65,
-    signing_hint_65
+    signing_hint_65,
+    signing_commitment_65
 );
 
 probes!(
     MlDsa87,
     signing_response_87,
     signing_hint_polynomials_87,
-    signing_hint_87
+    signing_hint_87,
+    signing_commitment_87
 );
 
 // Gamma1 and its encoding size are shared by ML-DSA-65 and ML-DSA-87.

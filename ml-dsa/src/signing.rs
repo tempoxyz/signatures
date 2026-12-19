@@ -4,11 +4,11 @@
 
 use crate::{
     B32, B64, ExpandedSigningKeyBytes, MlDsaParams, MuBuilder, Seed, Signature, VerifyingKey,
-    algebra::{AlgebraExt, NttMatrix, NttVector, Vector},
+    algebra::{AlgebraExt, NttMatrix, NttVector, Vector, add_assign, decompose, norm_reaches},
     crypto::H,
     hint::Hint,
-    ntt::{Ntt, NttInverse},
-    param::{SamplingSize, SpecQ},
+    ntt::Ntt,
+    param::SamplingSize,
     sampling::{expand_a, expand_mask, expand_s, sample_in_ball},
 };
 use common::{KeyExport, KeyInit, KeySizeUser, typenum::U32};
@@ -72,8 +72,8 @@ impl<P: MlDsaParams> SigningKey<P> {
 
         // Compute derived values
         let s1_hat = s1.ntt();
-        let As1_hat = &A_hat * &s1_hat;
-        let t = &As1_hat.ntt_inverse() + &s2;
+        let mut t = A_hat.mul_ntt_inverse(&s1_hat);
+        add_assign(&mut t, &s2);
 
         // Compress and encode
         let (t1, t0) = t.power2round();
@@ -194,7 +194,8 @@ impl<P: MlDsaParams> signature::KeypairRef for SigningKey<P> {
 }
 
 /// The `Signer` implementation for `SigningKey` uses the optional deterministic variant of ML-DSA, and
-/// only supports signing with an empty context string.
+/// only supports signing with an empty context string. For the hedged variant, which is the
+/// default of FIPS 204, use `RandomizedSigner` (requires the `rand_core` feature).
 impl<P: MlDsaParams> Signer<Signature<P>> for SigningKey<P> {
     fn try_sign(&self, msg: &[u8]) -> Result<Signature<P>, Error> {
         self.try_multipart_sign(&[msg])
@@ -217,6 +218,50 @@ impl<P: MlDsaParams> DigestSigner<Shake256, Signature<P>> for SigningKey<P> {
         f: F,
     ) -> Result<Signature<P>, Error> {
         self.expanded_key.try_sign_digest(&f)
+    }
+}
+
+/// The `RandomizedSigner` implementation for `SigningKey` uses the hedged variant of ML-DSA (the
+/// default of FIPS 204), and only supports signing with an empty context string. If you would
+/// like to include a context string, use the [`ExpandedSigningKey::sign_randomized`] method on
+/// [`SigningKey::expanded_key`].
+#[cfg(feature = "rand_core")]
+impl<P: MlDsaParams> RandomizedSigner<Signature<P>> for SigningKey<P> {
+    fn try_sign_with_rng<R: TryCryptoRng + ?Sized>(
+        &self,
+        rng: &mut R,
+        msg: &[u8],
+    ) -> Result<Signature<P>, Error> {
+        self.expanded_key.try_sign_with_rng(rng, msg)
+    }
+}
+
+/// The `RandomizedMultipartSigner` implementation for `SigningKey` uses the hedged variant of
+/// ML-DSA, and only supports signing with an empty context string.
+#[cfg(feature = "rand_core")]
+impl<P: MlDsaParams> RandomizedMultipartSigner<Signature<P>> for SigningKey<P> {
+    fn try_multipart_sign_with_rng<R: TryCryptoRng + ?Sized>(
+        &self,
+        rng: &mut R,
+        msg: &[&[u8]],
+    ) -> Result<Signature<P>, Error> {
+        self.expanded_key.try_multipart_sign_with_rng(rng, msg)
+    }
+}
+
+/// The `RandomizedDigestSigner` implementation for `SigningKey` uses the hedged variant of ML-DSA
+/// with a pre-computed μ, and only supports signing with an empty context string.
+#[cfg(feature = "rand_core")]
+impl<P: MlDsaParams> RandomizedDigestSigner<Shake256, Signature<P>> for SigningKey<P> {
+    fn try_sign_digest_with_rng<
+        R: TryCryptoRng + ?Sized,
+        F: Fn(&mut Shake256) -> Result<(), Error>,
+    >(
+        &self,
+        rng: &mut R,
+        f: F,
+    ) -> Result<Signature<P>, Error> {
+        self.expanded_key.try_sign_digest_with_rng(rng, f)
     }
 }
 
@@ -349,10 +394,12 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
             .squeeze_new();
 
         // Rejection sampling loop
+        let mut w1 = Vector::<P::K>::default();
         for kappa in signing_nonces::<P>() {
             let y = expand_mask::<P::L, P::Gamma1>(&rhopp, kappa);
-            let w = (&self.A_hat * &y.ntt()).ntt_inverse();
-            let w1 = w.high_bits::<P::TwoGamma2>();
+            let w = self.A_hat.mul_ntt_inverse(&y.ntt());
+            let mut w0 = w;
+            decompose::<P::K, P::TwoGamma2>(&mut w1, &mut w0);
 
             let w1_tilde = P::encode_w1(&w1);
             let c_tilde = H::default()
@@ -362,24 +409,21 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
             let c = sample_in_ball(&c_tilde, P::TAU);
             let c_hat = c.ntt();
 
-            let steps::Response { z, cs2, r0 } =
-                steps::response::<P>(&y, &w, &c_hat, &self.s1_hat, &self.s2_hat);
+            let z = steps::response::<P>(&y, &mut w0, &c_hat, &self.s1_hat, &self.s2_hat);
+            let mut r0 = w0;
 
-            if z.infinity_norm() >= P::GAMMA1_MINUS_BETA
-                || r0.infinity_norm() >= P::GAMMA2_MINUS_BETA
-            {
+            if norm_reaches(&z, P::GAMMA1_MINUS_BETA) || norm_reaches(&r0, P::GAMMA2_MINUS_BETA) {
                 continue;
             }
 
-            let (ct0, w_cs2_ct0) = steps::hint_polynomials::<P>(&w, &cs2, &c_hat, &self.t0_hat);
-            let minus_ct0 = -&ct0;
-            let h = Hint::<P>::new(&minus_ct0, &w_cs2_ct0);
+            let ct0 = steps::hint_polynomials::<P>(&mut r0, &c_hat, &self.t0_hat);
+            let h = Hint::<P>::from_low_bits(&r0, &w1);
 
-            if ct0.infinity_norm() >= P::Gamma2::U32 || h.hamming_weight() > P::Omega::USIZE {
+            if norm_reaches(&ct0, P::Gamma2::U32) || h.hamming_weight() > P::Omega::USIZE {
                 continue;
             }
 
-            let z = MaybeBox::new(z.mod_plus_minus::<SpecQ>());
+            let z = MaybeBox::new(z);
             return Ok(Signature { c_tilde, z, h });
         }
 
@@ -586,8 +630,8 @@ impl<P: MlDsaParams> signature::Keypair for ExpandedSigningKey<P> {
     /// provide the precomputed public key associated with the private key
     /// itself.
     fn verifying_key(&self) -> Self::VerifyingKey {
-        let As1 = &self.A_hat * &self.s1_hat;
-        let t = &As1.ntt_inverse() + &self.s2;
+        let mut t = self.A_hat.mul_ntt_inverse(&self.s1_hat);
+        add_assign(&mut t, &self.s2);
 
         /* Discard t0 */
         let (t1, _) = t.power2round();
@@ -698,7 +742,9 @@ fn signing_nonces<P: MlDsaParams>() -> impl Iterator<Item = u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{MlDsa44, MlDsa65, MlDsa87};
+    use crate::{MlDsa44, MlDsa65, MlDsa87, ntt::NttInverse};
+    use hybrid_array::Array;
+    use module_lattice::ArraySize;
 
     fn check_signing_nonces<P: MlDsaParams>(expected_last: u16, expected_count: usize) {
         let mut count = 0;
@@ -717,6 +763,70 @@ mod tests {
 
         // Exercise ExpandMask at the final permitted nonce base.
         let _ = expand_mask::<P::L, P::Gamma1>(&B64::default(), expected_last);
+    }
+
+    fn setup_key<P: MlDsaParams>() -> ExpandedSigningKey<P> {
+        ExpandedSigningKey::from_seed(&Array::from_fn(|i| u8::try_from(i).unwrap()))
+    }
+
+    fn recover_mask<P: MlDsaParams>(
+        key: &ExpandedSigningKey<P>,
+        signature: &Signature<P>,
+    ) -> Vector<P::L> {
+        let c_hat = sample_in_ball(&signature.c_tilde, P::TAU).ntt();
+        let cs1 = (&c_hat * &key.s1_hat).ntt_inverse();
+        let y = &*signature.z - &cs1;
+        assert!(y.infinity_norm() <= P::Gamma1::U32);
+        y
+    }
+
+    fn count_shared_polynomials<K: ArraySize>(a: &Vector<K>, b: &Vector<K>) -> usize {
+        a.0.iter().zip(b.0.iter()).filter(|(a, b)| a == b).count()
+    }
+
+    fn check_masks_differ<P: MlDsaParams>() {
+        let key = setup_key::<P>();
+        let rnd = B32::default();
+        let other_rnd = Array::from_fn(|_| 1);
+        let first = recover_mask(&key, &key.sign_internal(&[b"first"], &rnd));
+        let second = recover_mask(&key, &key.sign_internal(&[b"second"], &rnd));
+        let hedged = recover_mask(&key, &key.sign_internal(&[b"first"], &other_rnd));
+
+        assert_eq!(count_shared_polynomials(&first, &second), 0);
+        assert_eq!(count_shared_polynomials(&first, &hedged), 0);
+    }
+
+    fn check_mask_coefficients_do_not_repeat<P: MlDsaParams>() {
+        let key = setup_key::<P>();
+        let y = recover_mask(&key, &key.sign_internal(&[b"message"], &B32::default()));
+
+        for polynomial in y.0.iter() {
+            let coefficients = polynomial.0.as_slice();
+            for distance in [1, 2] {
+                let repeats = coefficients
+                    .iter()
+                    .zip(coefficients.iter().skip(distance))
+                    .filter(|(a, b)| a == b)
+                    .count();
+                assert!(repeats < 4, "{repeats} at distance {distance}");
+            }
+            let zeros = coefficients.iter().filter(|x| x.0 == 0).count();
+            assert!(zeros < 4, "{zeros}");
+        }
+    }
+
+    #[test]
+    fn masks_differ_between_messages_and_between_randomness() {
+        check_masks_differ::<MlDsa44>();
+        check_masks_differ::<MlDsa65>();
+        check_masks_differ::<MlDsa87>();
+    }
+
+    #[test]
+    fn mask_coefficients_do_not_repeat() {
+        check_mask_coefficients_do_not_repeat::<MlDsa44>();
+        check_mask_coefficients_do_not_repeat::<MlDsa65>();
+        check_mask_coefficients_do_not_repeat::<MlDsa87>();
     }
 
     #[test]

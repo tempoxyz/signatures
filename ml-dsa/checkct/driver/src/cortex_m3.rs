@@ -2,14 +2,14 @@
 //! Arguments stay opaque so LLVM cannot specialize the arithmetic to a test key.
 use crate::{
     MlDsaParams,
-    algebra::{AlgebraExt, NttMatrix, NttVector, Polynomial, Vector},
+    algebra::{AlgebraExt, NttMatrix, NttVector, Polynomial, Vector, decompose, norm_reaches},
     hint::Hint,
-    ntt::{Ntt, NttInverse},
-    param::SpecQ,
+    ntt::Ntt,
     params::Params,
     signing_steps,
 };
 use core::hint::black_box;
+use hybrid_array::typenum::Unsigned;
 use ml_dsa::{MlDsa44, MlDsa65, MlDsa87};
 
 struct Inputs<P: MlDsaParams> {
@@ -22,18 +22,21 @@ struct Inputs<P: MlDsaParams> {
 }
 
 fn arithmetic<P: MlDsaParams>(input: &Inputs<P>) {
-    let w = (&input.matrix * &input.y.ntt()).ntt_inverse();
+    let w = input.matrix.mul_ntt_inverse(&input.y.ntt());
     black_box(w.power2round());
-    black_box(w.high_bits::<P::TwoGamma2>());
+    let mut w1 = Vector::<P::K>::default();
+    let mut r0 = w;
+    decompose::<P::K, P::TwoGamma2>(&mut w1, &mut r0);
 
     let c_hat = input.c.ntt();
-    let signing_steps::Response { z, cs2, r0 } =
-        signing_steps::response::<P>(&input.y, &w, &c_hat, &input.s1_hat, &input.s2_hat);
-    let (ct0, r) = signing_steps::hint_polynomials::<P>(&w, &cs2, &c_hat, &input.t0_hat);
-    black_box((z.infinity_norm(), r0.infinity_norm(), ct0.infinity_norm()));
-    let minus_ct0 = -&ct0;
-    black_box(Hint::<P>::new(&minus_ct0, &r));
-    black_box(z.mod_plus_minus::<SpecQ>());
+    let z = signing_steps::response::<P>(&input.y, &mut r0, &c_hat, &input.s1_hat, &input.s2_hat);
+    black_box((
+        norm_reaches(&z, P::GAMMA1_MINUS_BETA),
+        norm_reaches(&r0, P::GAMMA2_MINUS_BETA),
+    ));
+    let ct0 = signing_steps::hint_polynomials::<P>(&mut r0, &c_hat, &input.t0_hat);
+    black_box(norm_reaches(&ct0, P::Gamma2::U32));
+    black_box(Hint::<P>::from_low_bits(&r0, &w1));
 }
 
 #[unsafe(no_mangle)]

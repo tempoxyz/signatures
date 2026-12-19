@@ -6,6 +6,7 @@ members = [
     "ecdsa",
     "ed448",
     "ed25519",
+    "hbss",
     "lms",
     "ml-dsa",
     "ml-dsa/checkct",
@@ -21,6 +22,7 @@ default-members = [
     "ecdsa",
     "ed448",
     "ed25519",
+    "hbss",
     "lms",
     "ml-dsa",
     "rfc6979",
@@ -47,7 +49,6 @@ cast_possible_wrap = "warn"
 cast_precision_loss = "warn"
 cast_sign_loss = "warn"
 checked_conversions = "warn"
-from_iter_instead_of_collect = "warn"
 implicit_saturating_sub = "warn"
 integer_division_remainder_used = "warn"
 manual_assert = "warn"
@@ -88,6 +89,7 @@ dsa = { path = "./dsa" }
 ecdsa = { path = "./ecdsa" }
 ed448 = { path = "./ed448" }
 ed25519 = { path = "./ed25519" }
+hbss = { path = "./hbss" }
 lms-signature = { path = "./lms" }
 ml-dsa = { path = "./ml-dsa" }
 rfc6979 = { path = "./rfc6979" }
