@@ -8,7 +8,7 @@ use hybrid_array::{Array, ArraySize};
 use typenum::Unsigned;
 
 #[derive(Clone, Debug)]
-pub(crate) struct HypertreeSig<P: HypertreeParams>(Array<XmssSig<P>, P::D>);
+pub(crate) struct HypertreeSig<P: HypertreeParams>(pub(crate) Array<XmssSig<P>, P::D>);
 
 impl<P: HypertreeParams> PartialEq for HypertreeSig<P> {
     fn eq(&self, other: &Self) -> bool {
