@@ -102,5 +102,5 @@ rfc6979 = { path = "./rfc6979" }
 slh-dsa = { path = "./slh-dsa" }
 xmss = { path = "./xmss" }
 
-# The eight-way AVX-512 backend and lane-sliced parallel permutation, until they are released.
-keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "v2/keccak/par-lanes" }
+# The first-block parallel function and the eight-way AVX-512 backend, until they are released.
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "v2/keccak/first-block" }

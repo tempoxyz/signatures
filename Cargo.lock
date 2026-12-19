@@ -803,7 +803,7 @@ dependencies = [
 [[package]]
 name = "keccak"
 version = "0.2.4"
-source = "git+https://github.com/tempoxyz/sponges.git?branch=v2%2Fkeccak%2Fpar-lanes#e50f56f4ab612cdff237d9b0c6f6d4b2af60c727"
+source = "git+https://github.com/tempoxyz/sponges.git?branch=v2%2Fkeccak%2Ffirst-block#50633300664efa75bfd498fbbfa4452cb03fef96"
 dependencies = [
  "cfg-if",
  "cpufeatures",
