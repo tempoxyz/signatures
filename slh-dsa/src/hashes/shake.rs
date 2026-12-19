@@ -116,16 +116,27 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> BackendClosure for Chains<'_, N,
         let template = template(self.pk_seed, n, n);
         let mut states = ParState1600::<B>::default();
         let mut lanes = Array::<Option<Lane>, B::ParSize1600>::default();
+        // Chains are handed out longest first, so the states finish close together instead of
+        // one long chain running alone at the end. `want` is the length being handed out and
+        // `next` scans for the next chain of that length.
+        let mut want = self.steps.iter().copied().max().unwrap_or(0);
         let mut next = 0;
 
         loop {
             let mut busy = false;
             for (lane, state) in lanes.iter_mut().zip(states.iter_mut()) {
                 if lane.is_none() {
-                    while next < self.vals.len() && self.steps[next] == 0 {
-                        next += 1;
+                    while want > 0 {
+                        while next < self.vals.len() && self.steps[next] != want {
+                            next += 1;
+                        }
+                        if next < self.vals.len() {
+                            break;
+                        }
+                        want -= 1;
+                        next = 0;
                     }
-                    if next < self.vals.len() {
+                    if want > 0 {
                         let mut adrs = self.adrs.clone();
                         (self.at)(&mut adrs, next);
                         load(&self.vals[next], &mut state[..n]);
@@ -175,11 +186,50 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> BackendClosure for Chains<'_, N,
 pub struct Shake<N, M> {
     _n: core::marker::PhantomData<N>,
     _m: core::marker::PhantomData<M>,
-    cached_hasher: Shake256,
     /// `PK.seed` as the first `N / 8` words of a Keccak state, for the hashes that are computed
     /// directly on Keccak states.
     pk_seed: [u64; 4],
     keccak: Keccak,
+}
+
+impl<N: ArraySize, M: ArraySize> Shake<N, M> {
+    /// SHAKE256 of PK.seed || ADRS || the concatenated parts, truncated to N bytes, on one Keccak
+    /// state. Every part is a whole number of words, so the input is absorbed a word at a time
+    /// with no buffering, which the single hashes on the verification path are dominated by.
+    #[inline(always)]
+    #[allow(clippy::inline_always)]
+    fn direct<'p>(
+        &self,
+        adrs: &impl Address,
+        parts: impl IntoIterator<Item = &'p [u8]>,
+    ) -> Array<u8, N> {
+        let n = N::USIZE / 8;
+        let mut out = Array::<u8, N>::default();
+        self.keccak.with_f1600(|f1600| {
+            let mut state = State1600::default();
+            state[..n].copy_from_slice(&self.pk_seed[..n]);
+            let mut pos = n;
+            let mut absorb = |state: &mut State1600, bytes: &[u8]| {
+                for chunk in bytes.chunks_exact(8) {
+                    state[pos] ^= u64::from_le_bytes(chunk.try_into().expect("chunk is 8 bytes"));
+                    pos += 1;
+                    if pos == RATE {
+                        f1600(state);
+                        pos = 0;
+                    }
+                }
+            };
+            absorb(&mut state, adrs.as_ref());
+            for part in parts {
+                absorb(&mut state, part);
+            }
+            state[pos] ^= 0x1f;
+            state[RATE - 1] ^= 0x80 << 56;
+            f1600(&mut state);
+            store(&state[..n], &mut out);
+        });
+        out
+    }
 }
 
 impl<N: ArraySize, M: ArraySize> HashSuite for Shake<N, M>
@@ -197,7 +247,6 @@ where
         Self {
             _n: core::marker::PhantomData,
             _m: core::marker::PhantomData,
-            cached_hasher: Shake256::default().chain(pk_seed.as_ref()),
             pk_seed: seed,
             keccak: Keccak::new(),
         }
@@ -240,14 +289,7 @@ where
     }
 
     fn prf_sk(&self, sk_seed: &SkSeed<Self::N>, adrs: &impl Address) -> Array<u8, Self::N> {
-        let hasher = self
-            .cached_hasher
-            .clone()
-            .chain(adrs.as_ref())
-            .chain(sk_seed.as_ref());
-        let mut output = Array::<u8, Self::N>::default();
-        hasher.finalize_xof_into(&mut output);
-        output
+        self.direct(adrs, [sk_seed.as_ref()])
     }
 
     fn t<L: ArraySize>(
@@ -255,11 +297,7 @@ where
         adrs: &impl Address,
         m: &Array<Array<u8, Self::N>, L>,
     ) -> Array<u8, Self::N> {
-        let mut hasher = self.cached_hasher.clone().chain(adrs.as_ref());
-        m.iter().for_each(|x| hasher.update(x.as_slice()));
-        let mut output = Array::<u8, Self::N>::default();
-        hasher.finalize_xof_into(&mut output);
-        output
+        self.direct(adrs, m.iter().map(Array::as_slice))
     }
 
     // Inlining the SHAKE state into recursive tree walks reserves space for
@@ -271,26 +309,11 @@ where
         m1: &Array<u8, Self::N>,
         m2: &Array<u8, Self::N>,
     ) -> Array<u8, Self::N> {
-        let hasher = self
-            .cached_hasher
-            .clone()
-            .chain(adrs.as_ref())
-            .chain(m1.as_slice())
-            .chain(m2.as_slice());
-        let mut output = Array::<u8, Self::N>::default();
-        hasher.finalize_xof_into(&mut output);
-        output
+        self.direct(adrs, [m1.as_slice(), m2.as_slice()])
     }
 
     fn f(&self, adrs: &impl Address, m: &Array<u8, Self::N>) -> Array<u8, Self::N> {
-        let hasher = self
-            .cached_hasher
-            .clone()
-            .chain(adrs.as_ref())
-            .chain(m.as_slice());
-        let mut output = Array::<u8, Self::N>::default();
-        hasher.finalize_xof_into(&mut output);
-        output
+        self.direct(adrs, [m.as_slice()])
     }
 
     fn batch_fors_subtrees(&self) -> bool {
