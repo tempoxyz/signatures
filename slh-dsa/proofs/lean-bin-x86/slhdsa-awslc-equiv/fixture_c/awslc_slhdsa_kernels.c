@@ -1,4 +1,4 @@
-/* Freestanding x86-64 ELF fixture compiling AWS-LC PR #3878 (feat/slh-dsa-2-keccak)
+/* Freestanding x86-64 ELF fixture compiling merged AWS-LC PR #3842 (commit d4138ba56e)
  * SLH-DSA SHAKE ADRS encoding kernels from crypto/fipsmodule/slh_dsa/address.h
  * using GCC's CRYPTO_store_u32_be / CRYPTO_store_u64_be (__builtin_bswap32/64).
  */

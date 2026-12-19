@@ -24,10 +24,32 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 (
   cd "$HARNESS_DIR"
-  "$CHARON" cargo     --monomorphize     --start-from-pub     --lift-associated-types '*'     --treat-box-as-builtin     --reconstruct-fallible-operations     --reconstruct-panic-calls     --reconstruct-asserts     --reconstruct-matches     --hide-marker-traits     --hide-allocator     --remove-unused-self-clauses     --remove-adt-clauses     --unbind-item-vars     --deallocate-all-locals     --include slh_dsa     --include hybrid_array     --include keccak     --include shake     --include sponge_cursor     --opaque ctutils     --dest-file "$TMP_DIR/slh_dsa_extract_harness.llbc"     -- --lib
+  "$CHARON" cargo \
+    --monomorphize \
+    --start-from-pub \
+    --lift-associated-types '*' \
+    --treat-box-as-builtin \
+    --reconstruct-fallible-operations \
+    --reconstruct-panic-calls \
+    --reconstruct-asserts \
+    --reconstruct-matches \
+    --hide-marker-traits \
+    --hide-allocator \
+    --remove-unused-self-clauses \
+    --remove-adt-clauses \
+    --unbind-item-vars \
+    --deallocate-all-locals \
+    --include slh_dsa --include keccak --include shake \
+    --opaque ctutils \
+    --opaque sponge_cursor \
+    --dest-file "$TMP_DIR/slh_dsa_extract_harness.llbc" \
+    -- --release --lib
 )
 
 "$AENEAS" -backend lean -split-files -dest "$TMP_DIR/out" "$TMP_DIR/slh_dsa_extract_harness.llbc"
+
+# Align module import prefix with SlhDsaExtracted
+sed -i 's/SlhDsaExtractHarness\./SlhDsaExtracted./g' "$TMP_DIR/out/Funs.lean"
 
 if [ "${1:-}" = "--check" ]; then
   diff -u "$OUT_DIR/Types.lean" "$TMP_DIR/out/Types.lean"

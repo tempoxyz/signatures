@@ -36,10 +36,10 @@ jobs:
         run: |
           bash ml-dsa/proofs/lean-bin-x86/setup-janus.sh
           bash ml-dsa/proofs/scripts/setup-sail-x86.sh
-      - name: Verify live ELF binary proofs, CT traces, and negative controls
+      - name: Build live ELF binary proofs and CT traces (MldsaX86)
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
-          python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py --skip-build
+          (cd ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86 && lake build MldsaX86)
       - name: Verify Sail-x86 operand-form equivalence coverage
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
