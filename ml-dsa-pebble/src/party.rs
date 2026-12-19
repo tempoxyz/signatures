@@ -1,27 +1,36 @@
-//! Single Pebble signer: `Sign0`, `Sign1`, `Sign2`.
+//! Single Pebble signer with linear, consuming typestate round transitions.
+//!
+//! Signing progresses strictly along the compile-time enforced linear chain:
+//! `Party::start_signing(req)` -> `(Round1State, Round1Commitment)`
+//! `Round1State::open_round2(self, r1)` -> `(Round2State, Round2Opening)`
+//! `Round2State::sign_round3(self, party, r2)` -> `(PartialSignature, Vec<SessionView>)`
+//!
+//! Because `SigningSession` (aliased as `Round1State` / `Round2State`) is neither `Clone`
+//! nor `Copy` and every transition consumes `self` by value, reusing a secret Gaussian
+//! nonce or skipping a round is a **compile-time error**. Dropping an unfinished session
+//! automatically zeroizes all secret nonces and burns its `EpochLease`.
 
 use crate::epoch::MonotonicEpochGuard;
 use crate::fips204::{
-    IPoly, Poly, challenge_hash, expand_a, mat_vec, sample_in_ball, vec_add, vec_high_bits,
-    vec_ntt,
+    IPoly, Poly, challenge_hash, expand_a, mat_vec, sample_in_ball, vec_add, vec_high_bits, vec_ntt,
 };
 use crate::gauss::{Gauss, sample_ad};
 use crate::hash::{H, h_ad, h_cmt, h_r1_echo, session_id};
 use crate::keygen::KeyShare;
-use crate::msg::{ECHO_BYTES, dec_cmts, dec_r2, enc_cmts, enc_r2, enc_t0, enc_vec, vec_bytes};
+use crate::msg::{PartialSignature, Round1Commitment, Round2Opening, enc_t0, enc_vec};
 use crate::params::ApprovedParams;
 use crate::poly::{
     add_i, flatten_i, mul_small, ntt_of, vec_to_mod, zeroize_ipoly_slice, zeroize_poly_slice,
 };
 use crate::rng::ZeroizingRng;
 use crate::{Abort, Res, abort};
-use ml_dsa_pebble_core::checks::ct_eq_32;
+use ctutils::CtEq;
 use ml_dsa_pebble_core::gauss::coef_q96;
 use ml_dsa_pebble_core::reject::{accept, exponent_q64, stat};
 use ml_dsa_pebble_core::rss::{recover, valid_act};
 use rand::{RngCore, TryRngCore};
 use std::sync::Arc;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 #[derive(Clone, Debug)]
 pub struct SignRequest {
@@ -38,19 +47,16 @@ pub struct SessionView {
     pub w_pr: Option<Vec<Poly>>,
 }
 
-#[derive(Clone)]
-struct Pending {
-    req: SignRequest,
-    sid: [u8; 32],
-    epoch: Option<u64>,
+/// Single-use secret Gaussian nonces `y` and commitment vectors `w`.
+///
+/// Intentionally NOT `Clone`: linear ownership ensures nonces cannot be reused across
+/// signing rounds, and `Drop` scrubs all secret coefficients unconditionally.
+struct SigningNonces {
     y: Vec<Vec<IPoly>>,
     w: Vec<Vec<Poly>>,
-    own: Vec<[u8; 64]>,
-    cmts: Option<Vec<Vec<[u8; 64]>>>,
-    r1_echo: Option<[u8; 32]>,
 }
 
-impl Zeroize for Pending {
+impl Zeroize for SigningNonces {
     fn zeroize(&mut self) {
         for yk in self.y.iter_mut() {
             zeroize_ipoly_slice(yk);
@@ -60,20 +66,372 @@ impl Zeroize for Pending {
             zeroize_poly_slice(wk);
         }
         self.w.clear();
-        self.sid.zeroize();
-        if let Some(ref mut e) = self.r1_echo {
-            e.zeroize();
-        }
     }
 }
 
-impl Drop for Pending {
+impl Drop for SigningNonces {
     fn drop(&mut self) {
         self.zeroize();
     }
 }
 
-impl ZeroizeOnDrop for Pending {}
+impl ZeroizeOnDrop for SigningNonces {}
+
+/// RAII lease over an active durable monotonic epoch (intentionally NOT `Clone`).
+///
+/// Dropping the lease before `EpochLease::consume` burns (consumes) the active epoch so
+/// transient failures or aborts never leave `active = true` permanently locked out.
+struct EpochLease {
+    guard: Option<Arc<MonotonicEpochGuard>>,
+    epoch: Option<u64>,
+}
+
+impl EpochLease {
+    fn empty() -> Self {
+        Self {
+            guard: None,
+            epoch: None,
+        }
+    }
+
+    fn new(guard: Option<Arc<MonotonicEpochGuard>>, epoch: Option<u64>) -> Self {
+        Self { guard, epoch }
+    }
+
+    /// Explicitly consume the active epoch before releasing any secret-dependent output.
+    fn consume(&mut self) -> Res<()> {
+        let guard = self.guard.take();
+        let epoch = self.epoch.take();
+        if let Some(g) = guard {
+            let ep = epoch.ok_or(Abort {
+                by: usize::MAX,
+                what: "missing monotonic epoch",
+            })?;
+            if g.consume_attempt(ep).is_err() {
+                return abort(
+                    usize::MAX,
+                    "monotonic epoch consumption refused (possible rollback)",
+                );
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Drop for EpochLease {
+    fn drop(&mut self) {
+        if let (Some(g), Some(ep)) = (self.guard.take(), self.epoch.take()) {
+            let _ = g.consume_attempt(ep);
+        }
+    }
+}
+
+/// Typestate marker: Round-1 commitments published; awaiting all peers' `Round1Commitment`s.
+pub struct Round1 {
+    own: Round1Commitment,
+}
+
+/// Typestate marker: Round-2 opening published; awaiting all peers' `Round2Opening`s.
+pub struct Round2 {
+    cmts: Vec<Round1Commitment>,
+    r1_echo: [u8; 32],
+}
+
+impl Drop for Round2 {
+    fn drop(&mut self) {
+        self.r1_echo.zeroize();
+    }
+}
+
+/// Linear, consuming typestate signing session for one party in one attempt.
+///
+/// # Compile-time nonce-reuse prevention
+///
+/// Reusing a [`Round2State`] to sign twice is rejected by the Rust compiler:
+///
+/// ```compile_fail
+/// # use ml_dsa_pebble::{Party, Round2Opening, Round2State};
+/// fn double_sign(state: Round2State, party: &mut Party, r2: &[Round2Opening]) {
+///     let _ = state.sign_round3(party, r2);
+///     let _ = state.sign_round3(party, r2);
+/// }
+/// ```
+///
+/// Skipping Round 2 and trying to call `sign_round3` on a [`Round1State`] is also a
+/// compile-time error:
+///
+/// ```compile_fail
+/// # use ml_dsa_pebble::{Party, Round1State, Round2Opening};
+/// fn skip_round2(state: Round1State, party: &mut Party, r2: &[Round2Opening]) {
+///     let _ = state.sign_round3(party, r2);
+/// }
+/// ```
+pub struct SigningSession<S> {
+    p: ApprovedParams,
+    party_index: usize,
+    req: SignRequest,
+    sid: Zeroizing<[u8; 32]>,
+    nonces: SigningNonces,
+    lease: EpochLease,
+    state: S,
+}
+
+/// Typestate alias for a signer awaiting Round-1 peer commitments.
+pub type Round1State = SigningSession<Round1>;
+
+/// Typestate alias for a signer awaiting Round-2 peer commitment openings.
+pub type Round2State = SigningSession<Round2>;
+
+impl<S> SigningSession<S> {
+    /// Session identifier binding `(pk, mu, act, attempt, ad)`.
+    pub fn session_id(&self) -> &[u8; 32] {
+        &self.sid
+    }
+
+    /// Explicitly abandon this attempt: burns its durable epoch and zeroizes secret nonces.
+    pub fn abandon(self) {
+        drop(self);
+    }
+}
+
+#[cfg(feature = "test-utils")]
+impl SigningSession<Round1> {
+    /// Test-only helper modeling an **external hypervisor VM memory snapshot** taken right
+    /// after Round 1, to verify that the on-disk `MonotonicEpochGuard` refuses rollback even
+    /// if process memory is duplicated outside Rust's type system.
+    pub fn simulate_vm_snapshot_clone(&self) -> Self {
+        Self {
+            p: self.p,
+            party_index: self.party_index,
+            req: self.req.clone(),
+            sid: self.sid.clone(),
+            nonces: SigningNonces {
+                y: self.nonces.y.clone(),
+                w: self.nonces.w.clone(),
+            },
+            lease: EpochLease::new(self.lease.guard.clone(), self.lease.epoch),
+            state: Round1 {
+                own: self.state.own.clone(),
+            },
+        }
+    }
+}
+
+impl SigningSession<Round1> {
+    /// Round 2 (`Sign1`): consume `Round1State`, validate all Round-1 commitments, compute the
+    /// Round-1 transcript echo digest over `(sid, req, all r1 commitments)`, and reveal
+    /// `Round2Opening { r1_echo, w_i }` alongside the next linear state `Round2State`.
+    pub fn open_round2(self, r1: &[Round1Commitment]) -> Res<(Round2State, Round2Opening)> {
+        let p = self.p;
+        let i = self.party_index;
+        let mem = members(self.req.act);
+        if r1.len() != mem.len() {
+            return abort(usize::MAX, "wrong number of round-1 messages");
+        }
+        let mut raw_cmts = Vec::with_capacity(mem.len());
+        for (pos, &j) in mem.iter().enumerate() {
+            let c = &r1[pos].commitments;
+            if c.len() != p.k_sessions() {
+                return abort(j, "malformed round-1 message");
+            }
+            if j == i {
+                let own_match = c
+                    .iter()
+                    .zip(&self.state.own.commitments)
+                    .all(|(a, b)| a.ct_eq(b).to_bool());
+                if !own_match {
+                    return abort(j, "malformed round-1 message");
+                }
+            }
+            raw_cmts.push(c.clone());
+        }
+        let echo = h_r1_echo(
+            &self.sid,
+            self.req.act,
+            &self.req.mu,
+            &self.req.attempt,
+            self.req.ad.as_deref(),
+            &raw_cmts,
+        );
+        let opening = Round2Opening {
+            r1_echo: echo,
+            w: self.nonces.w.clone(),
+        };
+
+        // Move linear fields out directly (zeroizing `sid` via `Zeroizing`, no custom `Drop` on `SigningSession`).
+        let Self {
+            p,
+            party_index,
+            req,
+            sid,
+            nonces,
+            lease,
+            state: _,
+        } = self;
+        let next = SigningSession {
+            p,
+            party_index,
+            req,
+            sid,
+            nonces,
+            lease,
+            state: Round2 {
+                cmts: r1.to_vec(),
+                r1_echo: echo,
+            },
+        };
+        Ok((next, opening))
+    }
+}
+
+impl SigningSession<Round2> {
+    /// Round 3 (`Sign2`): consume `Round2State` (both secret nonces and `EpochLease`),
+    /// verify the Round-1 transcript echo + all commitment openings, consume the durable
+    /// monotonic epoch (2nd fsync), and release the accepted `PartialSignature`.
+    pub fn sign_round3(
+        mut self,
+        party: &mut Party,
+        r2: &[Round2Opening],
+    ) -> Res<(PartialSignature, Vec<SessionView>)> {
+        let p = self.p;
+        let core = p.core();
+        let (k, l, kk) = (p.k(), p.l(), p.k_sessions());
+        let i = self.party_index;
+        let expected_echo = self.state.r1_echo;
+        let mem = members(self.req.act);
+        if r2.len() != mem.len() {
+            return abort(usize::MAX, "wrong number of round-2 messages");
+        }
+
+        let mut w_sum: Vec<Vec<Poly>> = self.nonces.w.clone();
+        for (pos, &j) in mem.iter().enumerate() {
+            let opening = &r2[pos];
+            if opening.w.len() != kk || opening.w.iter().any(|wk| wk.len() != k) {
+                return abort(j, "malformed round-2 message");
+            }
+            // Verify Round-1 transcript echo digest matches across ALL active signers.
+            if !opening.r1_echo.ct_eq(&expected_echo).to_bool() {
+                return abort(j, "round-1 transcript echo mismatch");
+            }
+            if j == i {
+                if opening.w != self.nonces.w {
+                    return abort(usize::MAX, "own round-2 message altered");
+                }
+                continue;
+            }
+            for kappa in 0..kk {
+                let w_bytes = enc_vec(&opening.w[kappa]);
+                let recomputed = h_cmt(&party.key.pk, &self.sid, j, kappa, &w_bytes);
+                if !recomputed
+                    .ct_eq(&self.state.cmts[pos].commitments[kappa])
+                    .to_bool()
+                {
+                    return abort(j, "w does not open its commitment");
+                }
+                w_sum[kappa] = vec_add(&w_sum[kappa], &opening.w[kappa]);
+            }
+        }
+
+        // Challenges & ADA tweaks.
+        let alpha = 2 * p.gamma2();
+        let t0b = enc_t0(&party.key.t0);
+        let designated = mem[0];
+        let mut views = Vec::with_capacity(kk);
+        let mut tweaks: Vec<Option<Vec<IPoly>>> = Vec::with_capacity(kk);
+        for w_k in w_sum.iter().take(kk) {
+            let (w, w_pr, tw) = match (&self.req.ad, p.sigma_ad()) {
+                (Some(ad), Some(sad)) => {
+                    let w_pr = w_k.clone();
+                    let coins = h_ad(&enc_vec(&w_pr), &t0b, ad, &party.key.pk);
+                    let yp = match sample_ad(sad, &coins, l) {
+                        Some(v) => v,
+                        None => {
+                            return abort(usize::MAX, "invalid sigma_ad");
+                        }
+                    };
+                    let w = vec_add(&w_pr, &mat_vec(&party.a_hat, &vec_to_mod(&yp), k, l));
+                    (w, Some(w_pr), Some(yp))
+                }
+                _ => (w_k.clone(), None, None),
+            };
+            let ctilde = challenge_hash(&core, &self.req.mu, &vec_high_bits(&w, alpha));
+            views.push(SessionView { ctilde, w, w_pr });
+            tweaks.push(tw);
+        }
+
+        // Verify signer owner binding & consume monotonic epoch BEFORE releasing any
+        // secret-dependent output (2nd fsync). Any early error here drops `self`,
+        // burning `self.lease` and zeroizing `self.nonces`.
+        party.check_owner()?;
+        if party.key.i != i {
+            return abort(usize::MAX, "guard owner integrity check failed");
+        }
+        self.lease.consume()?;
+
+        // s_i = RSSRecover(act)_i.
+        let mut s_i = vec![[0i32; 256]; l + k];
+        for m in recover(p.n() as u32, p.t() as u32, self.req.act, i as u32) {
+            let sh = &party
+                .key
+                .shares
+                .iter()
+                .find(|(mm, _)| *mm == m)
+                .expect("share for assigned subset")
+                .1;
+            s_i = add_i(&s_i, sh);
+        }
+        let mut s_hat = vec_ntt(&vec_to_mod(&s_i));
+        let coef0 = coef_q96(p.sigma0());
+        let coef1 = coef_q96(p.sigma1());
+        let ln_m = p.ln_m_q64();
+
+        let mut shares: Vec<Option<Vec<Poly>>> = Vec::with_capacity(kk);
+        for kappa in 0..kk {
+            let c_hat = ntt_of(&sample_in_ball(&views[kappa].ctilde, p.tau()));
+            let mut v = mul_small(&c_hat, &s_hat);
+            let mut z = add_i(&self.nonces.y[kappa], &v);
+            let mut z0_flat = flatten_i(&z[..l]);
+            let mut v0_flat = flatten_i(&v[..l]);
+            let mut z1_flat = flatten_i(&z[l..]);
+            let mut v1_flat = flatten_i(&v[l..]);
+
+            // Extracted reject::stat returns Option<i64> and rejects mismatched lengths.
+            let x0 = stat(&z0_flat, &v0_flat).ok_or(Abort {
+                by: usize::MAX,
+                what: "reject::stat l-part length mismatch",
+            })?;
+            let x1 = stat(&z1_flat, &v1_flat).ok_or(Abort {
+                by: usize::MAX,
+                what: "reject::stat k-part length mismatch",
+            })?;
+            z0_flat.zeroize();
+            v0_flat.zeroize();
+            z1_flat.zeroize();
+            v1_flat.zeroize();
+
+            let a = exponent_q64(coef0, x0, coef1, x1, ln_m);
+            let ok = accept(a, party.rng.next_u64());
+            shares.push(if ok {
+                let mut z0 = z[..l].to_vec();
+                if let (Some(yp), true) = (&tweaks[kappa], designated == i) {
+                    z0 = add_i(&z0, yp);
+                }
+                let encoded = vec_to_mod(&z0);
+                zeroize_ipoly_slice(&mut z0);
+                Some(encoded)
+            } else {
+                None
+            });
+            zeroize_ipoly_slice(&mut v);
+            zeroize_ipoly_slice(&mut z);
+        }
+        zeroize_ipoly_slice(&mut s_i);
+        zeroize_poly_slice(&mut s_hat);
+        drop(self);
+
+        Ok((PartialSignature { shares }, views))
+    }
+}
 
 pub fn members(act: u32) -> Vec<usize> {
     (0..32).filter(|&i| (act >> i) & 1 == 1).collect()
@@ -84,7 +442,6 @@ pub struct Party {
     pub(crate) p: ApprovedParams,
     a_hat: Vec<Poly>,
     rng: ZeroizingRng,
-    pending: Option<Pending>,
     guard: Option<Arc<MonotonicEpochGuard>>,
     owner: [u8; 32],
     reseed: bool,
@@ -108,7 +465,6 @@ impl Party {
             p,
             a_hat,
             rng,
-            pending: None,
             guard,
             owner,
             reseed,
@@ -128,41 +484,20 @@ impl Party {
         &mut self.key
     }
 
-    /// Abandon an open attempt: burns its durable epoch if active and zeroizes secret nonces.
-    pub fn abandon(&mut self) {
-        if let Some(pend) = self.pending.take() {
-            if let (Some(g), Some(ep)) = (&self.guard, pend.epoch) {
-                let _ = g.consume_attempt(ep);
-            }
-            drop(pend);
-        }
-    }
-
-    #[cfg(feature = "test-utils")]
-    pub fn snapshot(&self) -> Option<Box<dyn std::any::Any>> {
-        self.pending
-            .clone()
-            .map(|x| Box::new(x) as Box<dyn std::any::Any>)
-    }
-
-    #[cfg(feature = "test-utils")]
-    pub fn restore(&mut self, s: Box<dyn std::any::Any>) {
-        self.pending = Some(*s.downcast::<Pending>().unwrap());
-    }
-
     fn check_owner(&self) -> Res<()> {
         let expected: [u8; 32] = H::new(b"pebble/guard-owner/v1")
             .field(&self.key.pk)
             .u64(self.key.i as u64)
             .out();
-        if !ct_eq_32(&self.owner, &expected) {
+        if !self.owner.ct_eq(&expected).to_bool() {
             return abort(usize::MAX, "guard owner integrity check failed");
         }
         Ok(())
     }
 
-    /// `Sign0`: advance O(1) `MonotonicEpochGuard` (1 fsync), sample `K` nonces, output commitments.
-    pub fn sign0(&mut self, req: SignRequest) -> Res<Vec<u8>> {
+    /// Round 1 (`Sign0`): advance O(1) `MonotonicEpochGuard` (1 fsync), sample `K` Gaussian
+    /// nonces, and return the linear `Round1State` paired with the broadcast `Round1Commitment`.
+    pub fn start_signing(&mut self, req: SignRequest) -> Res<(Round1State, Round1Commitment)> {
         self.check_owner()?;
         let p = self.p;
         let i = self.key.i;
@@ -170,23 +505,31 @@ impl Party {
             return abort(usize::MAX, "invalid signing set");
         }
         if req.ad.is_some() != p.is_ada() {
-            return abort(usize::MAX, "associated data does not match the parameter set");
-        }
-        if self.pending.is_some() {
-            return abort(usize::MAX, "an attempt is already open");
+            return abort(
+                usize::MAX,
+                "associated data does not match the parameter set",
+            );
         }
         let (k, l) = (p.k(), p.l());
-        let sid = session_id(&self.key.pk, &req.mu, req.act, &req.attempt, req.ad.as_deref());
+        let sid = Zeroizing::new(session_id(
+            &self.key.pk,
+            &req.mu,
+            req.act,
+            &req.attempt,
+            req.ad.as_deref(),
+        ));
 
-        let epoch = if let Some(g) = &self.guard {
+        let lease = if let Some(g) = &self.guard {
             let ep = g.begin_attempt().map_err(|_| Abort {
                 by: usize::MAX,
                 what: "monotonic epoch guard refused attempt",
             })?;
-            let mut fresh = [0u8; 32];
+            // Guard every subsequent fallible step so transient failures burn `ep`.
+            let lease = EpochLease::new(Some(Arc::clone(g)), Some(ep));
+            let mut fresh = Zeroizing::new([0u8; 32]);
             if self.reseed {
                 rand::rngs::OsRng
-                    .try_fill_bytes(&mut fresh)
+                    .try_fill_bytes(&mut *fresh)
                     .map_err(|_| Abort {
                         by: usize::MAX,
                         what: "OS randomness unavailable",
@@ -196,23 +539,22 @@ impl Party {
             let ep_bytes = ep.to_le_bytes();
             self.rng.mix(
                 b"sign0-epoch",
-                &[&self.owner, &anchor, &ep_bytes, &sid, &fresh],
+                &[&self.owner, &anchor, &ep_bytes, &*sid, &*fresh],
             );
-            fresh.zeroize();
-            Some(ep)
+            lease
         } else {
             if self.reseed {
-                let mut fresh = [0u8; 32];
+                let mut fresh = Zeroizing::new([0u8; 32]);
                 rand::rngs::OsRng
-                    .try_fill_bytes(&mut fresh)
+                    .try_fill_bytes(&mut *fresh)
                     .map_err(|_| Abort {
                         by: usize::MAX,
                         what: "OS randomness unavailable",
                     })?;
-                self.rng.mix(b"sign0-reseed", &[&self.owner, &sid, &fresh]);
-                fresh.zeroize();
+                self.rng
+                    .mix(b"sign0-reseed", &[&self.owner, &*sid, &*fresh]);
             }
-            None
+            EpochLease::empty()
         };
 
         let g0 = Gauss::new(p.sigma0()).ok_or(Abort {
@@ -235,227 +577,18 @@ impl Party {
             y.push(yk);
             w.push(wk);
         }
-        let out = enc_cmts(&own);
-        self.pending = Some(Pending {
+        let commitment = Round1Commitment { commitments: own };
+        let state = SigningSession {
+            p,
+            party_index: i,
             req,
             sid,
-            epoch,
-            y,
-            w,
-            own,
-            cmts: None,
-            r1_echo: None,
-        });
-        Ok(out)
-    }
-
-    /// `Sign1`: validate all Round-1 commitments, compute the Round-1 transcript echo digest over
-    /// `(sid, req, all r1 commitments)`, and reveal `(r1_echo, w_i)`.
-    pub fn sign1(&mut self, r1: &[Vec<u8>]) -> Res<Vec<u8>> {
-        let p = self.p;
-        let i = self.key.i;
-        let pend = match self.pending.as_mut() {
-            Some(x) if x.cmts.is_none() => x,
-            _ => return abort(usize::MAX, "Sign1 without a fresh Sign0"),
+            nonces: SigningNonces { y, w },
+            lease,
+            state: Round1 {
+                own: commitment.clone(),
+            },
         };
-        let mem = members(pend.req.act);
-        if r1.len() != mem.len() {
-            self.abandon();
-            return abort(usize::MAX, "wrong number of round-1 messages");
-        }
-        let mut cmts = Vec::with_capacity(mem.len());
-        for (pos, &j) in mem.iter().enumerate() {
-            match dec_cmts(&r1[pos], p.k_sessions()) {
-                Some(c) if j != i || c == pend.own => cmts.push(c),
-                _ => {
-                    self.abandon();
-                    return abort(j, "malformed round-1 message");
-                }
-            }
-        }
-        let echo = h_r1_echo(
-            &pend.sid,
-            pend.req.act,
-            &pend.req.mu,
-            &pend.req.attempt,
-            pend.req.ad.as_deref(),
-            &cmts,
-        );
-        pend.cmts = Some(cmts);
-        pend.r1_echo = Some(echo);
-        Ok(enc_r2(&echo, &pend.w))
-    }
-
-    /// `Sign2`: verify the Round-1 transcript echo + commitment openings, consume monotonic epoch (2nd fsync),
-    /// and release accepted `z^(0)` shares while zeroizing all secret intermediates.
-    pub fn sign2(&mut self, r2: &[Vec<u8>]) -> Res<(Vec<u8>, Vec<SessionView>)> {
-        let p = self.p;
-        let core = p.core();
-        let (k, l, kk) = (p.k(), p.l(), p.k_sessions());
-        let i = self.key.i;
-
-        // Move Pending out immediately: single-use + automatically zeroized on drop.
-        let pend = match self.pending.take() {
-            Some(x) if x.cmts.is_some() && x.r1_echo.is_some() => x,
-            other => {
-                if let Some(p0) = other {
-                    if let (Some(g), Some(ep)) = (&self.guard, p0.epoch) {
-                        let _ = g.consume_attempt(ep);
-                    }
-                }
-                return abort(usize::MAX, "Sign2 without Sign1");
-            }
-        };
-
-        // Helper closure to burn the epoch if we abort before reaching consumption.
-        let burn_epoch = |guard: &Option<Arc<MonotonicEpochGuard>>, ep: Option<u64>| {
-            if let (Some(g), Some(e)) = (guard, ep) {
-                let _ = g.consume_attempt(e);
-            }
-        };
-
-        let cmts = pend.cmts.as_ref().unwrap();
-        let expected_echo = pend.r1_echo.unwrap();
-        let mem = members(pend.req.act);
-        if r2.len() != mem.len() {
-            burn_epoch(&self.guard, pend.epoch);
-            return abort(usize::MAX, "wrong number of round-2 messages");
-        }
-        let one = vec_bytes(k);
-        let mut w_sum: Vec<Vec<Poly>> = pend.w.clone();
-
-        for (pos, &j) in mem.iter().enumerate() {
-            let (peer_echo, wj) = match dec_r2(&r2[pos], kk, k) {
-                Some(x) => x,
-                None => {
-                    burn_epoch(&self.guard, pend.epoch);
-                    return abort(j, "malformed round-2 message");
-                }
-            };
-            // Verify Round-1 transcript echo digest matches across ALL active signers.
-            if !ct_eq_32(&peer_echo, &expected_echo) {
-                burn_epoch(&self.guard, pend.epoch);
-                return abort(j, "round-1 transcript echo mismatch");
-            }
-            if j == i {
-                if r2[pos] != enc_r2(&expected_echo, &pend.w) {
-                    burn_epoch(&self.guard, pend.epoch);
-                    return abort(usize::MAX, "own round-2 message altered");
-                }
-                continue;
-            }
-            for kappa in 0..kk {
-                let start = ECHO_BYTES + kappa * one;
-                let bytes = &r2[pos][start..start + one];
-                if h_cmt(&self.key.pk, &pend.sid, j, kappa, bytes) != cmts[pos][kappa] {
-                    burn_epoch(&self.guard, pend.epoch);
-                    return abort(j, "w does not open its commitment");
-                }
-                w_sum[kappa] = vec_add(&w_sum[kappa], &wj[kappa]);
-            }
-        }
-
-        // Challenges & ADA tweaks.
-        let alpha = 2 * p.gamma2();
-        let t0b = enc_t0(&self.key.t0);
-        let designated = mem[0];
-        let mut views = Vec::with_capacity(kk);
-        let mut tweaks: Vec<Option<Vec<IPoly>>> = Vec::with_capacity(kk);
-        for kappa in 0..kk {
-            let (w, w_pr, tw) = match (&pend.req.ad, p.sigma_ad()) {
-                (Some(ad), Some(sad)) => {
-                    let w_pr = w_sum[kappa].clone();
-                    let coins = h_ad(&enc_vec(&w_pr), &t0b, ad, &self.key.pk);
-                    let yp = match sample_ad(sad, &coins, l) {
-                        Some(v) => v,
-                        None => {
-                            burn_epoch(&self.guard, pend.epoch);
-                            return abort(usize::MAX, "invalid sigma_ad");
-                        }
-                    };
-                    let w = vec_add(&w_pr, &mat_vec(&self.a_hat, &vec_to_mod(&yp), k, l));
-                    (w, Some(w_pr), Some(yp))
-                }
-                _ => (w_sum[kappa].clone(), None, None),
-            };
-            let ctilde = challenge_hash(&core, &pend.req.mu, &vec_high_bits(&w, alpha));
-            views.push(SessionView { ctilde, w, w_pr });
-            tweaks.push(tw);
-        }
-
-        // Consume the monotonic epoch BEFORE releasing any secret-dependent output (2nd fsync).
-        self.check_owner()?;
-        if let Some(g) = &self.guard {
-            let ep = pend.epoch.ok_or(Abort {
-                by: usize::MAX,
-                what: "missing monotonic epoch",
-            })?;
-            if g.consume_attempt(ep).is_err() {
-                return abort(usize::MAX, "monotonic epoch consumption refused (possible rollback)");
-            }
-        }
-
-        // s_i = RSSRecover(act)_i.
-        let mut s_i = vec![[0i32; 256]; l + k];
-        for m in recover(p.n() as u32, p.t() as u32, pend.req.act, i as u32) {
-            let sh = &self
-                .key
-                .shares
-                .iter()
-                .find(|(mm, _)| *mm == m)
-                .expect("share for assigned subset")
-                .1;
-            s_i = add_i(&s_i, sh);
-        }
-        let mut s_hat = vec_ntt(&vec_to_mod(&s_i));
-        let coef0 = coef_q96(p.sigma0());
-        let coef1 = coef_q96(p.sigma1());
-        let ln_m = p.ln_m_q64();
-
-        let mut out: Vec<Option<Vec<Poly>>> = Vec::with_capacity(kk);
-        for kappa in 0..kk {
-            let c_hat = ntt_of(&sample_in_ball(&views[kappa].ctilde, p.tau()));
-            let mut v = mul_small(&c_hat, &s_hat);
-            let mut z = add_i(&pend.y[kappa], &v);
-            let mut z0_flat = flatten_i(&z[..l]);
-            let mut v0_flat = flatten_i(&v[..l]);
-            let mut z1_flat = flatten_i(&z[l..]);
-            let mut v1_flat = flatten_i(&v[l..]);
-
-            // Extracted reject::stat returns Option<i64> and rejects mismatched lengths.
-            let x0 = stat(&z0_flat, &v0_flat).ok_or(Abort {
-                by: usize::MAX,
-                what: "reject::stat l-part length mismatch",
-            })?;
-            let x1 = stat(&z1_flat, &v1_flat).ok_or(Abort {
-                by: usize::MAX,
-                what: "reject::stat k-part length mismatch",
-            })?;
-            z0_flat.zeroize();
-            v0_flat.zeroize();
-            z1_flat.zeroize();
-            v1_flat.zeroize();
-
-            let a = exponent_q64(coef0, x0, coef1, x1, ln_m);
-            let ok = accept(a, self.rng.next_u64());
-            out.push(if ok {
-                let mut z0 = z[..l].to_vec();
-                if let (Some(yp), true) = (&tweaks[kappa], designated == i) {
-                    z0 = add_i(&z0, yp);
-                }
-                let encoded = vec_to_mod(&z0);
-                zeroize_ipoly_slice(&mut z0);
-                Some(encoded)
-            } else {
-                None
-            });
-            zeroize_ipoly_slice(&mut v);
-            zeroize_ipoly_slice(&mut z);
-        }
-        zeroize_ipoly_slice(&mut s_i);
-        zeroize_poly_slice(&mut s_hat);
-        drop(pend);
-
-        Ok((crate::msg::enc_z(&out), views))
+        Ok((state, commitment))
     }
 }

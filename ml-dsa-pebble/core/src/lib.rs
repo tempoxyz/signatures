@@ -19,6 +19,16 @@
 //!   trusted dealer or ZKPoK) and `(pk, t0)` echo agreement.
 //! - `epoch_fsm`: O(1) monotonic epoch counter + `Q_Sign` lifetime cap FSM.
 
+// These lints flag explicit forms intentionally retained for Charon/Aeneas extraction.
+#![allow(
+    clippy::assign_op_pattern,
+    clippy::collapsible_if,
+    clippy::if_same_then_else,
+    clippy::manual_is_multiple_of,
+    clippy::manual_range_contains,
+    clippy::needless_bool
+)]
+
 pub mod checks;
 pub mod dkg_fsm;
 pub mod epoch_fsm;

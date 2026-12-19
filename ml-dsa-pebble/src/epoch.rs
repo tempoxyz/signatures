@@ -9,9 +9,10 @@
 //! - Enforces strict monotonicity, single-use epoch consumption (anti-rollback),
 //!   active-attempt crash fence, `Q_Sign` lifetime cap, and irreversible halt.
 
+use ctutils::CtEq;
 use ml_dsa_pebble_core::epoch_fsm::{
-    EpochState, MAX_Q_SIGN, begin_attempt as fsm_begin, consume_attempt as fsm_consume,
-    epoch_new, halt_state as fsm_halt,
+    EpochState, MAX_Q_SIGN, begin_attempt as fsm_begin, consume_attempt as fsm_consume, epoch_new,
+    halt_state as fsm_halt,
 };
 use rand::TryRngCore;
 use shake::{
@@ -78,18 +79,14 @@ fn decode_slot(expected_identity: &[u8; 32], buf: &[u8; SLOT_LEN]) -> Option<Slo
         return None;
     }
     let expected_mac = slot_mac(expected_identity, &buf[..SLOT_BODY_LEN]);
-    let mut diff = 0u8;
-    for i in 0..32 {
-        diff |= buf[SLOT_BODY_LEN + i] ^ expected_mac[i];
-    }
-    if diff != 0 {
+    if !buf[SLOT_BODY_LEN..SLOT_LEN].ct_eq(&expected_mac).to_bool() {
         return None;
     }
     let seq = u64::from_le_bytes(buf[40..48].try_into().ok()?);
     let epoch = u64::from_le_bytes(buf[48..56].try_into().ok()?);
     let spent_epoch = u64::from_le_bytes(buf[56..64].try_into().ok()?);
     let max_epochs = u64::from_le_bytes(buf[64..72].try_into().ok()?);
-    if max_epochs < 1 || max_epochs > MAX_Q_SIGN {
+    if !(1..=MAX_Q_SIGN).contains(&max_epochs) {
         return None;
     }
     Some(SlotRecord {
@@ -104,6 +101,22 @@ fn decode_slot(expected_identity: &[u8; 32], buf: &[u8; SLOT_LEN]) -> Option<Slo
     })
 }
 
+/// RAII exclusive advisory file lock backed by safe `std::fs::File::lock` / `unlock`.
+struct FileLockGuard<'a>(&'a File);
+
+impl<'a> FileLockGuard<'a> {
+    fn acquire(file: &'a File) -> io::Result<Self> {
+        file.lock()?;
+        Ok(Self(file))
+    }
+}
+
+impl Drop for FileLockGuard<'_> {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 /// O(1) durable monotonic epoch guard backed by a single ping-pong file inside an atomic `0o700` directory.
 pub struct MonotonicEpochGuard {
     dir: File,
@@ -116,8 +129,8 @@ pub struct MonotonicEpochGuard {
 impl MonotonicEpochGuard {
     /// Provision a brand-new guard directory atomically with `0o700` permissions and `Q_Sign` cap `max_epochs`.
     pub fn create(path: impl AsRef<Path>, max_epochs: u64) -> io::Result<Self> {
-        let init_state = epoch_new(max_epochs)
-            .ok_or_else(|| denied("max_epochs outside [1, MAX_Q_SIGN]"))?;
+        let init_state =
+            epoch_new(max_epochs).ok_or_else(|| denied("max_epochs outside [1, MAX_Q_SIGN]"))?;
         let path = path.as_ref();
         let mut identity = [0u8; 32];
         rand::rngs::OsRng
@@ -132,17 +145,35 @@ impl MonotonicEpochGuard {
             .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
             .open(path)?;
 
-        let mut id_file = Self::open_entry_raw(&dir, "identity", libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL)?;
+        let mut id_file = Self::open_entry_raw(
+            &dir,
+            "identity",
+            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+        )?;
         id_file.write_all(&identity)?;
         id_file.sync_all()?;
 
-        let mut fmt_file = Self::open_entry_raw(&dir, "format", libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL)?;
+        let mut fmt_file = Self::open_entry_raw(
+            &dir,
+            "format",
+            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+        )?;
         fmt_file.write_all(FORMAT)?;
         fmt_file.sync_all()?;
 
-        let file = Self::open_entry_raw(&dir, "epoch.bin", libc::O_RDWR | libc::O_CREAT | libc::O_EXCL)?;
+        let file = Self::open_entry_raw(
+            &dir,
+            "epoch.bin",
+            libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
+        )?;
         file.set_len(FILE_LEN)?;
-        let slot0 = encode_slot(&identity, SlotRecord { seq: 0, state: init_state });
+        let slot0 = encode_slot(
+            &identity,
+            SlotRecord {
+                seq: 0,
+                state: init_state,
+            },
+        );
         file.write_all_at(&slot0, 0)?;
         file.sync_all()?;
         dir.sync_all()?;
@@ -190,67 +221,82 @@ impl MonotonicEpochGuard {
 
     /// Read current durable `EpochState`.
     pub fn current_state(&self) -> io::Result<EpochState> {
-        let _g = self.lock.lock().map_err(|_| denied("guard lock poisoned"))?;
+        let _g = self
+            .lock
+            .lock()
+            .map_err(|_| denied("guard lock poisoned"))?;
         self.verify_markers()?;
         Ok(self.read_latest_locked()?.state)
     }
 
     /// Begin a signing attempt (`Sign0`): advances monotonic epoch and sets active fence (1 fsync).
     pub fn begin_attempt(&self) -> io::Result<u64> {
-        let _g = self.lock.lock().map_err(|_| denied("guard lock poisoned"))?;
-        self.flock_ex()?;
-        let res = (|| {
-            self.verify_markers()?;
-            let cur = self.read_latest_locked()?;
-            let next_state = fsm_begin(cur.state)
-                .ok_or_else(|| denied("monotonic epoch guard refused begin_attempt (halted, active, or Q_Sign cap reached)"))?;
-            let next = SlotRecord {
-                seq: cur.seq.checked_add(1).ok_or_else(|| denied("sequence overflow"))?,
-                state: next_state,
-            };
-            self.write_slot_locked(next)?;
-            Ok(next_state.epoch)
-        })();
-        let _ = self.flock_un();
-        res
+        let _g = self
+            .lock
+            .lock()
+            .map_err(|_| denied("guard lock poisoned"))?;
+        let _flock = FileLockGuard::acquire(&self.file)?;
+        self.verify_markers()?;
+        let cur = self.read_latest_locked()?;
+        let next_state = fsm_begin(cur.state).ok_or_else(|| {
+            denied(
+                "monotonic epoch guard refused begin_attempt (halted, active, or Q_Sign cap reached)",
+            )
+        })?;
+        let next = SlotRecord {
+            seq: cur
+                .seq
+                .checked_add(1)
+                .ok_or_else(|| denied("sequence overflow"))?,
+            state: next_state,
+        };
+        self.write_slot_locked(next)?;
+        Ok(next_state.epoch)
     }
 
     /// Consume the active epoch (`Sign2` or safe abort): marks `expected_epoch` spent and clears fence (1 fsync).
     pub fn consume_attempt(&self, expected_epoch: u64) -> io::Result<()> {
-        let _g = self.lock.lock().map_err(|_| denied("guard lock poisoned"))?;
-        self.flock_ex()?;
-        let res = (|| {
-            self.verify_markers()?;
-            let cur = self.read_latest_locked()?;
-            let next_state = fsm_consume(cur.state, expected_epoch)
-                .ok_or_else(|| denied("monotonic epoch guard refused consume_attempt (rollback/replay or mismatched epoch)"))?;
-            let next = SlotRecord {
-                seq: cur.seq.checked_add(1).ok_or_else(|| denied("sequence overflow"))?,
-                state: next_state,
-            };
-            self.write_slot_locked(next)?;
-            Ok(())
-        })();
-        let _ = self.flock_un();
-        res
+        let _g = self
+            .lock
+            .lock()
+            .map_err(|_| denied("guard lock poisoned"))?;
+        let _flock = FileLockGuard::acquire(&self.file)?;
+        self.verify_markers()?;
+        let cur = self.read_latest_locked()?;
+        let next_state = fsm_consume(cur.state, expected_epoch).ok_or_else(|| {
+            denied(
+                "monotonic epoch guard refused consume_attempt (rollback/replay or mismatched epoch)",
+            )
+        })?;
+        let next = SlotRecord {
+            seq: cur
+                .seq
+                .checked_add(1)
+                .ok_or_else(|| denied("sequence overflow"))?,
+            state: next_state,
+        };
+        self.write_slot_locked(next)?;
+        Ok(())
     }
 
     /// Irreversibly halt this guard (1 fsync).
     pub fn halt(&self) -> io::Result<()> {
-        let _g = self.lock.lock().map_err(|_| denied("guard lock poisoned"))?;
-        self.flock_ex()?;
-        let res = (|| {
-            self.verify_markers()?;
-            let cur = self.read_latest_locked()?;
-            let next_state = fsm_halt(cur.state);
-            let next = SlotRecord {
-                seq: cur.seq.checked_add(1).ok_or_else(|| denied("sequence overflow"))?,
-                state: next_state,
-            };
-            self.write_slot_locked(next)
-        })();
-        let _ = self.flock_un();
-        res
+        let _g = self
+            .lock
+            .lock()
+            .map_err(|_| denied("guard lock poisoned"))?;
+        let _flock = FileLockGuard::acquire(&self.file)?;
+        self.verify_markers()?;
+        let cur = self.read_latest_locked()?;
+        let next_state = fsm_halt(cur.state);
+        let next = SlotRecord {
+            seq: cur
+                .seq
+                .checked_add(1)
+                .ok_or_else(|| denied("sequence overflow"))?,
+            state: next_state,
+        };
+        self.write_slot_locked(next)
     }
 
     fn open_entry_raw(dir: &File, name: &str, flags: i32) -> io::Result<File> {
@@ -269,24 +315,6 @@ impl MonotonicEpochGuard {
         } else {
             // SAFETY: fd was freshly opened above.
             Ok(unsafe { File::from_raw_fd(fd) })
-        }
-    }
-
-    fn flock_ex(&self) -> io::Result<()> {
-        // SAFETY: file fd is valid for the lifetime of self.
-        if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_EX) } != 0 {
-            Err(io::Error::last_os_error())
-        } else {
-            Ok(())
-        }
-    }
-
-    fn flock_un(&self) -> io::Result<()> {
-        // SAFETY: file fd is valid for the lifetime of self.
-        if unsafe { libc::flock(self.file.as_raw_fd(), libc::LOCK_UN) } != 0 {
-            Err(io::Error::last_os_error())
-        } else {
-            Ok(())
         }
     }
 

@@ -1,4 +1,5 @@
-//! Canonical exact-length wire encodings driving `ml_dsa_pebble_core::wire`.
+//! Strongly typed protocol messages and canonical exact-length wire encodings
+//! driving `ml_dsa_pebble_core::wire`.
 
 use crate::fips204::{Poly, bit_pack_centered, bit_unpack_centered};
 use crate::poly::{flatten_u, unflatten_u};
@@ -6,6 +7,79 @@ use ml_dsa_pebble_core::wire::{pack23, packed_len, unpack23};
 
 pub const CMT_BYTES: usize = 64;
 pub const ECHO_BYTES: usize = 32;
+
+/// Round-1 commitment broadcast by a signer (`K` 64-byte commitments `h_{i, kappa}`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Round1Commitment {
+    pub commitments: Vec<[u8; CMT_BYTES]>,
+}
+
+impl Round1Commitment {
+    pub fn to_bytes(&self) -> Vec<u8> {
+        enc_cmts(&self.commitments)
+    }
+
+    pub fn from_bytes(bytes: &[u8], k_sessions: usize) -> Option<Self> {
+        Some(Self {
+            commitments: dec_cmts(bytes, k_sessions)?,
+        })
+    }
+}
+
+/// Round-2 commitment opening broadcast by a signer:
+/// the 32-byte Round-1 transcript echo digest and `K` revealed vectors `w_{i, kappa}`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Round2Opening {
+    pub r1_echo: [u8; ECHO_BYTES],
+    pub w: Vec<Vec<Poly>>,
+}
+
+impl Round2Opening {
+    pub fn to_bytes(&self) -> Vec<u8> {
+        enc_r2(&self.r1_echo, &self.w)
+    }
+
+    pub fn from_bytes(bytes: &[u8], k_sessions: usize, k: usize) -> Option<Self> {
+        let (r1_echo, w) = dec_r2(bytes, k_sessions, k)?;
+        Some(Self { r1_echo, w })
+    }
+}
+
+/// Round-3 partial signature broadcast by a signer:
+/// `K` optional accepted `z_i^(0)` share vectors (one per parallel session).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PartialSignature {
+    pub shares: Vec<Option<Vec<Poly>>>,
+}
+
+impl PartialSignature {
+    pub fn to_bytes(&self) -> Vec<u8> {
+        enc_z(&self.shares)
+    }
+
+    pub fn from_bytes(bytes: &[u8], k_sessions: usize, l: usize) -> Option<Self> {
+        Some(Self {
+            shares: dec_z(bytes, k_sessions, l)?,
+        })
+    }
+}
+
+/// Completed threshold ML-DSA signature package (FIPS 204 signature + optional Pebble-ADA proof).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignaturePackage {
+    pub signature: Vec<u8>,
+    pub ad_proof: Option<Vec<u8>>,
+}
+
+impl SignaturePackage {
+    pub fn signature(&self) -> &[u8] {
+        &self.signature
+    }
+
+    pub fn ad_proof(&self) -> Option<&[u8]> {
+        self.ad_proof.as_deref()
+    }
+}
 
 /// Round 1: `K` commitments.
 pub fn enc_cmts(c: &[[u8; 64]]) -> Vec<u8> {
@@ -33,7 +107,8 @@ pub fn dec_vec(b: &[u8], polys: usize) -> Option<Vec<Poly>> {
 
 /// Round 2: 32-byte Round-1 transcript echo digest followed by `K` vectors `w_{i,kappa}`.
 pub fn enc_r2(r1_echo: &[u8; 32], w: &[Vec<Poly>]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(ECHO_BYTES + w.len() * vec_bytes(w.first().map_or(0, Vec::len)));
+    let mut out =
+        Vec::with_capacity(ECHO_BYTES + w.len() * vec_bytes(w.first().map_or(0, Vec::len)));
     out.extend_from_slice(r1_echo);
     for x in w {
         out.extend(enc_vec(x));
@@ -48,7 +123,10 @@ pub fn dec_r2(b: &[u8], count: usize, polys: usize) -> Option<([u8; 32], Vec<Vec
         return None;
     }
     let echo: [u8; 32] = b[..ECHO_BYTES].try_into().ok()?;
-    let w: Option<Vec<Vec<Poly>>> = b[ECHO_BYTES..].chunks(one).map(|c| dec_vec(c, polys)).collect();
+    let w: Option<Vec<Vec<Poly>>> = b[ECHO_BYTES..]
+        .chunks(one)
+        .map(|c| dec_vec(c, polys))
+        .collect();
     Some((echo, w?))
 }
 
@@ -71,7 +149,7 @@ pub fn dec_z(b: &[u8], count: usize, l: usize) -> Option<Vec<Option<Vec<Poly>>>>
     if b.len() < bm {
         return None;
     }
-    if count % 8 != 0 && (b[bm - 1] >> (count % 8)) != 0 {
+    if !count.is_multiple_of(8) && (b[bm - 1] >> (count % 8)) != 0 {
         return None;
     }
     let ones = (0..count)

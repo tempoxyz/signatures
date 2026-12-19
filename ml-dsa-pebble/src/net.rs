@@ -1,8 +1,7 @@
-//! Authenticated encrypted simulated network wrapping `EncryptedChannel`.
+//! Authenticated encrypted simulated network backed by Noise (`snow`) `EncryptedChannel`.
 
 use crate::channel::{ChannelMesh, ChannelMeta};
 use crate::{Abort, Res, abort};
-use rand::TryRngCore;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -31,7 +30,8 @@ pub struct PhaseStats {
     pub rounds: BTreeMap<usize, RoundStats>,
 }
 
-/// Multi-party transport where every inter-party message is sealed & opened via `EncryptedChannel`.
+/// Multi-party transport where every inter-party message is sealed by `from`'s Noise endpoint
+/// and opened by `to`'s Noise endpoint (`Noise_XX_25519_ChaChaPoly_BLAKE2s`).
 pub struct Net {
     pub n: usize,
     pub phase: &'static str,
@@ -41,30 +41,39 @@ pub struct Net {
     /// Optional hook that tampers with the decrypted plaintext (models a corrupt sender party).
     #[cfg(feature = "test-utils")]
     pub tamper_plaintext: Option<Tamper>,
-    /// Optional hook that tampers with the AEAD ciphertext on the wire (models a MITM attacker).
+    /// Optional hook that tampers with the Noise ciphertext on the wire (models a MITM attacker).
     #[cfg(feature = "test-utils")]
     pub tamper_ciphertext: Option<Tamper>,
 }
 
 impl Net {
     pub fn new(n: usize) -> Res<Self> {
-        let mut seed = [0u8; 32];
-        rand::rngs::OsRng
-            .try_fill_bytes(&mut seed)
-            .map_err(|_| Abort {
-                by: usize::MAX,
-                what: "OS randomness unavailable",
-            })?;
-        Ok(Self::from_seed(n, &seed))
+        let mesh = ChannelMesh::new_os(n).map_err(|_| Abort {
+            by: usize::MAX,
+            what: "Noise XX channel handshake failed",
+        })?;
+        Ok(Self {
+            n,
+            phase: "setup",
+            round: 0,
+            stats: BTreeMap::new(),
+            mesh,
+            #[cfg(feature = "test-utils")]
+            tamper_plaintext: None,
+            #[cfg(feature = "test-utils")]
+            tamper_ciphertext: None,
+        })
     }
 
     pub fn from_seed(n: usize, master_seed: &[u8; 32]) -> Self {
+        let mesh = ChannelMesh::from_seed(n, master_seed)
+            .expect("Noise XX handshake with valid 32-byte static keys");
         Self {
             n,
             phase: "setup",
             round: 0,
             stats: BTreeMap::new(),
-            mesh: ChannelMesh::new(n, master_seed),
+            mesh,
             #[cfg(feature = "test-utils")]
             tamper_plaintext: None,
             #[cfg(feature = "test-utils")]
@@ -99,7 +108,7 @@ impl Net {
         rs
     }
 
-    /// Deliver `data` from `from` to `to` over the authenticated encrypted channel.
+    /// Deliver `data` from `from` to `to` over their mutually authenticated Noise channel.
     #[cfg_attr(not(feature = "test-utils"), allow(unused_mut))]
     pub fn send(
         &mut self,
@@ -128,14 +137,11 @@ impl Net {
             to,
             tag,
         };
-        let chan = self
-            .mesh
-            .channel_mut(from, to)
-            .ok_or(Abort {
-                by: from,
-                what: "invalid channel endpoints",
-            })?;
-        let mut frame = chan.seal(&meta, &data).map_err(|_| Abort {
+        let tx = self.mesh.endpoint_mut(from, to).ok_or(Abort {
+            by: from,
+            what: "invalid channel endpoints",
+        })?;
+        let mut frame = tx.seal(&meta, &data).map_err(|_| Abort {
             by: from,
             what: "encrypted channel seal failed",
         })?;
@@ -160,8 +166,11 @@ impl Net {
             rs.party_bytes[from] += wire_len;
         }
 
-        let chan = self.mesh.channel_mut(from, to).unwrap();
-        match chan.open(&meta, &frame) {
+        let rx = self.mesh.endpoint_mut(to, from).ok_or(Abort {
+            by: from,
+            what: "invalid channel endpoints",
+        })?;
+        match rx.open(&meta, &frame) {
             Ok(pt) => Ok(pt),
             Err(_) => abort(from, "encrypted channel authentication failed"),
         }

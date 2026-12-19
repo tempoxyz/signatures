@@ -20,8 +20,9 @@ test-utils = []
 ml-dsa-pebble-core = { path = "core" }
 ml-dsa = { path = "../ml-dsa", default-features = false, features = ["alloc", "zeroize"] }
 shake = { version = "0.1", default-features = false }
+ctutils = { version = "0.4", default-features = false }
 zeroize = { version = "1.8", features = ["derive"] }
-aes-gcm = "0.10"
+snow = { version = "0.10", default-features = false, features = ["std", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
 rand = "0.9"
 rand_chacha = "0.9"
 libc = "0.2"

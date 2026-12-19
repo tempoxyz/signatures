@@ -9,7 +9,7 @@ use shake::{
     Shake256,
     digest::{ExtendableOutput, Update, XofReader},
 };
-use zeroize::Zeroize;
+use zeroize::Zeroizing;
 
 /// Constant-time discrete Gaussian sampler for a validated width `sigma in [2, 2^20)`.
 #[derive(Clone, Copy, Debug)]
@@ -65,11 +65,9 @@ pub fn seeded_shake_rng(domain: &[u8], seed: &[u8]) -> ZeroizingRng {
     shake.update(domain);
     shake.update(&(seed.len() as u64).to_le_bytes());
     shake.update(seed);
-    let mut key = [0u8; 32];
-    shake.finalize_xof().read(&mut key);
-    let rng = ZeroizingRng::from_seed(key);
-    key.zeroize();
-    rng
+    let mut key = Zeroizing::new([0u8; 32]);
+    shake.finalize_xof().read(&mut *key);
+    ZeroizingRng::from_seed(*key)
 }
 
 /// `Sample-AD_{sigma_ad}(coins)`: `l` polynomials from `D_{sigma_ad}`.

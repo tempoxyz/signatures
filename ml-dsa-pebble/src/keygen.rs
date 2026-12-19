@@ -7,7 +7,9 @@
 //! 3. Joint commit-reveal seed among ALL members of subset `I` (`|I| >= 2`), eliminating leader bias.
 //! 4. Echo verification of BOTH `pk` AND `t0` agreement across all `N` parties.
 
-use crate::fips204::{IPoly, Poly, expand_a, hash_tr, mat_vec, pk_encode, vec_add, vec_power2round};
+use crate::fips204::{
+    IPoly, Poly, expand_a, hash_tr, mat_vec, pk_encode, vec_add, vec_power2round,
+};
 use crate::gauss::seeded_shake_rng;
 use crate::hash::{H, h_dkg_bound};
 use crate::msg::{dec_vec, enc_t0, enc_vec};
@@ -197,12 +199,12 @@ pub fn dkg<R: RngCore>(
         })
         .collect();
     let mut seen_rho_cmt = vec![vec![[0u8; 32]; n]; n];
-    for i in 0..n {
-        for j in 0..n {
-            seen_rho_cmt[j][i] = if i == j {
-                rho_cmts[i]
+    for (i, &cmt) in rho_cmts.iter().enumerate().take(n) {
+        for (j, seen_j) in seen_rho_cmt.iter_mut().enumerate().take(n) {
+            seen_j[i] = if i == j {
+                cmt
             } else {
-                net.send(i, j, "dkg-rho-cmt", rho_cmts[i].to_vec())?
+                net.send(i, j, "dkg-rho-cmt", cmt.to_vec())?
                     .try_into()
                     .map_err(|_| Abort {
                         by: i,
@@ -342,12 +344,17 @@ pub fn dkg<R: RngCore>(
                 let seed: [u8; 32] = if sender == recv {
                     sub_seeds[si][pos]
                 } else {
-                    net.send(sender, recv, "dkg-sub-seed-rev", sub_seeds[si][pos].to_vec())?
-                        .try_into()
-                        .map_err(|_| Abort {
-                            by: sender,
-                            what: "bad subset seed reveal",
-                        })?
+                    net.send(
+                        sender,
+                        recv,
+                        "dkg-sub-seed-rev",
+                        sub_seeds[si][pos].to_vec(),
+                    )?
+                    .try_into()
+                    .map_err(|_| Abort {
+                        by: sender,
+                        what: "bad subset seed reveal",
+                    })?
                 };
                 let expect = h_dkg_bound(
                     b"subset-seed-cmt",
@@ -404,7 +411,7 @@ pub fn dkg<R: RngCore>(
         }
 
         // Broadcast every member's t_I commitment to ALL N parties.
-        for j in 0..n {
+        for (j, seen_j) in seen_t_cmt.iter_mut().enumerate().take(n) {
             let mut rec_t_cmts = Vec::with_capacity(mems.len());
             for (pos, &sender) in mems.iter().enumerate() {
                 let c = if j == sender {
@@ -419,7 +426,7 @@ pub fn dkg<R: RngCore>(
                 };
                 rec_t_cmts.push(c);
             }
-            seen_t_cmt[j][si] = rec_t_cmts;
+            seen_j[si] = rec_t_cmts;
         }
         computed_t.push(t_by_member);
     }

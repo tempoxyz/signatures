@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Verification gate for ml-dsa-pebble/proofs:
 # 1. Ensure shared patched Aeneas Lean library is present (via slh-dsa/proofs/scripts/setup-aeneas-lean.sh)
-# 2. Fresh Charon + Aeneas extraction diff check when CHARON and AENEAS binaries are installed
+# 2. Fresh Charon + Aeneas extraction diff check when CHARON and AENEAS binaries are installed (mandatory in CI)
 # 3. Kernel-bypass ban (shared slh-dsa/proofs/scripts/kernel-bypass-ban.sh) & forbidden construct scan
 # 4. lake build on PebbleExtracted (Types, Funs, Spec, Proofs) with zero sorry warnings
 # 5. #print axioms audit on every headline theorem strictly within {propext, Classical.choice, Quot.sound}
@@ -20,11 +20,14 @@ fi
 
 cd "$SCRIPT_DIR"
 
-CHARON="${CHARON:-/home/hand/tools/charon/charon}"
-AENEAS="${AENEAS:-/home/hand/tools/aeneas/aeneas}"
+CHARON="${CHARON:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/charon/bin/charon}"
+AENEAS="${AENEAS:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/bin/aeneas}"
 if [ -x "$CHARON" ] && [ -x "$AENEAS" ]; then
   echo "== 2. Verify Charon + Aeneas extraction matches core/ byte-for-byte =="
-  ./extract.sh --check
+  CHARON="$CHARON" AENEAS="$AENEAS" ./extract.sh --check
+elif [ "${CI:-}" = "true" ]; then
+  echo "FAIL: CHARON ($CHARON) or AENEAS ($AENEAS) binary missing in CI; refusing to skip extraction diff check." >&2
+  exit 1
 else
   echo "== 2. Skipping Charon + Aeneas extraction diff check (CHARON/AENEAS binaries not installed) =="
 fi

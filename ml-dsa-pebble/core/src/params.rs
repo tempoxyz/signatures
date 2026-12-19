@@ -15,7 +15,7 @@ pub const LN_M_44_3_3: u128 = 12319277520809140032; // M = 1.95
 pub const LN_M_65_2_2: u128 = 12786308645202655659; // M = 2.00 (= LN2_Q64)
 pub const LN_M_65_2_3: u128 = 18185110112126167754; // M = 2.68
 pub const LN_M_65_3_3: u128 = 17907710236970659002; // M = 2.64
-pub const LN_M_87_2_2: u128 = 8320876508227942701;  // M = 1.57
+pub const LN_M_87_2_2: u128 = 8320876508227942701; // M = 1.57
 pub const LN_M_87_2_3: u128 = 11644908908357639633; // M = 1.88
 pub const LN_M_87_3_3: u128 = 11447615647226658958; // M = 1.86
 
@@ -57,26 +57,65 @@ pub fn approved_pebble(level: u32, t: u32, n: u32) -> Option<CoreParams> {
     if level == 44 {
         if t == 2 && n == 2 {
             return Some(CoreParams {
-                level: 44, k: 4, l: 4, eta: 2, tau: 39, beta: 78,
-                gamma1: 131072, gamma2: 95232, omega: 80, lambda_bytes: 32,
-                t: 2, n: 2, k_sessions: 2, sigma0: 50000, sigma1: 12000,
-                ln_m_q64: LN_M_44_2_2, sigma_ad: 0,
+                level: 44,
+                k: 4,
+                l: 4,
+                eta: 2,
+                tau: 39,
+                beta: 78,
+                gamma1: 131072,
+                gamma2: 95232,
+                omega: 80,
+                lambda_bytes: 32,
+                t: 2,
+                n: 2,
+                k_sessions: 2,
+                sigma0: 50000,
+                sigma1: 12000,
+                ln_m_q64: LN_M_44_2_2,
+                sigma_ad: 0,
             });
         }
         if t == 2 && n == 3 {
             return Some(CoreParams {
-                level: 44, k: 4, l: 4, eta: 2, tau: 39, beta: 78,
-                gamma1: 131072, gamma2: 95232, omega: 80, lambda_bytes: 32,
-                t: 2, n: 3, k_sessions: 3, sigma0: 50000, sigma1: 12000,
-                ln_m_q64: LN_M_44_2_3, sigma_ad: 0,
+                level: 44,
+                k: 4,
+                l: 4,
+                eta: 2,
+                tau: 39,
+                beta: 78,
+                gamma1: 131072,
+                gamma2: 95232,
+                omega: 80,
+                lambda_bytes: 32,
+                t: 2,
+                n: 3,
+                k_sessions: 3,
+                sigma0: 50000,
+                sigma1: 12000,
+                ln_m_q64: LN_M_44_2_3,
+                sigma_ad: 0,
             });
         }
         if t == 3 && n == 3 {
             return Some(CoreParams {
-                level: 44, k: 4, l: 4, eta: 2, tau: 39, beta: 78,
-                gamma1: 131072, gamma2: 95232, omega: 80, lambda_bytes: 32,
-                t: 3, n: 3, k_sessions: 4, sigma0: 50000, sigma1: 12000,
-                ln_m_q64: LN_M_44_3_3, sigma_ad: 0,
+                level: 44,
+                k: 4,
+                l: 4,
+                eta: 2,
+                tau: 39,
+                beta: 78,
+                gamma1: 131072,
+                gamma2: 95232,
+                omega: 80,
+                lambda_bytes: 32,
+                t: 3,
+                n: 3,
+                k_sessions: 4,
+                sigma0: 50000,
+                sigma1: 12000,
+                ln_m_q64: LN_M_44_3_3,
+                sigma_ad: 0,
             });
         }
         return None;
@@ -84,26 +123,65 @@ pub fn approved_pebble(level: u32, t: u32, n: u32) -> Option<CoreParams> {
     if level == 65 {
         if t == 2 && n == 2 {
             return Some(CoreParams {
-                level: 65, k: 6, l: 5, eta: 4, tau: 49, beta: 196,
-                gamma1: 524288, gamma2: 261888, omega: 55, lambda_bytes: 48,
-                t: 2, n: 2, k_sessions: 3, sigma0: 200000, sigma1: 30000,
-                ln_m_q64: LN_M_65_2_2, sigma_ad: 0,
+                level: 65,
+                k: 6,
+                l: 5,
+                eta: 4,
+                tau: 49,
+                beta: 196,
+                gamma1: 524288,
+                gamma2: 261888,
+                omega: 55,
+                lambda_bytes: 48,
+                t: 2,
+                n: 2,
+                k_sessions: 3,
+                sigma0: 200000,
+                sigma1: 30000,
+                ln_m_q64: LN_M_65_2_2,
+                sigma_ad: 0,
             });
         }
         if t == 2 && n == 3 {
             return Some(CoreParams {
-                level: 65, k: 6, l: 5, eta: 4, tau: 49, beta: 196,
-                gamma1: 524288, gamma2: 261888, omega: 55, lambda_bytes: 48,
-                t: 2, n: 3, k_sessions: 5, sigma0: 200000, sigma1: 30000,
-                ln_m_q64: LN_M_65_2_3, sigma_ad: 0,
+                level: 65,
+                k: 6,
+                l: 5,
+                eta: 4,
+                tau: 49,
+                beta: 196,
+                gamma1: 524288,
+                gamma2: 261888,
+                omega: 55,
+                lambda_bytes: 48,
+                t: 2,
+                n: 3,
+                k_sessions: 5,
+                sigma0: 200000,
+                sigma1: 30000,
+                ln_m_q64: LN_M_65_2_3,
+                sigma_ad: 0,
             });
         }
         if t == 3 && n == 3 {
             return Some(CoreParams {
-                level: 65, k: 6, l: 5, eta: 4, tau: 49, beta: 196,
-                gamma1: 524288, gamma2: 261888, omega: 55, lambda_bytes: 48,
-                t: 3, n: 3, k_sessions: 9, sigma0: 165000, sigma1: 20000,
-                ln_m_q64: LN_M_65_3_3, sigma_ad: 0,
+                level: 65,
+                k: 6,
+                l: 5,
+                eta: 4,
+                tau: 49,
+                beta: 196,
+                gamma1: 524288,
+                gamma2: 261888,
+                omega: 55,
+                lambda_bytes: 48,
+                t: 3,
+                n: 3,
+                k_sessions: 9,
+                sigma0: 165000,
+                sigma1: 20000,
+                ln_m_q64: LN_M_65_3_3,
+                sigma_ad: 0,
             });
         }
         return None;
@@ -111,26 +189,65 @@ pub fn approved_pebble(level: u32, t: u32, n: u32) -> Option<CoreParams> {
     if level == 87 {
         if t == 2 && n == 2 {
             return Some(CoreParams {
-                level: 87, k: 8, l: 7, eta: 2, tau: 60, beta: 120,
-                gamma1: 524288, gamma2: 261888, omega: 75, lambda_bytes: 64,
-                t: 2, n: 2, k_sessions: 3, sigma0: 200000, sigma1: 30000,
-                ln_m_q64: LN_M_87_2_2, sigma_ad: 0,
+                level: 87,
+                k: 8,
+                l: 7,
+                eta: 2,
+                tau: 60,
+                beta: 120,
+                gamma1: 524288,
+                gamma2: 261888,
+                omega: 75,
+                lambda_bytes: 64,
+                t: 2,
+                n: 2,
+                k_sessions: 3,
+                sigma0: 200000,
+                sigma1: 30000,
+                ln_m_q64: LN_M_87_2_2,
+                sigma_ad: 0,
             });
         }
         if t == 2 && n == 3 {
             return Some(CoreParams {
-                level: 87, k: 8, l: 7, eta: 2, tau: 60, beta: 120,
-                gamma1: 524288, gamma2: 261888, omega: 75, lambda_bytes: 64,
-                t: 2, n: 3, k_sessions: 4, sigma0: 200000, sigma1: 30000,
-                ln_m_q64: LN_M_87_2_3, sigma_ad: 0,
+                level: 87,
+                k: 8,
+                l: 7,
+                eta: 2,
+                tau: 60,
+                beta: 120,
+                gamma1: 524288,
+                gamma2: 261888,
+                omega: 75,
+                lambda_bytes: 64,
+                t: 2,
+                n: 3,
+                k_sessions: 4,
+                sigma0: 200000,
+                sigma1: 30000,
+                ln_m_q64: LN_M_87_2_3,
+                sigma_ad: 0,
             });
         }
         if t == 3 && n == 3 {
             return Some(CoreParams {
-                level: 87, k: 8, l: 7, eta: 2, tau: 60, beta: 120,
-                gamma1: 524288, gamma2: 261888, omega: 75, lambda_bytes: 64,
-                t: 3, n: 3, k_sessions: 6, sigma0: 165000, sigma1: 20000,
-                ln_m_q64: LN_M_87_3_3, sigma_ad: 0,
+                level: 87,
+                k: 8,
+                l: 7,
+                eta: 2,
+                tau: 60,
+                beta: 120,
+                gamma1: 524288,
+                gamma2: 261888,
+                omega: 75,
+                lambda_bytes: 64,
+                t: 3,
+                n: 3,
+                k_sessions: 6,
+                sigma0: 165000,
+                sigma1: 20000,
+                ln_m_q64: LN_M_87_3_3,
+                sigma_ad: 0,
             });
         }
         return None;
@@ -146,26 +263,65 @@ pub fn approved_pebble_ada(level: u32, t: u32, n: u32) -> Option<CoreParams> {
     }
     if t == 2 && n == 2 {
         return Some(CoreParams {
-            level: 44, k: 4, l: 4, eta: 2, tau: 39, beta: 78,
-            gamma1: 131072, gamma2: 95232, omega: 80, lambda_bytes: 32,
-            t: 2, n: 2, k_sessions: 150, sigma0: 12000, sigma1: 12000,
-            ln_m_q64: LN_M_ADA_44_2_2, sigma_ad: ADA_44_SIGMA_AD,
+            level: 44,
+            k: 4,
+            l: 4,
+            eta: 2,
+            tau: 39,
+            beta: 78,
+            gamma1: 131072,
+            gamma2: 95232,
+            omega: 80,
+            lambda_bytes: 32,
+            t: 2,
+            n: 2,
+            k_sessions: 150,
+            sigma0: 12000,
+            sigma1: 12000,
+            ln_m_q64: LN_M_ADA_44_2_2,
+            sigma_ad: ADA_44_SIGMA_AD,
         });
     }
     if t == 2 && n == 3 {
         return Some(CoreParams {
-            level: 44, k: 4, l: 4, eta: 2, tau: 39, beta: 78,
-            gamma1: 131072, gamma2: 95232, omega: 80, lambda_bytes: 32,
-            t: 2, n: 3, k_sessions: 150, sigma0: 12000, sigma1: 12000,
-            ln_m_q64: LN_M_ADA_44_2_3, sigma_ad: ADA_44_SIGMA_AD,
+            level: 44,
+            k: 4,
+            l: 4,
+            eta: 2,
+            tau: 39,
+            beta: 78,
+            gamma1: 131072,
+            gamma2: 95232,
+            omega: 80,
+            lambda_bytes: 32,
+            t: 2,
+            n: 3,
+            k_sessions: 150,
+            sigma0: 12000,
+            sigma1: 12000,
+            ln_m_q64: LN_M_ADA_44_2_3,
+            sigma_ad: ADA_44_SIGMA_AD,
         });
     }
     if t == 3 && n == 3 {
         return Some(CoreParams {
-            level: 44, k: 4, l: 4, eta: 2, tau: 39, beta: 78,
-            gamma1: 131072, gamma2: 95232, omega: 80, lambda_bytes: 32,
-            t: 3, n: 3, k_sessions: 150, sigma0: 9798, sigma1: 9798,
-            ln_m_q64: LN_M_ADA_44_3_3, sigma_ad: ADA_44_SIGMA_AD,
+            level: 44,
+            k: 4,
+            l: 4,
+            eta: 2,
+            tau: 39,
+            beta: 78,
+            gamma1: 131072,
+            gamma2: 95232,
+            omega: 80,
+            lambda_bytes: 32,
+            t: 3,
+            n: 3,
+            k_sessions: 150,
+            sigma0: 9798,
+            sigma1: 9798,
+            ln_m_q64: LN_M_ADA_44_3_3,
+            sigma_ad: ADA_44_SIGMA_AD,
         });
     }
     None

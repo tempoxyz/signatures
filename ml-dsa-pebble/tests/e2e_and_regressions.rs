@@ -7,7 +7,9 @@ use ml_dsa_pebble::channel::{ChannelError, ChannelMeta, EncryptedChannel};
 #[cfg(feature = "test-utils")]
 use ml_dsa_pebble::combine::mu_of;
 use ml_dsa_pebble::combine::verify_ad;
-use ml_dsa_pebble::core::checks::{Q, Q_HALF, center, combine_ok, hint_weight, inf_norm_lt, party_share_norm_ok, reduce_signed};
+use ml_dsa_pebble::core::checks::{
+    Q, Q_HALF, center, combine_ok, hint_weight, inf_norm_lt, party_share_norm_ok, reduce_signed,
+};
 use ml_dsa_pebble::core::dkg_fsm::dkg_subset_size_ok;
 use ml_dsa_pebble::core::fixed::{exp_neg_q64, mask128};
 use ml_dsa_pebble::core::params::ad_verify_norm_sq_ok;
@@ -37,7 +39,11 @@ fn fresh_temp_dir(prefix: &str) -> std::path::PathBuf {
     ))
 }
 
-fn make_guards(n: usize, max_epochs: u64, prefix: &str) -> (Vec<std::path::PathBuf>, Vec<Arc<MonotonicEpochGuard>>) {
+fn make_guards(
+    n: usize,
+    max_epochs: u64,
+    prefix: &str,
+) -> (Vec<std::path::PathBuf>, Vec<Arc<MonotonicEpochGuard>>) {
     let mut paths = Vec::with_capacity(n);
     let mut guards = Vec::with_capacity(n);
     for i in 0..n {
@@ -78,14 +84,27 @@ fn e2e_threshold_mldsa_44_65_87_durable_verified_by_live_mldsa() {
         let mut sess = Session::new_durable(p, guards.clone()).expect("durable session");
         let msg = b"tempo formally verified pebble threshold ML-DSA";
         let ctx = b"pebble-ctx";
-        let sig = sess.sign(act, msg, ctx).expect("threshold sign succeeds");
+        let pkg = sess.sign(act, msg, ctx).expect("threshold sign succeeds");
+        assert!(pkg.ad_proof().is_none());
         assert!(
-            verify_fips204(level, sess.public_key(), msg, ctx, &sig),
+            verify_fips204(level, sess.public_key(), msg, ctx, pkg.signature()),
             "live ml-dsa verifier must accept ML-DSA-{level} ({t}-of-{n})"
         );
         // Wrong message or wrong context must fail live ml-dsa verification.
-        assert!(!verify_fips204(level, sess.public_key(), b"wrong msg", ctx, &sig));
-        assert!(!verify_fips204(level, sess.public_key(), msg, b"wrong ctx", &sig));
+        assert!(!verify_fips204(
+            level,
+            sess.public_key(),
+            b"wrong msg",
+            ctx,
+            pkg.signature()
+        ));
+        assert!(!verify_fips204(
+            level,
+            sess.public_key(),
+            msg,
+            b"wrong ctx",
+            pkg.signature()
+        ));
         cleanup_dirs(&paths);
     }
 }
@@ -99,11 +118,34 @@ fn e2e_pebble_ada_mldsa44_durable_sign_ad_and_verify_ad() {
         let msg = b"associated-data threshold message";
         let ctx = b"ada-ctx";
         let ad = b"audit-trail-2026-12-19";
-        let (sig, proof) = sess.sign_ad(act, msg, ctx, ad).expect("sign_ad succeeds");
-        assert!(verify_fips204(44, sess.public_key(), msg, ctx, &sig));
-        assert!(verify_ad(&p, sess.public_key(), msg, ctx, ad, &sig, &proof));
+        let pkg = sess.sign_ad(act, msg, ctx, ad).expect("sign_ad succeeds");
+        let proof = pkg.ad_proof().expect("ADA proof present");
+        assert!(verify_fips204(
+            44,
+            sess.public_key(),
+            msg,
+            ctx,
+            pkg.signature()
+        ));
+        assert!(verify_ad(
+            &p,
+            sess.public_key(),
+            msg,
+            ctx,
+            ad,
+            pkg.signature(),
+            proof
+        ));
         // Wrong AD must be rejected by verify_ad!
-        assert!(!verify_ad(&p, sess.public_key(), msg, ctx, b"tampered-ad", &sig, &proof));
+        assert!(!verify_ad(
+            &p,
+            sess.public_key(),
+            msg,
+            ctx,
+            b"tampered-ad",
+            pkg.signature(),
+            proof
+        ));
         cleanup_dirs(&paths);
     }
 }
@@ -116,8 +158,14 @@ fn e2e_hardened_dkg_2_of_3_all_levels_and_all_subsets() {
         let mut sess = Session::new_durable_dkg(p, guards).expect("2-of-3 DKG must succeed");
         for act in [0b011u32, 0b101, 0b110] {
             let msg = format!("dkg level {level} act {act}");
-            let sig = sess.sign(act, msg.as_bytes(), b"").expect("sign after DKG");
-            assert!(verify_fips204(level, sess.public_key(), msg.as_bytes(), b"", &sig));
+            let pkg = sess.sign(act, msg.as_bytes(), b"").expect("sign after DKG");
+            assert!(verify_fips204(
+                level,
+                sess.public_key(),
+                msg.as_bytes(),
+                b"",
+                pkg.signature()
+            ));
         }
         cleanup_dirs(&paths);
     }
@@ -141,7 +189,11 @@ fn dkg_rejects_singleton_and_n_of_n() {
             Ok(_) => panic!("N-of-N DKG ({t},{n}) must be rejected"),
             Err(e) => e,
         };
-        assert!(err.what.contains("N-of-N"), "unexpected error: {}", err.what);
+        assert!(
+            err.what.contains("N-of-N"),
+            "unexpected error: {}",
+            err.what
+        );
         cleanup_dirs(&paths);
     }
 }
@@ -151,15 +203,46 @@ fn dkg_commitment_domain_binding_sensitivity() {
     let sid = [1u8; 32];
     let rho = [2u8; 32];
     let base = h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b111, &rho, 0b011, 0, b"payload");
-    assert_ne!(base, h_dkg_bound(b"other", &sid, 44, 3, 2, 0b111, &rho, 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &[9u8; 32], 44, 3, 2, 0b111, &rho, 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 65, 3, 2, 0b111, &rho, 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 44, 4, 2, 0b111, &rho, 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 44, 3, 1, 0b111, &rho, 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b101, &rho, 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b111, &[8u8; 32], 0b011, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b111, &rho, 0b110, 0, b"payload"));
-    assert_ne!(base, h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b111, &rho, 0b011, 1, b"payload"));
+    assert_ne!(
+        base,
+        h_dkg_bound(b"other", &sid, 44, 3, 2, 0b111, &rho, 0b011, 0, b"payload")
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(
+            b"t-cmt", &[9u8; 32], 44, 3, 2, 0b111, &rho, 0b011, 0, b"payload"
+        )
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(b"t-cmt", &sid, 65, 3, 2, 0b111, &rho, 0b011, 0, b"payload")
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(b"t-cmt", &sid, 44, 4, 2, 0b111, &rho, 0b011, 0, b"payload")
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(b"t-cmt", &sid, 44, 3, 1, 0b111, &rho, 0b011, 0, b"payload")
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b101, &rho, 0b011, 0, b"payload")
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(
+            b"t-cmt", &sid, 44, 3, 2, 0b111, &[8u8; 32], 0b011, 0, b"payload"
+        )
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b111, &rho, 0b110, 0, b"payload")
+    );
+    assert_ne!(
+        base,
+        h_dkg_bound(b"t-cmt", &sid, 44, 3, 2, 0b111, &rho, 0b011, 1, b"payload")
+    );
 }
 
 #[cfg(feature = "test-utils")]
@@ -179,7 +262,11 @@ fn dkg_catches_subset_seed_tamper_and_t0_echo_disagreement() {
             data[0] ^= 0xff;
         }
     }));
-    let mut rngs = vec![ZeroizingRng::from_u64(1), ZeroizingRng::from_u64(2), ZeroizingRng::from_u64(3)];
+    let mut rngs = vec![
+        ZeroizingRng::from_u64(1),
+        ZeroizingRng::from_u64(2),
+        ZeroizingRng::from_u64(3),
+    ];
     let err = match dkg(&p, &dkg_sid, &mut net, &mut rngs) {
         Ok(_) => panic!("tampered subset seed must abort"),
         Err(e) => e,
@@ -194,7 +281,11 @@ fn dkg_catches_subset_seed_tamper_and_t0_echo_disagreement() {
             data[32] ^= 1; // flip t0 digest only, keep pk digest intact!
         }
     }));
-    let mut rngs2 = vec![ZeroizingRng::from_u64(4), ZeroizingRng::from_u64(5), ZeroizingRng::from_u64(6)];
+    let mut rngs2 = vec![
+        ZeroizingRng::from_u64(4),
+        ZeroizingRng::from_u64(5),
+        ZeroizingRng::from_u64(6),
+    ];
     let err2 = match dkg(&p, &dkg_sid, &mut net2, &mut rngs2) {
         Ok(_) => panic!("t0 echo mismatch must abort"),
         Err(e) => e,
@@ -210,8 +301,14 @@ fn dkg_catches_subset_seed_tamper_and_t0_echo_disagreement() {
 #[test]
 fn pebble_ada_restricted_to_mldsa44_only() {
     for (t, n) in [(2, 2), (2, 3), (3, 3)] {
-        assert!(ApprovedParams::pebble_ada(65, t, n).is_none(), "ML-DSA-65 ADA must be rejected");
-        assert!(ApprovedParams::pebble_ada(87, t, n).is_none(), "ML-DSA-87 ADA must be rejected");
+        assert!(
+            ApprovedParams::pebble_ada(65, t, n).is_none(),
+            "ML-DSA-65 ADA must be rejected"
+        );
+        assert!(
+            ApprovedParams::pebble_ada(87, t, n).is_none(),
+            "ML-DSA-87 ADA must be rejected"
+        );
         let p = ApprovedParams::pebble_ada(44, t, n).expect("ML-DSA-44 ADA allowed");
         assert_eq!(p.k(), 4);
         assert_eq!(p.l(), 4);
@@ -226,7 +323,10 @@ fn fixed_point_ln_m_q64_constants_accurate() {
     assert_eq!(p65.ln_m_q64(), 12786308645202655659);
     let half = exp_neg_q64(p65.ln_m_q64());
     let target = 1u64 << 63;
-    assert!(half.abs_diff(target) <= 4, "exp(-ln 2) must equal 0.5 within 4 ulp");
+    assert!(
+        half.abs_diff(target) <= 4,
+        "exp(-ln 2) must equal 0.5 within 4 ulp"
+    );
 }
 
 // =========================================================================
@@ -236,7 +336,10 @@ fn fixed_point_ln_m_q64_constants_accurate() {
 #[cfg(feature = "test-utils")]
 #[test]
 fn corrupted_round3_share_aborts_immediately_without_256_retries() {
-    let p = ApprovedParams::pebble(44, 2, 2).unwrap().with_sessions(16).unwrap();
+    let p = ApprovedParams::pebble(44, 2, 2)
+        .unwrap()
+        .with_sessions(16)
+        .unwrap();
     let mut sess = Session::test_seeded(p, 42);
     let kk = p.k_sessions();
     let l = p.l();
@@ -244,15 +347,16 @@ fn corrupted_round3_share_aborts_immediately_without_256_retries() {
     // Party 1 tampers its first accepted Round-3 share to have a huge coefficient Q/2 - 1
     // (exceeding per_party_z_bound, while still being canonical < Q on the wire).
     sess.net.tamper_plaintext = Some(Box::new(move |info, data| {
-        if info.phase == "sign" && info.round == 3 && info.tag == "z" && info.from == 1 {
-            if let Some(mut zs) = dec_z(data, kk, l) {
-                for slot in zs.iter_mut() {
-                    if let Some(vec_p) = slot.as_mut() {
-                        vec_p[0][0] = Q_HALF as u32; // huge centred coefficient = 4190208 >> per_party_z_bound
-                    }
-                }
-                *data = enc_z(&zs);
+        if info.phase == "sign"
+            && info.round == 3
+            && info.tag == "z"
+            && info.from == 1
+            && let Some(mut zs) = dec_z(data, kk, l)
+        {
+            for vec_p in zs.iter_mut().flatten() {
+                vec_p[0][0] = Q_HALF as u32; // huge centred coefficient = 4190208 >> per_party_z_bound
             }
+            *data = enc_z(&zs);
         }
     }));
 
@@ -270,7 +374,12 @@ fn round1_equivocation_caught_by_transcript_echo() {
     let mut sess = Session::test_seeded(p, 99);
     // Equivocate Round-1 commitment from party 0 to party 2 (leaving party 1's view intact).
     sess.net.tamper_plaintext = Some(Box::new(|info, data| {
-        if info.phase == "sign" && info.round == 1 && info.tag == "cmt" && info.from == 0 && info.to == 2 {
+        if info.phase == "sign"
+            && info.round == 1
+            && info.tag == "cmt"
+            && info.from == 0
+            && info.to == 2
+        {
             data[0] ^= 0x01;
         }
     }));
@@ -281,7 +390,12 @@ fn round1_equivocation_caught_by_transcript_echo() {
     let p3 = ApprovedParams::pebble(44, 3, 3).unwrap();
     let mut sess3 = Session::test_seeded(p3, 100);
     sess3.net.tamper_plaintext = Some(Box::new(|info, data| {
-        if info.phase == "sign" && info.round == 1 && info.tag == "cmt" && info.from == 0 && info.to == 2 {
+        if info.phase == "sign"
+            && info.round == 1
+            && info.tag == "cmt"
+            && info.from == 0
+            && info.to == 2
+        {
             data[0] ^= 0x01;
         }
     }));
@@ -300,7 +414,11 @@ fn branchless_center_reduce_signed_and_mask128() {
 
     for r in [0u32, 1, 100, Q_HALF as u32, Q_HALF as u32 + 1, Q - 2, Q - 1] {
         let got = center(r);
-        let expect = if r > (Q - 1) / 2 { r as i32 - Q as i32 } else { r as i32 };
+        let expect = if r > (Q - 1) / 2 {
+            r as i32 - Q as i32
+        } else {
+            r as i32
+        };
         assert_eq!(got, expect, "center({r})");
     }
 
@@ -366,9 +484,15 @@ fn monotonic_epoch_guard_o1_2_fsyncs_atomic_0700_cap_and_rollback() {
     assert!(guard.begin_attempt().is_err());
 
     // O(1) disk footprint: only identity, format, epoch.bin!
-    let entries: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+    let entries: Vec<_> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
     assert_eq!(entries.len(), 3);
-    assert_eq!(std::fs::metadata(dir.join("epoch.bin")).unwrap().len(), 1024);
+    assert_eq!(
+        std::fs::metadata(dir.join("epoch.bin")).unwrap().len(),
+        1024
+    );
 
     // Wrong identity refused on reopen; correct identity succeeds.
     assert!(MonotonicEpochGuard::open(&dir, [0xAA; 32]).is_err());
@@ -397,8 +521,16 @@ fn exactly_2_fsyncs_per_attempt_for_both_k2_and_k150() {
     let mut s2 = Session::new_durable(p_ada, guards2.clone()).unwrap();
     let _ = s2.sign_ad(0b11, b"k150", b"", b"ad").unwrap();
     let att2 = s2.last.attempts as u64;
-    assert_eq!(guards2[0].fsync_count(), 2 * att2, "K=150 must still do exactly 2 fsyncs/attempt!");
-    assert_eq!(guards2[1].fsync_count(), 2 * att2, "K=150 must still do exactly 2 fsyncs/attempt!");
+    assert_eq!(
+        guards2[0].fsync_count(),
+        2 * att2,
+        "K=150 must still do exactly 2 fsyncs/attempt!"
+    );
+    assert_eq!(
+        guards2[1].fsync_count(),
+        2 * att2,
+        "K=150 must still do exactly 2 fsyncs/attempt!"
+    );
     cleanup_dirs(&paths2);
 }
 
@@ -407,27 +539,43 @@ fn exactly_2_fsyncs_per_attempt_for_both_k2_and_k150() {
 fn vm_snapshot_rollback_between_sign0_and_sign2_refused() {
     use ml_dsa_pebble::party::SignRequest;
 
-    let p = ApprovedParams::pebble(44, 2, 2).unwrap().with_sessions(4).unwrap();
+    let p = ApprovedParams::pebble(44, 2, 2)
+        .unwrap()
+        .with_sessions(4)
+        .unwrap();
     let (paths, guards) = make_guards(2, 100, "epoch-rollback");
     let mut sess = Session::test_with_guards(p, 77, guards).unwrap();
-    let mu = mu_of(sess.public_key(), b"rollback", b"").unwrap();
-    let req = SignRequest { act: 0b11, mu, attempt: [5u8; 32], ad: None };
+    let mu = mu_of(p.level(), sess.public_key(), b"rollback", b"").unwrap();
+    let req = SignRequest {
+        act: 0b11,
+        mu,
+        attempt: [5u8; 32],
+        ad: None,
+    };
 
-    let c0 = sess.party_mut(0).sign0(req.clone()).unwrap();
-    let c1 = sess.party_mut(1).sign0(req.clone()).unwrap();
-    let snap = sess.party(0).snapshot().unwrap();
-    let w0 = sess.party_mut(0).sign1(&[c0.clone(), c1.clone()]).unwrap();
-    let w1 = sess.party_mut(1).sign1(&[c0.clone(), c1.clone()]).unwrap();
-    let _ = sess.party_mut(0).sign2(&[w0.clone(), w1.clone()]).unwrap();
-    let _ = sess.party_mut(1).sign2(&[w0, w1]).unwrap();
+    let (s0_r1, c0) = sess.party_mut(0).start_signing(req.clone()).unwrap();
+    let (s1_r1, c1) = sess.party_mut(1).start_signing(req.clone()).unwrap();
+    // Simulate an external hypervisor VM memory snapshot taken after Round 1.
+    let s0_snap = s0_r1.simulate_vm_snapshot_clone();
+    let (s0_r2, w0) = s0_r1.open_round2(&[c0.clone(), c1.clone()]).unwrap();
+    let (s1_r2, w1) = s1_r1.open_round2(&[c0.clone(), c1]).unwrap();
+    let _ = s0_r2
+        .sign_round3(sess.party_mut(0), &[w0.clone(), w1.clone()])
+        .unwrap();
+    let _ = s1_r2.sign_round3(sess.party_mut(1), &[w0, w1]).unwrap();
 
-    // Roll back party 0 to the snapshot after Sign0 and try to answer a new challenge!
-    sess.party_mut(0).restore(snap);
-    let c1_new = sess.party_mut(1).sign0(req).unwrap();
-    let w0_replay = sess.party_mut(0).sign1(&[c0.clone(), c1_new.clone()]).unwrap();
-    let w1_new = sess.party_mut(1).sign1(&[c0, c1_new]).unwrap();
-    let err = sess.party_mut(0).sign2(&[w0_replay, w1_new]).unwrap_err();
-    assert_eq!(err.what, "monotonic epoch consumption refused (possible rollback)");
+    // Roll back party 0 to the external VM snapshot after Round 1 and try to answer a new challenge!
+    let (s1_new_r1, c1_new) = sess.party_mut(1).start_signing(req).unwrap();
+    let (s0_replay_r2, w0_replay) = s0_snap.open_round2(&[c0.clone(), c1_new.clone()]).unwrap();
+    let (s1_new_r2, w1_new) = s1_new_r1.open_round2(&[c0, c1_new]).unwrap();
+    let err = s0_replay_r2
+        .sign_round3(sess.party_mut(0), &[w0_replay, w1_new])
+        .unwrap_err();
+    s1_new_r2.abandon();
+    assert_eq!(
+        err.what,
+        "monotonic epoch consumption refused (possible rollback)"
+    );
     cleanup_dirs(&paths);
 }
 
@@ -439,7 +587,10 @@ fn vm_snapshot_rollback_between_sign0_and_sign2_refused() {
 fn fallible_stat_gauss_and_core_checks() {
     // reject::stat returns None on mismatched lengths
     assert_eq!(stat(&[1, 2], &[1]), None);
-    assert_eq!(stat(&[3, -2], &[1, 2]), Some((2 * 3 - 1) * 1 + (2 * (-2) - 2) * 2));
+    assert_eq!(
+        stat(&[3, -2], &[1, 2]),
+        Some((2 * 3 - 1) + (2 * (-2) - 2) * 2)
+    );
 
     // Fallible Gauss::new rejects out-of-range widths
     assert!(Gauss::new(0).is_none());
@@ -473,23 +624,39 @@ fn zeroize_clears_key_share() {
 
 #[test]
 fn encrypted_channel_rejects_tamper_replay_and_aad_mismatch() {
-    let secret = [0x42u8; 32];
-    let mut tx = EncryptedChannel::derive(&secret, 0, 1);
-    let mut rx = EncryptedChannel::derive(&secret, 0, 1);
-    let meta = ChannelMeta { phase: "sign", round: 1, from: 0, to: 1, tag: "cmt" };
+    let (mut tx, mut rx) = EncryptedChannel::handshake_pair().unwrap();
+    assert_ne!(tx.remote_static(), rx.remote_static());
+    let meta = ChannelMeta {
+        phase: "sign",
+        round: 1,
+        from: 0,
+        to: 1,
+        tag: "cmt",
+    };
 
     let f0 = tx.seal(&meta, b"secret-share-payload").unwrap();
-    // 1. Tampered ciphertext fails auth
+    // 1. Tampered ciphertext fails Noise ChaCha20-Poly1305 authentication (without advancing nonce)
     let mut bad_ct = f0.clone();
     *bad_ct.last_mut().unwrap() ^= 1;
-    assert_eq!(rx.open(&meta, &bad_ct), Err(ChannelError::AuthenticationFailed));
-    // 2. Wrong AAD (round changed) fails auth
-    let wrong_meta = ChannelMeta { round: 2, ..meta };
-    assert_eq!(rx.open(&wrong_meta, &f0), Err(ChannelError::AuthenticationFailed));
-    // 3. Valid open succeeds
+    assert_eq!(
+        rx.open(&meta, &bad_ct),
+        Err(ChannelError::AuthenticationFailed)
+    );
+    // 2. Valid open succeeds
     assert_eq!(rx.open(&meta, &f0).unwrap(), b"secret-share-payload");
-    // 4. Replay of f0 fails sequence check
-    assert_eq!(rx.open(&meta, &f0), Err(ChannelError::SequenceMismatch));
+    // 3. Replay of f0 fails Noise's strictly monotonic nonce
+    assert_eq!(rx.open(&meta, &f0), Err(ChannelError::AuthenticationFailed));
+    // 4. Wrong metadata (round changed) fails authentication
+    let f1 = tx.seal(&meta, b"second-payload").unwrap();
+    let wrong_meta = ChannelMeta { round: 2, ..meta };
+    assert_eq!(
+        rx.open(&wrong_meta, &f1),
+        Err(ChannelError::AuthenticationFailed)
+    );
+    // 5. Large (> 65 KiB) multi-chunk Noise payload round-trips cleanly
+    let big = vec![0xA5u8; 150_000];
+    let f_big = tx.seal(&meta, &big).unwrap();
+    assert_eq!(rx.open(&meta, &f_big).unwrap(), big);
 }
 
 #[cfg(feature = "test-utils")]
@@ -523,6 +690,64 @@ fn sign_ad_self_checks_verify_ad_before_release() {
             sess.party_mut(i).key_mut_for_test().t0[0][j] = 4095;
         }
     }
-    let err = sess.sign_ad(0b11, b"ada-self-check", b"", b"ad").unwrap_err();
+    let err = sess
+        .sign_ad(0b11, b"ada-self-check", b"", b"ad")
+        .unwrap_err();
     assert_eq!(err.what, "verify_ad self-check failed before release");
+}
+
+#[cfg(feature = "test-utils")]
+#[test]
+fn sign2_owner_check_failure_burns_epoch_instead_of_lockout() {
+    use ml_dsa_pebble::party::SignRequest;
+
+    let p = ApprovedParams::pebble(44, 2, 2)
+        .unwrap()
+        .with_sessions(4)
+        .unwrap();
+    let (paths, guards) = make_guards(2, 100, "epoch-early-err");
+    let mut sess = Session::test_with_guards(p, 88, guards.clone()).unwrap();
+    let mu = mu_of(p.level(), sess.public_key(), b"early-err", b"").unwrap();
+    let req = SignRequest {
+        act: 0b11,
+        mu,
+        attempt: [9u8; 32],
+        ad: None,
+    };
+
+    let (s0_r1, c0) = sess.party_mut(0).start_signing(req.clone()).unwrap();
+    let (s1_r1, c1) = sess.party_mut(1).start_signing(req.clone()).unwrap();
+    assert!(guards[0].current_state().unwrap().active);
+    let (s0_r2, w0) = s0_r1.open_round2(&[c0.clone(), c1.clone()]).unwrap();
+    let (s1_r2, w1) = s1_r1.open_round2(&[c0, c1]).unwrap();
+
+    // Tamper party 0's key index so check_owner() fails in sign_round3.
+    sess.party_mut(0).key_mut_for_test().i = 99;
+    let err = s0_r2
+        .sign_round3(sess.party_mut(0), &[w0.clone(), w1.clone()])
+        .unwrap_err();
+    assert_eq!(err.what, "guard owner integrity check failed");
+    // EpochLease must have consumed the active epoch rather than permanently locking out the guard!
+    let st0 = guards[0].current_state().unwrap();
+    assert!(
+        !st0.active,
+        "guard must not remain active=true after sign_round3 early error"
+    );
+    assert_eq!(st0.spent_epoch, 1);
+
+    // Restoring party 0's key index allows subsequent attempts to proceed cleanly.
+    sess.party_mut(0).key_mut_for_test().i = 0;
+    let _ = s1_r2.sign_round3(sess.party_mut(1), &[w0, w1]).unwrap();
+    let next_req = SignRequest {
+        act: 0b11,
+        mu,
+        attempt: [10u8; 32],
+        ad: None,
+    };
+    let (s0_next, _) = sess
+        .party_mut(0)
+        .start_signing(next_req)
+        .expect("guard must not be locked out");
+    s0_next.abandon();
+    cleanup_dirs(&paths);
 }

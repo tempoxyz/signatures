@@ -51,7 +51,12 @@ pub fn begin_attempt(st: EpochState) -> Option<EpochState> {
 /// Fails closed if halted, not active, `expected_epoch == 0`, `st.epoch != expected_epoch`,
 /// or `expected_epoch <= st.spent_epoch` (catches any rollback/replay).
 pub fn consume_attempt(st: EpochState, expected_epoch: u64) -> Option<EpochState> {
-    if st.halted || !st.active || expected_epoch == 0 || st.epoch != expected_epoch || st.spent_epoch >= expected_epoch {
+    if st.halted
+        || !st.active
+        || expected_epoch == 0
+        || st.epoch != expected_epoch
+        || st.spent_epoch >= expected_epoch
+    {
         return None;
     }
     Some(EpochState {

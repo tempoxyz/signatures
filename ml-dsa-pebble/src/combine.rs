@@ -2,7 +2,7 @@
 //! and `tempoxyz/signatures`'s live `ml-dsa` FIPS 204 verifier.
 
 use crate::fips204::{
-    IPoly, Poly, challenge_hash, compute_mu, ctilde_bytes, expand_a, hash_tr, mat_vec, ntt,
+    IPoly, Poly, challenge_hash, compute_mu_for_level, ctilde_bytes, expand_a, mat_vec, ntt,
     pk_bytes, pk_decode, sample_in_ball, scalar_vec_ntt, sig_decode, sig_encode, vec_add,
     vec_high_bits, vec_make_hint, vec_ntt, vec_shift_d, vec_sub, verify_fips204,
 };
@@ -11,6 +11,7 @@ use crate::hash::h_ad;
 use crate::msg::{dec_proof, enc_t0, enc_vec};
 use crate::params::ApprovedParams;
 use crate::poly::{add_i, flatten_i, to_centered, vec_to_centered, vec_to_mod};
+use ctutils::CtEq;
 use ml_dsa_pebble_core::checks::{Q, combine_ok, party_share_norm_ok};
 use ml_dsa_pebble_core::params::{ad_verify_norm_sq_ok, per_party_z_bound};
 
@@ -94,9 +95,9 @@ pub fn combine(
     Some(sig)
 }
 
-/// `mu = H(tr || M')` for pure FIPS 204 ML-DSA with context `ctx`.
-pub fn mu_of(pk: &[u8], msg: &[u8], ctx: &[u8]) -> Option<[u8; 64]> {
-    compute_mu(&hash_tr(pk), msg, ctx)
+/// `mu = H(tr || M')` for pure FIPS 204 ML-DSA with context `ctx`, delegated to `ml_dsa`.
+pub fn mu_of(level: u32, pk: &[u8], msg: &[u8], ctx: &[u8]) -> Option<[u8; 64]> {
+    compute_mu_for_level(level, pk, msg, ctx)
 }
 
 /// `Pebble-ADA.Verify-AD` (Alg. 18, strengthened):
@@ -127,7 +128,7 @@ pub fn verify_ad(
     let Some(s) = sig_decode(&core, sig) else {
         return false;
     };
-    let Some(mu) = mu_of(pk, msg, ctx) else {
+    let Some(mu) = mu_of(p.level(), pk, msg, ctx) else {
         return false;
     };
     let Some((rho, t1)) = pk_decode(&core, pk) else {
@@ -139,7 +140,8 @@ pub fn verify_ad(
         return false;
     };
     let w = vec_add(&w_pr, &mat_vec(&a_hat, &vec_to_mod(&yp), p.k(), p.l()));
-    if challenge_hash(&core, &mu, &vec_high_bits(&w, 2 * p.gamma2())) != s.ctilde {
+    let recomputed_ctilde = challenge_hash(&core, &mu, &vec_high_bits(&w, 2 * p.gamma2()));
+    if !recomputed_ctilde.ct_eq(&s.ctilde).to_bool() {
         return false;
     }
     let mut c_hat = sample_in_ball(&s.ctilde, p.tau());

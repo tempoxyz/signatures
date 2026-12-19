@@ -223,7 +223,8 @@ pub fn expand_a(rho: &[u8; 32], k: usize, l: usize) -> Vec<Poly> {
             let mut buf = [0u8; 3];
             while j < 256 {
                 reader.read(&mut buf);
-                let val = (buf[0] as u32) | ((buf[1] as u32) << 8) | (((buf[2] & 0x7f) as u32) << 16);
+                let val =
+                    (buf[0] as u32) | ((buf[1] as u32) << 8) | (((buf[2] & 0x7f) as u32) << 16);
                 if val < Q {
                     poly[j] = val;
                     j += 1;
@@ -466,9 +467,9 @@ pub fn sig_encode(p: &CoreParams, ctilde: &[u8], z: &[Poly], h: &[Poly]) -> Vec<
     // HintBitPack (Algorithm 20)
     let mut hbuf = vec![0u8; omega + k];
     let mut idx = 0usize;
-    for i in 0..k {
-        for j in 0..256 {
-            if h[i][j] != 0 {
+    for (i, hi) in h.iter().enumerate().take(k) {
+        for (j, &c) in hi.iter().enumerate() {
+            if c != 0 {
                 hbuf[idx] = j as u8;
                 idx += 1;
             }
@@ -485,44 +486,38 @@ pub struct DecodedSig {
     pub z: Vec<Poly>,
 }
 
-/// FIPS 204 Algorithm 27: `sigDecode(sig)` (returns `c_tilde` and `z`).
+fn validate_sig_typed<P: MlDsaParams>(sig: &[u8]) -> bool {
+    let Ok(enc_sig) = EncodedSignature::<P>::try_from(sig) else {
+        return false;
+    };
+    Signature::<P>::decode(&enc_sig).is_some()
+}
+
+/// FIPS 204 Algorithm 27: `sigDecode(sig)` validated directly via `ml_dsa::Signature::decode`
+/// (delegating canonical HintBitUnpack and `z` norm checks to RustCrypto's `ml-dsa`).
 pub fn sig_decode(p: &CoreParams, sig: &[u8]) -> Option<DecodedSig> {
+    let valid = match p.level {
+        44 => validate_sig_typed::<MlDsa44>(sig),
+        65 => validate_sig_typed::<MlDsa65>(sig),
+        87 => validate_sig_typed::<MlDsa87>(sig),
+        _ => false,
+    };
+    if !valid {
+        return None;
+    }
     let c_len = ctilde_bytes(p);
     let zb = z_bits(p);
     let z_poly_len = (256 * zb as usize) / 8;
     let l = p.l as usize;
-    let k = p.k as usize;
-    let omega = p.omega as usize;
-    let expected = c_len + l * z_poly_len + omega + k;
-    if sig.len() != expected {
-        return None;
-    }
     let ctilde = sig[..c_len].to_vec();
     let mut z = Vec::with_capacity(l);
     for i in 0..l {
         let start = c_len + i * z_poly_len;
-        z.push(bit_unpack_centered(&sig[start..start + z_poly_len], p.gamma1 as i32, zb));
-    }
-    // HintBitUnpack canonical check (Algorithm 21)
-    let h_slice = &sig[c_len + l * z_poly_len..];
-    let mut idx = 0usize;
-    for i in 0..k {
-        let limit = h_slice[omega + i] as usize;
-        if limit < idx || limit > omega {
-            return None;
-        }
-        let first = idx;
-        while idx < limit {
-            if idx > first && h_slice[idx] <= h_slice[idx - 1] {
-                return None;
-            }
-            idx += 1;
-        }
-    }
-    for &b in &h_slice[idx..omega] {
-        if b != 0 {
-            return None;
-        }
+        z.push(bit_unpack_centered(
+            &sig[start..start + z_poly_len],
+            p.gamma1 as i32,
+            zb,
+        ));
     }
     Some(DecodedSig { ctilde, z })
 }
@@ -536,19 +531,30 @@ pub fn hash_tr(pk: &[u8]) -> [u8; 64] {
     out
 }
 
-/// FIPS 204 pure message formatting: `0x00 || len(ctx) || ctx || msg`.
-pub fn compute_mu(tr: &[u8; 64], msg: &[u8], ctx: &[u8]) -> Option<[u8; 64]> {
-    if ctx.len() > 255 {
-        return None;
+fn compute_mu_typed<P: MlDsaParams>(pk: &[u8], msg: &[u8], ctx: &[u8]) -> Option<[u8; 64]> {
+    let enc_pk = EncodedVerifyingKey::<P>::try_from(pk).ok()?;
+    let vk = VerifyingKey::<P>::decode(&enc_pk);
+    let mu = vk
+        .compute_mu(
+            |h| {
+                h.update(msg);
+                Ok(())
+            },
+            ctx,
+        )
+        .ok()?;
+    Some(mu.into())
+}
+
+/// FIPS 204 pure message formatting `mu = H(tr || 0x00 || len(ctx) || ctx || msg)`
+/// delegated directly to RustCrypto's `ml_dsa::VerifyingKey::compute_mu`.
+pub fn compute_mu_for_level(level: u32, pk: &[u8], msg: &[u8], ctx: &[u8]) -> Option<[u8; 64]> {
+    match level {
+        44 => compute_mu_typed::<MlDsa44>(pk, msg, ctx),
+        65 => compute_mu_typed::<MlDsa65>(pk, msg, ctx),
+        87 => compute_mu_typed::<MlDsa87>(pk, msg, ctx),
+        _ => None,
     }
-    let mut shake = Shake256::default();
-    shake.update(tr);
-    shake.update(&[0u8, ctx.len() as u8]);
-    shake.update(ctx);
-    shake.update(msg);
-    let mut out = [0u8; 64];
-    shake.finalize_xof().read(&mut out);
-    Some(out)
 }
 
 /// FIPS 204 challenge hash `c_tilde = H(mu || w1Encode(w1))`.

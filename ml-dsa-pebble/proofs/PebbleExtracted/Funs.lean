@@ -623,7 +623,7 @@ def epoch_fsm.begin_attempt
         ok (some { st with epoch := i, active := true })
 
 /-- [ml_dsa_pebble_core::epoch_fsm::consume_attempt]:
-    Source: 'core/src/epoch_fsm.rs', lines 53:0-64:1
+    Source: 'core/src/epoch_fsm.rs', lines 53:0-69:1
     Visibility: public -/
 def epoch_fsm.consume_attempt
   (st : epoch_fsm.EpochState) (expected_epoch : Std.U64) :
@@ -648,7 +648,7 @@ def epoch_fsm.consume_attempt
     else ok none
 
 /-- [ml_dsa_pebble_core::epoch_fsm::halt_state]:
-    Source: 'core/src/epoch_fsm.rs', lines 67:0-75:1
+    Source: 'core/src/epoch_fsm.rs', lines 72:0-80:1
     Visibility: public -/
 def epoch_fsm.halt_state
   (st : epoch_fsm.EpochState) : Result epoch_fsm.EpochState := do
@@ -1061,7 +1061,7 @@ def params.CoreParams.Insts.CoreCmpEq : core.cmp.Eq params.CoreParams := {
 }
 
 /-- [ml_dsa_pebble_core::params::approved_pebble]:
-    Source: 'core/src/params.rs', lines 56:0-139:1
+    Source: 'core/src/params.rs', lines 56:0-256:1
     Visibility: public -/
 def params.approved_pebble
   (level : Std.U32) (t : Std.U32) (n : Std.U32) :
@@ -1624,7 +1624,7 @@ def params.approved_pebble
       else ok none
 
 /-- [ml_dsa_pebble_core::params::approved_pebble_ada]:
-    Source: 'core/src/params.rs', lines 143:0-172:1
+    Source: 'core/src/params.rs', lines 260:0-328:1
     Visibility: public -/
 def params.approved_pebble_ada
   (level : Std.U32) (t : Std.U32) (n : Std.U32) :
@@ -1817,7 +1817,7 @@ def params.approved_pebble_ada
         else ok none
 
 /-- [ml_dsa_pebble_core::params::with_sessions]:
-    Source: 'core/src/params.rs', lines 175:0-182:1
+    Source: 'core/src/params.rs', lines 331:0-338:1
     Visibility: public -/
 def params.with_sessions
   (p : params.CoreParams) (k_sessions : Std.U32) :
@@ -1831,7 +1831,7 @@ def params.with_sessions
     else ok (some { p with k_sessions })
 
 /-- [ml_dsa_pebble_core::params::params_valid]:
-    Source: 'core/src/params.rs', lines 185:0-204:1
+    Source: 'core/src/params.rs', lines 341:0-360:1
     Visibility: public -/
 def params.params_valid (p : params.CoreParams) : Result Bool := do
   if p.t < 1#u32
@@ -1885,7 +1885,7 @@ def params.params_valid (p : params.CoreParams) : Result Bool := do
                         else ok true
 
 /-- [ml_dsa_pebble_core::params::valid_sigma]:
-    Source: 'core/src/params.rs', lines 207:0-209:1
+    Source: 'core/src/params.rs', lines 363:0-365:1
     Visibility: public -/
 def params.valid_sigma (sigma : Std.U64) : Result Bool := do
   if sigma >= 2#u64
@@ -1893,7 +1893,7 @@ def params.valid_sigma (sigma : Std.U64) : Result Bool := do
   else ok false
 
 /-- [ml_dsa_pebble_core::params::max_shares_per_party]:
-    Source: 'core/src/params.rs', lines 213:0-225:1
+    Source: 'core/src/params.rs', lines 369:0-381:1
     Visibility: public -/
 def params.max_shares_per_party
   (n : Std.U32) (t : Std.U32) : Result Std.U32 := do
@@ -1981,7 +1981,7 @@ def params.max_shares_per_party
         else ok 16#u32
 
 /-- [ml_dsa_pebble_core::params::per_party_z_bound]:
-    Source: 'core/src/params.rs', lines 231:0-241:1
+    Source: 'core/src/params.rs', lines 387:0-397:1
     Visibility: public -/
 def params.per_party_z_bound
   (p : params.CoreParams) (is_designated : Bool) : Result Std.I32 := do
@@ -2004,7 +2004,7 @@ def params.per_party_z_bound
   i3 + 1#i32
 
 /-- [ml_dsa_pebble_core::params::ad_verify_norm_sq_ok]:
-    Source: 'core/src/params.rs', lines 246:0-253:1
+    Source: 'core/src/params.rs', lines 402:0-409:1
     Visibility: public -/
 def params.ad_verify_norm_sq_ok
   (sq_norm : Std.U128) (sigma1 : Std.U64) (t : Std.U32) (k : Std.U32) :

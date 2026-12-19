@@ -6,11 +6,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 CORE_DIR="$(cd "$SCRIPT_DIR/../core" && pwd)"
 OUT_DIR="$SCRIPT_DIR/PebbleExtracted"
 
-CHARON="${CHARON:-/home/hand/tools/charon/charon}"
-AENEAS="${AENEAS:-/home/hand/tools/aeneas/aeneas}"
+CHARON="${CHARON:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/charon/bin/charon}"
+AENEAS="${AENEAS:-$REPO_ROOT/slh-dsa/proofs/.tools/aeneas/bin/aeneas}"
 
 if [ ! -x "$CHARON" ] || [ ! -x "$AENEAS" ]; then
   echo "ERROR: Charon ($CHARON) or Aeneas ($AENEAS) not found" >&2
