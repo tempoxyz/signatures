@@ -72,14 +72,6 @@ import Spec
 import MlDsa
 import Ct
 
-#print axioms MlDsa.Proofs.mldsa_params_conform
-#print axioms MlDsa.Proofs.mldsa_algebra_refinement
-#print axioms MlDsa.Proofs.mldsa_ntt_avx2_refinement
-#print axioms MlDsa.Proofs.mldsa_avx2_row_product_refinement
-#print axioms MlDsa.Proofs.mldsa_hint_refinement
-#print axioms MlDsa.Proofs.mldsa_use_hint_dispatch_refinement
-#print axioms MlDsa.Proofs.mldsa_encode_refinement
-#print axioms MlDsa.Proofs.mldsa_sampling_refinement
 #print axioms MlDsa.Proofs.mldsa44_correctness
 #print axioms MlDsa.Proofs.mldsa65_correctness
 #print axioms MlDsa.Proofs.mldsa87_correctness

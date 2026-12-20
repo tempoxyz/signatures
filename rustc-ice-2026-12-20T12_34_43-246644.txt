@@ -1,0 +1,72 @@
+thread 'opt 2mc3titdfzxn5qftmgojzzsjv' panicked at crates/codegen/src/regalloc.rs:2819:17:
+vreg is used without a definition on some path
+stack backtrace:
+   0:     0x7f33703dad95 - <std[75d981f13140cbe0]::backtrace::Backtrace>::create
+   1:     0x7f33703dace5 - <std[75d981f13140cbe0]::backtrace::Backtrace>::force_capture
+   2:     0x7f336f16ed62 - std[75d981f13140cbe0]::panicking::update_hook::<alloc[6f8a4980a9e162d9]::boxed::Box<rustc_driver_impl[7cdb0ac5bbe8c2e5]::install_ice_hook::{closure#1}>>::{closure#0}
+   3:     0x7f33703f0a82 - std[75d981f13140cbe0]::panicking::panic_with_hook
+   4:     0x7f33703cde74 - std[75d981f13140cbe0]::panicking::panic_handler::{closure#0}
+   5:     0x7f33703c5279 - std[75d981f13140cbe0]::sys::backtrace::__rust_end_short_backtrace::<std[75d981f13140cbe0]::panicking::panic_handler::{closure#0}, !>
+   6:     0x7f33703cfb9d - __rustc[8c8e3d3194b7583f]::rust_begin_unwind
+   7:     0x7f336cd238fc - core[ab2f8d7ac3290d3a]::panicking::panic_fmt
+   8:     0x7f335805d7e2 - <nanorust_codegen[a67d4959913b8576]::regalloc::RegallocScratch>::liveness_and_ranges::<nanorust_x86_64[965317faafea726e]::minst::MInst>
+   9:     0x7f3358061d0a - <nanorust_codegen[a67d4959913b8576]::regalloc::RegallocScratch>::allocate::<nanorust_x86_64[965317faafea726e]::minst::MInst>
+  10:     0x7f335807c30d - <nanorust_x86_64[965317faafea726e]::compile::Compiler>::compile_inner
+  11:     0x7f335807f59b - <nanorust_x86_64[965317faafea726e]::compile::Compiler>::compile_function
+  12:     0x7f3357e2dc27 - <nanorust_backend[c74752f2fb85b3eb]::X86Generator>::compile
+  13:     0x7f3357e31be9 - <nanorust_backend[c74752f2fb85b3eb]::X86Generator as nanorust_backend[c74752f2fb85b3eb]::CodeGenerator>::compile_function
+  14:     0x7f33574befc1 - rustc_codegen_nanorust[eea5efbedbbbf2fe]::fncache::compile_owned_with_mono
+  15:     0x7f335771f509 - rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::emit_module
+  16:     0x7f3357740883 - <rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver as rustc_codegen_ssa[a279203ad243230d]::traits::write::WriteBackendMethods>::codegen
+  17:     0x7f335759ff81 - rustc_codegen_ssa[a279203ad243230d]::back::write::execute_optimize_work_item::<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>
+  18:     0x7f335747f18d - std[75d981f13140cbe0]::sys::backtrace::__rust_begin_short_backtrace::<rustc_codegen_ssa[a279203ad243230d]::back::write::spawn_work<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>::{closure#2}, ()>
+  19:     0x7f33575a2be6 - <std[75d981f13140cbe0]::thread::lifecycle::spawn_unchecked<rustc_codegen_ssa[a279203ad243230d]::back::write::spawn_work<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>::{closure#2}, ()>::{closure#1} as core[ab2f8d7ac3290d3a]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  20:     0x7f3371d860ad - <std[75d981f13140cbe0]::sys::thread::unix::Thread>::new::thread_start
+  21:     0x7f336ae82eda - <unknown>
+  22:     0x7f336af1670c - <unknown>
+  23:                0x0 - <unknown>
+
+
+rustc version: 1.102.0-nightly (8eb778d04 2026-11-12)
+platform: x86_64-unknown-linux-gnuthread 'coordinator' panicked at /opt/hand-tools/.rustup/toolchains/nightly-2026-11-13-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_codegen_ssa/src/back/write.rs:1698:29:
+worker thread panicked
+stack backtrace:
+   0:     0x7f33703dad95 - <std[75d981f13140cbe0]::backtrace::Backtrace>::create
+   1:     0x7f33703dace5 - <std[75d981f13140cbe0]::backtrace::Backtrace>::force_capture
+   2:     0x7f336f16ed62 - std[75d981f13140cbe0]::panicking::update_hook::<alloc[6f8a4980a9e162d9]::boxed::Box<rustc_driver_impl[7cdb0ac5bbe8c2e5]::install_ice_hook::{closure#1}>>::{closure#0}
+   3:     0x7f33703f0a82 - std[75d981f13140cbe0]::panicking::panic_with_hook
+   4:     0x7f336ff80067 - std[75d981f13140cbe0]::panicking::begin_panic::<alloc[6f8a4980a9e162d9]::string::String>::{closure#0}
+   5:     0x7f336ff7dfe6 - std[75d981f13140cbe0]::sys::backtrace::__rust_end_short_backtrace::<std[75d981f13140cbe0]::panicking::begin_panic<alloc[6f8a4980a9e162d9]::string::String>::{closure#0}, !>
+   6:     0x7f336ff7d6a5 - std[75d981f13140cbe0]::panicking::begin_panic::<alloc[6f8a4980a9e162d9]::string::String>
+   7:     0x7f336c95b427 - rustc_span[e66a16c774821dd5]::macros::bug_impl
+   8:     0x7f335748281c - std[75d981f13140cbe0]::sys::backtrace::__rust_begin_short_backtrace::<rustc_codegen_ssa[a279203ad243230d]::back::write::start_executing_work<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>::{closure#3}, core[ab2f8d7ac3290d3a]::result::Result<rustc_codegen_ssa[a279203ad243230d]::back::write::MaybeLtoModules<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>, ()>>
+   9:     0x7f33575a3017 - <std[75d981f13140cbe0]::thread::lifecycle::spawn_unchecked<rustc_codegen_ssa[a279203ad243230d]::back::write::start_executing_work<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>::{closure#3}, core[ab2f8d7ac3290d3a]::result::Result<rustc_codegen_ssa[a279203ad243230d]::back::write::MaybeLtoModules<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>, ()>>::{closure#1} as core[ab2f8d7ac3290d3a]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  10:     0x7f3371d860ad - <std[75d981f13140cbe0]::sys::thread::unix::Thread>::new::thread_start
+  11:     0x7f336ae82eda - <unknown>
+  12:     0x7f336af1670c - <unknown>
+  13:                0x0 - <unknown>
+thread 'rustc' panicked at /opt/hand-tools/.rustup/toolchains/nightly-2026-11-13-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_codegen_ssa/src/back/write.rs:2125:17:
+panic during codegen/LLVM phase
+stack backtrace:
+   0:     0x7f33703dad95 - <std[75d981f13140cbe0]::backtrace::Backtrace>::create
+   1:     0x7f33703dace5 - <std[75d981f13140cbe0]::backtrace::Backtrace>::force_capture
+   2:     0x7f336f16ed62 - std[75d981f13140cbe0]::panicking::update_hook::<alloc[6f8a4980a9e162d9]::boxed::Box<rustc_driver_impl[7cdb0ac5bbe8c2e5]::install_ice_hook::{closure#1}>>::{closure#0}
+   3:     0x7f33703f0a82 - std[75d981f13140cbe0]::panicking::panic_with_hook
+   4:     0x7f336ff80067 - std[75d981f13140cbe0]::panicking::begin_panic::<alloc[6f8a4980a9e162d9]::string::String>::{closure#0}
+   5:     0x7f336ff7dfe6 - std[75d981f13140cbe0]::sys::backtrace::__rust_end_short_backtrace::<std[75d981f13140cbe0]::panicking::begin_panic<alloc[6f8a4980a9e162d9]::string::String>::{closure#0}, !>
+   6:     0x7f336ff7d6a5 - std[75d981f13140cbe0]::panicking::begin_panic::<alloc[6f8a4980a9e162d9]::string::String>
+   7:     0x7f336c95b427 - rustc_span[e66a16c774821dd5]::macros::bug_impl
+   8:     0x7f33577468a2 - <rustc_session[fcdc9b5c7245bf8]::session::Session>::time::<rustc_codegen_ssa[a279203ad243230d]::back::write::MaybeLtoModules<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>, <rustc_codegen_ssa[a279203ad243230d]::back::write::OngoingCodegen<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>>::join::{closure#0}>
+   9:     0x7f33575a6391 - <rustc_codegen_ssa[a279203ad243230d]::back::write::OngoingCodegen<rustc_codegen_nanorust[eea5efbedbbbf2fe]::driver::Driver>>::join
+  10:     0x7f335773a24b - <rustc_codegen_nanorust[eea5efbedbbbf2fe]::NanorustBackend as rustc_codegen_ssa[a279203ad243230d]::traits::backend::CodegenBackend>::join_codegen
+  11:     0x7f3371f82f2e - <rustc_interface[2cc45a980df577dc]::queries::Linker>::link
+  12:     0x7f3371d0189c - rustc_interface[2cc45a980df577dc]::interface::run_compiler::<(), rustc_driver_impl[7cdb0ac5bbe8c2e5]::compiler_entrypoint::{closure#0}>::{closure#2}
+  13:     0x7f336f18365a - <rustc_thread_pool[b052d78466b138c3]::job::StackJob<rustc_thread_pool[b052d78466b138c3]::latch::LatchRef<rustc_thread_pool[b052d78466b138c3]::latch::LockLatch>, <rustc_thread_pool[b052d78466b138c3]::registry::Registry>::in_worker_cold<<rustc_thread_pool[b052d78466b138c3]::thread_pool::ThreadPool>::install<rustc_interface[2cc45a980df577dc]::util::run_in_thread_pool_with_globals<rustc_interface[2cc45a980df577dc]::interface::run_compiler<(), rustc_driver_impl[7cdb0ac5bbe8c2e5]::compiler_entrypoint::{closure#0}>::{closure#2}, ()>::{closure#6}::{closure#0}::{closure#1}::{closure#0}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()> as rustc_thread_pool[b052d78466b138c3]::job::Job>::execute
+  14:     0x7f3370077027 - <rustc_thread_pool[b052d78466b138c3]::registry::WorkerThread>::wait_or_steal_until_cold
+  15:     0x7f3370075b56 - <rustc_thread_pool[b052d78466b138c3]::registry::ThreadBuilder>::run
+  16:     0x7f336f165f7c - std[75d981f13140cbe0]::sys::backtrace::__rust_begin_short_backtrace::<<rustc_thread_pool[b052d78466b138c3]::ThreadPoolBuilder>::build_scoped<rustc_interface[2cc45a980df577dc]::util::run_in_thread_pool_with_globals<rustc_interface[2cc45a980df577dc]::interface::run_compiler<(), rustc_driver_impl[7cdb0ac5bbe8c2e5]::compiler_entrypoint::{closure#0}>::{closure#2}, ()>::{closure#6}::{closure#0}::{closure#0}, rustc_interface[2cc45a980df577dc]::util::run_in_thread_pool_with_globals<rustc_interface[2cc45a980df577dc]::interface::run_compiler<(), rustc_driver_impl[7cdb0ac5bbe8c2e5]::compiler_entrypoint::{closure#0}>::{closure#2}, ()>::{closure#6}::{closure#0}::{closure#1}, ()>::{closure#0}::{closure#0}::{closure#0}, ()>
+  17:     0x7f336f170c6a - <std[75d981f13140cbe0]::thread::lifecycle::spawn_unchecked<<rustc_thread_pool[b052d78466b138c3]::ThreadPoolBuilder>::build_scoped<rustc_interface[2cc45a980df577dc]::util::run_in_thread_pool_with_globals<rustc_interface[2cc45a980df577dc]::interface::run_compiler<(), rustc_driver_impl[7cdb0ac5bbe8c2e5]::compiler_entrypoint::{closure#0}>::{closure#2}, ()>::{closure#6}::{closure#0}::{closure#0}, rustc_interface[2cc45a980df577dc]::util::run_in_thread_pool_with_globals<rustc_interface[2cc45a980df577dc]::interface::run_compiler<(), rustc_driver_impl[7cdb0ac5bbe8c2e5]::compiler_entrypoint::{closure#0}>::{closure#2}, ()>::{closure#6}::{closure#0}::{closure#1}, ()>::{closure#0}::{closure#0}::{closure#0}, ()>::{closure#1} as core[ab2f8d7ac3290d3a]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  18:     0x7f3371d860ad - <std[75d981f13140cbe0]::sys::thread::unix::Thread>::new::thread_start
+  19:     0x7f336ae82eda - <unknown>
+  20:     0x7f336af1670c - <unknown>
+  21:                0x0 - <unknown>

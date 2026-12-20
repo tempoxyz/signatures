@@ -4,12 +4,14 @@ This directory houses four distinct categories of Lean 4 formal proofs. Every su
 
 ## Proof Inventory & Target Classification
 
-### (a) Live RustCrypto `slh-dsa` — Charon + Aeneas Lean 4 Extraction
-Theorems proved directly over the Aeneas Lean 4 extraction of the **live in-repo RustCrypto `slh-dsa` crate** (`slh-dsa/src/`):
+### (a) Live RustCrypto `slh-dsa` — Charon + Aeneas Lean 4 Extraction (Portable `keccak_backend = "soft"` Build Only)
+Theorems proved directly over the Aeneas Lean 4 extraction of the **live in-repo RustCrypto `slh-dsa` crate** (`slh-dsa/src/`).
+
+**Scope:** Extraction compiles with `RUSTFLAGS='--cfg keccak_backend="soft"'`, so the proofs in `lean-extracted/` cover the **portable Keccak build only** (they do **not** cover the shipped SIMD/parallel Keccak backends).
 
 | Directory | Verified Target | Theorems & Axioms | Gate Command |
 |---|---|---|---|
-| `lean-extracted/` (+ `extract-harness/`, `aeneas-patches/`) | Live RustCrypto `slh-dsa` crate extracted via Charon `--monomorphize` + patched Aeneas (patches `0001`–`0029`) | 20 theorems (`SlhDsaExtracted.Proofs.*`) covering `VerifyingKey` extraction, `SigningKey::ct_eq` exactness/reflexivity/symmetry, `PartialEq` on keys & signatures, byte serialization/deserialization, and roundtrip proofs for `Shake128s` and `Sha2_128s`. Axioms strictly `{propext, Classical.choice, Quot.sound}`; 0 `sorry`. | `./slh-dsa/proofs/lean-extracted/check.sh` |
+| `lean-extracted/` (+ `extract-harness/`, `aeneas-patches/`) | Live RustCrypto `slh-dsa` crate (portable `keccak_backend = "soft"` build) extracted via Charon `--monomorphize` + patched Aeneas (patches `0001`–`0032`; 194/194 transparent + 190/190 opaque functions) | **62** audited theorems covering end-to-end `SLH-DSA-SHAKE-128s` verification refinement and unconditional panic freedom against VCVio `SLHDSA.External.verifyPureWire` and `SLHDSA.External.verifyInternalWire` at `SLHDSA.Concrete.approvedWireCodec` / `approvedPrimitives` (decoding, Keccak/SHAKE256, `H_msg`/`T_l`/`F`/`H`, batched `f_chains`/`f_many`/`h_many`, FORS, WOTS+, XMSS, hypertree, context framing), plus `SigningKey::ct_eq`, `PartialEq`, and `Shake128s`/`Sha2_128s` serialization roundtrips. All external models are documented in `lean-extracted/TRUSTED.md`. Axioms strictly `{propext, Classical.choice, Quot.sound}`; 0 `sorry`. | `./slh-dsa/proofs/lean-extracted/check.sh` |
 
 ### (b) Live RustCrypto `slh-dsa` — Compiled x86-64 ELF Binary & CT Trace Proof
 Theorems proved directly over the **compiled x86-64 machine code** reproducibly built from the **live in-repo RustCrypto `slh-dsa` crate** (with `keccak` patched to `tempoxyz/sponges` `keccak/first-block`):
@@ -43,6 +45,6 @@ Formal FIPS 205 specifications, Aeneas functional/CT proofs for the `rust-pq` ex
 | `quantum/` | Quantum Random Oracle Model (QROM) security proofs for SLH-DSA | `./slh-dsa/proofs/quantum/scripts/check-integration.sh` |
 
 ## Tool Dependencies (Fetched on Demand)
-- **Patched Aeneas Lean library** (`.tools/aeneas`): `./slh-dsa/proofs/scripts/setup-aeneas-lean.sh` (clones Aeneas `2e3d4488` and applies `aeneas-patches/0001..0029`).
+- **Patched Aeneas Lean library** (`.tools/aeneas`): `./slh-dsa/proofs/scripts/setup-aeneas-lean.sh` (clones Aeneas `2e3d4488` and applies `aeneas-patches/0001..0032`).
 - **Pinned Janus x86-64 semantics** (`.tools/Janus`): `./slh-dsa/proofs/lean-bin-x86/setup-janus.sh` (clones `Giulio2002/Janus` @ `119fccca` and builds `Janus`).
-- **Pinned VCVio** (`.tools/VCVio-upstream`): `./slh-dsa/proofs/scripts/setup-vcvio.sh` (pinned in `vcvio.rev`).
+- **Pinned VCVio** (`.tools/VCVio-upstream`): `./slh-dsa/proofs/scripts/setup-vcvio.sh` (clones `tempoxyz/VCVio` @ `836385b6452c73270942f435f0493415214b3cc7`, pinned in `vcvio.rev`).

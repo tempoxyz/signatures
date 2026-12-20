@@ -6,6 +6,12 @@ import MlDsaExtracted.UseHintSpec
 import MlDsaExtracted.W1EncodeSpec
 import MlDsaExtracted.ShakeSpec
 import MlDsaExtracted.SamplingSpec
+import MlDsaExtracted.NttPortableSpec
+import MlDsaExtracted.NttAvx2Spec
+import MlDsaExtracted.NttAvx2TopSpec
+import MlDsaExtracted.NttAvx2InvSpec
+import MlDsaExtracted.VcvioVerifyBridge
+import MlDsaExtracted.VerifyInternalSpec
 
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
@@ -87,3 +93,18 @@ import MlDsaExtracted.SamplingSpec
 #print axioms MlDsaExtracted.SamplingSpec.coeff_from_three_bytes_spec
 #print axioms MlDsaExtracted.SamplingSpec.sample_in_ball_refines_vcvio
 #print axioms MlDsaExtracted.SamplingSpec.expand_a_refines_vcvio
+#print axioms MlDsaExtracted.NttPortableSpec.montgomery_ntt_spec
+#print axioms MlDsaExtracted.NttPortableSpec.montgomery_ntt_inverse_spec
+#print axioms MlDsaExtracted.NttPortableSpec.dot_minus_portable_spec
+#print axioms MlDsaExtracted.NttAvx2Spec.avx2_dot_minus_spec
+#print axioms MlDsaExtracted.NttAvx2Spec.ml_dsa_dot_minus_spec
+#print axioms MlDsaExtracted.NttAvx2TopSpec.avx2_ntt_spec
+#print axioms MlDsaExtracted.NttAvx2InvSpec.avx2_ntt_inverse_spec
+#print axioms MlDsaExtracted.NttAvx2InvSpec.ml_dsa_ntt_polynomial_spec
+#print axioms MlDsaExtracted.NttAvx2InvSpec.ml_dsa_ntt_inverse_polynomial_spec
+#print axioms MlDsaExtracted.VcvioVerifyBridge.pkEncode_pkDecode_mldsa65
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_ntt_vector_1_spec
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_ntt_vector_2_spec
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_refines_vcvio
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_panic_free
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_sound

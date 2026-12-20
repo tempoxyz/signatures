@@ -10,3 +10,13 @@ import MlDsaExtracted.W1EncodeSpec
 import MlDsaExtracted.ShakeSpec
 import MlDsaExtracted.VcvioSamplingBridge
 import MlDsaExtracted.SamplingSpec
+import MlDsaExtracted.VcvioNttBridge
+import MlDsaExtracted.MontSpec
+import MlDsaExtracted.ZetasSpec
+import MlDsaExtracted.NttPortableSpec
+import MlDsaExtracted.NttAvx2Spec
+import MlDsaExtracted.NttAvx2NttSpec
+import MlDsaExtracted.NttAvx2TopSpec
+import MlDsaExtracted.NttAvx2InvSpec
+import MlDsaExtracted.VcvioVerifyBridge
+import MlDsaExtracted.VerifyInternalSpec

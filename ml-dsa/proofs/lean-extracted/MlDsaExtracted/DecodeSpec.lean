@@ -759,7 +759,8 @@ private theorem simple_bit_unpack_vec_loop_spec (enc : Array Std.U8 1920#usize)
       (∀ i, (hi : i < 6) →
         if lo.val ≤ i then
           toVcvioPoly (res.val[i]'(by rw [res.property]; exact hi)) =
-            MLDSA.Concrete.polyT1Unpack (sliceByteArray (arrayToByteArray enc) (i * 320) 320)
+            MLDSA.Concrete.polyT1Unpack (sliceByteArray (arrayToByteArray enc) (i * 320) 320) ∧
+          (∀ k (hk : k < 256), ((res.val[i]'(by rw [res.property]; exact hi)).val[k]'(by rw [(res.val[i]'_).property]; exact hk)).val < 1024)
         else
           res.val[i]'(by rw [res.property]; exact hi) = out.val[i]'(by rw [out.property]; exact hi)) := by
   suffices ∀ (rem : Nat) (lo : Usize) (hrem : rem = 6 - lo.val) (hlo : lo.val ≤ 6)
@@ -769,7 +770,8 @@ private theorem simple_bit_unpack_vec_loop_spec (enc : Array Std.U8 1920#usize)
         (∀ i, (hi : i < 6) →
           if lo.val ≤ i then
             toVcvioPoly (res.val[i]'(by rw [res.property]; exact hi)) =
-              MLDSA.Concrete.polyT1Unpack (sliceByteArray (arrayToByteArray enc) (i * 320) 320)
+              MLDSA.Concrete.polyT1Unpack (sliceByteArray (arrayToByteArray enc) (i * 320) 320) ∧
+            (∀ k (hk : k < 256), ((res.val[i]'(by rw [res.property]; exact hi)).val[k]'(by rw [(res.val[i]'_).property]; exact hk)).val < 1024)
           else
             res.val[i]'(by rw [res.property]; exact hi) = out.val[i]'(by rw [out.property]; exact hi)) by
     exact this (6 - lo.val) lo rfl hlo out
@@ -800,7 +802,7 @@ private theorem simple_bit_unpack_vec_loop_spec (enc : Array Std.U8 1920#usize)
       change min (off_end.val - off.val) (1920 - off.val) = 320; omega
     obtain ⟨s_dst, back, hmut, hcopy_s, hback_val⟩ := ha_as_mut_slice_copy_ok pe0 sub hsub_len
     let pe1 : Array Std.U8 320#usize := back sub
-    obtain ⟨p, hp_ok, hp_eq, _⟩ := simple_bit_unpack_refines_vcvio pe1
+    obtain ⟨p, hp_ok, hp_eq, hp_lt⟩ := simple_bit_unpack_refines_vcvio pe1
     have hlo6 : lo.val < out.val.length := by rw [out.property]; change lo.val < 6; omega
     let out1 : module_lattice.algebra.Vector_2 :=
       Array.from (out.val.set lo.val p) (by rw [List.length_set]; exact out.property)
@@ -842,7 +844,9 @@ private theorem simple_bit_unpack_vec_loop_spec (enc : Array Std.U8 1920#usize)
         rw [hres]
         have hset : out1.val[i]'(by rw [out1.property]; exact hi) = p := by
           simp [out1, hieq, List.getElem_set_self]
-        rw [hset, hp_eq, hieq]
+        rw [hset]
+        refine ⟨?_, hp_lt⟩
+        rw [hp_eq, hieq]
         apply congrArg MLDSA.Concrete.polyT1Unpack
         rw [show sliceByteArray (arrayToByteArray enc) (lo.val * 320) 320 =
               sliceByteArray (arrayToByteArray enc) (lo.val * 320) (320#usize).val from rfl,
@@ -898,7 +902,35 @@ theorem decode_t1_refines_vcvio (enc : Array Std.U8 1920#usize) :
     have hlhs : (toVcvioT1 t1).get ⟨i, hi⟩ = toVcvioPoly (t1.val[i]'(by rw [t1.property]; exact hi6)) := by
       unfold toVcvioT1; exact Vector.get_ofFn _ ⟨i, hi6⟩
     rw [hlhs, Vector.get_ofFn]
-    exact hti
+    exact hti.1
+
+theorem decode_t1_lt_1024 (enc : Array Std.U8 1920#usize) (t1 : module_lattice.algebra.Vector_2)
+    (h : ml_dsa.MlDsa65.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1 enc = ok t1) :
+    ∀ (r : Fin 6) (j : Fin 256),
+      ((t1.val[r.val]'(by rw [t1.property]; exact r.isLt)).val[j.val]'(by rw [(t1.val[r.val]'_).property]; exact j.isLt)).val < 1024 := by
+  have h6 : typenum.uint.UInt_9.Insts.TypenumMarker_traitsUnsigned.USIZE = 6#usize := by
+    unfold typenum.uint.UInt_9.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
+  have h320 : typenum.uint.UInt_109.Insts.TypenumMarker_traitsUnsigned.USIZE = 320#usize := by
+    unfold typenum.uint.UInt_109.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
+  have hout0 : ∃ v0 : module_lattice.algebra.Vector_2,
+      module_lattice.algebra.Vector_2.Insts.CoreDefaultDefault.default = ok v0 := by
+    unfold module_lattice.algebra.Vector_2.Insts.CoreDefaultDefault.default
+    exact ⟨Array.repeat 6#usize (Array.repeat 256#usize 0#u32),
+      by simp [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default]⟩
+  obtain ⟨v0, hv0⟩ := hout0
+  obtain ⟨t1', hloop, ht1_get⟩ := simple_bit_unpack_vec_loop_spec enc 0#usize (by decide) v0
+  have hdec : ml_dsa.MlDsa65.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1 enc = ok t1' := by
+    unfold ml_dsa.MlDsa65.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1 ml_dsa.encode.simple_bit_unpack_vec
+    rw [h6, h320]
+    have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 6#usize } : core.ops.range.Range Std.Usize) =
+        ok { start := 0#usize, «end» := 6#usize } := rfl
+    apply bind_step hv0; apply bind_step hiter; exact hloop
+  rw [hdec] at h; simp only [ok.injEq] at h; subst h
+  intro r j
+  have hti := ht1_get r.val r.isLt
+  have h0 : (0#usize).val = 0 := rfl
+  rw [h0] at hti; simp only [Nat.zero_le, ↓reduceIte] at hti
+  exact hti.2 j.val j.isLt
 
 /-- Extracted `ml_dsa_65_vk_try_from` rejects every byte slice whose length is not 1952,
     matching `MLDSA.Concrete.pkDecodeChecked mldsa65`. -/

@@ -2,3 +2,9 @@ import SlhDsaExtracted.Types
 import SlhDsaExtracted.Funs
 import SlhDsaExtracted.Proofs
 import SlhDsaExtracted.DecodeSpec
+import SlhDsaExtracted.ShakeSpec
+import SlhDsaExtracted.HashSuiteSpec
+import SlhDsaExtracted.UtilSpec
+import SlhDsaExtracted.ChainsSpec
+import SlhDsaExtracted.ForsWotsSpec
+import SlhDsaExtracted.VerifySpec
