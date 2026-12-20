@@ -4,6 +4,7 @@ import MlDsaExtracted.HintDecodeSpec
 import MlDsaExtracted.SigDecodeSpec
 import MlDsaExtracted.UseHintSpec
 import MlDsaExtracted.W1EncodeSpec
+import MlDsaExtracted.ShakeSpec
 
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
@@ -68,3 +69,16 @@ import MlDsaExtracted.W1EncodeSpec
 #print axioms MlDsaExtracted.UseHintSpec.hint_use_hint_refines_vcvio
 #print axioms MlDsaExtracted.W1EncodeSpec.simple_bit_pack_refines_vcvio
 #print axioms MlDsaExtracted.W1EncodeSpec.encode_w1_refines_vcvio
+#print axioms MlDsaExtracted.ShakeSpec.keccak_p_inline_refines_vcvio
+#print axioms MlDsaExtracted.ShakeSpec.keccak_p_refines_vcvio
+#print axioms MlDsaExtracted.ShakeSpec.shake256_default_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_default_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_absorb_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_absorb_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_from_absorbing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_from_squeezing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_squeeze_from_absorbing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_squeeze_from_squeezing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_new_64_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_new_48_spec
+#print axioms MlDsaExtracted.ShakeSpec.mu_builder_internal_refines_vcvio

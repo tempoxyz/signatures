@@ -31,11 +31,6 @@ def ofLanes32 (l0 l1 l2 l3 l4 l5 l6 l7 : BitVec 32) : BitVec 256 :=
 def ofLanes64 (l0 l1 l2 l3 : BitVec 64) : BitVec 256 :=
   (((l3 ++ l2) ++ l1) ++ l0)
 
-def core.core_arch.x86.avx._mm256_loadu_si256
-    (p : ConstRawPtr CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
-  ok p.v
-
 def core.core_arch.x86.avx2._mm256_sub_epi32
     (a b : CoreArch.core.core_arch.x86.__m256i) :
     Result CoreArch.core.core_arch.x86.__m256i :=
@@ -148,13 +143,6 @@ def core.core_arch.x86.avx2._mm256_permute2x128_si256_1
   ok ⟨ofLanes64
     (getLane64 a.bits 2) (getLane64 a.bits 3)
     (getLane64 b.bits 2) (getLane64 b.bits 3)⟩
-
-def core.slice.SliceI32.as_ptr (s : Slice Std.I32) : Result (ConstRawPtr Std.I32) :=
-  ok ⟨s.val.getD 0 0#i32⟩
-
-def core.ptr.const_ptr.RawPtrConstI32.cast
-    (p : ConstRawPtr Std.I32) : Result (ConstRawPtr CoreArch.core.core_arch.x86.__m256i) :=
-  ok ⟨⟨BitVec.ofNat 256 p.v.bv.toNat⟩⟩
 
 -- Runtime CPUID probe (abstract target feature flag from Aeneas.Std.TargetFeature)
 noncomputable def ml_dsa.ntt.avx2_cpuid.init_get : Result Bool :=
@@ -599,14 +587,10 @@ def spongeSqueezeVec (perm : Array Std.U64 25#usize → Result (Array Std.U64 25
     Result (sponge_cursor.SpongeCursor × Array Std.U64 25#usize × { l : List Std.U8 // l.length = n })
   | 0, pos, st => ok ({ pos := pos }, st, ⟨[], rfl⟩)
   | n + 1, pos, st => do
-    let (pos', st') ←
-      if pos = 136 then do
-        let st1 ← perm st
-        ok (0, st1)
-      else
-        ok (pos, st)
-    let b := spongeGetByte st' pos'
-    let (cur'', st'', restSub) ← spongeSqueezeVec perm n (pos' + 1) st'
+    let st' ← if pos = 0 then perm st else ok st
+    let b := spongeGetByte st' pos
+    let nextPos := if pos + 1 = 136 then 0 else pos + 1
+    let (cur'', st'', restSub) ← spongeSqueezeVec perm n nextPos st'
     ok (cur'', st'', ⟨b :: restSub.val, by simp [restSub.property]⟩)
 
 def sponge_cursor.SpongeCursor136.squeeze_read_u64_le
@@ -656,14 +640,10 @@ def spongeSqueezeVec168 (perm : Array Std.U64 25#usize → Result (Array Std.U64
     Result (sponge_cursor.SpongeCursor_1 × Array Std.U64 25#usize × { l : List Std.U8 // l.length = n })
   | 0, pos, st => ok ({ pos := pos }, st, ⟨[], rfl⟩)
   | n + 1, pos, st => do
-    let (pos', st') ←
-      if pos = 168 then do
-        let st1 ← perm st
-        ok (0, st1)
-      else
-        ok (pos, st)
-    let b := spongeGetByte st' pos'
-    let (cur'', st'', restSub) ← spongeSqueezeVec168 perm n (pos' + 1) st'
+    let st' ← if pos = 0 then perm st else ok st
+    let b := spongeGetByte st' pos
+    let nextPos := if pos + 1 = 168 then 0 else pos + 1
+    let (cur'', st'', restSub) ← spongeSqueezeVec168 perm n nextPos st'
     ok (cur'', st'', ⟨b :: restSub.val, by simp [restSub.property]⟩)
 
 def sponge_cursor.SpongeCursor_1168.squeeze_read_u64_le

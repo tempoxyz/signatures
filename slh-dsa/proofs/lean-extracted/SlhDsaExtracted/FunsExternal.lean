@@ -201,14 +201,10 @@ def spongeSqueezeVec (perm : Array Std.U64 25#usize → Result (Array Std.U64 25
     Result (sponge_cursor.SpongeCursor × Array Std.U64 25#usize × { l : List Std.U8 // l.length = n })
   | 0, pos, st => ok ({ pos := pos }, st, ⟨[], rfl⟩)
   | n + 1, pos, st => do
-    let (pos', st') ←
-      if pos = 136 then do
-        let st1 ← perm st
-        ok (0, st1)
-      else
-        ok (pos, st)
-    let b := spongeGetByte st' pos'
-    let (cur'', st'', restSub) ← spongeSqueezeVec perm n (pos' + 1) st'
+    let st' ← if pos = 0 then perm st else ok st
+    let b := spongeGetByte st' pos
+    let nextPos := if pos + 1 = 136 then 0 else pos + 1
+    let (cur'', st'', restSub) ← spongeSqueezeVec perm n nextPos st'
     ok (cur'', st'', ⟨b :: restSub.val, by simp [restSub.property]⟩)
 
 def sponge_cursor.SpongeCursor136.squeeze_read_u64_le

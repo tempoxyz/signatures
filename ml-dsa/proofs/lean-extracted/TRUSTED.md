@@ -11,7 +11,6 @@ Every external type in `TypesExternal.lean` and external function in `FunsExtern
 - `core.array.iter.IntoIter_2`: Remaining list of `u32` values for `core::array::iter::IntoIter<u32, 256>`.
 
 ## `FunsExternal.lean`
-- `core.core_arch.x86.avx._mm256_loadu_si256`: Loads a `__m256i` value from `ConstRawPtr __m256i` (currently single-element raw-pointer model; note `SliceI32.as_ptr` / `RawPtrConstI32.cast` below).
 - `core.core_arch.x86.avx2._mm256_sub_epi32`: Intel SDM 8×32-bit lane-wise wrapping subtraction on `BitVec 256`.
 - `core.core_arch.x86.avx2._mm256_sub_epi64`: Intel SDM 4×64-bit lane-wise wrapping subtraction on `BitVec 256`.
 - `core.core_arch.x86.avx2._mm256_mul_epi32`: Intel SDM signed 32×32→64-bit multiplication on even lanes (0, 2, 4, 6) of `BitVec 256`.
@@ -21,7 +20,6 @@ Every external type in `TypesExternal.lean` and external function in `FunsExtern
 - `core.core_arch.x86.avx2._mm256_unpacklo_epi32` / `_mm256_unpackhi_epi32`: Intel SDM 128-bit lane-local 32-bit interleave low/high.
 - `core.core_arch.x86.avx2._mm256_unpacklo_epi64` / `_mm256_unpackhi_epi64`: Intel SDM 128-bit lane-local 64-bit interleave low/high.
 - `core.core_arch.x86.avx2._mm256_permute2x128_si256` (`0x20`) / `_1` (`0x31`): Intel SDM 128-bit lane permute selecting low/high halves.
-- `core.slice.SliceI32.as_ptr` / `core.ptr.const_ptr.RawPtrConstI32.cast`: Stub raw-pointer cast for AVX2 `Lanes::factor` / `coefficients` (only on the `avx2` path; must be replaced by `CoreArch.bitcast` or memory-backed load before claiming AVX2 NTT equivalence).
 - `ml_dsa.ntt.avx2_cpuid.{init_get, get}`: Runtime AVX2 CPUID probe modeled via `Aeneas.Std.target_feature_enabled "avx2"`.
 - `I64.Insts.CoreConvertFromU32.from`: Lossless widening cast `u32 -> i64`.
 - `I32.Insts.CoreOpsArith{Add,Sub}I32.{add,sub}` / `CoreOpsBitBitAndI32.bitand`: Standard `i32` checked add/sub and bitwise AND.

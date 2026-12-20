@@ -52,6 +52,16 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 # Align module import prefix with MlDsaExtracted
 sed -i 's/MlDsaExtractHarness\./MlDsaExtracted./g' "$TMP_DIR/out/Types.lean" "$TMP_DIR/out/Funs.lean"
+# Fill empty stub Clone impl emitted by Charon for [i32; 8] (transmuted to __m256i)
+python3 -c '
+p = "'"$TMP_DIR/out/Funs.lean"'"
+s = open(p).read()
+s = s.replace(
+  "def ArrayI328.Insts.CoreCloneClone : core.clone.Clone (Array Std.I32 8#usize)\n  := {\n}",
+  "def ArrayI328.Insts.CoreCloneClone : core.clone.Clone (Array Std.I32 8#usize)\n  := {\n  clone := fun x => ok x\n}"
+)
+open(p, "w").write(s)
+'
 
 if [ "${1:-}" = "--check" ]; then
   diff -u "$OUT_DIR/Types.lean" "$TMP_DIR/out/Types.lean"

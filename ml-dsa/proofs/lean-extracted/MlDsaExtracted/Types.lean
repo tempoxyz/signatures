@@ -46,7 +46,7 @@ def module_lattice.montgomery.ntt_inverse.closure :=
   Array module_lattice.algebra.Elem 256#usize
 
 /-- [ml_dsa::ntt::avx2::load::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 144:45-144:48
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 149:45-149:48
     Name pattern: [ml_dsa::ntt::avx2::load::closure] -/
 @[reducible, rust_type "ml_dsa::ntt::avx2::load::closure"]
 def ml_dsa.ntt.avx2.load.closure := Array module_lattice.algebra.Elem 256#usize
@@ -68,27 +68,27 @@ def module_lattice.algebra.NttPolynomial :=
   Array module_lattice.algebra.Elem 256#usize
 
 /-- [ml_dsa::ntt::avx2::coefficients::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 423:47-423:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 428:47-428:50
     Name pattern: [ml_dsa::ntt::avx2::coefficients::closure] -/
 @[rust_type "ml_dsa::ntt::avx2::coefficients::closure"]
 def ml_dsa.ntt.avx2.coefficients.closure :=
   module_lattice.algebra.NttPolynomial × Std.Usize
 
 /-- [ml_dsa::ntt::avx2::ntt::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 339:49-339:52
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 344:49-344:52
     Name pattern: [ml_dsa::ntt::avx2::ntt::closure] -/
 @[rust_type "ml_dsa::ntt::avx2::ntt::closure"]
 def ml_dsa.ntt.avx2.ntt.closure :=
   Array CoreArch.core.core_arch.x86.__m256i 32#usize × Std.Usize
 
 /-- [ml_dsa::ntt::avx2::ntt::{closure#1}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 349:49-349:52
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 354:49-354:52
     Name pattern: [ml_dsa::ntt::avx2::ntt::closure#1] -/
 @[reducible, rust_type "ml_dsa::ntt::avx2::ntt::closure#1"]
 def ml_dsa.ntt.avx2.ntt.closure_1 := Slice CoreArch.core.core_arch.x86.__m256i
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 405:49-405:52
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 410:49-410:52
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse::closure] -/
 @[rust_type "ml_dsa::ntt::avx2::ntt_inverse::closure"]
 def ml_dsa.ntt.avx2.ntt_inverse.closure :=
@@ -305,7 +305,7 @@ def ml_dsa.algebra.NttMatrix_1UInt_9UInt_10UInt_5UTermB1B1B0UInt_23UInt_4UInt_5U
   ml_dsa.sampling.expand_a.closure
 
 /-- [ml_dsa::ntt::avx2::store::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 163:19-163:22
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 168:19-168:22
     Name pattern: [ml_dsa::ntt::avx2::store::closure] -/
 @[reducible, rust_type "ml_dsa::ntt::avx2::store::closure"]
 def ml_dsa.ntt.avx2.store.closure := Array Std.I32 256#usize
@@ -490,20 +490,20 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.montgomery.Params where
 def module_lattice.montgomery.LaneI32.fqmul.closure := Unit
 
 /-- [ml_dsa::ntt::avx2::montgomery_reduce::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 445:19-445:31
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 450:19-450:31
     Name pattern: [ml_dsa::ntt::avx2::montgomery_reduce::closure] -/
 @[rust_type "ml_dsa::ntt::avx2::montgomery_reduce::closure"]
 def ml_dsa.ntt.avx2.montgomery_reduce.closure :=
   CoreArch.core.core_arch.x86.__m256i × CoreArch.core.core_arch.x86.__m256i
 
 /-- [ml_dsa::ntt::avx2::multiply::{closure}]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 173:15-173:35
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 178:15-178:35
     Name pattern: [ml_dsa::ntt::avx2::multiply::closure] -/
 @[reducible, rust_type "ml_dsa::ntt::avx2::multiply::closure"]
 def ml_dsa.ntt.avx2.multiply.closure := CoreArch.core.core_arch.x86.__m256i
 
 /-- [ml_dsa::ntt::avx2::Factor]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 68:0-68:13
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 67:0-67:13
     Name pattern: [ml_dsa::ntt::avx2::Factor] -/
 @[rust_type "ml_dsa::ntt::avx2::Factor"]
 structure ml_dsa.ntt.avx2.Factor where
@@ -693,7 +693,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature_2 where
     ok { c_tilde := __f0, z := __f1, h := __f2 }
 
 /-- [ml_dsa::ntt::avx2::Lanes]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 86:0-86:12
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 85:0-85:12
     Name pattern: [ml_dsa::ntt::avx2::Lanes] -/
 @[rust_type "ml_dsa::ntt::avx2::Lanes"]
 structure ml_dsa.ntt.avx2.Lanes where

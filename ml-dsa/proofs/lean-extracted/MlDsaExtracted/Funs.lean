@@ -25,6 +25,24 @@ noncomputable section
 
 namespace ml_dsa_extract_harness
 
+/-- Trait implementation: [core::array::{impl core::clone::Clone for [i32; 8usize]}]
+    Source: '/rustc/library/core/src/array/mod.rs', lines 464:0-464:47
+    Name pattern: [core::clone::Clone<[i32; 8]>] -/
+@[reducible, rust_trait_impl "core::clone::Clone<[i32; 8]>"]
+def ArrayI328.Insts.CoreCloneClone : core.clone.Clone (Array Std.I32 8#usize)
+  := {
+  clone := fun x => ok x
+}
+
+/-- Trait implementation: [core::array::{impl core::marker::Copy for [i32; 8usize]}]
+    Source: '/rustc/library/core/src/array/mod.rs', lines 461:0-461:45
+    Name pattern: [core::marker::Copy<[i32; 8]>] -/
+@[reducible, rust_trait_impl "core::marker::Copy<[i32; 8]>"]
+def ArrayI328.Insts.CoreMarkerCopy : core.marker.Copy (Array Std.I32 8#usize)
+  := {
+  cloneInst := ArrayI328.Insts.CoreCloneClone
+}
+
 /-- [keccak::backends::soft::{impl keccak::backends::soft::LaneSize for u64}::rotate_left]:
     Source: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/backends/soft.rs', lines 41:12-41:48; this code is generated from a macro invocation at: '/cargo/git/checkouts/sponges-94d7e278b08ffd4b/9ea7f77/keccak/src/backends/soft.rs', lines 51:0-51:33
     Name pattern: [keccak::backends::soft::{keccak::backends::soft::LaneSize<u64>}::rotate_left]
@@ -1720,7 +1738,7 @@ def ml_dsa.ntt.dot_minus_portable
       module_lattice.algebra.NttPolynomialBaseField.new a1
 
 /-- [ml_dsa::ntt::avx2::Q]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 22:0-22:12
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 21:0-21:12
     Name pattern: [ml_dsa::ntt::avx2::Q] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::Q"]
 def ml_dsa.ntt.avx2.Q : Result Std.I32 :=
@@ -1728,7 +1746,7 @@ def ml_dsa.ntt.avx2.Q : Result Std.I32 :=
     ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q
 
 /-- [ml_dsa::ntt::avx2::to_montgomery]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 43:0-43:37
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 42:0-42:37
     Name pattern: [ml_dsa::ntt::avx2::to_montgomery] -/
 @[rust_fun "ml_dsa::ntt::avx2::to_montgomery"]
 def ml_dsa.ntt.avx2.to_montgomery (x : Std.U64) : Result Std.I32 := do
@@ -1744,7 +1762,7 @@ def ml_dsa.ntt.avx2.to_montgomery (x : Std.U64) : Result Std.I32 := do
   else ok r
 
 /-- [ml_dsa::ntt::avx2::dot_minus::R2]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 464:4-464:17
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 469:4-469:17
     Name pattern: [ml_dsa::ntt::avx2::dot_minus::R2] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::dot_minus::R2"]
 def ml_dsa.ntt.avx2.dot_minus.R2 : Result Std.I32 := do
@@ -1755,7 +1773,7 @@ def ml_dsa.ntt.avx2.dot_minus.R2 : Result Std.I32 := do
   ml_dsa.ntt.avx2.to_montgomery i3
 
 /-- [ml_dsa::ntt::avx2::montgomery_reduce::{impl core::ops::function::Fn<(core::core_arch::x86::__m256i,)> for ml_dsa::ntt::avx2::montgomery_reduce::{closure}<'_0, '_1>}::call]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 445:19-445:31
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 450:19-450:31
     Name pattern: [ml_dsa::ntt::avx2::montgomery_reduce::{core::ops::function::Fn<ml_dsa::ntt::avx2::montgomery_reduce::closure<'0, '1>, (core::core_arch::x86::__m256i)>}::call] -/
 @[rust_fun
   "ml_dsa::ntt::avx2::montgomery_reduce::{core::ops::function::Fn<ml_dsa::ntt::avx2::montgomery_reduce::closure<'0, '1>, (core::core_arch::x86::__m256i)>}::call"]
@@ -1771,13 +1789,13 @@ def
   core.core_arch.x86.avx2._mm256_sub_epi64 tupled_args mi3
 
 /-- [ml_dsa::ntt::avx2::QINV]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 25:0-25:15
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 24:0-24:15
     Name pattern: [ml_dsa::ntt::avx2::QINV] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::QINV"]
 def ml_dsa.ntt.avx2.QINV : Std.I32 := 58728449#i32
 
 /-- [ml_dsa::ntt::avx2::montgomery_reduce]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 442:0-442:60
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 447:0-447:60
     Name pattern: [ml_dsa::ntt::avx2::montgomery_reduce] -/
 @[rust_fun "ml_dsa::ntt::avx2::montgomery_reduce"]
 def ml_dsa.ntt.avx2.montgomery_reduce
@@ -1799,7 +1817,7 @@ def ml_dsa.ntt.avx2.montgomery_reduce
   core.core_arch.x86.avx2._mm256_blend_epi32 mi1 mi2
 
 /-- [ml_dsa::ntt::avx2::widening_multiply]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 431:0-431:66
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 436:0-436:66
     Name pattern: [ml_dsa::ntt::avx2::widening_multiply] -/
 @[rust_fun "ml_dsa::ntt::avx2::widening_multiply"]
 def ml_dsa.ntt.avx2.widening_multiply
@@ -1815,7 +1833,7 @@ def ml_dsa.ntt.avx2.widening_multiply
   ok (mi, mi3)
 
 /-- [ml_dsa::ntt::avx2::coefficients]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 422:0-422:55
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 427:0-427:55
     Name pattern: [ml_dsa::ntt::avx2::coefficients] -/
 @[rust_fun "ml_dsa::ntt::avx2::coefficients"]
 def ml_dsa.ntt.avx2.coefficients
@@ -1823,13 +1841,10 @@ def ml_dsa.ntt.avx2.coefficients
   Result CoreArch.core.core_arch.x86.__m256i
   := do
   let lanes ← Aeneas.Std.Mono.array_from_fn (f, i)
-  let s ← lift (Array.to_slice lanes)
-  let p ← core.slice.SliceI32.as_ptr s
-  let p1 ← core.ptr.const_ptr.RawPtrConstI32.cast p
-  core.core_arch.x86.avx._mm256_loadu_si256 p1
+  CoreArch.bitcast lanes
 
 /-- [ml_dsa::ntt::avx2::multiply::{impl core::ops::function::Fn<(core::core_arch::x86::__m256i, core::core_arch::x86::__m256i, core::core_arch::x86::__m256i)> for ml_dsa::ntt::avx2::multiply::{closure}<'_0>}::call]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 173:15-173:35
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 178:15-178:35
     Name pattern: [ml_dsa::ntt::avx2::multiply::{core::ops::function::Fn<ml_dsa::ntt::avx2::multiply::closure<'0>, (core::core_arch::x86::__m256i, core::core_arch::x86::__m256i, core::core_arch::x86::__m256i)>}::call] -/
 @[rust_fun
   "ml_dsa::ntt::avx2::multiply::{core::ops::function::Fn<ml_dsa::ntt::avx2::multiply::closure<'0>, (core::core_arch::x86::__m256i, core::core_arch::x86::__m256i, core::core_arch::x86::__m256i)>}::call"]
@@ -1848,7 +1863,7 @@ def
   core.core_arch.x86.avx2._mm256_sub_epi64 mi mi1
 
 /-- [ml_dsa::ntt::avx2::multiply]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 171:0-171:45
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 176:0-176:45
     Name pattern: [ml_dsa::ntt::avx2::multiply] -/
 @[rust_fun "ml_dsa::ntt::avx2::multiply"]
 def ml_dsa.ntt.avx2.multiply
@@ -1870,7 +1885,7 @@ def ml_dsa.ntt.avx2.multiply
   core.core_arch.x86.avx2._mm256_blend_epi32 mi3 odd
 
 /-- [ml_dsa::ntt::avx2::store]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 157:4-159:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 162:4-164:5
     Name pattern: [ml_dsa::ntt::avx2::store] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::store"]
 def ml_dsa.ntt.avx2.store_loop.body
@@ -1897,7 +1912,7 @@ def ml_dsa.ntt.avx2.store_loop.body
                                back im1))
 
 /-- [ml_dsa::ntt::avx2::store]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 157:4-159:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 162:4-164:5
     Name pattern: [ml_dsa::ntt::avx2::store] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::store"]
 def ml_dsa.ntt.avx2.store_loop
@@ -1912,7 +1927,7 @@ def ml_dsa.ntt.avx2.store_loop
     (iter, back)
 
 /-- [ml_dsa::ntt::avx2::store]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 155:0-155:45
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 160:0-160:45
     Name pattern: [ml_dsa::ntt::avx2::store] -/
 @[rust_fun "ml_dsa::ntt::avx2::store"]
 def ml_dsa.ntt.avx2.store
@@ -1930,7 +1945,7 @@ def ml_dsa.ntt.avx2.store
     f
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Factor}::splat]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 77:4-77:31
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 76:4-76:31
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Factor}::splat] -/
 @[rust_fun "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Factor}::splat"]
 def ml_dsa.ntt.avx2.Factor.splat
@@ -1941,7 +1956,7 @@ def ml_dsa.ntt.avx2.Factor.splat
   ok { zeta := mi, zeta_qinv := mi1 }
 
 /-- [ml_dsa::ntt::avx2::dot_minus]: loop body 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 469:8-473:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 474:8-478:9
     Name pattern: [ml_dsa::ntt::avx2::dot_minus] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::dot_minus"]
 def ml_dsa.ntt.avx2.dot_minus_loop0_loop0.body
@@ -1969,7 +1984,7 @@ def ml_dsa.ntt.avx2.dot_minus_loop0_loop0.body
     ok (cont (iter1, even1, odd1))
 
 /-- [ml_dsa::ntt::avx2::dot_minus]: loop 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 469:8-473:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 474:8-478:9
     Name pattern: [ml_dsa::ntt::avx2::dot_minus] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::dot_minus"]
 def ml_dsa.ntt.avx2.dot_minus_loop0_loop0
@@ -1987,7 +2002,7 @@ def ml_dsa.ntt.avx2.dot_minus_loop0_loop0
     (iter, even, odd)
 
 /-- [ml_dsa::ntt::avx2::dot_minus]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 467:4-482:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 472:4-487:5
     Name pattern: [ml_dsa::ntt::avx2::dot_minus] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::dot_minus"]
 def ml_dsa.ntt.avx2.dot_minus_loop0.body
@@ -2035,7 +2050,7 @@ def ml_dsa.ntt.avx2.dot_minus_loop0.body
     ok (cont (iter1, minus_d1, v1))
 
 /-- [ml_dsa::ntt::avx2::dot_minus]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 467:4-482:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 472:4-487:5
     Name pattern: [ml_dsa::ntt::avx2::dot_minus] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::dot_minus"]
 def ml_dsa.ntt.avx2.dot_minus_loop0
@@ -2055,7 +2070,7 @@ def ml_dsa.ntt.avx2.dot_minus_loop0
     (iter, minus_d, v)
 
 /-- [ml_dsa::ntt::avx2::dot_minus]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 452:0-457:18
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 457:0-462:18
     Name pattern: [ml_dsa::ntt::avx2::dot_minus] -/
 @[rust_fun "ml_dsa::ntt::avx2::dot_minus"]
 def ml_dsa.ntt.avx2.dot_minus
@@ -5851,7 +5866,7 @@ def ml_dsa.proof_harness.elem_low_bits_65_87
   module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits_1 e
 
 /-- [ml_dsa::ntt::avx2::power]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 33:4-36:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 32:4-35:5
     Name pattern: [ml_dsa::ntt::avx2::power] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::power"]
 def ml_dsa.ntt.avx2.power_loop.body
@@ -5869,7 +5884,7 @@ def ml_dsa.ntt.avx2.power_loop.body
   else ok (done out)
 
 /-- [ml_dsa::ntt::avx2::power]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 33:4-36:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 32:4-35:5
     Name pattern: [ml_dsa::ntt::avx2::power] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::power"]
 def ml_dsa.ntt.avx2.power_loop
@@ -5881,7 +5896,7 @@ def ml_dsa.ntt.avx2.power_loop
     (out, i)
 
 /-- [ml_dsa::ntt::avx2::power]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 30:0-30:46
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 29:0-29:46
     Name pattern: [ml_dsa::ntt::avx2::power] -/
 @[reducible, rust_fun "ml_dsa::ntt::avx2::power"]
 def ml_dsa.ntt.avx2.power
@@ -5889,7 +5904,7 @@ def ml_dsa.ntt.avx2.power
   ml_dsa.ntt.avx2.power_loop base exponent 1#u64 0#u8
 
 /-- [ml_dsa::ntt::avx2::ZETAS]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 53:4-56:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 52:4-55:5
     Name pattern: [ml_dsa::ntt::avx2::ZETAS] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ZETAS"]
 def ml_dsa.ntt.avx2.ZETAS_loop.body
@@ -5910,7 +5925,7 @@ def ml_dsa.ntt.avx2.ZETAS_loop.body
   else ok (done out)
 
 /-- [ml_dsa::ntt::avx2::ZETAS]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 53:4-56:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 52:4-55:5
     Name pattern: [ml_dsa::ntt::avx2::ZETAS] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ZETAS"]
 def ml_dsa.ntt.avx2.ZETAS_loop
@@ -5922,7 +5937,7 @@ def ml_dsa.ntt.avx2.ZETAS_loop
     (out, i)
 
 /-- [ml_dsa::ntt::avx2::ZETAS]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 50:0-50:23
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 49:0-49:23
     Name pattern: [ml_dsa::ntt::avx2::ZETAS] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::ZETAS"]
 def ml_dsa.ntt.avx2.ZETAS : Result (Array Std.I32 256#usize) :=
@@ -5930,14 +5945,14 @@ def ml_dsa.ntt.avx2.ZETAS : Result (Array Std.I32 256#usize) :=
   ml_dsa.ntt.avx2.ZETAS_loop out 0#usize
 
 /-- [ml_dsa::ntt::avx2::INVERSE_256]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 61:0-61:22
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 60:0-60:22
     Name pattern: [ml_dsa::ntt::avx2::INVERSE_256] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::INVERSE_256"]
 def ml_dsa.ntt.avx2.INVERSE_256 : Result Std.I32 :=
   ml_dsa.ntt.avx2.to_montgomery 8347681#u64
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new]: loop body 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 103:12-113:13
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 102:12-112:13
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new"]
@@ -5982,7 +5997,7 @@ def ml_dsa.ntt.avx2.Lanes.new_loop0_loop0.body
   else ok (done (a, a1))
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new]: loop 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 103:12-113:13
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 102:12-112:13
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new"]
 def ml_dsa.ntt.avx2.Lanes.new_loop0_loop0
@@ -5999,7 +6014,7 @@ def ml_dsa.ntt.avx2.Lanes.new_loop0_loop0
     (a, a1, lane)
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 101:8-115:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 100:8-114:9
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new"]
@@ -6021,7 +6036,7 @@ def ml_dsa.ntt.avx2.Lanes.new_loop0.body
   else ok (done (a, a1))
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 101:8-115:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 100:8-114:9
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new"]
 def ml_dsa.ntt.avx2.Lanes.new_loop0
@@ -6037,7 +6052,7 @@ def ml_dsa.ntt.avx2.Lanes.new_loop0
     (a, a1, pair)
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 95:4-95:71
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 94:4-94:71
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new] -/
 @[rust_fun "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::new"]
 def ml_dsa.ntt.avx2.Lanes.new
@@ -6053,69 +6068,84 @@ def ml_dsa.ntt.avx2.Lanes.new
   ok { zeta := a4, zeta_qinv := a5 }
 
 /-- [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::factor]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 123:4-123:40
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 122:4-122:40
     Name pattern: [ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::factor] -/
 @[rust_fun "ml_dsa::ntt::avx2::{ml_dsa::ntt::avx2::Lanes}::factor"]
 def ml_dsa.ntt.avx2.Lanes.factor
   (self : ml_dsa.ntt.avx2.Lanes) (i : Std.Usize) :
   Result ml_dsa.ntt.avx2.Factor
   := do
-  let a ← Array.index_usize self.zeta i
-  let s ← lift (Array.to_slice a)
-  let p ← core.slice.SliceI32.as_ptr s
-  let p1 ← core.ptr.const_ptr.RawPtrConstI32.cast p
-  let mi ← core.core_arch.x86.avx._mm256_loadu_si256 p1
-  let a1 ← Array.index_usize self.zeta_qinv i
-  let s1 ← lift (Array.to_slice a1)
-  let p2 ← core.slice.SliceI32.as_ptr s1
-  let p3 ← core.ptr.const_ptr.RawPtrConstI32.cast p2
-  let mi1 ← core.core_arch.x86.avx._mm256_loadu_si256 p3
+  let z ← Array.index_usize self.zeta i
+  let zq ← Array.index_usize self.zeta_qinv i
+  let i1 ← Array.index_usize z 0#usize
+  let i2 ← Array.index_usize z 1#usize
+  let i3 ← Array.index_usize z 2#usize
+  let i4 ← Array.index_usize z 3#usize
+  let i5 ← Array.index_usize z 4#usize
+  let i6 ← Array.index_usize z 5#usize
+  let i7 ← Array.index_usize z 6#usize
+  let i8 ← Array.index_usize z 7#usize
+  let mi ←
+    CoreArch.bitcast (Array.make 8#usize [ i1, i2, i3, i4, i5, i6, i7, i8 ] :
+      Array Std.I32 8#usize)
+  let i9 ← Array.index_usize zq 0#usize
+  let i10 ← Array.index_usize zq 1#usize
+  let i11 ← Array.index_usize zq 2#usize
+  let i12 ← Array.index_usize zq 3#usize
+  let i13 ← Array.index_usize zq 4#usize
+  let i14 ← Array.index_usize zq 5#usize
+  let i15 ← Array.index_usize zq 6#usize
+  let i16 ← Array.index_usize zq 7#usize
+  let mi1 ←
+    CoreArch.bitcast
+      (Array.make 8#usize [ i9, i10, i11, i12, i13, i14, i15, i16 ] : Array
+      Std.I32 8#usize)
   ok { zeta := mi, zeta_qinv := mi1 }
 
 /-- [ml_dsa::ntt::avx2::NTT_LEN_4]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 134:0-134:22
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 139:0-139:22
     Name pattern: [ml_dsa::ntt::avx2::NTT_LEN_4] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::NTT_LEN_4"]
 def ml_dsa.ntt.avx2.NTT_LEN_4 : Result ml_dsa.ntt.avx2.Lanes :=
   ml_dsa.ntt.avx2.Lanes.new 32#usize 4#usize false
 
 /-- [ml_dsa::ntt::avx2::NTT_LEN_2]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 135:0-135:22
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 140:0-140:22
     Name pattern: [ml_dsa::ntt::avx2::NTT_LEN_2] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::NTT_LEN_2"]
 def ml_dsa.ntt.avx2.NTT_LEN_2 : Result ml_dsa.ntt.avx2.Lanes :=
   ml_dsa.ntt.avx2.Lanes.new 64#usize 2#usize false
 
 /-- [ml_dsa::ntt::avx2::NTT_LEN_1]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 136:0-136:22
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 141:0-141:22
     Name pattern: [ml_dsa::ntt::avx2::NTT_LEN_1] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::NTT_LEN_1"]
 def ml_dsa.ntt.avx2.NTT_LEN_1 : Result ml_dsa.ntt.avx2.Lanes :=
   ml_dsa.ntt.avx2.Lanes.new 128#usize 1#usize false
 
 /-- [ml_dsa::ntt::avx2::NTT_INVERSE_LEN_1]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 137:0-137:30
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 142:0-142:30
     Name pattern: [ml_dsa::ntt::avx2::NTT_INVERSE_LEN_1] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::NTT_INVERSE_LEN_1"]
 def ml_dsa.ntt.avx2.NTT_INVERSE_LEN_1 : Result ml_dsa.ntt.avx2.Lanes :=
   ml_dsa.ntt.avx2.Lanes.new 255#usize 1#usize true
 
 /-- [ml_dsa::ntt::avx2::NTT_INVERSE_LEN_2]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 138:0-138:30
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 143:0-143:30
     Name pattern: [ml_dsa::ntt::avx2::NTT_INVERSE_LEN_2] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::NTT_INVERSE_LEN_2"]
 def ml_dsa.ntt.avx2.NTT_INVERSE_LEN_2 : Result ml_dsa.ntt.avx2.Lanes :=
   ml_dsa.ntt.avx2.Lanes.new 127#usize 2#usize true
 
 /-- [ml_dsa::ntt::avx2::NTT_INVERSE_LEN_4]
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 139:0-139:30
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 144:0-144:30
     Name pattern: [ml_dsa::ntt::avx2::NTT_INVERSE_LEN_4] -/
 @[global_simps, irreducible, rust_const "ml_dsa::ntt::avx2::NTT_INVERSE_LEN_4"]
 def ml_dsa.ntt.avx2.NTT_INVERSE_LEN_4 : Result ml_dsa.ntt.avx2.Lanes :=
   ml_dsa.ntt.avx2.Lanes.new 63#usize 4#usize true
 
 /-- [ml_dsa::ntt::avx2::load]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 143:0-143:45
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 148:0-148:45
     Name pattern: [ml_dsa::ntt::avx2::load] -/
 @[rust_fun "ml_dsa::ntt::avx2::load"]
 def ml_dsa.ntt.avx2.load
@@ -6126,7 +6156,7 @@ def ml_dsa.ntt.avx2.load
   CoreArch.bitcast f
 
 /-- [ml_dsa::ntt::avx2::reduce]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 190:0-190:32
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 195:0-195:32
     Name pattern: [ml_dsa::ntt::avx2::reduce] -/
 @[rust_fun "ml_dsa::ntt::avx2::reduce"]
 def ml_dsa.ntt.avx2.reduce
@@ -6144,7 +6174,7 @@ def ml_dsa.ntt.avx2.reduce
   core.core_arch.x86.avx2._mm256_sub_epi32 a tq
 
 /-- [ml_dsa::ntt::avx2::butterfly]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 202:0-202:72
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 207:0-207:72
     Name pattern: [ml_dsa::ntt::avx2::butterfly] -/
 @[rust_fun "ml_dsa::ntt::avx2::butterfly"]
 def ml_dsa.ntt.avx2.butterfly
@@ -6159,7 +6189,7 @@ def ml_dsa.ntt.avx2.butterfly
   ok (mi, mi1)
 
 /-- [ml_dsa::ntt::avx2::inverse_butterfly]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 210:0-210:80
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 215:0-215:80
     Name pattern: [ml_dsa::ntt::avx2::inverse_butterfly] -/
 @[rust_fun "ml_dsa::ntt::avx2::inverse_butterfly"]
 def ml_dsa.ntt.avx2.inverse_butterfly
@@ -6174,7 +6204,7 @@ def ml_dsa.ntt.avx2.inverse_butterfly
   ok (mi, mi2)
 
 /-- [ml_dsa::ntt::avx2::swap_halves]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 220:0-220:60
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 225:0-225:60
     Name pattern: [ml_dsa::ntt::avx2::swap_halves] -/
 @[rust_fun "ml_dsa::ntt::avx2::swap_halves"]
 def ml_dsa.ntt.avx2.swap_halves
@@ -6188,7 +6218,7 @@ def ml_dsa.ntt.avx2.swap_halves
   ok (mi, mi1)
 
 /-- [ml_dsa::ntt::avx2::swap_pairs]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 230:0-230:59
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 235:0-235:59
     Name pattern: [ml_dsa::ntt::avx2::swap_pairs] -/
 @[rust_fun "ml_dsa::ntt::avx2::swap_pairs"]
 def ml_dsa.ntt.avx2.swap_pairs
@@ -6202,7 +6232,7 @@ def ml_dsa.ntt.avx2.swap_pairs
   ok (mi, mi1)
 
 /-- [ml_dsa::ntt::avx2::split_lanes]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 238:0-238:60
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 243:0-243:60
     Name pattern: [ml_dsa::ntt::avx2::split_lanes] -/
 @[rust_fun "ml_dsa::ntt::avx2::split_lanes"]
 def ml_dsa.ntt.avx2.split_lanes
@@ -6216,7 +6246,7 @@ def ml_dsa.ntt.avx2.split_lanes
   ml_dsa.ntt.avx2.swap_pairs mi mi1
 
 /-- [ml_dsa::ntt::avx2::interleave_lanes]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 245:0-245:65
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 250:0-250:65
     Name pattern: [ml_dsa::ntt::avx2::interleave_lanes] -/
 @[rust_fun "ml_dsa::ntt::avx2::interleave_lanes"]
 def ml_dsa.ntt.avx2.interleave_lanes
@@ -6230,7 +6260,7 @@ def ml_dsa.ntt.avx2.interleave_lanes
   ok (mi, mi1)
 
 /-- [ml_dsa::ntt::avx2::zeta]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 252:0-252:42
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 257:0-257:42
     Name pattern: [ml_dsa::ntt::avx2::zeta] -/
 @[rust_fun "ml_dsa::ntt::avx2::zeta"]
 def ml_dsa.ntt.avx2.zeta
@@ -6241,7 +6271,7 @@ def ml_dsa.ntt.avx2.zeta
   ml_dsa.ntt.avx2.Factor.splat i1
 
 /-- [ml_dsa::ntt::avx2::inverse_zeta]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 259:0-259:50
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 264:0-264:50
     Name pattern: [ml_dsa::ntt::avx2::inverse_zeta] -/
 @[rust_fun "ml_dsa::ntt::avx2::inverse_zeta"]
 def ml_dsa.ntt.avx2.inverse_zeta
@@ -6255,7 +6285,7 @@ def ml_dsa.ntt.avx2.inverse_zeta
   ml_dsa.ntt.avx2.Factor.splat i4
 
 /-- [ml_dsa::ntt::avx2::ntt_layer#2::<1usize>]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 269:0-269:79
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 274:0-274:79
     Name pattern: [ml_dsa::ntt::avx2::ntt_layer#2<1>] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_layer#2<1>"]
 def ml_dsa.ntt.avx2.ntt_layer_2
@@ -6285,7 +6315,7 @@ def ml_dsa.ntt.avx2.ntt_layer_2
   ok (Array.make 8#usize [ x01, x11, x21, x31, x41, x51, x61, x71 ])
 
 /-- [ml_dsa::ntt::avx2::ntt_layer#1::<2usize>]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 269:0-269:79
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 274:0-274:79
     Name pattern: [ml_dsa::ntt::avx2::ntt_layer#1<2>] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_layer#1<2>"]
 def ml_dsa.ntt.avx2.ntt_layer_1
@@ -6311,7 +6341,7 @@ def ml_dsa.ntt.avx2.ntt_layer_1
   ok (Array.make 8#usize [ x01, x11, x21, x31, x41, x51, x61, x71 ])
 
 /-- [ml_dsa::ntt::avx2::ntt_layer::<4usize>]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 269:0-269:79
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 274:0-274:79
     Name pattern: [ml_dsa::ntt::avx2::ntt_layer<4>] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_layer<4>"]
 def ml_dsa.ntt.avx2.ntt_layer
@@ -6335,7 +6365,7 @@ def ml_dsa.ntt.avx2.ntt_layer
   ok (Array.make 8#usize [ x01, x11, x21, x31, x41, x51, x61, x71 ])
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse_layer::<1usize>]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 301:0-301:87
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 306:0-306:87
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse_layer<1>] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_inverse_layer<1>"]
 def ml_dsa.ntt.avx2.ntt_inverse_layer
@@ -6365,7 +6395,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_layer
   ok (Array.make 8#usize [ x01, x11, x21, x31, x41, x51, x61, x71 ])
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse_layer#1::<2usize>]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 301:0-301:87
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 306:0-306:87
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse_layer#1<2>] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_inverse_layer#1<2>"]
 def ml_dsa.ntt.avx2.ntt_inverse_layer_1
@@ -6391,7 +6421,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_layer_1
   ok (Array.make 8#usize [ x01, x11, x21, x31, x41, x51, x61, x71 ])
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse_layer#2::<4usize>]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 301:0-301:87
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 306:0-306:87
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse_layer#2<4>] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_inverse_layer#2<4>"]
 def ml_dsa.ntt.avx2.ntt_inverse_layer_2
@@ -6415,7 +6445,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_layer_2
   ok (Array.make 8#usize [ x01, x11, x21, x31, x41, x51, x61, x71 ])
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop body 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 343:8-345:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 348:8-350:9
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop0_loop0.body
@@ -6440,7 +6470,7 @@ def ml_dsa.ntt.avx2.ntt_loop0_loop0.body
     ok (cont (iter1, v1))
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 343:8-345:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 348:8-350:9
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop0_loop0
@@ -6454,7 +6484,7 @@ def ml_dsa.ntt.avx2.ntt_loop0_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 338:4-346:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 343:4-351:5
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop0.body
@@ -6482,7 +6512,7 @@ def ml_dsa.ntt.avx2.ntt_loop0.body
     ok (cont (iter1, v1))
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 338:4-346:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 343:4-351:5
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop0
@@ -6495,7 +6525,7 @@ def ml_dsa.ntt.avx2.ntt_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop body 3:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 353:8-367:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 358:8-372:9
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop1_loop0.body
@@ -6558,7 +6588,7 @@ def ml_dsa.ntt.avx2.ntt_loop1_loop0.body
                   back s { e with iter := cem }, block2))
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop 3:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 353:8-367:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 358:8-372:9
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop1_loop0
@@ -6583,7 +6613,7 @@ def ml_dsa.ntt.avx2.ntt_loop1_loop0
     (iter, back, block)
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop body 2:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 348:4-368:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 353:4-373:5
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop1.body
@@ -6621,7 +6651,7 @@ def ml_dsa.ntt.avx2.ntt_loop1.body
                           back cem3, cem1, i3))
 
 /-- [ml_dsa::ntt::avx2::ntt]: loop 2:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 348:4-368:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 353:4-373:5
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt_loop1
@@ -6642,7 +6672,7 @@ def ml_dsa.ntt.avx2.ntt_loop1
     (back, cem, i)
 
 /-- [ml_dsa::ntt::avx2::ntt]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 334:0-334:65
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 339:0-339:65
     Name pattern: [ml_dsa::ntt::avx2::ntt] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt"]
 def ml_dsa.ntt.avx2.ntt
@@ -6671,7 +6701,7 @@ def ml_dsa.ntt.avx2.ntt
   ml_dsa.ntt.avx2.store v2
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop body 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 381:8-396:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 386:8-401:9
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop0_loop0.body
@@ -6733,7 +6763,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop0_loop0.body
                   back s { e with iter := cem }, x2))
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop 1:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 381:8-396:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 386:8-401:9
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop0_loop0
@@ -6758,7 +6788,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop0_loop0
     (iter, back, x)
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop body 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 379:4-401:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 384:4-406:5
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop0.body
@@ -6796,7 +6826,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop0.body
                           back cem3, cem1, i1))
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop 0:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 379:4-401:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 384:4-406:5
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop0
@@ -6812,7 +6842,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop0
     (back, cem, i)
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop body 3:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 409:8-411:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 414:8-416:9
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop1_loop0.body
@@ -6838,7 +6868,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop1_loop0.body
     ok (cont (iter1, v1))
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop 3:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 409:8-411:9
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 414:8-416:9
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop1_loop0
@@ -6853,7 +6883,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop1_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop body 2:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 404:4-412:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 409:4-417:5
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop1.body
@@ -6881,7 +6911,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop1.body
     ok (cont (iter1, v1))
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]: loop 2:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 404:4-412:5
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 409:4-417:5
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse_loop1
@@ -6895,7 +6925,7 @@ def ml_dsa.ntt.avx2.ntt_inverse_loop1
     (iter, v)
 
 /-- [ml_dsa::ntt::avx2::ntt_inverse]:
-    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 375:0-375:73
+    Source: '/home/hand/pyramid-workspace/repos/1497196300/ml-dsa/src/ntt/avx2.rs', lines 380:0-380:73
     Name pattern: [ml_dsa::ntt::avx2::ntt_inverse] -/
 @[rust_fun "ml_dsa::ntt::avx2::ntt_inverse"]
 def ml_dsa.ntt.avx2.ntt_inverse

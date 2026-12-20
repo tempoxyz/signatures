@@ -7,3 +7,4 @@ import MlDsaExtracted.HintDecodeSpec
 import MlDsaExtracted.SigDecodeSpec
 import MlDsaExtracted.UseHintSpec
 import MlDsaExtracted.W1EncodeSpec
+import MlDsaExtracted.ShakeSpec

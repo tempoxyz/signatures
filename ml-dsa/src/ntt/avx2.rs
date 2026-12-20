@@ -11,10 +11,9 @@
 use crate::algebra::{BaseField, Elem, NttPolynomial};
 use core::arch::x86_64::{
     __m256i, _mm256_add_epi32, _mm256_add_epi64, _mm256_and_si256, _mm256_blend_epi32,
-    _mm256_loadu_si256, _mm256_mul_epi32, _mm256_permute2x128_si256, _mm256_set1_epi32,
-    _mm256_setzero_si256, _mm256_slli_epi32, _mm256_srai_epi32, _mm256_srli_epi64,
-    _mm256_sub_epi32, _mm256_sub_epi64, _mm256_unpackhi_epi32, _mm256_unpackhi_epi64,
-    _mm256_unpacklo_epi32, _mm256_unpacklo_epi64,
+    _mm256_mul_epi32, _mm256_permute2x128_si256, _mm256_set1_epi32, _mm256_setzero_si256,
+    _mm256_slli_epi32, _mm256_srai_epi32, _mm256_srli_epi64, _mm256_sub_epi32, _mm256_sub_epi64,
+    _mm256_unpackhi_epi32, _mm256_unpackhi_epi64, _mm256_unpacklo_epi32, _mm256_unpacklo_epi64,
 };
 use hybrid_array::{Array, typenum::U256};
 use module_lattice::Field;
@@ -117,15 +116,21 @@ impl Lanes {
     }
 
     /// Returns the factors of pair `i`.
-    #[allow(unsafe_code, reason = "loads from references")]
+    #[allow(unsafe_code, reason = "reinterprets plain data")]
     #[inline]
     #[target_feature(enable = "avx2")]
     fn factor(&self, i: usize) -> Factor {
-        // SAFETY: each reference is valid for eight values.
+        // SAFETY: both types are 32 bytes without padding, and every bit pattern is valid.
+        let z = &self.zeta[i];
+        let zq = &self.zeta_qinv[i];
         unsafe {
             Factor {
-                zeta: _mm256_loadu_si256(self.zeta[i].as_ptr().cast()),
-                zeta_qinv: _mm256_loadu_si256(self.zeta_qinv[i].as_ptr().cast()),
+                zeta: core::mem::transmute::<[i32; 8], __m256i>([
+                    z[0], z[1], z[2], z[3], z[4], z[5], z[6], z[7],
+                ]),
+                zeta_qinv: core::mem::transmute::<[i32; 8], __m256i>([
+                    zq[0], zq[1], zq[2], zq[3], zq[4], zq[5], zq[6], zq[7],
+                ]),
             }
         }
     }
@@ -415,14 +420,14 @@ pub(super) fn ntt_inverse(input: &Array<Elem, U256>) -> Array<Elem, U256> {
 }
 
 /// Coefficients `8 * i` to `8 * i + 7`.
-#[allow(unsafe_code, reason = "loads from a reference")]
+#[allow(unsafe_code, reason = "reinterprets plain data")]
 #[allow(clippy::cast_possible_wrap, reason = "the value is below q")]
 #[inline]
 #[target_feature(enable = "avx2")]
 fn coefficients(f: &NttPolynomial, i: usize) -> __m256i {
     let lanes: [i32; 8] = core::array::from_fn(|j| f.0[8 * i + j].0 as i32);
-    // SAFETY: the reference is valid for eight values.
-    unsafe { _mm256_loadu_si256(lanes.as_ptr().cast()) }
+    // SAFETY: both types are 32 bytes without padding, and every bit pattern is valid.
+    unsafe { core::mem::transmute::<[i32; 8], __m256i>(lanes) }
 }
 
 /// The products of the even lanes and of the odd lanes, at 64 bits.
@@ -489,6 +494,7 @@ pub(super) fn dot_minus(
 #[allow(clippy::cast_possible_wrap, reason = "tests")]
 mod tests {
     use super::*;
+    use core::arch::x86_64::_mm256_loadu_si256;
     use module_lattice::montgomery::{MontgomeryField, fqmul};
 
     fn lanes(v: __m256i) -> [i32; 8] {
