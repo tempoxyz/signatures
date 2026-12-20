@@ -5,6 +5,7 @@ import MlDsaExtracted.SigDecodeSpec
 import MlDsaExtracted.UseHintSpec
 import MlDsaExtracted.W1EncodeSpec
 import MlDsaExtracted.ShakeSpec
+import MlDsaExtracted.SamplingSpec
 
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
@@ -82,3 +83,7 @@ import MlDsaExtracted.ShakeSpec
 #print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_new_64_spec
 #print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_new_48_spec
 #print axioms MlDsaExtracted.ShakeSpec.mu_builder_internal_refines_vcvio
+#print axioms MlDsaExtracted.SamplingSpec.bit_set_spec
+#print axioms MlDsaExtracted.SamplingSpec.coeff_from_three_bytes_spec
+#print axioms MlDsaExtracted.SamplingSpec.sample_in_ball_refines_vcvio
+#print axioms MlDsaExtracted.SamplingSpec.expand_a_refines_vcvio
