@@ -5,3 +5,5 @@ import MlDsaExtracted.VcvioEncodingBridge
 import MlDsaExtracted.DecodeSpec
 import MlDsaExtracted.HintDecodeSpec
 import MlDsaExtracted.SigDecodeSpec
+import MlDsaExtracted.UseHintSpec
+import MlDsaExtracted.W1EncodeSpec

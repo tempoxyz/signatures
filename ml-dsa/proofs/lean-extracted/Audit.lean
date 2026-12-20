@@ -2,6 +2,8 @@ import MlDsaExtracted.Proofs
 import MlDsaExtracted.DecodeSpec
 import MlDsaExtracted.HintDecodeSpec
 import MlDsaExtracted.SigDecodeSpec
+import MlDsaExtracted.UseHintSpec
+import MlDsaExtracted.W1EncodeSpec
 
 #print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
 #print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
@@ -60,3 +62,9 @@ import MlDsaExtracted.SigDecodeSpec
 #print axioms MlDsaExtracted.SigDecodeSpec.vec_infinity_norm_spec
 #print axioms MlDsaExtracted.SigDecodeSpec.ml_dsa_65_sig_try_from_refines_vcvio
 #print axioms MlDsaExtracted.SigDecodeSpec.ml_dsa_65_sig_decode_vs_vcvio_divergence
+#print axioms MlDsaExtracted.UseHintSpec.high_bits_array_inline_spec
+#print axioms MlDsaExtracted.UseHintSpec.decompose_array_inline_spec
+#print axioms MlDsaExtracted.UseHintSpec.use_hint_polynomial_refines_vcvio
+#print axioms MlDsaExtracted.UseHintSpec.hint_use_hint_refines_vcvio
+#print axioms MlDsaExtracted.W1EncodeSpec.simple_bit_pack_refines_vcvio
+#print axioms MlDsaExtracted.W1EncodeSpec.encode_w1_refines_vcvio
