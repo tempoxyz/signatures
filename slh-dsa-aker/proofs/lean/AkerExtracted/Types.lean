@@ -20,17 +20,44 @@ set_option maxRecDepth 2048
 
 namespace slh_dsa_aker_core
 
-/-- [slh_dsa_aker_core::params::Params]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 4:0-12:1
+/-- [slh_dsa_aker_core::durability::CommitOutcome]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:0-30:1
     Visibility: public -/
-structure params.Params where
-  n : Std.Usize
-  h : Std.Usize
-  d : Std.Usize
-  hp : Std.Usize
-  a : Std.Usize
-  k : Std.Usize
-  m : Std.Usize
+@[discriminant isize]
+inductive durability.CommitOutcome where
+| Uncommitted : durability.CommitOutcome
+| CommittedSyncFailed : durability.CommitOutcome
+| Durable : durability.CommitOutcome
+
+/-- [slh_dsa_aker_core::durability::DurabilityError]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:0-56:1
+    Visibility: public -/
+@[discriminant isize]
+inductive durability.DurabilityError where
+| RevisionOverflow : durability.DurabilityError
+| RollbackDetected : durability.DurabilityError
+| InvalidMagic : durability.DurabilityError
+| TruncatedSnapshot : durability.DurabilityError
+| TrailingBytes : durability.DurabilityError
+| InvalidModeTag : durability.DurabilityError
+| InvalidLayoutFlag : durability.DurabilityError
+| InvalidRetiredFlag : durability.DurabilityError
+| BudgetOutOfBounds : durability.DurabilityError
+| CountOverflow : durability.DurabilityError
+| RootTooLong : durability.DurabilityError
+
+/-- [slh_dsa_aker_core::durability::DurabilityFsm]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 91:0-93:1
+    Visibility: public -/
+structure durability.DurabilityFsm where
+  revision : Std.U64
+
+/-- [slh_dsa_aker_core::durability::HeaderLayout]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 119:0-122:1
+    Visibility: public -/
+structure durability.HeaderLayout where
+  l : Std.U32
+  c : Std.U32
 
 /-- [slh_dsa_aker_core::key_state::SigningMode]
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 14:0-19:1
@@ -42,12 +69,19 @@ inductive key_state.SigningMode where
 | Hybrid : key_state.SigningMode
 | PrefixOts : key_state.SigningMode
 
-/-- [slh_dsa_aker_core::key_state::PrefixLayout]
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 33:0-36:1
+/-- [slh_dsa_aker_core::durability::SnapshotHeader]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 132:0-142:1
     Visibility: public -/
-structure key_state.PrefixLayout where
-  l : Std.Usize
-  c : Std.Usize
+structure durability.SnapshotHeader where
+  revision : Std.U64
+  mode : Option key_state.SigningMode
+  layout : Option durability.HeaderLayout
+  retired : Bool
+  attempts : Std.U64
+  candidates : Std.U128
+  mac_aborts : Std.U64
+  prefix_count : Std.U32
+  wots_count : Std.U32
 
 /-- [slh_dsa_aker_core::key_state::WotsAddress]
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 39:0-43:1
@@ -64,18 +98,12 @@ structure key_state.WotsClaim where
   addr : key_state.WotsAddress
   root : alloc.vec.Vec Std.U8
 
-/-- [slh_dsa_aker_core::key_state::KeyStateError]
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 52:0-60:1
+/-- [slh_dsa_aker_core::key_state::PrefixLayout]
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 33:0-36:1
     Visibility: public -/
-@[discriminant isize]
-inductive key_state.KeyStateError where
-| KeyRetired : key_state.KeyStateError
-| ModePinned : key_state.KeyStateError
-| LayoutChanged : key_state.KeyStateError
-| MissingCachedLayers : key_state.KeyStateError
-| BudgetExhausted : key_state.KeyStateError
-| PrefixAlreadyUsed : key_state.KeyStateError
-| WotsRootConflict : key_state.KeyStateError
+structure key_state.PrefixLayout where
+  l : Std.Usize
+  c : Std.Usize
 
 /-- [slh_dsa_aker_core::key_state::KeyState]
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 76:0-84:1
@@ -88,6 +116,31 @@ structure key_state.KeyState where
   candidates : Std.U128
   mac_aborts : Std.U64
   wots : alloc.vec.Vec key_state.WotsClaim
+
+/-- [slh_dsa_aker_core::params::Params]
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 4:0-12:1
+    Visibility: public -/
+structure params.Params where
+  n : Std.Usize
+  h : Std.Usize
+  d : Std.Usize
+  hp : Std.Usize
+  a : Std.Usize
+  k : Std.Usize
+  m : Std.Usize
+
+/-- [slh_dsa_aker_core::key_state::KeyStateError]
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 52:0-60:1
+    Visibility: public -/
+@[discriminant isize]
+inductive key_state.KeyStateError where
+| KeyRetired : key_state.KeyStateError
+| ModePinned : key_state.KeyStateError
+| LayoutChanged : key_state.KeyStateError
+| MissingCachedLayers : key_state.KeyStateError
+| BudgetExhausted : key_state.KeyStateError
+| PrefixAlreadyUsed : key_state.KeyStateError
+| WotsRootConflict : key_state.KeyStateError
 
 /-- [slh_dsa_aker_core::mpc_keccak::KState]
     Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 8:0-12:1

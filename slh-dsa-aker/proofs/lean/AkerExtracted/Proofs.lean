@@ -1973,4 +1973,578 @@ theorem ots_prefix_joint_seed_rom_bound
     rw [hmac_val]; norm_num
   refine ⟨hmc, hseed_lt, hmac_le, by linarith⟩
 
+/-! ## 8. Durability FSM, Canonical Snapshot Header Codec, and Crash/Restart Recovery -/
+
+/-- Pre-rename failures (`CommitOutcome.Uncommitted`) leave the in-memory revision untouched
+directly on extracted `durability::apply_commit_outcome`. -/
+theorem durability_uncommitted_preserves_revision (mem_rev : Std.U64) :
+    durability.apply_commit_outcome mem_rev durability.CommitOutcome.Uncommitted =
+      ok (some mem_rev) := by
+  unfold durability.apply_commit_outcome
+  rfl
+
+/-- Post-rename outcomes (`CommitOutcome.CommittedSyncFailed` and `CommitOutcome.Durable`)
+both advance `mem_rev` by exactly 1 (matching `disk_rev = mem_rev + 1`) whenever
+`mem_rev < U64.max`, and reject wraparound at `U64.max` with `none`. -/
+theorem durability_post_rename_keeps_revisions_in_sync
+    (mem_rev : Std.U64) (outcome : durability.CommitOutcome)
+    (h_post : outcome = durability.CommitOutcome.CommittedSyncFailed ∨
+              outcome = durability.CommitOutcome.Durable) :
+    (mem_rev.val < U64.max →
+      ∃ next : Std.U64,
+        durability.apply_commit_outcome mem_rev outcome = ok (some next) ∧
+        next.val = mem_rev.val + 1) ∧
+    (mem_rev.val = U64.max →
+      durability.apply_commit_outcome mem_rev outcome = ok none) := by
+  have hspec := U64.checked_add_bv_spec mem_rev 1#u64
+  have hmax : U64.max = 2 ^ 64 - 1 := by simp [U64.max, U64.numBits]
+  rcases h_post with rfl | rfl <;>
+  · constructor
+    · intro hlt
+      cases hadd : U64.checked_add mem_rev 1#u64 with
+      | none =>
+        rw [hadd] at hspec
+        have : (1#u64 : Std.U64).val = 1 := by decide
+        omega
+      | some next =>
+        rw [hadd] at hspec
+        rcases hspec with ⟨_, hval, _⟩
+        have h1 : (1#u64 : Std.U64).val = 1 := by decide
+        refine ⟨next, ?_, by omega⟩
+        simp [durability.apply_commit_outcome, hadd]
+    · intro heq
+      cases hadd : U64.checked_add mem_rev 1#u64 with
+      | none =>
+        simp [durability.apply_commit_outcome, hadd]
+      | some next =>
+        rw [hadd] at hspec
+        rcases hspec with ⟨hbound, _, _⟩
+        have h1 : (1#u64 : Std.U64).val = 1 := by decide
+        omega
+
+private theorem uscalar_eq_of_bv_eq {ty : UScalarTy} {a b : UScalar ty} (h : a.bv = b.bv) :
+    a = b := by
+  apply UScalar.eq_of_val_eq
+  change a.bv.toNat = b.bv.toNat
+  rw [h]
+
+private theorem uscalar_cast_bv {ty1 ty2 : UScalarTy} (x : UScalar ty1) :
+    (UScalar.cast ty2 x).bv = x.bv.setWidth ty2.numBits := by
+  rfl
+
+
+
+private theorem bind_congr_ok {α β : Type} {m : Result α} {a : α} {f : α → Result β}
+    (h : m = ok a) : (do let x ← m; f x) = f a := by
+  rw [h, bind_ok]
+
+private theorem lift_bind_ok {α β : Type} (x : α) (f : α → Result β) :
+    (do let y ← lift x; f y) = f x := by
+  simp [lift, bind_ok]
+
+private theorem read_u32_le_eq (b0 b1 b2 b3 : Std.U8) (v : Std.U32)
+    (h0 : b0.bv = v.bv.setWidth 8)
+    (h1 : b1.bv = (v.bv >>> 8).setWidth 8)
+    (h2 : b2.bv = (v.bv >>> 16).setWidth 8)
+    (h3 : b3.bv = (v.bv >>> 24).setWidth 8) :
+    durability.read_u32_le b0 b1 b2 b3 = ok v := by
+  have hsp : durability.read_u32_le b0 b1 b2 b3 ⦃ r => r = v ⦄ := by
+    unfold durability.read_u32_le
+    simp only [lift, bind_ok]
+    step as ⟨i2, _, hi2⟩
+    step as ⟨i5, _, hi5⟩
+    step as ⟨i8, _, hi8⟩
+    apply uscalar_eq_of_bv_eq
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    change j < 32 at hj
+    simp only [UScalar.bv_or, BitVec.getLsbD_or, hi2, hi5, hi8,
+      BitVec.getLsbD_shiftLeft, uscalar_cast_bv, UScalarTy.numBits, h0, h1, h2, h3,
+      BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight]
+    have hcase : (j < 8) ∨ (8 ≤ j ∧ j < 16) ∨ (16 ≤ j ∧ j < 24) ∨ (24 ≤ j ∧ j < 32) := by omega
+    rcases hcase with h | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩
+    · simp [hj, h, show j < 16 by omega, show j < 24 by omega]
+    · simp [hj, show ¬ (j < 8) by omega, hb, show j < 24 by omega,
+        show j - 8 < 32 by omega, show j - 8 < 8 by omega, show 8 + (j - 8) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, hb,
+        show ¬ (j - 8 < 8) by omega, show j - 16 < 32 by omega, show j - 16 < 8 by omega,
+        show 16 + (j - 16) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, show ¬ (j < 24) by omega,
+        show ¬ (j - 8 < 8) by omega, show ¬ (j - 16 < 8) by omega,
+        show j - 24 < 32 by omega, show j - 24 < 8 by omega, show 24 + (j - 24) = j by omega]
+  rcases spec_to_ok hsp with ⟨r, hr, hreq⟩
+  rw [hr, hreq]
+
+private theorem read_u64_le_eq (b0 b1 b2 b3 b4 b5 b6 b7 : Std.U8) (v : Std.U64)
+    (h0 : b0.bv = v.bv.setWidth 8)
+    (h1 : b1.bv = (v.bv >>> 8).setWidth 8)
+    (h2 : b2.bv = (v.bv >>> 16).setWidth 8)
+    (h3 : b3.bv = (v.bv >>> 24).setWidth 8)
+    (h4 : b4.bv = (v.bv >>> 32).setWidth 8)
+    (h5 : b5.bv = (v.bv >>> 40).setWidth 8)
+    (h6 : b6.bv = (v.bv >>> 48).setWidth 8)
+    (h7 : b7.bv = (v.bv >>> 56).setWidth 8) :
+    durability.read_u64_le b0 b1 b2 b3 b4 b5 b6 b7 = ok v := by
+  have hsp : durability.read_u64_le b0 b1 b2 b3 b4 b5 b6 b7 ⦃ r => r = v ⦄ := by
+    unfold durability.read_u64_le
+    simp only [lift, bind_ok]
+    step as ⟨i2, _, hi2⟩
+    step as ⟨i5, _, hi5⟩
+    step as ⟨i8, _, hi8⟩
+    step as ⟨i11, _, hi11⟩
+    step as ⟨i14, _, hi14⟩
+    step as ⟨i17, _, hi17⟩
+    step as ⟨i20, _, hi20⟩
+    apply uscalar_eq_of_bv_eq
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    change j < 64 at hj
+    simp only [UScalar.bv_or, BitVec.getLsbD_or, hi2, hi5, hi8, hi11, hi14, hi17, hi20,
+      BitVec.getLsbD_shiftLeft, uscalar_cast_bv, UScalarTy.numBits, h0, h1, h2, h3, h4, h5, h6, h7,
+      BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight]
+    have hcase :
+        (j < 8) ∨ (8 ≤ j ∧ j < 16) ∨ (16 ≤ j ∧ j < 24) ∨ (24 ≤ j ∧ j < 32) ∨
+        (32 ≤ j ∧ j < 40) ∨ (40 ≤ j ∧ j < 48) ∨ (48 ≤ j ∧ j < 56) ∨ (56 ≤ j ∧ j < 64) := by
+      omega
+    rcases hcase with h | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩
+    · simp [hj, h, show j < 16 by omega, show j < 24 by omega, show j < 32 by omega,
+        show j < 40 by omega, show j < 48 by omega, show j < 56 by omega]
+    · simp [hj, show ¬ (j < 8) by omega, hb, show j < 24 by omega, show j < 32 by omega,
+        show j < 40 by omega, show j < 48 by omega, show j < 56 by omega,
+        show j - 8 < 64 by omega, show j - 8 < 8 by omega, show 8 + (j - 8) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, hb, show j < 32 by omega,
+        show j < 40 by omega, show j < 48 by omega, show j < 56 by omega,
+        show ¬ (j - 8 < 8) by omega, show j - 16 < 64 by omega, show j - 16 < 8 by omega,
+        show 16 + (j - 16) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, show ¬ (j < 24) by omega, hb,
+        show j < 40 by omega, show j < 48 by omega, show j < 56 by omega,
+        show ¬ (j - 8 < 8) by omega, show ¬ (j - 16 < 8) by omega,
+        show j - 24 < 64 by omega, show j - 24 < 8 by omega, show 24 + (j - 24) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, show ¬ (j < 24) by omega,
+        show ¬ (j < 32) by omega, hb, show j < 48 by omega, show j < 56 by omega,
+        show ¬ (j - 8 < 8) by omega, show ¬ (j - 16 < 8) by omega, show ¬ (j - 24 < 8) by omega,
+        show j - 32 < 64 by omega, show j - 32 < 8 by omega, show 32 + (j - 32) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, show ¬ (j < 24) by omega,
+        show ¬ (j < 32) by omega, show ¬ (j < 40) by omega, hb, show j < 56 by omega,
+        show ¬ (j - 8 < 8) by omega, show ¬ (j - 16 < 8) by omega, show ¬ (j - 24 < 8) by omega,
+        show ¬ (j - 32 < 8) by omega, show j - 40 < 64 by omega, show j - 40 < 8 by omega,
+        show 40 + (j - 40) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, show ¬ (j < 24) by omega,
+        show ¬ (j < 32) by omega, show ¬ (j < 40) by omega, show ¬ (j < 48) by omega, hb,
+        show ¬ (j - 8 < 8) by omega, show ¬ (j - 16 < 8) by omega, show ¬ (j - 24 < 8) by omega,
+        show ¬ (j - 32 < 8) by omega, show ¬ (j - 40 < 8) by omega,
+        show j - 48 < 64 by omega, show j - 48 < 8 by omega, show 48 + (j - 48) = j by omega]
+    · simp [hj, show ¬ (j < 8) by omega, show ¬ (j < 16) by omega, show ¬ (j < 24) by omega,
+        show ¬ (j < 32) by omega, show ¬ (j < 40) by omega, show ¬ (j < 48) by omega,
+        show ¬ (j < 56) by omega, show ¬ (j - 8 < 8) by omega, show ¬ (j - 16 < 8) by omega,
+        show ¬ (j - 24 < 8) by omega, show ¬ (j - 32 < 8) by omega, show ¬ (j - 40 < 8) by omega,
+        show ¬ (j - 48 < 8) by omega, show j - 56 < 64 by omega, show j - 56 < 8 by omega,
+        show 56 + (j - 56) = j by omega]
+  rcases spec_to_ok hsp with ⟨r, hr, hreq⟩
+  rw [hr, hreq]
+
+private theorem read_u128_le_eq (lo hi : Std.U64) (v : Std.U128)
+    (hlo : lo.bv = v.bv.setWidth 64)
+    (hhi : hi.bv = (v.bv >>> 64).setWidth 64) :
+    durability.read_u128_le lo hi = ok v := by
+  have hsp : durability.read_u128_le lo hi ⦃ r => r = v ⦄ := by
+    unfold durability.read_u128_le
+    simp only [lift, bind_ok]
+    step as ⟨i2, _, hi2⟩
+    apply uscalar_eq_of_bv_eq
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    change j < 128 at hj
+    simp only [UScalar.bv_or, BitVec.getLsbD_or, hi2, BitVec.getLsbD_shiftLeft,
+      uscalar_cast_bv, UScalarTy.numBits, hlo, hhi, BitVec.getLsbD_setWidth,
+      BitVec.getLsbD_ushiftRight]
+    by_cases hj64 : j < 64
+    · simp [hj, hj64]
+    · simp [hj, hj64, show j - 64 < 128 by omega, show j - 64 < 64 by omega,
+        show 64 + (j - 64) = j by omega]
+  rcases spec_to_ok hsp with ⟨r, hr, hreq⟩
+  rw [hr, hreq]
+
+private theorem array_val_index_ok {α : Type} {n : Std.Usize} (a : Array α n) (l : List α)
+    (hv : a.val = l) (i : Std.Usize) (hi : i.val < l.length) :
+    Array.index_usize a i = ok (l[i.val]'hi) := by
+  have hlen : i.val < a.length := by simp [Array.length, hv]; exact hi
+  rcases spec_to_ok (Array.index_usize_spec a i hlen) with ⟨x, hx, hxv⟩
+  rw [hx, hxv]
+  simp [hv]
+
+private theorem snapshot_magic_idx :
+    Array.index_usize durability.SNAPSHOT_MAGIC 0#usize = ok 65#u8 ∧
+    Array.index_usize durability.SNAPSHOT_MAGIC 1#usize = ok 75#u8 ∧
+    Array.index_usize durability.SNAPSHOT_MAGIC 2#usize = ok 82#u8 ∧
+    Array.index_usize durability.SNAPSHOT_MAGIC 3#usize = ok 49#u8 := by
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [durability.SNAPSHOT_MAGIC, Array.index_usize, Array.make]
+
+/-- Unconditional canonical snapshot header codec roundtrip directly on extracted
+`durability::encode_header` and `durability::decode_header`: for EVERY `SnapshotHeader` `h`,
+encoding `h` to 64 bytes and decoding it back yields `Ok h` losslessly. -/
+theorem header_codec_roundtrip (h : durability.SnapshotHeader) :
+    (do
+      let buf ← durability.encode_header h
+      durability.decode_header buf) = ok (core.result.Result.Ok h) := by
+  rcases h with ⟨rev, mode, lay, ret, att, cand, mac, pcnt, wcnt⟩
+  have hmode : ∃ mode_tag : Std.U8,
+      (match mode with
+       | none => ok 0#u8
+       | some sm =>
+         match sm with
+         | key_state.SigningMode.Standard => ok 1#u8
+         | key_state.SigningMode.Cached => ok 2#u8
+         | key_state.SigningMode.Hybrid => ok 3#u8
+         | key_state.SigningMode.PrefixOts => ok 4#u8) = ok mode_tag ∧
+      durability.decode_mode_tag mode_tag = ok (core.result.Result.Ok mode) := by
+    cases mode with
+    | none => exact ⟨0#u8, rfl, rfl⟩
+    | some sm => cases sm <;> exact ⟨_, rfl, rfl⟩
+  have hlay : ∃ (layout_flag : Std.U8) (ll lc : Std.U32),
+      (match lay with
+       | none => ok (0#u8, 0#u32, 0#u32)
+       | some x => ok (1#u8, x.l, x.c)) = ok (layout_flag, ll, lc) ∧
+      durability.decode_layout_tag layout_flag ll lc = ok (core.result.Result.Ok lay) := by
+    cases lay with
+    | none => exact ⟨0#u8, 0#u32, 0#u32, rfl, rfl⟩
+    | some x => cases x; exact ⟨1#u8, _, _, rfl, rfl⟩
+  have hret : ∃ retired_flag : Std.U8,
+      (if ret = true then ok 1#u8 else ok 0#u8) = ok retired_flag ∧
+      durability.decode_retired_tag retired_flag = ok (core.result.Result.Ok ret) := by
+    cases ret
+    · exact ⟨0#u8, rfl, rfl⟩
+    · exact ⟨1#u8, rfl, rfl⟩
+  rcases hmode with ⟨mode_tag, hmode_enc, hmode_dec⟩
+  rcases hlay with ⟨layout_flag, ll, lc, hlay_enc, hlay_dec⟩
+  rcases hret with ⟨retired_flag, hret_enc, hret_dec⟩
+  rcases snapshot_magic_idx with ⟨hm0, hm1, hm2, hm3⟩
+  let cand_lo : Std.U64 := UScalar.cast .U64 cand
+  let cand_hi : Std.U64 := UScalar.cast .U64 (⟨cand.bv >>> 64⟩ : Std.U128)
+  let bytes : List Std.U8 := [
+    65#u8, 75#u8, 82#u8, 49#u8, mode_tag, layout_flag, retired_flag, 0#u8,
+    UScalar.cast .U8 rev,
+    UScalar.cast .U8 (⟨rev.bv >>> 8⟩ : Std.U64),
+    UScalar.cast .U8 (⟨rev.bv >>> 16⟩ : Std.U64),
+    UScalar.cast .U8 (⟨rev.bv >>> 24⟩ : Std.U64),
+    UScalar.cast .U8 (⟨rev.bv >>> 32⟩ : Std.U64),
+    UScalar.cast .U8 (⟨rev.bv >>> 40⟩ : Std.U64),
+    UScalar.cast .U8 (⟨rev.bv >>> 48⟩ : Std.U64),
+    UScalar.cast .U8 (⟨rev.bv >>> 56⟩ : Std.U64),
+    UScalar.cast .U8 ll,
+    UScalar.cast .U8 (⟨ll.bv >>> 8⟩ : Std.U32),
+    UScalar.cast .U8 (⟨ll.bv >>> 16⟩ : Std.U32),
+    UScalar.cast .U8 (⟨ll.bv >>> 24⟩ : Std.U32),
+    UScalar.cast .U8 lc,
+    UScalar.cast .U8 (⟨lc.bv >>> 8⟩ : Std.U32),
+    UScalar.cast .U8 (⟨lc.bv >>> 16⟩ : Std.U32),
+    UScalar.cast .U8 (⟨lc.bv >>> 24⟩ : Std.U32),
+    UScalar.cast .U8 att,
+    UScalar.cast .U8 (⟨att.bv >>> 8⟩ : Std.U64),
+    UScalar.cast .U8 (⟨att.bv >>> 16⟩ : Std.U64),
+    UScalar.cast .U8 (⟨att.bv >>> 24⟩ : Std.U64),
+    UScalar.cast .U8 (⟨att.bv >>> 32⟩ : Std.U64),
+    UScalar.cast .U8 (⟨att.bv >>> 40⟩ : Std.U64),
+    UScalar.cast .U8 (⟨att.bv >>> 48⟩ : Std.U64),
+    UScalar.cast .U8 (⟨att.bv >>> 56⟩ : Std.U64),
+    UScalar.cast .U8 cand_lo,
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 8⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 16⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 24⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 32⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 40⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 48⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_lo.bv >>> 56⟩ : Std.U64),
+    UScalar.cast .U8 cand_hi,
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 8⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 16⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 24⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 32⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 40⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 48⟩ : Std.U64),
+    UScalar.cast .U8 (⟨cand_hi.bv >>> 56⟩ : Std.U64),
+    UScalar.cast .U8 mac,
+    UScalar.cast .U8 (⟨mac.bv >>> 8⟩ : Std.U64),
+    UScalar.cast .U8 (⟨mac.bv >>> 16⟩ : Std.U64),
+    UScalar.cast .U8 (⟨mac.bv >>> 24⟩ : Std.U64),
+    UScalar.cast .U8 (⟨mac.bv >>> 32⟩ : Std.U64),
+    UScalar.cast .U8 (⟨mac.bv >>> 40⟩ : Std.U64),
+    UScalar.cast .U8 (⟨mac.bv >>> 48⟩ : Std.U64),
+    UScalar.cast .U8 (⟨mac.bv >>> 56⟩ : Std.U64),
+    UScalar.cast .U8 pcnt,
+    UScalar.cast .U8 (⟨pcnt.bv >>> 8⟩ : Std.U32),
+    UScalar.cast .U8 (⟨pcnt.bv >>> 16⟩ : Std.U32),
+    UScalar.cast .U8 (⟨pcnt.bv >>> 24⟩ : Std.U32),
+    UScalar.cast .U8 wcnt,
+    UScalar.cast .U8 (⟨wcnt.bv >>> 8⟩ : Std.U32),
+    UScalar.cast .U8 (⟨wcnt.bv >>> 16⟩ : Std.U32),
+    UScalar.cast .U8 (⟨wcnt.bv >>> 24⟩ : Std.U32)
+  ]
+  have hbuf : ∃ buf : Array Std.U8 64#usize,
+      durability.encode_header
+        { revision := rev, mode := mode, layout := lay, retired := ret,
+          attempts := att, candidates := cand, mac_aborts := mac,
+          prefix_count := pcnt, wots_count := wcnt } = ok buf ∧
+      buf.val = bytes := by
+    have henc_step :
+        durability.encode_header
+          { revision := rev, mode := mode, layout := lay, retired := ret,
+            attempts := att, candidates := cand, mac_aborts := mac,
+            prefix_count := pcnt, wots_count := wcnt } =
+        ok (Array.make 64#usize bytes rfl) := by
+      unfold durability.encode_header
+      dsimp only
+      refine Eq.trans (bind_congr_ok hmode_enc) ?_
+      refine Eq.trans (bind_congr_ok hlay_enc) ?_
+      refine Eq.trans (bind_congr_ok hret_enc) ?_
+      repeat (first
+        | refine Eq.trans (lift_bind_ok _ _) ?_
+        | refine Eq.trans (bind_congr_ok hm0) ?_
+        | refine Eq.trans (bind_congr_ok hm1) ?_
+        | refine Eq.trans (bind_congr_ok hm2) ?_
+        | refine Eq.trans (bind_congr_ok hm3) ?_)
+      rfl
+    exact ⟨Array.make 64#usize bytes rfl, henc_step, rfl⟩
+  rcases hbuf with ⟨buf, hbuf_eq, hbuf_val⟩
+  refine Eq.trans (bind_congr_ok hbuf_eq) ?_
+  unfold durability.decode_header
+  have hb : ∀ (k : Std.Usize) (hk : k.val < 64) (x : Std.U8),
+      bytes[k.val]'(by simpa [bytes] using hk) = x → Array.index_usize buf k = ok x := by
+    intro k hk x hx
+    have hlen : k.val < bytes.length := by simpa [bytes] using hk
+    rw [array_val_index_ok buf bytes hbuf_val k hlen, hx]
+  have step_u32 : ∀ (k0 k1 k2 k3 : Std.Usize) (v : Std.U32)
+      (h0 : k0.val < 64) (h1 : k1.val < 64) (h2 : k2.val < 64) (h3 : k3.val < 64)
+      (e0 : bytes[k0.val]'(by simpa [bytes] using h0) = UScalar.cast .U8 v)
+      (e1 : bytes[k1.val]'(by simpa [bytes] using h1) = UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U32))
+      (e2 : bytes[k2.val]'(by simpa [bytes] using h2) = UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U32))
+      (e3 : bytes[k3.val]'(by simpa [bytes] using h3) = UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U32))
+      {β : Type} (f : Std.U32 → Result β),
+      (do
+        let a0 ← Array.index_usize buf k0
+        let a1 ← Array.index_usize buf k1
+        let a2 ← Array.index_usize buf k2
+        let a3 ← Array.index_usize buf k3
+        let out ← durability.read_u32_le a0 a1 a2 a3
+        f out) = f v := by
+    intro k0 k1 k2 k3 v h0 h1 h2 h3 e0 e1 e2 e3 β f
+    rw [hb k0 h0 _ e0, bind_ok, hb k1 h1 _ e1, bind_ok, hb k2 h2 _ e2, bind_ok,
+      hb k3 h3 _ e3, bind_ok,
+      read_u32_le_eq (UScalar.cast .U8 v) (UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U32))
+        (UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U32)) (UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U32))
+        v rfl rfl rfl rfl, bind_ok]
+  have step_u64 : ∀ (k0 k1 k2 k3 k4 k5 k6 k7 : Std.Usize) (v : Std.U64)
+      (h0 : k0.val < 64) (h1 : k1.val < 64) (h2 : k2.val < 64) (h3 : k3.val < 64)
+      (h4 : k4.val < 64) (h5 : k5.val < 64) (h6 : k6.val < 64) (h7 : k7.val < 64)
+      (e0 : bytes[k0.val]'(by simpa [bytes] using h0) = UScalar.cast .U8 v)
+      (e1 : bytes[k1.val]'(by simpa [bytes] using h1) = UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+      (e2 : bytes[k2.val]'(by simpa [bytes] using h2) = UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64))
+      (e3 : bytes[k3.val]'(by simpa [bytes] using h3) = UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+      (e4 : bytes[k4.val]'(by simpa [bytes] using h4) = UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64))
+      (e5 : bytes[k5.val]'(by simpa [bytes] using h5) = UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+      (e6 : bytes[k6.val]'(by simpa [bytes] using h6) = UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64))
+      (e7 : bytes[k7.val]'(by simpa [bytes] using h7) = UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+      {β : Type} (f : Std.U64 → Result β),
+      (do
+        let a0 ← Array.index_usize buf k0
+        let a1 ← Array.index_usize buf k1
+        let a2 ← Array.index_usize buf k2
+        let a3 ← Array.index_usize buf k3
+        let a4 ← Array.index_usize buf k4
+        let a5 ← Array.index_usize buf k5
+        let a6 ← Array.index_usize buf k6
+        let a7 ← Array.index_usize buf k7
+        let out ← durability.read_u64_le a0 a1 a2 a3 a4 a5 a6 a7
+        f out) = f v := by
+    intro k0 k1 k2 k3 k4 k5 k6 k7 v h0 h1 h2 h3 h4 h5 h6 h7 e0 e1 e2 e3 e4 e5 e6 e7 β f
+    rw [hb k0 h0 _ e0, bind_ok, hb k1 h1 _ e1, bind_ok, hb k2 h2 _ e2, bind_ok,
+      hb k3 h3 _ e3, bind_ok, hb k4 h4 _ e4, bind_ok, hb k5 h5 _ e5, bind_ok,
+      hb k6 h6 _ e6, bind_ok, hb k7 h7 _ e7, bind_ok,
+      read_u64_le_eq (UScalar.cast .U8 v) (UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+        (UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+        (UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+        (UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+        v rfl rfl rfl rfl rfl rfl rfl rfl, bind_ok]
+  refine Eq.trans (bind_congr_ok (hb 0#usize (by decide) 65#u8 rfl)) ?_
+  refine Eq.trans (bind_congr_ok hm0) ?_
+  simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  refine Eq.trans (bind_congr_ok (hb 1#usize (by decide) 75#u8 rfl)) ?_
+  refine Eq.trans (bind_congr_ok hm1) ?_
+  simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  refine Eq.trans (bind_congr_ok (hb 2#usize (by decide) 82#u8 rfl)) ?_
+  refine Eq.trans (bind_congr_ok hm2) ?_
+  simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  refine Eq.trans (bind_congr_ok (hb 3#usize (by decide) 49#u8 rfl)) ?_
+  refine Eq.trans (bind_congr_ok hm3) ?_
+  simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  refine Eq.trans (bind_congr_ok (hb 7#usize (by decide) 0#u8 rfl)) ?_
+  simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+  refine Eq.trans (bind_congr_ok (hb 4#usize (by decide) mode_tag rfl)) ?_
+  refine Eq.trans (bind_congr_ok hmode_dec) ?_
+  dsimp only
+  refine Eq.trans (step_u32 16#usize 17#usize 18#usize 19#usize ll
+    (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl _) ?_
+  refine Eq.trans (step_u32 20#usize 21#usize 22#usize 23#usize lc
+    (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl _) ?_
+  refine Eq.trans (bind_congr_ok (hb 5#usize (by decide) layout_flag rfl)) ?_
+  refine Eq.trans (bind_congr_ok hlay_dec) ?_
+  dsimp only
+  refine Eq.trans (bind_congr_ok (hb 6#usize (by decide) retired_flag rfl)) ?_
+  refine Eq.trans (bind_congr_ok hret_dec) ?_
+  dsimp only
+  refine Eq.trans (step_u64 8#usize 9#usize 10#usize 11#usize 12#usize 13#usize 14#usize 15#usize rev
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+  refine Eq.trans (step_u64 24#usize 25#usize 26#usize 27#usize 28#usize 29#usize 30#usize 31#usize att
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+  refine Eq.trans (step_u64 32#usize 33#usize 34#usize 35#usize 36#usize 37#usize 38#usize 39#usize
+    cand_lo
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+  refine Eq.trans (step_u64 40#usize 41#usize 42#usize 43#usize 44#usize 45#usize 46#usize 47#usize
+    cand_hi
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+  refine Eq.trans (bind_congr_ok (read_u128_le_eq cand_lo cand_hi cand rfl rfl)) ?_
+  refine Eq.trans (step_u64 48#usize 49#usize 50#usize 51#usize 52#usize 53#usize 54#usize 55#usize mac
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+  refine Eq.trans (step_u32 56#usize 57#usize 58#usize 59#usize pcnt
+    (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl _) ?_
+  refine Eq.trans (step_u32 60#usize 61#usize 62#usize 63#usize wcnt
+    (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl _) ?_
+  rfl
+
+/-- Rollback rejection directly on extracted `durability::recover_state`:
+whenever `disk_rev < min_rev`, recovery unconditionally rejects with `Err RollbackDetected`. -/
+theorem recover_state_rejects_rollback
+    (disk_rev min_rev : Std.U64) (retired_flag : Bool) (state : key_state.KeyState)
+    (h_rb : disk_rev < min_rev) :
+    durability.recover_state disk_rev min_rev retired_flag state =
+      ok (core.result.Result.Err durability.DurabilityError.RollbackDetected) := by
+  unfold durability.recover_state
+  simp [h_rb]
+
+private theorem recover_state_ok_props
+    (disk_rev min_rev : Std.U64) (retired_flag : Bool) (state recovered : key_state.KeyState)
+    (h_ok : durability.recover_state disk_rev min_rev retired_flag state =
+      ok (core.result.Result.Ok recovered)) :
+    recovered = state ∧
+    ¬ (disk_rev < min_rev) ∧
+    retired_flag = decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS) := by
+  unfold durability.recover_state at h_ok
+  by_cases hrb : disk_rev < min_rev
+  · simp only [hrb, ↓reduceIte] at h_ok
+    have := ok_inj h_ok
+    cases this
+  simp only [hrb, ↓reduceIte] at h_ok
+  cases hrf : (retired_flag != decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS))
+  · simp only [hrf, Bool.false_eq_true, ↓reduceIte] at h_ok
+    rcases spec_to_ok attempts_spec with ⟨att, hatt_eq, _⟩
+    rw [hatt_eq, bind_ok] at h_ok
+    by_cases ha : state.attempts > att
+    · simp only [ha, ↓reduceIte] at h_ok
+      have := ok_inj h_ok
+      cases this
+    simp only [ha, ↓reduceIte] at h_ok
+    rcases spec_to_ok candidates_spec with ⟨cand, hcand_eq, _⟩
+    rw [hcand_eq, bind_ok] at h_ok
+    by_cases hc : state.candidates > cand
+    · simp only [hc, ↓reduceIte] at h_ok
+      have := ok_inj h_ok
+      cases this
+    simp only [hc, ↓reduceIte] at h_ok
+    have heq := ok_inj h_ok
+    injection heq with hst
+    have hrf_eq : retired_flag = decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS) := by
+      cases retired_flag <;> cases hdec : decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS) <;>
+        simp_all; omega
+    exact ⟨hst.symm, hrb, hrf_eq⟩
+  · simp only [hrf, ↓reduceIte] at h_ok
+    have := ok_inj h_ok
+    cases this
+
+/-- Invariant validation on extracted `durability::recover_state`:
+when `disk_rev >= min_rev`, recovery rejects any inconsistent `retired_flag` (mismatching
+`mac_aborts >= MAX_MAC_ABORTS`) and any out-of-bounds `attempts > ATTEMPTS` or
+`candidates > CANDIDATES`. -/
+theorem recover_state_validates_invariants
+    (disk_rev min_rev : Std.U64) (retired_flag : Bool) (state : key_state.KeyState)
+    (att : Std.U64) (cand : Std.U128)
+    (h_att : key_state.ATTEMPTS = ok att)
+    (h_cand : key_state.CANDIDATES = ok cand)
+    (h_ge : ¬ (disk_rev < min_rev))
+    (h_bad : retired_flag ≠ decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS) ∨
+             state.attempts > att ∨ state.candidates > cand) :
+    ∃ err, durability.recover_state disk_rev min_rev retired_flag state =
+      ok (core.result.Result.Err err) := by
+  unfold durability.recover_state
+  simp only [h_ge, ↓reduceIte]
+  cases hrf : (retired_flag != decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS))
+  · simp only [Bool.false_eq_true, ↓reduceIte, h_att, bind_ok]
+    by_cases ha : state.attempts > att
+    · exact ⟨durability.DurabilityError.BudgetOutOfBounds, by simp only [ha, ↓reduceIte]⟩
+    simp only [ha, ↓reduceIte, h_cand, bind_ok]
+    have hrf_eq : retired_flag = decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS) := by
+      cases retired_flag <;> cases hdec : decide (state.mac_aborts >= key_state.MAX_MAC_ABORTS) <;>
+        simp_all; omega
+    have hc : state.candidates > cand := by
+      rcases h_bad with h1 | h2 | h3
+      · exact absurd hrf_eq h1
+      · exact absurd h2 ha
+      · exact h3
+    exact ⟨durability.DurabilityError.BudgetOutOfBounds, by simp only [hc, ↓reduceIte]⟩
+  · exact ⟨durability.DurabilityError.InvalidRetiredFlag, by simp only [↓reduceIte]⟩
+
+/-- Crash/restart WOTS+ grafting impossibility directly on extracted `KeyState::reserve_wots`
+and `durability::recover_state`: if `(layer, tree, leaf)` was reserved with `root1` before
+a crash (and after any finite sequence of subsequent `WotsReach` transitions), then after
+`recover_state` succeeds on the persisted `KeyState`, reserving `(layer, tree, leaf)` with
+any distinct `root2 ≠ root1` ALWAYS fails and leaves the recovered state unchanged. -/
+theorem wots_grafting_impossible_across_crash_and_restart
+    (s0 s1 s_crash s_rec : key_state.KeyState)
+    (addr : key_state.WotsAddress) (root1 root2 : Slice Std.U8)
+    (disk_rev min_rev : Std.U64) (retired_flag : Bool)
+    (hne : root1.val ≠ root2.val)
+    (h_pre : key_state.KeyState.reserve_wots s0 addr root1 =
+      ok (core.result.Result.Ok (), s1))
+    (h_reach : WotsReach s1 s_crash)
+    (h_rec : durability.recover_state disk_rev min_rev retired_flag s_crash =
+      ok (core.result.Result.Ok s_rec)) :
+    key_state.KeyState.reserve_wots s_rec addr root2 ⦃ p =>
+      (p.1 = core.result.Result.Err key_state.KeyStateError.KeyRetired ∨
+       p.1 = core.result.Result.Err key_state.KeyStateError.WotsRootConflict) ∧
+      p.2 = s_rec ⦄ := by
+  rcases recover_state_ok_props disk_rev min_rev retired_flag s_crash s_rec h_rec with ⟨hs, -, -⟩
+  subst s_rec
+  exact key_state_wots_grafting_impossible_after_steps s0 s1 s_crash addr root1 root2 hne h_pre h_reach
+
+/-- Crash/restart MAC-abort retirement persistence directly on extracted `KeyState` and
+`durability::recover_state`: a key retired via `mac_aborts >= MAX_MAC_ABORTS` can ONLY
+recover with `retired_flag = true`, remains permanently retired (`is_retired = true`),
+and rejects EVERY `begin`, `register_prefix`, and `reserve_wots` after recovery. -/
+theorem retirement_persists_across_crash_and_restart
+    (s s_rec : key_state.KeyState)
+    (disk_rev min_rev : Std.U64) (retired_flag : Bool)
+    (h_ret : s.mac_aborts >= key_state.MAX_MAC_ABORTS)
+    (h_rec : durability.recover_state disk_rev min_rev retired_flag s =
+      ok (core.result.Result.Ok s_rec)) :
+    retired_flag = true ∧
+    key_state.KeyState.is_retired s_rec = ok true ∧
+    (∀ mode layout budget,
+      key_state.KeyState.begin s_rec mode layout budget =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s_rec)) ∧
+    (∀ l c pv,
+      key_state.KeyState.register_prefix s_rec l c pv =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s_rec)) ∧
+    (∀ addr root,
+      key_state.KeyState.reserve_wots s_rec addr root =
+        ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, s_rec)) := by
+  rcases recover_state_ok_props disk_rev min_rev retired_flag s s_rec h_rec with ⟨hs, -, hrf⟩
+  subst s_rec
+  have hrf_true : retired_flag = true := by simpa [h_ret] using hrf
+  exact ⟨hrf_true, key_state_retired_all_ops_fail s h_ret⟩
+
 end AkerExtracted.Proofs
+

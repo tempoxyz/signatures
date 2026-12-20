@@ -7,6 +7,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod adrs;
+pub mod durability;
 pub mod encode;
 pub mod gf;
 pub mod keccak;

@@ -208,6 +208,1872 @@ def adrs.new_adrs
   let a2 ← adrs.set_tree a1 tree
   adrs.set_type a2 ty
 
+/-- [slh_dsa_aker_core::durability::SNAPSHOT_MAGIC]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 13:0-13:61
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.SNAPSHOT_MAGIC : Array Std.U8 4#usize :=
+  Array.make 4#usize [ 65#u8, 75#u8, 82#u8, 49#u8 ]
+
+/-- [slh_dsa_aker_core::durability::HEADER_LEN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 16:0-16:33
+    Visibility: public -/
+@[global_simps, irreducible] def durability.HEADER_LEN : Std.Usize := 64#usize
+
+/-- [slh_dsa_aker_core::durability::MAX_WOTS_ROOT_LEN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 19:0-19:41
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.MAX_WOTS_ROOT_LEN : Std.Usize := 256#usize
+
+/-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::CommitOutcome}::clone]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:9-22:14
+    Visibility: public -/
+def durability.CommitOutcome.Insts.CoreCloneClone.clone
+  (self : durability.CommitOutcome) : Result durability.CommitOutcome := do
+  ok self
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::CommitOutcome}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:9-22:14 -/
+@[reducible]
+def durability.CommitOutcome.Insts.CoreCloneClone : core.clone.Clone
+  durability.CommitOutcome := {
+  clone := durability.CommitOutcome.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::CommitOutcome}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:16-22:20 -/
+@[reducible]
+def durability.CommitOutcome.Insts.CoreMarkerCopy : core.marker.Copy
+  durability.CommitOutcome := {
+  cloneInst := durability.CommitOutcome.Insts.CoreCloneClone
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::CommitOutcome> for slh_dsa_aker_core::durability::CommitOutcome}::eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:22-22:31
+    Visibility: public -/
+def durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome.eq
+  (self : durability.CommitOutcome) (other : durability.CommitOutcome) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::CommitOutcome> for slh_dsa_aker_core::durability::CommitOutcome}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:22-22:31 -/
+@[reducible]
+def durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome :
+  core.cmp.PartialEq durability.CommitOutcome durability.CommitOutcome := {
+  eq := durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome.eq
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::CommitOutcome}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:22-22:31 -/
+@[reducible]
+def durability.CommitOutcome.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq durability.CommitOutcome := {
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::CommitOutcome}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:33-22:35 -/
+@[reducible]
+impl_def durability.CommitOutcome.Insts.CoreCmpEq : core.cmp.Eq
+  durability.CommitOutcome := {
+  partialEqInst := durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    durability.CommitOutcome.Insts.CoreCmpEq
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::CommitOutcome}::fmt]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 33:4-39:5
+    Visibility: public -/
+def durability.CommitOutcome.Insts.CoreFmtDebug.fmt
+  (self : durability.CommitOutcome) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | durability.CommitOutcome.Uncommitted =>
+    core.fmt.Formatter.write_str f (toStr "Uncommitted")
+  | durability.CommitOutcome.CommittedSyncFailed =>
+    core.fmt.Formatter.write_str f (toStr "CommittedSyncFailed")
+  | durability.CommitOutcome.Durable =>
+    core.fmt.Formatter.write_str f (toStr "Durable")
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::CommitOutcome}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 32:0-40:1 -/
+@[reducible]
+def durability.CommitOutcome.Insts.CoreFmtDebug : core.fmt.Debug
+  durability.CommitOutcome := {
+  fmt := durability.CommitOutcome.Insts.CoreFmtDebug.fmt
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityError}::clone]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:9-43:14
+    Visibility: public -/
+def durability.DurabilityError.Insts.CoreCloneClone.clone
+  (self : durability.DurabilityError) : Result durability.DurabilityError := do
+  ok self
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityError}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:9-43:14 -/
+@[reducible]
+def durability.DurabilityError.Insts.CoreCloneClone : core.clone.Clone
+  durability.DurabilityError := {
+  clone := durability.DurabilityError.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::DurabilityError}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:16-43:20 -/
+@[reducible]
+def durability.DurabilityError.Insts.CoreMarkerCopy : core.marker.Copy
+  durability.DurabilityError := {
+  cloneInst := durability.DurabilityError.Insts.CoreCloneClone
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityError> for slh_dsa_aker_core::durability::DurabilityError}::eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:22-43:31
+    Visibility: public -/
+def durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError.eq
+  (self : durability.DurabilityError) (other : durability.DurabilityError) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityError> for slh_dsa_aker_core::durability::DurabilityError}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:22-43:31 -/
+@[reducible]
+def durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError :
+  core.cmp.PartialEq durability.DurabilityError durability.DurabilityError := {
+  eq := durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError.eq
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::DurabilityError}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:22-43:31 -/
+@[reducible]
+def durability.DurabilityError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq durability.DurabilityError := {
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::DurabilityError}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:33-43:35 -/
+@[reducible]
+impl_def durability.DurabilityError.Insts.CoreCmpEq : core.cmp.Eq
+  durability.DurabilityError := {
+  partialEqInst :=
+    durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    durability.DurabilityError.Insts.CoreCmpEq
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityError}::fmt]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 59:4-73:5
+    Visibility: public -/
+def durability.DurabilityError.Insts.CoreFmtDebug.fmt
+  (self : durability.DurabilityError) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | durability.DurabilityError.RevisionOverflow =>
+    core.fmt.Formatter.write_str f (toStr "RevisionOverflow")
+  | durability.DurabilityError.RollbackDetected =>
+    core.fmt.Formatter.write_str f (toStr "RollbackDetected")
+  | durability.DurabilityError.InvalidMagic =>
+    core.fmt.Formatter.write_str f (toStr "InvalidMagic")
+  | durability.DurabilityError.TruncatedSnapshot =>
+    core.fmt.Formatter.write_str f (toStr "TruncatedSnapshot")
+  | durability.DurabilityError.TrailingBytes =>
+    core.fmt.Formatter.write_str f (toStr "TrailingBytes")
+  | durability.DurabilityError.InvalidModeTag =>
+    core.fmt.Formatter.write_str f (toStr "InvalidModeTag")
+  | durability.DurabilityError.InvalidLayoutFlag =>
+    core.fmt.Formatter.write_str f (toStr "InvalidLayoutFlag")
+  | durability.DurabilityError.InvalidRetiredFlag =>
+    core.fmt.Formatter.write_str f (toStr "InvalidRetiredFlag")
+  | durability.DurabilityError.BudgetOutOfBounds =>
+    core.fmt.Formatter.write_str f (toStr "BudgetOutOfBounds")
+  | durability.DurabilityError.CountOverflow =>
+    core.fmt.Formatter.write_str f (toStr "CountOverflow")
+  | durability.DurabilityError.RootTooLong =>
+    core.fmt.Formatter.write_str f (toStr "RootTooLong")
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityError}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 58:0-74:1 -/
+@[reducible]
+def durability.DurabilityError.Insts.CoreFmtDebug : core.fmt.Debug
+  durability.DurabilityError := {
+  fmt := durability.DurabilityError.Insts.CoreFmtDebug.fmt
+}
+
+/-- [slh_dsa_aker_core::durability::apply_commit_outcome]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 82:0-87:1
+    Visibility: public -/
+def durability.apply_commit_outcome
+  (mem_rev : Std.U64) (outcome : durability.CommitOutcome) :
+  Result (Option Std.U64)
+  := do
+  match outcome with
+  | durability.CommitOutcome.Uncommitted => ok (some mem_rev)
+  | durability.CommitOutcome.CommittedSyncFailed =>
+    ok (U64.checked_add mem_rev 1#u64)
+  | durability.CommitOutcome.Durable => ok (U64.checked_add mem_rev 1#u64)
+
+/-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityFsm}::clone]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:9-90:14
+    Visibility: public -/
+def durability.DurabilityFsm.Insts.CoreCloneClone.clone
+  (self : durability.DurabilityFsm) : Result durability.DurabilityFsm := do
+  ok self
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityFsm}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:9-90:14 -/
+@[reducible]
+def durability.DurabilityFsm.Insts.CoreCloneClone : core.clone.Clone
+  durability.DurabilityFsm := {
+  clone := durability.DurabilityFsm.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::DurabilityFsm}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:16-90:20 -/
+@[reducible]
+def durability.DurabilityFsm.Insts.CoreMarkerCopy : core.marker.Copy
+  durability.DurabilityFsm := {
+  cloneInst := durability.DurabilityFsm.Insts.CoreCloneClone
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityFsm> for slh_dsa_aker_core::durability::DurabilityFsm}::eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:22-90:31
+    Visibility: public -/
+def durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm.eq
+  (self : durability.DurabilityFsm) (other : durability.DurabilityFsm) :
+  Result Bool
+  := do
+  ok (self.revision = other.revision)
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityFsm> for slh_dsa_aker_core::durability::DurabilityFsm}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:22-90:31 -/
+@[reducible]
+def durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm :
+  core.cmp.PartialEq durability.DurabilityFsm durability.DurabilityFsm := {
+  eq := durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm.eq
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::DurabilityFsm}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:22-90:31 -/
+@[reducible]
+def durability.DurabilityFsm.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq durability.DurabilityFsm := {
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::DurabilityFsm}::assert_fields_are_eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:33-90:35
+    Visibility: public -/
+def durability.DurabilityFsm.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : durability.DurabilityFsm) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::DurabilityFsm}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:33-90:35 -/
+@[reducible]
+def durability.DurabilityFsm.Insts.CoreCmpEq : core.cmp.Eq
+  durability.DurabilityFsm := {
+  partialEqInst := durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm
+  assert_fields_are_eq :=
+    durability.DurabilityFsm.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityFsm}::fmt]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 96:4-98:5
+    Visibility: public -/
+def durability.DurabilityFsm.Insts.CoreFmtDebug.fmt
+  (self : durability.DurabilityFsm) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  core.fmt.Formatter.write_str f (toStr "DurabilityFsm")
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityFsm}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 95:0-99:1 -/
+@[reducible]
+def durability.DurabilityFsm.Insts.CoreFmtDebug : core.fmt.Debug
+  durability.DurabilityFsm := {
+  fmt := durability.DurabilityFsm.Insts.CoreFmtDebug.fmt
+}
+
+/-- [slh_dsa_aker_core::durability::{slh_dsa_aker_core::durability::DurabilityFsm}::new]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 102:4-104:5
+    Visibility: public -/
+def durability.DurabilityFsm.new
+  (revision : Std.U64) : Result durability.DurabilityFsm := do
+  ok { revision }
+
+/-- [slh_dsa_aker_core::durability::{slh_dsa_aker_core::durability::DurabilityFsm}::apply]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 106:4-114:5
+    Visibility: public -/
+def durability.DurabilityFsm.apply
+  (self : durability.DurabilityFsm) (outcome : durability.CommitOutcome) :
+  Result ((core.result.Result Std.U64 durability.DurabilityError) ×
+    durability.DurabilityFsm)
+  := do
+  let o ← durability.apply_commit_outcome self.revision outcome
+  match o with
+  | none =>
+    ok (core.result.Result.Err durability.DurabilityError.RevisionOverflow,
+      self)
+  | some next => ok (core.result.Result.Ok next, { revision := next })
+
+/-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::HeaderLayout}::clone]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:9-118:14
+    Visibility: public -/
+def durability.HeaderLayout.Insts.CoreCloneClone.clone
+  (self : durability.HeaderLayout) : Result durability.HeaderLayout := do
+  ok self
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::HeaderLayout}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:9-118:14 -/
+@[reducible]
+def durability.HeaderLayout.Insts.CoreCloneClone : core.clone.Clone
+  durability.HeaderLayout := {
+  clone := durability.HeaderLayout.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::HeaderLayout}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:16-118:20 -/
+@[reducible]
+def durability.HeaderLayout.Insts.CoreMarkerCopy : core.marker.Copy
+  durability.HeaderLayout := {
+  cloneInst := durability.HeaderLayout.Insts.CoreCloneClone
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::HeaderLayout> for slh_dsa_aker_core::durability::HeaderLayout}::eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:22-118:31
+    Visibility: public -/
+def durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout.eq
+  (self : durability.HeaderLayout) (other : durability.HeaderLayout) :
+  Result Bool
+  := do
+  if self.l = other.l
+  then ok (self.c = other.c)
+  else ok false
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::HeaderLayout> for slh_dsa_aker_core::durability::HeaderLayout}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:22-118:31 -/
+@[reducible]
+def durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout :
+  core.cmp.PartialEq durability.HeaderLayout durability.HeaderLayout := {
+  eq := durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout.eq
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::HeaderLayout}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:22-118:31 -/
+@[reducible]
+def durability.HeaderLayout.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq durability.HeaderLayout := {
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::HeaderLayout}::assert_fields_are_eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:33-118:35
+    Visibility: public -/
+def durability.HeaderLayout.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : durability.HeaderLayout) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::HeaderLayout}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:33-118:35 -/
+@[reducible]
+def durability.HeaderLayout.Insts.CoreCmpEq : core.cmp.Eq
+  durability.HeaderLayout := {
+  partialEqInst := durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout
+  assert_fields_are_eq :=
+    durability.HeaderLayout.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::HeaderLayout}::fmt]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:4-127:5
+    Visibility: public -/
+def durability.HeaderLayout.Insts.CoreFmtDebug.fmt
+  (self : durability.HeaderLayout) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  core.fmt.Formatter.write_str f (toStr "HeaderLayout")
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::HeaderLayout}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 124:0-128:1 -/
+@[reducible]
+def durability.HeaderLayout.Insts.CoreFmtDebug : core.fmt.Debug
+  durability.HeaderLayout := {
+  fmt := durability.HeaderLayout.Insts.CoreFmtDebug.fmt
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::SnapshotHeader}::clone]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:9-131:14
+    Visibility: public -/
+def durability.SnapshotHeader.Insts.CoreCloneClone.clone
+  (self : durability.SnapshotHeader) : Result durability.SnapshotHeader := do
+  ok self
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::SnapshotHeader}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:9-131:14 -/
+@[reducible]
+def durability.SnapshotHeader.Insts.CoreCloneClone : core.clone.Clone
+  durability.SnapshotHeader := {
+  clone := durability.SnapshotHeader.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::SnapshotHeader}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:16-131:20 -/
+@[reducible]
+def durability.SnapshotHeader.Insts.CoreMarkerCopy : core.marker.Copy
+  durability.SnapshotHeader := {
+  cloneInst := durability.SnapshotHeader.Insts.CoreCloneClone
+}
+
+/-- [slh_dsa_aker_core::key_state::mode_eq]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 95:0-103:1
+    Visibility: public -/
+def key_state.mode_eq
+  (a : key_state.SigningMode) (b : key_state.SigningMode) : Result Bool := do
+  match a with
+  | key_state.SigningMode.Standard =>
+    match b with
+    | key_state.SigningMode.Standard => ok true
+    | key_state.SigningMode.Cached => ok false
+    | key_state.SigningMode.Hybrid => ok false
+    | key_state.SigningMode.PrefixOts => ok false
+  | key_state.SigningMode.Cached =>
+    match b with
+    | key_state.SigningMode.Standard => ok false
+    | key_state.SigningMode.Cached => ok true
+    | key_state.SigningMode.Hybrid => ok false
+    | key_state.SigningMode.PrefixOts => ok false
+  | key_state.SigningMode.Hybrid =>
+    match b with
+    | key_state.SigningMode.Standard => ok false
+    | key_state.SigningMode.Cached => ok false
+    | key_state.SigningMode.Hybrid => ok true
+    | key_state.SigningMode.PrefixOts => ok false
+  | key_state.SigningMode.PrefixOts =>
+    match b with
+    | key_state.SigningMode.Standard => ok false
+    | key_state.SigningMode.Cached => ok false
+    | key_state.SigningMode.Hybrid => ok false
+    | key_state.SigningMode.PrefixOts => ok true
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::SnapshotHeader> for slh_dsa_aker_core::durability::SnapshotHeader}::eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 145:4-165:5
+    Visibility: public -/
+def durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader.eq
+  (self : durability.SnapshotHeader) (other : durability.SnapshotHeader) :
+  Result Bool
+  := do
+  let same_mode ←
+    match self.mode with
+    | none => match other.mode with
+              | none => ok true
+              | some _ => ok false
+    | some a =>
+      match other.mode with
+      | none => ok false
+      | some b => key_state.mode_eq a b
+  let same_layout ←
+    match self.layout with
+    | none => match other.layout with
+              | none => ok true
+              | some _ => ok false
+    | some a =>
+      match other.layout with
+      | none => ok false
+      | some b => if a.l = b.l
+                  then ok (a.c = b.c)
+                  else ok false
+  if self.revision = other.revision
+  then
+    if same_mode
+    then
+      if same_layout
+      then
+        if self.retired = other.retired
+        then
+          if self.attempts = other.attempts
+          then
+            if self.candidates = other.candidates
+            then
+              if self.mac_aborts = other.mac_aborts
+              then
+                if self.prefix_count = other.prefix_count
+                then ok (self.wots_count = other.wots_count)
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::SnapshotHeader> for slh_dsa_aker_core::durability::SnapshotHeader}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 144:0-166:1 -/
+@[reducible]
+def durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader :
+  core.cmp.PartialEq durability.SnapshotHeader durability.SnapshotHeader := {
+  eq := durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader.eq
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::SnapshotHeader}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 168:0-168:29 -/
+@[reducible]
+impl_def durability.SnapshotHeader.Insts.CoreCmpEq : core.cmp.Eq
+  durability.SnapshotHeader := {
+  partialEqInst :=
+    durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    durability.SnapshotHeader.Insts.CoreCmpEq
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::SnapshotHeader}::fmt]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 171:4-173:5
+    Visibility: public -/
+def durability.SnapshotHeader.Insts.CoreFmtDebug.fmt
+  (self : durability.SnapshotHeader) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  core.fmt.Formatter.write_str f (toStr "SnapshotHeader")
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::SnapshotHeader}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 170:0-174:1 -/
+@[reducible]
+def durability.SnapshotHeader.Insts.CoreFmtDebug : core.fmt.Debug
+  durability.SnapshotHeader := {
+  fmt := durability.SnapshotHeader.Insts.CoreFmtDebug.fmt
+}
+
+/-- [slh_dsa_aker_core::durability::read_u64_le]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 177:0-186:1 -/
+def durability.read_u64_le
+  (b0 : Std.U8) (b1 : Std.U8) (b2 : Std.U8) (b3 : Std.U8) (b4 : Std.U8)
+  (b5 : Std.U8) (b6 : Std.U8) (b7 : Std.U8) :
+  Result Std.U64
+  := do
+  let i ← lift (UScalar.cast .U64 b0)
+  let i1 ← lift (UScalar.cast .U64 b1)
+  let i2 ← i1 <<< 8#i32
+  let i3 ← lift (i ||| i2)
+  let i4 ← lift (UScalar.cast .U64 b2)
+  let i5 ← i4 <<< 16#i32
+  let i6 ← lift (i3 ||| i5)
+  let i7 ← lift (UScalar.cast .U64 b3)
+  let i8 ← i7 <<< 24#i32
+  let i9 ← lift (i6 ||| i8)
+  let i10 ← lift (UScalar.cast .U64 b4)
+  let i11 ← i10 <<< 32#i32
+  let i12 ← lift (i9 ||| i11)
+  let i13 ← lift (UScalar.cast .U64 b5)
+  let i14 ← i13 <<< 40#i32
+  let i15 ← lift (i12 ||| i14)
+  let i16 ← lift (UScalar.cast .U64 b6)
+  let i17 ← i16 <<< 48#i32
+  let i18 ← lift (i15 ||| i17)
+  let i19 ← lift (UScalar.cast .U64 b7)
+  let i20 ← i19 <<< 56#i32
+  ok (i18 ||| i20)
+
+/-- [slh_dsa_aker_core::durability::read_u32_le]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 188:0-190:1 -/
+def durability.read_u32_le
+  (b0 : Std.U8) (b1 : Std.U8) (b2 : Std.U8) (b3 : Std.U8) :
+  Result Std.U32
+  := do
+  let i ← lift (UScalar.cast .U32 b0)
+  let i1 ← lift (UScalar.cast .U32 b1)
+  let i2 ← i1 <<< 8#i32
+  let i3 ← lift (i ||| i2)
+  let i4 ← lift (UScalar.cast .U32 b2)
+  let i5 ← i4 <<< 16#i32
+  let i6 ← lift (i3 ||| i5)
+  let i7 ← lift (UScalar.cast .U32 b3)
+  let i8 ← i7 <<< 24#i32
+  ok (i6 ||| i8)
+
+/-- [slh_dsa_aker_core::durability::read_u128_le]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 192:0-194:1 -/
+def durability.read_u128_le
+  (lo : Std.U64) (hi : Std.U64) : Result Std.U128 := do
+  let i ← lift (UScalar.cast .U128 lo)
+  let i1 ← lift (UScalar.cast .U128 hi)
+  let i2 ← i1 <<< 64#i32
+  ok (i ||| i2)
+
+/-- [slh_dsa_aker_core::durability::push_u32_le]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 196:0-201:1 -/
+def durability.push_u32_le
+  (out : alloc.vec.Vec Std.U8) (v : Std.U32) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i ← lift (UScalar.cast .U8 v)
+  let out1 ← alloc.vec.Vec.push out i
+  let i1 ← v >>> 8#i32
+  let i2 ← lift (UScalar.cast .U8 i1)
+  let out2 ← alloc.vec.Vec.push out1 i2
+  let i3 ← v >>> 16#i32
+  let i4 ← lift (UScalar.cast .U8 i3)
+  let out3 ← alloc.vec.Vec.push out2 i4
+  let i5 ← v >>> 24#i32
+  let i6 ← lift (UScalar.cast .U8 i5)
+  alloc.vec.Vec.push out3 i6
+
+/-- [slh_dsa_aker_core::durability::push_u64_le]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 203:0-212:1 -/
+def durability.push_u64_le
+  (out : alloc.vec.Vec Std.U8) (v : Std.U64) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i ← lift (UScalar.cast .U8 v)
+  let out1 ← alloc.vec.Vec.push out i
+  let i1 ← v >>> 8#i32
+  let i2 ← lift (UScalar.cast .U8 i1)
+  let out2 ← alloc.vec.Vec.push out1 i2
+  let i3 ← v >>> 16#i32
+  let i4 ← lift (UScalar.cast .U8 i3)
+  let out3 ← alloc.vec.Vec.push out2 i4
+  let i5 ← v >>> 24#i32
+  let i6 ← lift (UScalar.cast .U8 i5)
+  let out4 ← alloc.vec.Vec.push out3 i6
+  let i7 ← v >>> 32#i32
+  let i8 ← lift (UScalar.cast .U8 i7)
+  let out5 ← alloc.vec.Vec.push out4 i8
+  let i9 ← v >>> 40#i32
+  let i10 ← lift (UScalar.cast .U8 i9)
+  let out6 ← alloc.vec.Vec.push out5 i10
+  let i11 ← v >>> 48#i32
+  let i12 ← lift (UScalar.cast .U8 i11)
+  let out7 ← alloc.vec.Vec.push out6 i12
+  let i13 ← v >>> 56#i32
+  let i14 ← lift (UScalar.cast .U8 i13)
+  alloc.vec.Vec.push out7 i14
+
+/-- [slh_dsa_aker_core::durability::encode_header]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 215:0-301:1
+    Visibility: public -/
+def durability.encode_header
+  (h : durability.SnapshotHeader) : Result (Array Std.U8 64#usize) := do
+  let mode_tag ←
+    match h.mode with
+    | none => ok 0#u8
+    | some sm =>
+      match sm with
+      | key_state.SigningMode.Standard => ok 1#u8
+      | key_state.SigningMode.Cached => ok 2#u8
+      | key_state.SigningMode.Hybrid => ok 3#u8
+      | key_state.SigningMode.PrefixOts => ok 4#u8
+  let (layout_flag, ll, lc) ←
+    match h.layout with
+    | none => ok (0#u8, 0#u32, 0#u32)
+    | some x => ok (1#u8, x.l, x.c)
+  let retired_flag ← if h.retired
+                       then ok 1#u8
+                       else ok 0#u8
+  let cand_lo ← lift (UScalar.cast .U64 h.candidates)
+  let i ← h.candidates >>> 64#i32
+  let cand_hi ← lift (UScalar.cast .U64 i)
+  let i1 ← Array.index_usize durability.SNAPSHOT_MAGIC 0#usize
+  let i2 ← Array.index_usize durability.SNAPSHOT_MAGIC 1#usize
+  let i3 ← Array.index_usize durability.SNAPSHOT_MAGIC 2#usize
+  let i4 ← Array.index_usize durability.SNAPSHOT_MAGIC 3#usize
+  let i5 ← lift (UScalar.cast .U8 h.revision)
+  let i6 ← h.revision >>> 8#i32
+  let i7 ← lift (UScalar.cast .U8 i6)
+  let i8 ← h.revision >>> 16#i32
+  let i9 ← lift (UScalar.cast .U8 i8)
+  let i10 ← h.revision >>> 24#i32
+  let i11 ← lift (UScalar.cast .U8 i10)
+  let i12 ← h.revision >>> 32#i32
+  let i13 ← lift (UScalar.cast .U8 i12)
+  let i14 ← h.revision >>> 40#i32
+  let i15 ← lift (UScalar.cast .U8 i14)
+  let i16 ← h.revision >>> 48#i32
+  let i17 ← lift (UScalar.cast .U8 i16)
+  let i18 ← h.revision >>> 56#i32
+  let i19 ← lift (UScalar.cast .U8 i18)
+  let i20 ← lift (UScalar.cast .U8 ll)
+  let i21 ← ll >>> 8#i32
+  let i22 ← lift (UScalar.cast .U8 i21)
+  let i23 ← ll >>> 16#i32
+  let i24 ← lift (UScalar.cast .U8 i23)
+  let i25 ← ll >>> 24#i32
+  let i26 ← lift (UScalar.cast .U8 i25)
+  let i27 ← lift (UScalar.cast .U8 lc)
+  let i28 ← lc >>> 8#i32
+  let i29 ← lift (UScalar.cast .U8 i28)
+  let i30 ← lc >>> 16#i32
+  let i31 ← lift (UScalar.cast .U8 i30)
+  let i32 ← lc >>> 24#i32
+  let i33 ← lift (UScalar.cast .U8 i32)
+  let i34 ← lift (UScalar.cast .U8 h.attempts)
+  let i35 ← h.attempts >>> 8#i32
+  let i36 ← lift (UScalar.cast .U8 i35)
+  let i37 ← h.attempts >>> 16#i32
+  let i38 ← lift (UScalar.cast .U8 i37)
+  let i39 ← h.attempts >>> 24#i32
+  let i40 ← lift (UScalar.cast .U8 i39)
+  let i41 ← h.attempts >>> 32#i32
+  let i42 ← lift (UScalar.cast .U8 i41)
+  let i43 ← h.attempts >>> 40#i32
+  let i44 ← lift (UScalar.cast .U8 i43)
+  let i45 ← h.attempts >>> 48#i32
+  let i46 ← lift (UScalar.cast .U8 i45)
+  let i47 ← h.attempts >>> 56#i32
+  let i48 ← lift (UScalar.cast .U8 i47)
+  let i49 ← lift (UScalar.cast .U8 cand_lo)
+  let i50 ← cand_lo >>> 8#i32
+  let i51 ← lift (UScalar.cast .U8 i50)
+  let i52 ← cand_lo >>> 16#i32
+  let i53 ← lift (UScalar.cast .U8 i52)
+  let i54 ← cand_lo >>> 24#i32
+  let i55 ← lift (UScalar.cast .U8 i54)
+  let i56 ← cand_lo >>> 32#i32
+  let i57 ← lift (UScalar.cast .U8 i56)
+  let i58 ← cand_lo >>> 40#i32
+  let i59 ← lift (UScalar.cast .U8 i58)
+  let i60 ← cand_lo >>> 48#i32
+  let i61 ← lift (UScalar.cast .U8 i60)
+  let i62 ← cand_lo >>> 56#i32
+  let i63 ← lift (UScalar.cast .U8 i62)
+  let i64 ← lift (UScalar.cast .U8 cand_hi)
+  let i65 ← cand_hi >>> 8#i32
+  let i66 ← lift (UScalar.cast .U8 i65)
+  let i67 ← cand_hi >>> 16#i32
+  let i68 ← lift (UScalar.cast .U8 i67)
+  let i69 ← cand_hi >>> 24#i32
+  let i70 ← lift (UScalar.cast .U8 i69)
+  let i71 ← cand_hi >>> 32#i32
+  let i72 ← lift (UScalar.cast .U8 i71)
+  let i73 ← cand_hi >>> 40#i32
+  let i74 ← lift (UScalar.cast .U8 i73)
+  let i75 ← cand_hi >>> 48#i32
+  let i76 ← lift (UScalar.cast .U8 i75)
+  let i77 ← cand_hi >>> 56#i32
+  let i78 ← lift (UScalar.cast .U8 i77)
+  let i79 ← lift (UScalar.cast .U8 h.mac_aborts)
+  let i80 ← h.mac_aborts >>> 8#i32
+  let i81 ← lift (UScalar.cast .U8 i80)
+  let i82 ← h.mac_aborts >>> 16#i32
+  let i83 ← lift (UScalar.cast .U8 i82)
+  let i84 ← h.mac_aborts >>> 24#i32
+  let i85 ← lift (UScalar.cast .U8 i84)
+  let i86 ← h.mac_aborts >>> 32#i32
+  let i87 ← lift (UScalar.cast .U8 i86)
+  let i88 ← h.mac_aborts >>> 40#i32
+  let i89 ← lift (UScalar.cast .U8 i88)
+  let i90 ← h.mac_aborts >>> 48#i32
+  let i91 ← lift (UScalar.cast .U8 i90)
+  let i92 ← h.mac_aborts >>> 56#i32
+  let i93 ← lift (UScalar.cast .U8 i92)
+  let i94 ← lift (UScalar.cast .U8 h.prefix_count)
+  let i95 ← h.prefix_count >>> 8#i32
+  let i96 ← lift (UScalar.cast .U8 i95)
+  let i97 ← h.prefix_count >>> 16#i32
+  let i98 ← lift (UScalar.cast .U8 i97)
+  let i99 ← h.prefix_count >>> 24#i32
+  let i100 ← lift (UScalar.cast .U8 i99)
+  let i101 ← lift (UScalar.cast .U8 h.wots_count)
+  let i102 ← h.wots_count >>> 8#i32
+  let i103 ← lift (UScalar.cast .U8 i102)
+  let i104 ← h.wots_count >>> 16#i32
+  let i105 ← lift (UScalar.cast .U8 i104)
+  let i106 ← h.wots_count >>> 24#i32
+  let i107 ← lift (UScalar.cast .U8 i106)
+  ok
+    (Array.make 64#usize [
+      i1, i2, i3, i4, mode_tag, layout_flag, retired_flag, 0#u8, i5, i7, i9,
+      i11, i13, i15, i17, i19, i20, i22, i24, i26, i27, i29, i31, i33, i34,
+      i36, i38, i40, i42, i44, i46, i48, i49, i51, i53, i55, i57, i59, i61,
+      i63, i64, i66, i68, i70, i72, i74, i76, i78, i79, i81, i83, i85, i87,
+      i89, i91, i93, i94, i96, i98, i100, i101, i103, i105, i107
+      ])
+
+/-- [slh_dsa_aker_core::durability::decode_mode_tag]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 303:0-312:1 -/
+def durability.decode_mode_tag
+  (tag : Std.U8) :
+  Result (core.result.Result (Option key_state.SigningMode)
+    durability.DurabilityError)
+  := do
+  match tag with
+  | 0#uscalar => ok (core.result.Result.Ok none)
+  | 1#uscalar =>
+    ok (core.result.Result.Ok (some key_state.SigningMode.Standard))
+  | 2#uscalar => ok (core.result.Result.Ok (some key_state.SigningMode.Cached))
+  | 3#uscalar => ok (core.result.Result.Ok (some key_state.SigningMode.Hybrid))
+  | 4#uscalar =>
+    ok (core.result.Result.Ok (some key_state.SigningMode.PrefixOts))
+  | _ => ok (core.result.Result.Err durability.DurabilityError.InvalidModeTag)
+
+/-- [slh_dsa_aker_core::durability::decode_layout_tag]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 314:0-326:1 -/
+def durability.decode_layout_tag
+  (flag : Std.U8) (ll : Std.U32) (lc : Std.U32) :
+  Result (core.result.Result (Option durability.HeaderLayout)
+    durability.DurabilityError)
+  := do
+  match flag with
+  | 0#uscalar =>
+    if ll != 0#u32
+    then
+      ok (core.result.Result.Err durability.DurabilityError.InvalidLayoutFlag)
+    else
+      if lc != 0#u32
+      then
+        ok (core.result.Result.Err
+          durability.DurabilityError.InvalidLayoutFlag)
+      else ok (core.result.Result.Ok none)
+  | 1#uscalar => ok (core.result.Result.Ok (some { l := ll, c := lc }))
+  | _ =>
+    ok (core.result.Result.Err durability.DurabilityError.InvalidLayoutFlag)
+
+/-- [slh_dsa_aker_core::durability::decode_retired_tag]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 328:0-334:1 -/
+def durability.decode_retired_tag
+  (flag : Std.U8) :
+  Result (core.result.Result Bool durability.DurabilityError)
+  := do
+  match flag with
+  | 0#uscalar => ok (core.result.Result.Ok false)
+  | 1#uscalar => ok (core.result.Result.Ok true)
+  | _ =>
+    ok (core.result.Result.Err durability.DurabilityError.InvalidRetiredFlag)
+
+/-- [slh_dsa_aker_core::durability::decode_header]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 338:0-390:1
+    Visibility: public -/
+def durability.decode_header
+  (buf : Array Std.U8 64#usize) :
+  Result (core.result.Result durability.SnapshotHeader
+    durability.DurabilityError)
+  := do
+  let i ← Array.index_usize buf 0#usize
+  let i1 ← Array.index_usize durability.SNAPSHOT_MAGIC 0#usize
+  if i != i1
+  then ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+  else
+    let i2 ← Array.index_usize buf 1#usize
+    let i3 ← Array.index_usize durability.SNAPSHOT_MAGIC 1#usize
+    if i2 != i3
+    then ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+    else
+      let i4 ← Array.index_usize buf 2#usize
+      let i5 ← Array.index_usize durability.SNAPSHOT_MAGIC 2#usize
+      if i4 != i5
+      then ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+      else
+        let i6 ← Array.index_usize buf 3#usize
+        let i7 ← Array.index_usize durability.SNAPSHOT_MAGIC 3#usize
+        if i6 != i7
+        then
+          ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+        else
+          let i8 ← Array.index_usize buf 7#usize
+          if i8 != 0#u8
+          then
+            ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+          else
+            let i9 ← Array.index_usize buf 4#usize
+            let r ← durability.decode_mode_tag i9
+            match r with
+            | core.result.Result.Ok m =>
+              let i10 ← Array.index_usize buf 16#usize
+              let i11 ← Array.index_usize buf 17#usize
+              let i12 ← Array.index_usize buf 18#usize
+              let i13 ← Array.index_usize buf 19#usize
+              let ll ← durability.read_u32_le i10 i11 i12 i13
+              let i14 ← Array.index_usize buf 20#usize
+              let i15 ← Array.index_usize buf 21#usize
+              let i16 ← Array.index_usize buf 22#usize
+              let i17 ← Array.index_usize buf 23#usize
+              let lc ← durability.read_u32_le i14 i15 i16 i17
+              let i18 ← Array.index_usize buf 5#usize
+              let r1 ← durability.decode_layout_tag i18 ll lc
+              match r1 with
+              | core.result.Result.Ok l =>
+                let i19 ← Array.index_usize buf 6#usize
+                let r2 ← durability.decode_retired_tag i19
+                match r2 with
+                | core.result.Result.Ok r3 =>
+                  let i20 ← Array.index_usize buf 8#usize
+                  let i21 ← Array.index_usize buf 9#usize
+                  let i22 ← Array.index_usize buf 10#usize
+                  let i23 ← Array.index_usize buf 11#usize
+                  let i24 ← Array.index_usize buf 12#usize
+                  let i25 ← Array.index_usize buf 13#usize
+                  let i26 ← Array.index_usize buf 14#usize
+                  let i27 ← Array.index_usize buf 15#usize
+                  let revision ←
+                    durability.read_u64_le i20 i21 i22 i23 i24 i25 i26 i27
+                  let i28 ← Array.index_usize buf 24#usize
+                  let i29 ← Array.index_usize buf 25#usize
+                  let i30 ← Array.index_usize buf 26#usize
+                  let i31 ← Array.index_usize buf 27#usize
+                  let i32 ← Array.index_usize buf 28#usize
+                  let i33 ← Array.index_usize buf 29#usize
+                  let i34 ← Array.index_usize buf 30#usize
+                  let i35 ← Array.index_usize buf 31#usize
+                  let attempts ←
+                    durability.read_u64_le i28 i29 i30 i31 i32 i33 i34 i35
+                  let i36 ← Array.index_usize buf 32#usize
+                  let i37 ← Array.index_usize buf 33#usize
+                  let i38 ← Array.index_usize buf 34#usize
+                  let i39 ← Array.index_usize buf 35#usize
+                  let i40 ← Array.index_usize buf 36#usize
+                  let i41 ← Array.index_usize buf 37#usize
+                  let i42 ← Array.index_usize buf 38#usize
+                  let i43 ← Array.index_usize buf 39#usize
+                  let cand_lo ←
+                    durability.read_u64_le i36 i37 i38 i39 i40 i41 i42 i43
+                  let i44 ← Array.index_usize buf 40#usize
+                  let i45 ← Array.index_usize buf 41#usize
+                  let i46 ← Array.index_usize buf 42#usize
+                  let i47 ← Array.index_usize buf 43#usize
+                  let i48 ← Array.index_usize buf 44#usize
+                  let i49 ← Array.index_usize buf 45#usize
+                  let i50 ← Array.index_usize buf 46#usize
+                  let i51 ← Array.index_usize buf 47#usize
+                  let cand_hi ←
+                    durability.read_u64_le i44 i45 i46 i47 i48 i49 i50 i51
+                  let candidates ← durability.read_u128_le cand_lo cand_hi
+                  let i52 ← Array.index_usize buf 48#usize
+                  let i53 ← Array.index_usize buf 49#usize
+                  let i54 ← Array.index_usize buf 50#usize
+                  let i55 ← Array.index_usize buf 51#usize
+                  let i56 ← Array.index_usize buf 52#usize
+                  let i57 ← Array.index_usize buf 53#usize
+                  let i58 ← Array.index_usize buf 54#usize
+                  let i59 ← Array.index_usize buf 55#usize
+                  let mac_aborts ←
+                    durability.read_u64_le i52 i53 i54 i55 i56 i57 i58 i59
+                  let i60 ← Array.index_usize buf 56#usize
+                  let i61 ← Array.index_usize buf 57#usize
+                  let i62 ← Array.index_usize buf 58#usize
+                  let i63 ← Array.index_usize buf 59#usize
+                  let prefix_count ← durability.read_u32_le i60 i61 i62 i63
+                  let i64 ← Array.index_usize buf 60#usize
+                  let i65 ← Array.index_usize buf 61#usize
+                  let i66 ← Array.index_usize buf 62#usize
+                  let i67 ← Array.index_usize buf 63#usize
+                  let wots_count ← durability.read_u32_le i64 i65 i66 i67
+                  ok (core.result.Result.Ok
+                    {
+                      revision,
+                      mode := m,
+                      layout := l,
+                      retired := r3,
+                      attempts,
+                      candidates,
+                      mac_aborts,
+                      prefix_count,
+                      wots_count
+                    })
+                | core.result.Result.Err e => ok (core.result.Result.Err e)
+              | core.result.Result.Err e => ok (core.result.Result.Err e)
+            | core.result.Result.Err e => ok (core.result.Result.Err e)
+
+/-- [slh_dsa_aker_core::key_state::MAX_MAC_ABORTS]
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 11:0-11:34
+    Visibility: public -/
+@[global_simps, irreducible] def key_state.MAX_MAC_ABORTS : Std.U64 := 8#u64
+
+/-- [slh_dsa_aker_core::key_state::CANDIDATES]
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 10:0-10:41
+    Visibility: public -/
+@[global_simps, irreducible]
+def key_state.CANDIDATES : Result Std.U128 := 1#u128 <<< 64#i32
+
+/-- [slh_dsa_aker_core::key_state::ATTEMPTS]
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 9:0-9:37
+    Visibility: public -/
+@[global_simps, irreducible]
+def key_state.ATTEMPTS : Result Std.U64 := 1#u64 <<< 35#i32
+
+/-- [slh_dsa_aker_core::durability::recover_state]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 397:0-414:1
+    Visibility: public -/
+def durability.recover_state
+  (disk_rev : Std.U64) (min_rev : Std.U64) (retired_flag : Bool)
+  (state : key_state.KeyState) :
+  Result (core.result.Result key_state.KeyState durability.DurabilityError)
+  := do
+  if disk_rev < min_rev
+  then ok (core.result.Result.Err durability.DurabilityError.RollbackDetected)
+  else
+    if retired_flag != (state.mac_aborts >= key_state.MAX_MAC_ABORTS)
+    then
+      ok (core.result.Result.Err durability.DurabilityError.InvalidRetiredFlag)
+    else
+      let i ← key_state.ATTEMPTS
+      if state.attempts > i
+      then
+        ok (core.result.Result.Err
+          durability.DurabilityError.BudgetOutOfBounds)
+      else
+        let i1 ← key_state.CANDIDATES
+        if state.candidates > i1
+        then
+          ok (core.result.Result.Err
+            durability.DurabilityError.BudgetOutOfBounds)
+        else ok (core.result.Result.Ok state)
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 420:4-423:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.clone_key_state_loop0.body
+  (s : key_state.KeyState) (prefixes : alloc.vec.Vec Std.U64) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U64) × Std.Usize) ((Option
+    key_state.SigningMode) × (Option key_state.PrefixLayout) × Std.U64 ×
+    Std.U128 × Std.U64 × (alloc.vec.Vec key_state.WotsClaim) ×
+    (alloc.vec.Vec Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len s.prefixes
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)
+        s.prefixes i
+    let prefixes1 ← alloc.vec.Vec.push prefixes i2
+    let i3 ← i + 1#usize
+    ok (cont (prefixes1, i3))
+  else
+    ok (done (s.mode, s.layout, s.attempts, s.candidates, s.mac_aborts, 
+      s.wots, prefixes))
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 420:4-423:5
+    Visibility: public -/
+@[rust_loop]
+def durability.clone_key_state_loop0
+  (s : key_state.KeyState) (prefixes : alloc.vec.Vec Std.U64) (i : Std.Usize) :
+  Result ((Option key_state.SigningMode) × (Option key_state.PrefixLayout) ×
+    Std.U64 × Std.U128 × Std.U64 × (alloc.vec.Vec key_state.WotsClaim) ×
+    (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun (prefixes1, i1) => durability.clone_key_state_loop0.body s prefixes1
+      i1)
+    (prefixes, i)
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]: loop body 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 429:8-432:9
+    Visibility: public -/
+@[rust_loop_body]
+def durability.clone_key_state_loop1_loop0.body
+  (v : alloc.vec.Vec key_state.WotsClaim) (j : Std.Usize)
+  (root : alloc.vec.Vec Std.U8) (k : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let wc ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+      key_state.WotsClaim) v j
+  let i := alloc.vec.Vec.len wc.root
+  if k < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8)
+        wc.root k
+    let root1 ← alloc.vec.Vec.push root i1
+    let k1 ← k + 1#usize
+    ok (cont (root1, k1))
+  else ok (done root)
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]: loop 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 429:8-432:9
+    Visibility: public -/
+@[rust_loop]
+def durability.clone_key_state_loop1_loop0
+  (v : alloc.vec.Vec key_state.WotsClaim) (j : Std.Usize)
+  (root : alloc.vec.Vec Std.U8) (k : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (root1, k1) => durability.clone_key_state_loop1_loop0.body v j root1
+      k1)
+    (root, k)
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 426:4-438:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.clone_key_state_loop1.body
+  (v : alloc.vec.Vec key_state.WotsClaim)
+  (wots : alloc.vec.Vec key_state.WotsClaim) (j : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec key_state.WotsClaim) × Std.Usize)
+    (alloc.vec.Vec key_state.WotsClaim))
+  := do
+  let i := alloc.vec.Vec.len v
+  if j < i
+  then
+    let root ←
+      durability.clone_key_state_loop1_loop0 v j (alloc.vec.Vec.new Std.U8)
+        0#usize
+    let wc ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        key_state.WotsClaim) v j
+    let wots1 ← alloc.vec.Vec.push wots { wc with root }
+    let j1 ← j + 1#usize
+    ok (cont (wots1, j1))
+  else ok (done wots)
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 426:4-438:5
+    Visibility: public -/
+@[rust_loop]
+def durability.clone_key_state_loop1
+  (v : alloc.vec.Vec key_state.WotsClaim)
+  (wots : alloc.vec.Vec key_state.WotsClaim) (j : Std.Usize) :
+  Result (alloc.vec.Vec key_state.WotsClaim)
+  := do
+  loop
+    (fun (wots1, j1) => durability.clone_key_state_loop1.body v wots1 j1)
+    (wots, j)
+
+/-- [slh_dsa_aker_core::durability::clone_key_state]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 417:0-448:1
+    Visibility: public -/
+def durability.clone_key_state
+  (s : key_state.KeyState) : Result key_state.KeyState := do
+  let (o, o1, i, i1, i2, v, prefixes) ←
+    durability.clone_key_state_loop0 s (alloc.vec.Vec.new Std.U64) 0#usize
+  let wots ←
+    durability.clone_key_state_loop1 v (alloc.vec.Vec.new key_state.WotsClaim)
+      0#usize
+  ok
+    {
+      mode := o,
+      layout := o1,
+      prefixes,
+      attempts := i,
+      candidates := i1,
+      mac_aborts := i2,
+      wots
+    }
+
+/-- [slh_dsa_aker_core::durability::decode_snapshot_header]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 457:4-460:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.decode_snapshot_header_loop.body
+  (bytes : Slice Std.U8) (hdr_buf : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
+    64#usize))
+  := do
+  if i < durability.HEADER_LEN
+  then
+    let i1 ← Slice.index_usize bytes i
+    let a ← Array.update hdr_buf i i1
+    let i2 ← i + 1#usize
+    ok (cont (a, i2))
+  else ok (done hdr_buf)
+
+/-- [slh_dsa_aker_core::durability::decode_snapshot_header]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 457:4-460:5
+    Visibility: public -/
+@[rust_loop]
+def durability.decode_snapshot_header_loop
+  (bytes : Slice Std.U8) (hdr_buf : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  loop
+    (fun (hdr_buf1, i1) => durability.decode_snapshot_header_loop.body bytes
+      hdr_buf1 i1)
+    (hdr_buf, i)
+
+/-- [slh_dsa_aker_core::durability::decode_snapshot_header]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 451:0-462:1
+    Visibility: public -/
+def durability.decode_snapshot_header
+  (bytes : Slice Std.U8) :
+  Result (core.result.Result durability.SnapshotHeader
+    durability.DurabilityError)
+  := do
+  let i := Slice.len bytes
+  if i < durability.HEADER_LEN
+  then ok (core.result.Result.Err durability.DurabilityError.TruncatedSnapshot)
+  else
+    let hdr_buf := Array.repeat 64#usize 0#u8
+    let hdr_buf1 ←
+      durability.decode_snapshot_header_loop bytes hdr_buf 0#usize
+    durability.decode_header hdr_buf1
+
+/-- [slh_dsa_aker_core::durability::copy_range]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 467:4-470:5 -/
+@[rust_loop_body]
+def durability.copy_range_loop.body
+  (bytes : Slice Std.U8) (off : Std.Usize) (len : Std.Usize)
+  (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  if i < len
+  then
+    let i1 ← off + i
+    let i2 ← Slice.index_usize bytes i1
+    let out1 ← alloc.vec.Vec.push out i2
+    let i3 ← i + 1#usize
+    ok (cont (out1, i3))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::copy_range]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 467:4-470:5 -/
+@[rust_loop]
+def durability.copy_range_loop
+  (bytes : Slice Std.U8) (off : Std.Usize) (len : Std.Usize)
+  (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, i1) => durability.copy_range_loop.body bytes off len out1 i1)
+    (out, i)
+
+/-- [slh_dsa_aker_core::durability::copy_range]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 464:0-472:1 -/
+@[reducible]
+def durability.copy_range
+  (bytes : Slice Std.U8) (off : Std.Usize) (len : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  durability.copy_range_loop bytes off len (alloc.vec.Vec.new Std.U8) 0#usize
+
+/-- [slh_dsa_aker_core::durability::validate_one_wots_claim]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 474:0-482:1 -/
+def durability.validate_one_wots_claim
+  (claim : key_state.WotsClaim) : Result Std.U8 := do
+  let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
+  if claim.addr.layer > i
+  then ok 1#u8
+  else
+    let i1 := alloc.vec.Vec.len claim.root
+    if i1 > durability.MAX_WOTS_ROOT_LEN
+    then ok 2#u8
+    else ok 0#u8
+
+/-- [slh_dsa_aker_core::durability::validate_wots_claims]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 487:4-491:5 -/
+@[rust_loop_body]
+def durability.validate_wots_claims_loop.body
+  (wots : Slice key_state.WotsClaim) (code : Std.U8) (w : Std.Usize) :
+  Result (ControlFlow (Std.U8 × Std.Usize) Std.U8)
+  := do
+  let i := Slice.len wots
+  if w < i
+  then
+    let wc ← Slice.index_usize wots w
+    let c ← durability.validate_one_wots_claim wc
+    let code1 ← if code = 0#u8
+                  then ok c
+                  else ok code
+    let w1 ← w + 1#usize
+    ok (cont (code1, w1))
+  else ok (done code)
+
+/-- [slh_dsa_aker_core::durability::validate_wots_claims]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 487:4-491:5 -/
+@[rust_loop]
+def durability.validate_wots_claims_loop
+  (wots : Slice key_state.WotsClaim) (code : Std.U8) (w : Std.Usize) :
+  Result Std.U8
+  := do
+  loop
+    (fun (code1, w1) => durability.validate_wots_claims_loop.body wots code1
+      w1)
+    (code, w)
+
+/-- [slh_dsa_aker_core::durability::validate_wots_claims]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 484:0-497:1 -/
+def durability.validate_wots_claims
+  (wots : Slice key_state.WotsClaim) :
+  Result (Option durability.DurabilityError)
+  := do
+  let code ← durability.validate_wots_claims_loop wots 0#u8 0#usize
+  match code with
+  | 1#uscalar => ok (some durability.DurabilityError.CountOverflow)
+  | 2#uscalar => ok (some durability.DurabilityError.RootTooLong)
+  | _ => ok none
+
+/-- [slh_dsa_aker_core::durability::encode_wots_claim]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 505:4-508:5 -/
+@[rust_loop_body]
+def durability.encode_wots_claim_loop.body
+  (v : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U8) (r : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len v
+  if r < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) v r
+    let out1 ← alloc.vec.Vec.push out i1
+    let r1 ← r + 1#usize
+    ok (cont (out1, r1))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_wots_claim]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 505:4-508:5 -/
+@[rust_loop]
+def durability.encode_wots_claim_loop
+  (out : alloc.vec.Vec Std.U8) (v : alloc.vec.Vec Std.U8) (r : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, r1) => durability.encode_wots_claim_loop.body v out1 r1)
+    (out, r)
+
+/-- [slh_dsa_aker_core::durability::encode_wots_claim]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 499:0-509:1 -/
+def durability.encode_wots_claim
+  (out : alloc.vec.Vec Std.U8) (claim : key_state.WotsClaim) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i ← lift (UScalar.cast .U32 claim.addr.layer)
+  let out1 ← durability.push_u32_le out i
+  let out2 ← durability.push_u64_le out1 claim.addr.tree
+  let out3 ← durability.push_u32_le out2 claim.addr.leaf
+  let i1 := alloc.vec.Vec.len claim.root
+  let i2 ← lift (UScalar.cast .U32 i1)
+  let out4 ← durability.push_u32_le out3 i2
+  durability.encode_wots_claim_loop out4 claim.root 0#usize
+
+/-- [slh_dsa_aker_core::durability::decode_prefixes]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 526:4-540:5 -/
+@[rust_loop_body]
+def durability.decode_prefixes_loop.body
+  (bytes : Slice Std.U8) (count : Std.Usize) (prefixes : alloc.vec.Vec Std.U64)
+  (off : Std.Usize) (p : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U64) × Std.Usize × Std.Usize)
+    ((alloc.vec.Vec Std.U64) × Std.Usize))
+  := do
+  if p < count
+  then
+    let i ← Slice.index_usize bytes off
+    let i1 ← off + 1#usize
+    let i2 ← Slice.index_usize bytes i1
+    let i3 ← off + 2#usize
+    let i4 ← Slice.index_usize bytes i3
+    let i5 ← off + 3#usize
+    let i6 ← Slice.index_usize bytes i5
+    let i7 ← off + 4#usize
+    let i8 ← Slice.index_usize bytes i7
+    let i9 ← off + 5#usize
+    let i10 ← Slice.index_usize bytes i9
+    let i11 ← off + 6#usize
+    let i12 ← Slice.index_usize bytes i11
+    let i13 ← off + 7#usize
+    let i14 ← Slice.index_usize bytes i13
+    let pv ← durability.read_u64_le i i2 i4 i6 i8 i10 i12 i14
+    let prefixes1 ← alloc.vec.Vec.push prefixes pv
+    let off1 ← off + 8#usize
+    let p1 ← p + 1#usize
+    ok (cont (prefixes1, off1, p1))
+  else ok (done (prefixes, off))
+
+/-- [slh_dsa_aker_core::durability::decode_prefixes]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 526:4-540:5 -/
+@[rust_loop]
+def durability.decode_prefixes_loop
+  (bytes : Slice Std.U8) (count : Std.Usize) (prefixes : alloc.vec.Vec Std.U64)
+  (off : Std.Usize) (p : Std.Usize) :
+  Result ((alloc.vec.Vec Std.U64) × Std.Usize)
+  := do
+  loop
+    (fun (prefixes1, off1, p1) => durability.decode_prefixes_loop.body bytes
+      count prefixes1 off1 p1)
+    (prefixes, off, p)
+
+/-- [slh_dsa_aker_core::durability::decode_prefixes]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 511:0-542:1 -/
+def durability.decode_prefixes
+  (bytes : Slice Std.U8) (start_off : Std.Usize) (count : Std.Usize) :
+  Result (core.result.Result ((alloc.vec.Vec Std.U64) × Std.Usize)
+    durability.DurabilityError)
+  := do
+  let o ← lift (Usize.checked_mul count 8#usize)
+  match o with
+  | none =>
+    ok (core.result.Result.Err durability.DurabilityError.TruncatedSnapshot)
+  | some n =>
+    let i := Slice.len bytes
+    let i1 ← i - start_off
+    if i1 < n
+    then
+      ok (core.result.Result.Err durability.DurabilityError.TruncatedSnapshot)
+    else
+      let (prefixes, off) ←
+        durability.decode_prefixes_loop bytes count (alloc.vec.Vec.new Std.U64)
+          start_off 0#usize
+      ok (core.result.Result.Ok (prefixes, off))
+
+/-- [slh_dsa_aker_core::durability::decode_one_wots]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 544:0-590:1 -/
+def durability.decode_one_wots
+  (bytes : Slice Std.U8) (off : Std.Usize) :
+  Result (core.result.Result (key_state.WotsClaim × Std.Usize)
+    durability.DurabilityError)
+  := do
+  let i := Slice.len bytes
+  let i1 ← i - off
+  if i1 < 20#usize
+  then ok (core.result.Result.Err durability.DurabilityError.TruncatedSnapshot)
+  else
+    let i2 ← Slice.index_usize bytes off
+    let i3 ← off + 1#usize
+    let i4 ← Slice.index_usize bytes i3
+    let i5 ← off + 2#usize
+    let i6 ← Slice.index_usize bytes i5
+    let i7 ← off + 3#usize
+    let i8 ← Slice.index_usize bytes i7
+    let layer ← durability.read_u32_le i2 i4 i6 i8
+    let i9 ← off + 4#usize
+    let i10 ← Slice.index_usize bytes i9
+    let i11 ← off + 5#usize
+    let i12 ← Slice.index_usize bytes i11
+    let i13 ← off + 6#usize
+    let i14 ← Slice.index_usize bytes i13
+    let i15 ← off + 7#usize
+    let i16 ← Slice.index_usize bytes i15
+    let i17 ← off + 8#usize
+    let i18 ← Slice.index_usize bytes i17
+    let i19 ← off + 9#usize
+    let i20 ← Slice.index_usize bytes i19
+    let i21 ← off + 10#usize
+    let i22 ← Slice.index_usize bytes i21
+    let i23 ← off + 11#usize
+    let i24 ← Slice.index_usize bytes i23
+    let tree ← durability.read_u64_le i10 i12 i14 i16 i18 i20 i22 i24
+    let i25 ← off + 12#usize
+    let i26 ← Slice.index_usize bytes i25
+    let i27 ← off + 13#usize
+    let i28 ← Slice.index_usize bytes i27
+    let i29 ← off + 14#usize
+    let i30 ← Slice.index_usize bytes i29
+    let i31 ← off + 15#usize
+    let i32 ← Slice.index_usize bytes i31
+    let leaf ← durability.read_u32_le i26 i28 i30 i32
+    let i33 ← off + 16#usize
+    let i34 ← Slice.index_usize bytes i33
+    let i35 ← off + 17#usize
+    let i36 ← Slice.index_usize bytes i35
+    let i37 ← off + 18#usize
+    let i38 ← Slice.index_usize bytes i37
+    let i39 ← off + 19#usize
+    let i40 ← Slice.index_usize bytes i39
+    let i41 ← durability.read_u32_le i34 i36 i38 i40
+    let root_len ← lift (UScalar.cast .Usize i41)
+    let root_off ← off + 20#usize
+    if root_len > durability.MAX_WOTS_ROOT_LEN
+    then ok (core.result.Result.Err durability.DurabilityError.RootTooLong)
+    else
+      let i42 := Slice.len bytes
+      let i43 ← i42 - root_off
+      if i43 < root_len
+      then
+        ok (core.result.Result.Err
+          durability.DurabilityError.TruncatedSnapshot)
+      else
+        let root ← durability.copy_range bytes root_off root_len
+        let i44 ← lift (UScalar.cast .Usize layer)
+        let i45 ← root_off + root_len
+        ok (core.result.Result.Ok
+          ({ addr := { layer := i44, tree, leaf }, root }, i45))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::is_retired]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 152:4-154:5
+    Visibility: public -/
+def key_state.KeyState.is_retired
+  (self : key_state.KeyState) : Result Bool := do
+  ok (self.mac_aborts >= key_state.MAX_MAC_ABORTS)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.encode_snapshot_loop0.body
+  (hdr_bytes : Array Std.U8 64#usize) (out : alloc.vec.Vec Std.U8)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  if i < durability.HEADER_LEN
+  then
+    let i1 ← Array.index_usize hdr_bytes i
+    let out1 ← alloc.vec.Vec.push out i1
+    let i2 ← i + 1#usize
+    ok (cont (out1, i2))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Visibility: public -/
+@[rust_loop]
+def durability.encode_snapshot_loop0
+  (hdr_bytes : Array Std.U8 64#usize) (out : alloc.vec.Vec Std.U8)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, i1) => durability.encode_snapshot_loop0.body hdr_bytes out1 i1)
+    (out, i)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.encode_snapshot_loop1.body
+  (v : alloc.vec.Vec Std.U64) (out : alloc.vec.Vec Std.U8) (p : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len v
+  if p < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v p
+    let out1 ← durability.push_u64_le out i1
+    let p1 ← p + 1#usize
+    ok (cont (out1, p1))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Visibility: public -/
+@[rust_loop]
+def durability.encode_snapshot_loop1
+  (v : alloc.vec.Vec Std.U64) (out : alloc.vec.Vec Std.U8) (p : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, p1) => durability.encode_snapshot_loop1.body v out1 p1)
+    (out, p)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.encode_snapshot_loop2.body
+  (v : alloc.vec.Vec key_state.WotsClaim) (out : alloc.vec.Vec Std.U8)
+  (w : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len v
+  if w < i
+  then
+    let wc ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        key_state.WotsClaim) v w
+    let out1 ← durability.encode_wots_claim out wc
+    let w1 ← w + 1#usize
+    ok (cont (out1, w1))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Visibility: public -/
+@[rust_loop]
+def durability.encode_snapshot_loop2
+  (v : alloc.vec.Vec key_state.WotsClaim) (out : alloc.vec.Vec Std.U8)
+  (w : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, w1) => durability.encode_snapshot_loop2.body v out1 w1)
+    (out, w)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 3:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.encode_snapshot_loop3.body
+  (hdr_bytes : Array Std.U8 64#usize) (out : alloc.vec.Vec Std.U8)
+  (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  if i < durability.HEADER_LEN
+  then
+    let i1 ← Array.index_usize hdr_bytes i
+    let out1 ← alloc.vec.Vec.push out i1
+    let i2 ← i + 1#usize
+    ok (cont (out1, i2))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 3:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Visibility: public -/
+@[rust_loop]
+def durability.encode_snapshot_loop3
+  (hdr_bytes : Array Std.U8 64#usize) (out : alloc.vec.Vec Std.U8)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, i1) => durability.encode_snapshot_loop3.body hdr_bytes out1 i1)
+    (out, i)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 4:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.encode_snapshot_loop4.body
+  (v : alloc.vec.Vec Std.U64) (out : alloc.vec.Vec Std.U8) (p : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len v
+  if p < i
+  then
+    let i1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v p
+    let out1 ← durability.push_u64_le out i1
+    let p1 ← p + 1#usize
+    ok (cont (out1, p1))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 4:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Visibility: public -/
+@[rust_loop]
+def durability.encode_snapshot_loop4
+  (v : alloc.vec.Vec Std.U64) (out : alloc.vec.Vec Std.U8) (p : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, p1) => durability.encode_snapshot_loop4.body v out1 p1)
+    (out, p)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 5:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.encode_snapshot_loop5.body
+  (v : alloc.vec.Vec key_state.WotsClaim) (out : alloc.vec.Vec Std.U8)
+  (w : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i := alloc.vec.Vec.len v
+  if w < i
+  then
+    let wc ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        key_state.WotsClaim) v w
+    let out1 ← durability.encode_wots_claim out wc
+    let w1 ← w + 1#usize
+    ok (cont (out1, w1))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 5:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Visibility: public -/
+@[rust_loop]
+def durability.encode_snapshot_loop5
+  (v : alloc.vec.Vec key_state.WotsClaim) (out : alloc.vec.Vec Std.U8)
+  (w : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, w1) => durability.encode_snapshot_loop5.body v out1 w1)
+    (out, w)
+
+/-- [slh_dsa_aker_core::durability::encode_snapshot]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 593:0-642:1
+    Visibility: public -/
+def durability.encode_snapshot
+  (revision : Std.U64) (state : key_state.KeyState) :
+  Result (core.result.Result (alloc.vec.Vec Std.U8) durability.DurabilityError)
+  := do
+  let max_u32 ← lift (UScalar.cast .Usize core.num.U32.MAX)
+  let i := alloc.vec.Vec.len state.prefixes
+  if i > max_u32
+  then ok (core.result.Result.Err durability.DurabilityError.CountOverflow)
+  else
+    let i1 := alloc.vec.Vec.len state.wots
+    if i1 > max_u32
+    then ok (core.result.Result.Err durability.DurabilityError.CountOverflow)
+    else
+      match state.layout with
+      | none =>
+        let s := alloc.vec.Vec.deref state.wots
+        let o ← durability.validate_wots_claims s
+        match o with
+        | none =>
+          let b ← key_state.KeyState.is_retired state
+          let i2 := alloc.vec.Vec.len state.prefixes
+          let i3 ← lift (UScalar.cast .U32 i2)
+          let i4 := alloc.vec.Vec.len state.wots
+          let i5 ← lift (UScalar.cast .U32 i4)
+          let hdr_bytes ←
+            durability.encode_header
+              {
+                revision,
+                mode := state.mode,
+                layout := none,
+                retired := b,
+                attempts := state.attempts,
+                candidates := state.candidates,
+                mac_aborts := state.mac_aborts,
+                prefix_count := i3,
+                wots_count := i5
+              }
+          let out ←
+            durability.encode_snapshot_loop0 hdr_bytes (alloc.vec.Vec.new
+              Std.U8) 0#usize
+          let out1 ←
+            durability.encode_snapshot_loop1 state.prefixes out 0#usize
+          let out2 ← durability.encode_snapshot_loop2 state.wots out1 0#usize
+          ok (core.result.Result.Ok out2)
+        | some e => ok (core.result.Result.Err e)
+      | some lc =>
+        if lc.l > max_u32
+        then
+          ok (core.result.Result.Err durability.DurabilityError.CountOverflow)
+        else
+          if lc.c > max_u32
+          then
+            ok (core.result.Result.Err
+              durability.DurabilityError.CountOverflow)
+          else
+            let i2 ← lift (UScalar.cast .U32 lc.l)
+            let i3 ← lift (UScalar.cast .U32 lc.c)
+            let s := alloc.vec.Vec.deref state.wots
+            let o ← durability.validate_wots_claims s
+            match o with
+            | none =>
+              let b ← key_state.KeyState.is_retired state
+              let i4 := alloc.vec.Vec.len state.prefixes
+              let i5 ← lift (UScalar.cast .U32 i4)
+              let i6 := alloc.vec.Vec.len state.wots
+              let i7 ← lift (UScalar.cast .U32 i6)
+              let hdr_bytes ←
+                durability.encode_header
+                  {
+                    revision,
+                    mode := state.mode,
+                    layout := (some { l := i2, c := i3 }),
+                    retired := b,
+                    attempts := state.attempts,
+                    candidates := state.candidates,
+                    mac_aborts := state.mac_aborts,
+                    prefix_count := i5,
+                    wots_count := i7
+                  }
+              let out ←
+                durability.encode_snapshot_loop3 hdr_bytes (alloc.vec.Vec.new
+                  Std.U8) 0#usize
+              let out1 ←
+                durability.encode_snapshot_loop4 state.prefixes out 0#usize
+              let out2 ←
+                durability.encode_snapshot_loop5 state.wots out1 0#usize
+              ok (core.result.Result.Ok out2)
+            | some e => ok (core.result.Result.Err e)
+
+/-- [slh_dsa_aker_core::durability::decode_snapshot]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 659:4-670:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.decode_snapshot_loop.body
+  (bytes : Slice Std.U8) (wcnt : Std.Usize) (off : Std.Usize)
+  (wots : alloc.vec.Vec key_state.WotsClaim) (w : Std.Usize)
+  (decode_err : Option durability.DurabilityError) :
+  Result (ControlFlow (Std.Usize × (alloc.vec.Vec key_state.WotsClaim) ×
+    Std.Usize × (Option durability.DurabilityError)) (Std.Usize ×
+    (alloc.vec.Vec key_state.WotsClaim) × (Option
+    durability.DurabilityError)))
+  := do
+  if w < wcnt
+  then
+    let b := core.option.Option.is_none decode_err
+    if b
+    then
+      let r ← durability.decode_one_wots bytes off
+      match r with
+      | core.result.Result.Ok p =>
+        let (claim, next_off) := p
+        let wots1 ← alloc.vec.Vec.push wots claim
+        let w1 ← w + 1#usize
+        ok (cont (next_off, wots1, w1, decode_err))
+      | core.result.Result.Err e => ok (cont (off, wots, w, some e))
+    else ok (done (off, wots, decode_err))
+  else ok (done (off, wots, decode_err))
+
+/-- [slh_dsa_aker_core::durability::decode_snapshot]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 659:4-670:5
+    Visibility: public -/
+@[rust_loop]
+def durability.decode_snapshot_loop
+  (bytes : Slice Std.U8) (off : Std.Usize) (wcnt : Std.Usize)
+  (wots : alloc.vec.Vec key_state.WotsClaim) (w : Std.Usize)
+  (decode_err : Option durability.DurabilityError) :
+  Result (Std.Usize × (alloc.vec.Vec key_state.WotsClaim) × (Option
+    durability.DurabilityError))
+  := do
+  loop
+    (fun (off1, wots1, w1, decode_err1) => durability.decode_snapshot_loop.body
+      bytes wcnt off1 wots1 w1 decode_err1)
+    (off, wots, w, decode_err)
+
+/-- [slh_dsa_aker_core::durability::decode_snapshot]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 646:0-697:1
+    Visibility: public -/
+def durability.decode_snapshot
+  (bytes : Slice Std.U8) (min_rev : Std.U64) :
+  Result (core.result.Result (Std.U64 × key_state.KeyState)
+    durability.DurabilityError)
+  := do
+  let r ← durability.decode_snapshot_header bytes
+  match r with
+  | core.result.Result.Ok h =>
+    let i ← lift (UScalar.cast .Usize h.prefix_count)
+    let r1 ← durability.decode_prefixes bytes durability.HEADER_LEN i
+    match r1 with
+    | core.result.Result.Ok v =>
+      let (prefixes, off) := v
+      let wcnt ← lift (UScalar.cast .Usize h.wots_count)
+      let (off1, wots, decode_err) ←
+        durability.decode_snapshot_loop bytes off wcnt (alloc.vec.Vec.new
+          key_state.WotsClaim) 0#usize none
+      match decode_err with
+      | none =>
+        let i1 := Slice.len bytes
+        if off1 != i1
+        then
+          ok (core.result.Result.Err durability.DurabilityError.TrailingBytes)
+        else
+          let layout ←
+            match h.layout with
+            | none => ok none
+            | some hl =>
+              do
+              let i2 ← lift (UScalar.cast .Usize hl.l)
+              let i3 ← lift (UScalar.cast .Usize hl.c)
+              ok (some ({ l := i2, c := i3 } : key_state.PrefixLayout))
+          let r2 ←
+            durability.recover_state h.revision min_rev h.retired
+              {
+                mode := h.mode,
+                layout,
+                prefixes,
+                attempts := h.attempts,
+                candidates := h.candidates,
+                mac_aborts := h.mac_aborts,
+                wots
+              }
+          match r2 with
+          | core.result.Result.Ok recovered =>
+            ok (core.result.Result.Ok (h.revision, recovered))
+          | core.result.Result.Err e => ok (core.result.Result.Err e)
+      | some e => ok (core.result.Result.Err e)
+    | core.result.Result.Err e => ok (core.result.Result.Err e)
+  | core.result.Result.Err e => ok (core.result.Result.Err e)
+
 /-- [slh_dsa_aker_core::encode::zeros]: loop body 0:
     Source: 'slh-dsa-aker/core/src/encode.rs', lines 7:4-10:5
     Visibility: public -/
@@ -1403,23 +3269,6 @@ def keccak.permute
   (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
   keccak.permute_loop state 0#usize
 
-/-- [slh_dsa_aker_core::key_state::ATTEMPTS]
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 9:0-9:37
-    Visibility: public -/
-@[global_simps, irreducible]
-def key_state.ATTEMPTS : Result Std.U64 := 1#u64 <<< 35#i32
-
-/-- [slh_dsa_aker_core::key_state::CANDIDATES]
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 10:0-10:41
-    Visibility: public -/
-@[global_simps, irreducible]
-def key_state.CANDIDATES : Result Std.U128 := 1#u128 <<< 64#i32
-
-/-- [slh_dsa_aker_core::key_state::MAX_MAC_ABORTS]
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 11:0-11:34
-    Visibility: public -/
-@[global_simps, irreducible] def key_state.MAX_MAC_ABORTS : Std.U64 := 8#u64
-
 /-- [slh_dsa_aker_core::key_state::{impl core::clone::Clone for slh_dsa_aker_core::key_state::SigningMode}::clone]:
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 13:9-13:14
     Visibility: public -/
@@ -1813,37 +3662,6 @@ def key_state.layout_eq
   then ok (a.c = b.c)
   else ok false
 
-/-- [slh_dsa_aker_core::key_state::mode_eq]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 95:0-103:1
-    Visibility: public -/
-def key_state.mode_eq
-  (a : key_state.SigningMode) (b : key_state.SigningMode) : Result Bool := do
-  match a with
-  | key_state.SigningMode.Standard =>
-    match b with
-    | key_state.SigningMode.Standard => ok true
-    | key_state.SigningMode.Cached => ok false
-    | key_state.SigningMode.Hybrid => ok false
-    | key_state.SigningMode.PrefixOts => ok false
-  | key_state.SigningMode.Cached =>
-    match b with
-    | key_state.SigningMode.Standard => ok false
-    | key_state.SigningMode.Cached => ok true
-    | key_state.SigningMode.Hybrid => ok false
-    | key_state.SigningMode.PrefixOts => ok false
-  | key_state.SigningMode.Hybrid =>
-    match b with
-    | key_state.SigningMode.Standard => ok false
-    | key_state.SigningMode.Cached => ok false
-    | key_state.SigningMode.Hybrid => ok true
-    | key_state.SigningMode.PrefixOts => ok false
-  | key_state.SigningMode.PrefixOts =>
-    match b with
-    | key_state.SigningMode.Standard => ok false
-    | key_state.SigningMode.Cached => ok false
-    | key_state.SigningMode.Hybrid => ok false
-    | key_state.SigningMode.PrefixOts => ok true
-
 /-- [slh_dsa_aker_core::key_state::mode_requires_cached_layers]:
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 106:0-112:1
     Visibility: public -/
@@ -1941,13 +3759,6 @@ def key_state.KeyState.new : Result key_state.KeyState := do
       mac_aborts := 0#u64,
       wots := (alloc.vec.Vec.new key_state.WotsClaim)
     }
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::is_retired]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 152:4-154:5
-    Visibility: public -/
-def key_state.KeyState.is_retired
-  (self : key_state.KeyState) : Result Bool := do
-  ok (self.mac_aborts >= key_state.MAX_MAC_ABORTS)
 
 /-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::record_mac_abort]:
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 158:4-165:5
@@ -2989,7 +4800,7 @@ def key_state.KeyState.Insts.CoreDefaultDefault : core.default.Default
 }
 
 /-- [slh_dsa_aker_core::xor_into]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 28:4-31:5
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 29:4-32:5
     Visibility: public -/
 @[rust_loop_body]
 def xor_into_loop.body
@@ -3008,7 +4819,7 @@ def xor_into_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::xor_into]: loop 0:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 28:4-31:5
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 29:4-32:5
     Visibility: public -/
 @[rust_loop]
 def xor_into_loop
@@ -3020,7 +4831,7 @@ def xor_into_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::xor_into]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 26:0-32:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 27:0-33:1
     Visibility: public -/
 @[reducible]
 def xor_into
@@ -3030,7 +4841,7 @@ def xor_into
   xor_into_loop a b out 0#usize
 
 /-- [slh_dsa_aker_core::to_int_mod]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 38:4-41:5
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 39:4-42:5
     Visibility: public -/
 @[rust_loop_body]
 def to_int_mod_loop.body
@@ -3050,7 +4861,7 @@ def to_int_mod_loop.body
   else ok (done t)
 
 /-- [slh_dsa_aker_core::to_int_mod]: loop 0:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 38:4-41:5
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 39:4-42:5
     Visibility: public -/
 @[rust_loop]
 def to_int_mod_loop
@@ -3063,7 +4874,7 @@ def to_int_mod_loop
     (t, i)
 
 /-- [slh_dsa_aker_core::to_int_mod]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 35:0-47:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 36:0-48:1
     Visibility: public -/
 def to_int_mod
   (d : Slice Std.U8) (off : Std.Usize) (len : Std.Usize) (bits : Std.U32) :
@@ -3076,7 +4887,7 @@ def to_int_mod
        t % i
 
 /-- [slh_dsa_aker_core::digest_tree]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 50:0-52:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 51:0-53:1
     Visibility: public -/
 def digest_tree
   (d : Slice Std.U8) (md_bytes : Std.Usize) (tree_bytes : Std.Usize)
@@ -3086,7 +4897,7 @@ def digest_tree
   to_int_mod d md_bytes tree_bytes tree_bits
 
 /-- [slh_dsa_aker_core::digest_leaf]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 55:0-63:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 56:0-64:1
     Visibility: public -/
 def digest_leaf
   (d : Slice Std.U8) (md_bytes : Std.Usize) (tree_bytes : Std.Usize)
@@ -3097,7 +4908,7 @@ def digest_leaf
   to_int_mod d i leaf_bytes hp
 
 /-- [slh_dsa_aker_core::prefix_of]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 66:0-76:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 67:0-77:1
     Visibility: public -/
 def prefix_of (t : Std.U64) (j : Std.U32) (hp : Std.U32) : Result Std.U64 := do
   if j = 0#u32
@@ -3112,7 +4923,7 @@ def prefix_of (t : Std.U64) (j : Std.U32) (hp : Std.U32) : Result Std.U64 := do
     else t >>> s
 
 /-- [slh_dsa_aker_core::matches_prefix]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 79:0-89:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 80:0-90:1
     Visibility: public -/
 def matches_prefix
   (d : Slice Std.U8) (md_bytes : Std.Usize) (tree_bytes : Std.Usize)
@@ -3124,7 +4935,7 @@ def matches_prefix
   ok (i1 = p)
 
 /-- [slh_dsa_aker_core::copy_at]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 94:4-97:5
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 95:4-98:5
     Visibility: public -/
 @[rust_loop_body]
 def copy_at_loop.body
@@ -3142,7 +4953,7 @@ def copy_at_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::copy_at]: loop 0:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 94:4-97:5
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 95:4-98:5
     Visibility: public -/
 @[rust_loop]
 def copy_at_loop
@@ -3154,7 +4965,7 @@ def copy_at_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::copy_at]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 92:0-98:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 93:0-99:1
     Visibility: public -/
 @[reducible]
 def copy_at
@@ -3164,7 +4975,7 @@ def copy_at
   copy_at_loop src out off 0#usize
 
 /-- [slh_dsa_aker_core::assemble]:
-    Source: 'slh-dsa-aker/core/src/lib.rs', lines 101:0-106:1
+    Source: 'slh-dsa-aker/core/src/lib.rs', lines 102:0-107:1
     Visibility: public -/
 def assemble
   (r : Slice Std.U8) (fors : Slice Std.U8) (lower : Slice Std.U8)

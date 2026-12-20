@@ -32,3 +32,10 @@ import AkerExtracted.Proofs
 #print axioms AkerExtracted.Proofs.mpc_keccak_combine_reconstructs
 #print axioms AkerExtracted.Proofs.mpc_keccak_close_bits_spec
 #print axioms AkerExtracted.Proofs.ots_prefix_joint_seed_rom_bound
+#print axioms AkerExtracted.Proofs.durability_uncommitted_preserves_revision
+#print axioms AkerExtracted.Proofs.durability_post_rename_keeps_revisions_in_sync
+#print axioms AkerExtracted.Proofs.header_codec_roundtrip
+#print axioms AkerExtracted.Proofs.recover_state_rejects_rollback
+#print axioms AkerExtracted.Proofs.recover_state_validates_invariants
+#print axioms AkerExtracted.Proofs.wots_grafting_impossible_across_crash_and_restart
+#print axioms AkerExtracted.Proofs.retirement_persists_across_crash_and_restart

@@ -753,4 +753,221 @@ mod tests {
         assert_eq!(ab0, 0);
         assert_eq!(ab1, 0);
     }
+
+    /// Crash + reload preserves WOTS+ leaf claims so signing a conflicting root for the
+    /// same (layer, tree, leaf) after restart is permanently rejected.
+    #[test]
+    fn crash_reload_preserves_wots_claims_against_grafting() {
+        let dir = std::env::temp_dir().join(format!("aker-wots-reload-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let pk = [0x11u8; 32];
+        let key_id = crate::driver::rollback::id(&pk, 0);
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FileRollbackGuard::open(&dir).unwrap());
+        let state = GuardedKeyState::bind(guard.clone(), &pk, 0).unwrap();
+
+        let addr = (2usize, 0x1234_5678u64, 7u32);
+        let root1 = vec![0xabu8; 16];
+        let root2 = vec![0xcdu8; 16];
+        state.reserve(&[(addr, root1.clone())]).unwrap();
+        let rev_before_crash = state.revision();
+        assert_eq!(rev_before_crash, 1);
+
+        // Simulate process crash by dropping in-memory GuardedKeyState and reloading from disk.
+        drop(state);
+        let guard_restarted: Arc<dyn RollbackGuard> =
+            Arc::new(FileRollbackGuard::open(&dir).unwrap());
+        let reloaded = GuardedKeyState::reload(guard_restarted, key_id, rev_before_crash).unwrap();
+        assert_eq!(reloaded.revision(), rev_before_crash);
+
+        // Re-claiming the same root is idempotent, while any distinct root is rejected!
+        assert_eq!(
+            reloaded.reserve(&[(addr, root2)]),
+            Err(Abort("WOTS address already signed another root"))
+        );
+        assert!(reloaded.reserve(&[(addr, root1)]).is_ok());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Crash + reload preserves MAX_MAC_ABORTS retirement and dual attempt/candidate budgets.
+    #[test]
+    fn crash_reload_preserves_retirement_and_budgets() {
+        let dir = std::env::temp_dir().join(format!("aker-retire-reload-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        // Part A: Dual candidate budget persists across crash and reload.
+        let pk_bud = [0x22u8; 32];
+        let id_bud = crate::driver::rollback::id(&pk_bud, 0);
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FileRollbackGuard::open(&dir).unwrap());
+        let state_bud = GuardedKeyState::bind(guard.clone(), &pk_bud, 0).unwrap();
+        // Consume almost the entire 2^64 candidate budget (leaving only 10 candidates).
+        state_bud
+            .begin(SigningMode::Standard, None, u64::MAX - 9)
+            .unwrap();
+        let rev_bud = state_bud.revision();
+        drop(state_bud);
+
+        let reloaded_bud = GuardedKeyState::reload(guard.clone(), id_bud, rev_bud).unwrap();
+        // Requesting 11 more candidates exceeds 2^64 and MUST fail after reload!
+        assert_eq!(
+            reloaded_bud.begin(SigningMode::Standard, None, 11),
+            Err(Abort("per-key signing budget exhausted"))
+        );
+        // Requesting 10 candidates fits exactly (u64::MAX - 9 + 10 == 2^64).
+        assert!(reloaded_bud.begin(SigningMode::Standard, None, 10).is_ok());
+        // Mode pin also persisted: switching away from Standard fails.
+        assert_eq!(
+            reloaded_bud.begin(SigningMode::Cached, Some((1, 0)), 1),
+            Err(Abort("key is pinned to another signing mode"))
+        );
+
+        // Part B: MAX_MAC_ABORTS retirement persists across crash and reload.
+        let pk_ret = [0x33u8; 32];
+        let id_ret = crate::driver::rollback::id(&pk_ret, 1);
+        let state_ret = GuardedKeyState::bind(guard.clone(), &pk_ret, 1).unwrap();
+        for _ in 0..(slh_dsa_aker_core::key_state::MAX_MAC_ABORTS - 1) {
+            assert!(state_ret.record_mac_abort().is_ok());
+        }
+        assert_eq!(
+            state_ret.record_mac_abort(),
+            Err(Abort("key retired after repeated MAC check failures"))
+        );
+        assert!(state_ret.is_retired());
+        let rev_ret = state_ret.revision();
+        drop(state_ret);
+
+        let reloaded_ret = GuardedKeyState::reload(guard, id_ret, rev_ret).unwrap();
+        assert!(reloaded_ret.is_retired());
+        assert_eq!(
+            reloaded_ret.mac_aborts(),
+            slh_dsa_aker_core::key_state::MAX_MAC_ABORTS
+        );
+        assert_eq!(
+            reloaded_ret.begin(SigningMode::Standard, None, 1),
+            Err(Abort("key retired after repeated MAC check failures"))
+        );
+        assert_eq!(
+            reloaded_ret.prefix(1, 1, 0),
+            Err(Abort("key retired after repeated MAC check failures"))
+        );
+        assert_eq!(
+            reloaded_ret.reserve(&[((0, 0, 0), vec![1u8; 16])]),
+            Err(Abort("key retired after repeated MAC check failures"))
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Rolling back the on-disk file to an older snapshot revision is rejected by reload.
+    #[test]
+    fn reload_rejects_rolled_back_snapshot_revision() {
+        let dir = std::env::temp_dir().join(format!("aker-rollback-reload-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let pk = [0x44u8; 32];
+        let key_id = crate::driver::rollback::id(&pk, 0);
+        let key_file: String = key_id.iter().map(|x| format!("{x:02x}")).collect();
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FileRollbackGuard::open(&dir).unwrap());
+        let state = GuardedKeyState::bind(guard.clone(), &pk, 0).unwrap();
+
+        // Snapshot at revision 1
+        state.begin(SigningMode::Standard, None, 1).unwrap();
+        let snap_rev1 = std::fs::read(dir.join(&key_file)).unwrap();
+        // Advance to revision 2
+        state.begin(SigningMode::Standard, None, 1).unwrap();
+        assert_eq!(state.revision(), 2);
+        drop(state);
+
+        // Attacker restores older snapshot from revision 1 on disk.
+        std::fs::write(dir.join(&key_file), &snap_rev1).unwrap();
+        assert_eq!(
+            GuardedKeyState::reload(guard, key_id, 2).err(),
+            Some(Abort("key state rollback detected"))
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Full snapshot persistence under CommittedSyncFailed keeps in-memory and on-disk
+    /// revisions and KeyState synchronized so subsequent edits and crash reloads succeed.
+    #[test]
+    fn committed_sync_failed_keeps_snapshot_and_revision_in_sync() {
+        struct FlakySnapshotGuard {
+            inner: FileRollbackGuard,
+            fail_sync_once: AtomicBool,
+        }
+
+        impl RollbackGuard for FlakySnapshotGuard {
+            fn enroll(&self, id: [u8; 32]) -> Result<(), Abort> {
+                self.inner.enroll(id)
+            }
+            fn advance(&self, id: [u8; 32], expected: u64) -> Result<(), Abort> {
+                self.inner.advance(id, expected)
+            }
+            fn commit_state_atomic(
+                &self,
+                id: [u8; 32],
+                expected: u64,
+                snapshot: &[u8],
+            ) -> Result<(), AdvanceError> {
+                self.inner
+                    .commit_state_with_sync_dir(id, expected, snapshot, |dir| {
+                        if self.fail_sync_once.swap(false, Ordering::SeqCst) {
+                            Err(Abort("rollback authority fsync"))
+                        } else {
+                            std::fs::File::open(dir)
+                                .and_then(|f| f.sync_all())
+                                .map_err(|_| Abort("rollback authority fsync"))
+                        }
+                    })
+            }
+            fn load_state(&self, id: [u8; 32]) -> Result<Vec<u8>, Abort> {
+                self.inner.load_state(id)
+            }
+        }
+
+        let dir = std::env::temp_dir().join(format!("aker-sync-snap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let pk = [0x55u8; 32];
+        let key_id = crate::driver::rollback::id(&pk, 0);
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FlakySnapshotGuard {
+            inner: FileRollbackGuard::open(&dir).unwrap(),
+            fail_sync_once: AtomicBool::new(true),
+        });
+        let state = GuardedKeyState::bind(guard.clone(), &pk, 0).unwrap();
+
+        // First edit commits rename (rev 0 -> 1 with WOTS claim) then fails directory fsync.
+        let addr1 = (1usize, 10u64, 2u32);
+        assert_eq!(
+            state.reserve(&[(addr1, vec![0x11u8; 16])]),
+            Err(Abort("rollback authority fsync"))
+        );
+        assert_eq!(state.revision(), 1);
+
+        // Next edit succeeds cleanly (rev 1 -> 2) without revision desync!
+        let addr2 = (1usize, 10u64, 3u32);
+        assert!(state.reserve(&[(addr2, vec![0x22u8; 16])]).is_ok());
+        assert_eq!(state.revision(), 2);
+
+        // Reload confirms BOTH claims survived on disk at revision 2.
+        drop(state);
+        let reloaded = GuardedKeyState::reload(guard, key_id, 2).unwrap();
+        assert_eq!(reloaded.revision(), 2);
+        assert_eq!(
+            reloaded.reserve(&[(addr1, vec![0x99u8; 16])]),
+            Err(Abort("WOTS address already signed another root"))
+        );
+        assert_eq!(
+            reloaded.reserve(&[(addr2, vec![0x88u8; 16])]),
+            Err(Abort("WOTS address already signed another root"))
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

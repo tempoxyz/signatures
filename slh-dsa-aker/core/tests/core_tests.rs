@@ -1,3 +1,8 @@
+use slh_dsa_aker_core::durability::{
+    apply_commit_outcome, decode_header, decode_snapshot, encode_header, encode_snapshot,
+    recover_state, CommitOutcome, DurabilityError, DurabilityFsm, HeaderLayout, SnapshotHeader,
+    HEADER_LEN,
+};
 use slh_dsa_aker_core::gf::{clmul, gf_inner, gf_mul, gf_mul_clmul, reduce};
 use slh_dsa_aker_core::keccak;
 use slh_dsa_aker_core::key_state::{
@@ -223,4 +228,136 @@ fn randomizer_prefix_skip_and_pure_msg_framing() {
     assert!(s.bits.iter().all(|&x| x == 0));
     assert!(s.mac.iter().all(|&x| x == 0));
     assert!(s.key.iter().all(|&x| x == 0));
+}
+
+#[test]
+fn durability_fsm_header_codec_and_recover_state() {
+    // 1. Two-phase commit outcome handler
+    assert_eq!(apply_commit_outcome(7, CommitOutcome::Uncommitted), Some(7));
+    assert_eq!(
+        apply_commit_outcome(7, CommitOutcome::CommittedSyncFailed),
+        Some(8)
+    );
+    assert_eq!(apply_commit_outcome(7, CommitOutcome::Durable), Some(8));
+    assert_eq!(
+        apply_commit_outcome(u64::MAX, CommitOutcome::Uncommitted),
+        Some(u64::MAX)
+    );
+    assert_eq!(
+        apply_commit_outcome(u64::MAX, CommitOutcome::CommittedSyncFailed),
+        None
+    );
+    assert_eq!(apply_commit_outcome(u64::MAX, CommitOutcome::Durable), None);
+
+    let mut fsm = DurabilityFsm::new(0);
+    assert_eq!(fsm.apply(CommitOutcome::Uncommitted), Ok(0));
+    assert_eq!(fsm.apply(CommitOutcome::CommittedSyncFailed), Ok(1));
+    assert_eq!(fsm.apply(CommitOutcome::Durable), Ok(2));
+    assert_eq!(fsm.revision, 2);
+
+    // 2. Canonical header codec roundtrip across modes/layouts/flags
+    let hdr = SnapshotHeader {
+        revision: 0x0123_4567_89ab_cdef,
+        mode: Some(SigningMode::Hybrid),
+        layout: Some(HeaderLayout { l: 2, c: 3 }),
+        retired: true,
+        attempts: 42,
+        candidates: (1u128 << 63) + 99,
+        mac_aborts: MAX_MAC_ABORTS,
+        prefix_count: 5,
+        wots_count: 11,
+    };
+    let enc = encode_header(&hdr);
+    assert_eq!(enc.len(), HEADER_LEN);
+    assert_eq!(decode_header(&enc), Ok(hdr));
+
+    let hdr_none = SnapshotHeader {
+        revision: 0,
+        mode: None,
+        layout: None,
+        retired: false,
+        attempts: 0,
+        candidates: 0,
+        mac_aborts: 0,
+        prefix_count: 0,
+        wots_count: 0,
+    };
+    assert_eq!(decode_header(&encode_header(&hdr_none)), Ok(hdr_none));
+
+    // Corrupted magic, mode, layout, and retired tags are rejected
+    let mut bad = enc;
+    bad[0] ^= 0xff;
+    assert_eq!(decode_header(&bad), Err(DurabilityError::InvalidMagic));
+    let mut bad_mode = enc;
+    bad_mode[4] = 9;
+    assert_eq!(
+        decode_header(&bad_mode),
+        Err(DurabilityError::InvalidModeTag)
+    );
+    let mut bad_ret = enc;
+    bad_ret[6] = 2;
+    assert_eq!(
+        decode_header(&bad_ret),
+        Err(DurabilityError::InvalidRetiredFlag)
+    );
+
+    // 3. Full snapshot roundtrip + recover_state rollback and invariant validation
+    let mut ks = KeyState::new();
+    ks.begin(SigningMode::Hybrid, Some(PrefixLayout { l: 1, c: 1 }), 16)
+        .unwrap();
+    ks.register_prefix(1, 1, 7).unwrap();
+    let addr = WotsAddress {
+        layer: 1,
+        tree: 99,
+        leaf: 4,
+    };
+    ks.reserve_wots(addr, &[0xaa; 16]).unwrap();
+    let snap = encode_snapshot(5, &ks).unwrap();
+    assert_eq!(
+        decode_snapshot(&snap, 6).err(),
+        Some(DurabilityError::RollbackDetected)
+    );
+    let (rev, mut recovered) = decode_snapshot(&snap, 5).unwrap();
+    assert_eq!(rev, 5);
+    assert_eq!(recovered.mode, Some(SigningMode::Hybrid));
+    assert_eq!(recovered.attempts, 1);
+    assert_eq!(recovered.candidates, 16);
+    assert_eq!(recovered.prefixes, vec![7]);
+    assert_eq!(
+        recovered.reserve_wots(addr, &[0xbb; 16]),
+        Err(KeyStateError::WotsRootConflict)
+    );
+    assert_eq!(recovered.reserve_wots(addr, &[0xaa; 16]), Ok(()));
+
+    // Trailing bytes and truncated snapshots rejected
+    let mut trailing = snap.clone();
+    trailing.push(0);
+    assert_eq!(
+        decode_snapshot(&trailing, 0).err(),
+        Some(DurabilityError::TrailingBytes)
+    );
+    assert_eq!(
+        decode_snapshot(&snap[..snap.len() - 1], 0).err(),
+        Some(DurabilityError::TruncatedSnapshot)
+    );
+
+    // recover_state rejects inconsistent retired flag and out-of-bounds budgets
+    let mut retired_ks = KeyState::new();
+    retired_ks.mac_aborts = MAX_MAC_ABORTS;
+    assert_eq!(
+        recover_state(10, 10, false, retired_ks).err(),
+        Some(DurabilityError::InvalidRetiredFlag)
+    );
+    let mut over_att = KeyState::new();
+    over_att.attempts = ATTEMPTS + 1;
+    assert_eq!(
+        recover_state(10, 10, false, over_att).err(),
+        Some(DurabilityError::BudgetOutOfBounds)
+    );
+    let mut over_cand = KeyState::new();
+    over_cand.candidates = CANDIDATES + 1;
+    assert_eq!(
+        recover_state(10, 10, false, over_cand).err(),
+        Some(DurabilityError::BudgetOutOfBounds)
+    );
 }

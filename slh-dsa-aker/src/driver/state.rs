@@ -1,10 +1,15 @@
 //! Rollback-guarded driver wrapper around the formally verified `slh_dsa_aker_core::key_state::KeyState`.
 //!
 //! All policy checks (per-key MAC-abort retirement, dual per-key budgets, OTS c > 0 validation
-//! before pinning, prefix uniqueness, WOTS+ root monotonicity) are delegated directly to the
-//! Charon+Aeneas-verified core `KeyState`.
+//! before pinning, prefix uniqueness, WOTS+ root monotonicity) and durability transitions
+//! (`apply_commit_outcome`, canonical snapshot serialization, and `recover_state`) are delegated
+//! directly to the Charon+Aeneas-verified core.
 use crate::driver::net::Abort;
 use crate::driver::rollback::{self, AdvanceError};
+use slh_dsa_aker_core::durability::{
+    apply_commit_outcome, clone_key_state, decode_snapshot, encode_snapshot, CommitOutcome,
+    DurabilityError, DurabilityFsm,
+};
 use slh_dsa_aker_core::key_state::{
     KeyState as CoreKeyState, KeyStateError, PrefixLayout, SigningMode, WotsAddress,
 };
@@ -26,8 +31,24 @@ fn map_err(e: KeyStateError) -> Abort {
     }
 }
 
+fn map_durability_err(e: DurabilityError) -> Abort {
+    match e {
+        DurabilityError::RevisionOverflow => Abort("key state revision exhausted"),
+        DurabilityError::RollbackDetected => Abort("key state rollback detected"),
+        DurabilityError::InvalidMagic
+        | DurabilityError::TruncatedSnapshot
+        | DurabilityError::TrailingBytes
+        | DurabilityError::InvalidModeTag
+        | DurabilityError::InvalidLayoutFlag
+        | DurabilityError::InvalidRetiredFlag
+        | DurabilityError::BudgetOutOfBounds
+        | DurabilityError::CountOverflow
+        | DurabilityError::RootTooLong => Abort("rollback authority corrupt"),
+    }
+}
+
 struct Inner {
-    revision: u64,
+    fsm: DurabilityFsm,
     core: CoreKeyState,
 }
 
@@ -40,7 +61,7 @@ impl Default for GuardedKeyState {
     fn default() -> Self {
         Self {
             inner: Mutex::new(Inner {
-                revision: 0,
+                fsm: DurabilityFsm::new(0),
                 core: CoreKeyState::default(),
             }),
             guard: None,
@@ -54,35 +75,84 @@ impl GuardedKeyState {
         guard.enroll(id)?;
         Ok(Self {
             inner: Mutex::new(Inner {
-                revision: 0,
+                fsm: DurabilityFsm::new(0),
                 core: CoreKeyState::default(),
             }),
             guard: Some((guard, id)),
         })
     }
 
-    fn edit<T>(&self, f: impl FnOnce(&mut CoreKeyState) -> Result<T, Abort>) -> Result<T, Abort> {
+    /// Crash/restart recovery: loads the latest persisted `(revision, KeyState)` snapshot from
+    /// `guard`, decodes it via the verified canonical codec, and validates `disk_rev >= min_rev`,
+    /// retirement flag consistency, and dual budget bounds via `recover_state`.
+    #[allow(dead_code)]
+    pub(crate) fn reload(
+        guard: rollback::Guard,
+        id: [u8; 32],
+        min_rev: u64,
+    ) -> Result<Self, Abort> {
+        let bytes = guard.load_state(id)?;
+        let (disk_rev, core) = decode_snapshot(&bytes, min_rev).map_err(map_durability_err)?;
+        Ok(Self {
+            inner: Mutex::new(Inner {
+                fsm: DurabilityFsm::new(disk_rev),
+                core,
+            }),
+            guard: Some((guard, id)),
+        })
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn revision(&self) -> u64 {
+        self.inner
+            .lock()
+            .map(|s| s.fsm.revision)
+            .unwrap_or(u64::MAX)
+    }
+
+    fn commit_candidate<T>(
+        &self,
+        persist_on_err: bool,
+        f: impl FnOnce(&mut CoreKeyState) -> Result<T, Abort>,
+    ) -> Result<T, Abort> {
         let mut s = self.inner.lock().map_err(|_| Abort("key state poisoned"))?;
         let Some((guard, id)) = &self.guard else {
             return Err(Abort("key has no rollback authority"));
         };
-        let next = s
-            .revision
-            .checked_add(1)
+        let mut candidate = clone_key_state(&s.core);
+        let op_res = f(&mut candidate);
+        if op_res.is_err() && !persist_on_err {
+            return op_res;
+        }
+        let next_rev = apply_commit_outcome(s.fsm.revision, CommitOutcome::Durable)
             .ok_or(Abort("key state revision exhausted"))?;
-        match guard.advance_atomic(*id, s.revision) {
+        let snapshot = encode_snapshot(next_rev, &candidate).map_err(map_durability_err)?;
+        match guard.commit_state_atomic(*id, s.fsm.revision, &snapshot) {
             Ok(()) => {
-                s.revision = next;
-                f(&mut s.core)
+                s.fsm.revision = next_rev;
+                s.core = candidate;
+                op_res
             }
             Err(AdvanceError::CommittedSyncFailed(e)) => {
-                // Rename already committed `next` on disk; keep in-memory revision in step
-                // so a transient `sync_dir` error never bricks the signing key, while still
-                // failing closed on this operation.
-                s.revision = next;
+                // Rename already committed `(next_rev, candidate)` on disk; synchronize in-memory
+                // revision and state via `apply_commit_outcome` so a transient `sync_dir` error
+                // never bricks the signing key while still failing closed on this operation.
+                if let Some(synced_rev) =
+                    apply_commit_outcome(s.fsm.revision, CommitOutcome::CommittedSyncFailed)
+                {
+                    s.fsm.revision = synced_rev;
+                    s.core = candidate;
+                }
                 Err(e)
             }
-            Err(AdvanceError::Uncommitted(e)) => Err(e),
+            Err(AdvanceError::Uncommitted(e)) => {
+                if let Some(kept_rev) =
+                    apply_commit_outcome(s.fsm.revision, CommitOutcome::Uncommitted)
+                {
+                    s.fsm.revision = kept_rev;
+                }
+                Err(e)
+            }
         }
     }
 
@@ -93,11 +163,14 @@ impl GuardedKeyState {
         budget: u64,
     ) -> Result<(), Abort> {
         let core_layout = layout.map(|(l, c)| PrefixLayout { l, c });
-        self.edit(|c| c.begin(mode, core_layout, budget).map_err(map_err))
+        self.commit_candidate(false, |c| {
+            c.begin(mode, core_layout, budget).map_err(map_err)
+        })
     }
 
     pub(crate) fn record_mac_abort(&self) -> Result<(), Abort> {
-        self.edit(|c| c.record_mac_abort().map_err(map_err))
+        // Persist even when the 8th MAC abort returns Err(KeyRetired) so retirement survives crash.
+        self.commit_candidate(true, |c| c.record_mac_abort().map_err(map_err))
     }
 
     pub(crate) fn is_retired(&self) -> bool {
@@ -115,11 +188,13 @@ impl GuardedKeyState {
     }
 
     pub(crate) fn prefix(&self, l: usize, c: usize, pv: u64) -> Result<(), Abort> {
-        self.edit(|core| core.register_prefix(l, c, pv).map_err(map_err))
+        self.commit_candidate(false, |core| {
+            core.register_prefix(l, c, pv).map_err(map_err)
+        })
     }
 
     pub(crate) fn reserve(&self, claims: &[Claim]) -> Result<(), Abort> {
-        self.edit(|core| {
+        self.commit_candidate(false, |core| {
             for ((layer, tree, leaf), root) in claims {
                 core.reserve_wots(
                     WotsAddress {
