@@ -35,7 +35,7 @@ fn criterion_benchmark(c: &mut Criterion) {
         });
     });
 
-    // Signing
+    // Signing (with key decode)
     c.bench_function("sign", |b| {
         b.iter(|| {
             let sk = ExpandedSigningKey::<MlDsa65>::from_expanded(&sk_bytes);
@@ -43,10 +43,25 @@ fn criterion_benchmark(c: &mut Criterion) {
         });
     });
 
-    // Verifying
+    // Signing (pre-expanded key, hedged)
+    c.bench_function("sign_preexpanded", |b| {
+        b.iter(|| {
+            let _sig = sk.sign_randomized(&m, &ctx, &mut rng);
+        });
+    });
+
+    // Verifying (with key + sig decode)
     c.bench_function("verify", |b| {
         b.iter(|| {
             let vk = VerifyingKey::<MlDsa65>::decode(&vk_bytes);
+            let sig = Signature::<MlDsa65>::decode(&sig_bytes).unwrap();
+            let _ver = vk.verify_with_context(&m, &ctx, &sig);
+        });
+    });
+
+    // Verifying (pre-decoded key, with sig decode)
+    c.bench_function("verify_predecoded", |b| {
+        b.iter(|| {
             let sig = Signature::<MlDsa65>::decode(&sig_bytes).unwrap();
             let _ver = vk.verify_with_context(&m, &ctx, &sig);
         });

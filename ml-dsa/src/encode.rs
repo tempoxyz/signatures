@@ -5,7 +5,56 @@ use hybrid_array::{
 };
 use module_lattice::{ArraySize, Encode, EncodingSize, Truncate, VectorEncodingSize};
 
-use crate::algebra::{Elem, Polynomial, Vector, sub_from};
+use crate::algebra::{BaseField, Elem, Polynomial, Vector, sub_from};
+use module_lattice::Field;
+
+#[inline(always)]
+fn unpack_z_coeffs_inline(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+    let mask = (1u64 << bits) - 1;
+    for (chunk, bytes) in out
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(enc.chunks_exact(bits >> 1))
+    {
+        let (lo, hi) = bytes.split_at(8);
+        let lo = u64::from_le_bytes(lo.try_into().expect("split at 8 bytes"));
+        let hi = hi
+            .iter()
+            .rev()
+            .fold(0, |hi, &byte| (hi << 8) | u64::from(byte));
+        let vals = [
+            lo,
+            lo >> bits,
+            lo >> (2 * bits),
+            (lo >> (3 * bits)) | (hi << (64 - 3 * bits)),
+        ];
+        for (dst, val) in chunk.iter_mut().zip(vals) {
+            let val: u32 = Truncate::truncate(val & mask);
+            let diff = b.wrapping_sub(val);
+            let neg = (diff.cast_signed() >> 31).cast_unsigned();
+            *dst = Elem::new(diff.wrapping_add(neg & BaseField::Q));
+        }
+    }
+}
+
+#[inline(never)]
+fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+            unpack_z_coeffs_inline(enc, bits, b, out);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        unsafe {
+            avx2(enc, bits, b, out);
+        }
+        return;
+    }
+    unpack_z_coeffs_inline(enc, bits, b, out);
+}
 
 /// A pair of integers that describes a range
 pub trait RangeEncodingSize {
@@ -77,35 +126,8 @@ where
         // coefficients then come from nine or ten bytes with 64-bit shifts, where the generic
         // decoder shifts a 128-bit word once per coefficient.
         if (bits == 18 || bits == 20) && (a + b).0 == (1 << bits) - 1 {
-            let mask = (1u64 << bits) - 1;
             let mut decoded = Self::default();
-            for (out, bytes) in decoded
-                .0
-                .as_chunks_mut::<4>()
-                .0
-                .iter_mut()
-                .zip(enc.chunks_exact(bits >> 1))
-            {
-                let (lo, hi) = bytes.split_at(8);
-                let lo = u64::from_le_bytes(lo.try_into().expect("split at 8 bytes"));
-                let hi = hi
-                    .iter()
-                    .rev()
-                    .fold(0, |hi, &byte| (hi << 8) | u64::from(byte));
-                let vals = [
-                    lo,
-                    lo >> bits,
-                    lo >> (2 * bits),
-                    (lo >> (3 * bits)) | (hi << (64 - 3 * bits)),
-                ];
-                for (out, val) in out.iter_mut().zip(vals) {
-                    // A checked conversion would branch on the value, which is secret for the
-                    // signing mask.
-                    let val: u32 = Truncate::truncate(val & mask);
-                    *out = Elem::new(val);
-                }
-            }
-            sub_from(b.0, &mut decoded);
+            unpack_z_coeffs(enc, bits, b.0, decoded.0.as_mut());
             return decoded;
         }
 

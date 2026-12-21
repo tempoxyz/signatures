@@ -163,6 +163,7 @@ pub(crate) fn high_bits_array_inline<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u
 }
 
 /// [`high_bits_array_inline`], out of line to keep its arrays off the caller's stack.
+#[cfg(test)]
 #[inline(never)]
 pub(crate) fn high_bits_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u32; 256] {
     high_bits_array_inline::<TwoGamma2>(x)
@@ -230,11 +231,8 @@ fn ct_max(a: u32, b: u32) -> u32 {
     u32::ct_select(&b, &a, a.ct_gt(&b))
 }
 
-/// Returns a value with the top bit set if a coefficient of `x` has magnitude at least `bound`.
-#[inline(never)]
-fn norm_reaches_array(x: &[Elem; 256], bound: u32) -> u32 {
-    // A coefficient in `[bound, q - bound]` stands for such a value, and there both
-    // differences are negative.
+#[inline(always)]
+fn norm_reaches_array_inline(x: &[Elem; 256], bound: u32) -> u32 {
     let upper = BaseField::Q - bound + 1;
     let mut reached = [0u32; 256];
     for (reached, x) in reached.iter_mut().zip(x) {
@@ -242,6 +240,22 @@ fn norm_reaches_array(x: &[Elem; 256], bound: u32) -> u32 {
     }
     core::hint::black_box(&mut reached);
     reached.iter().fold(0, |any, x| any | x)
+}
+
+/// Returns a value with the top bit set if a coefficient of `x` has magnitude at least `bound`.
+#[inline(never)]
+fn norm_reaches_array(x: &[Elem; 256], bound: u32) -> u32 {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(x: &[Elem; 256], bound: u32) -> u32 {
+            norm_reaches_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        return unsafe { avx2(x, bound) };
+    }
+    norm_reaches_array_inline(x, bound)
 }
 
 /// Returns whether the infinity norm of `v` is at least `bound`, for a `bound` from 1 to
@@ -254,30 +268,48 @@ pub(crate) fn norm_reaches<K: ArraySize>(v: &Vector<K>, bound: u32) -> bool {
     reached >> 31 == 1
 }
 
+#[inline(always)]
+fn norm_reaches_public_array_inline(x: &[Elem; 256], bound: u32) -> bool {
+    let upper = BaseField::Q - bound + 1;
+    let bound_m1 = bound - 1;
+    let mut reached = 0u32;
+    for x in x.iter() {
+        reached |= bound_m1.wrapping_sub(x.0) & x.0.wrapping_sub(upper);
+    }
+    reached >> 31 != 0
+}
+
+#[inline(never)]
+fn norm_reaches_public_array(x: &[Elem; 256], bound: u32) -> bool {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(x: &[Elem; 256], bound: u32) -> bool {
+            norm_reaches_public_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        return unsafe { avx2(x, bound) };
+    }
+    norm_reaches_public_array_inline(x, bound)
+}
+
 /// Vectorizable infinity-norm check for public values (such as `Signature::decode`).
 ///
 /// Leaves the constant-time signer path (`norm_reaches`) untouched.
 #[inline]
 pub(crate) fn norm_reaches_public<K: ArraySize>(v: &Vector<K>, bound: u32) -> bool {
-    let upper = BaseField::Q - bound + 1;
-    let bound_m1 = bound - 1;
     for p in v.0.iter() {
-        let mut reached = 0u32;
-        for x in p.0.iter() {
-            reached |= bound_m1.wrapping_sub(x.0) & x.0.wrapping_sub(upper);
-        }
-        if reached >> 31 != 0 {
+        if norm_reaches_public_array(p.0.as_ref(), bound) {
             return true;
         }
     }
     false
 }
 
-/// Computes Algorithm 35 `Power2Round` per coefficient, as `(r1, r0)` with `r0` canonical.
-#[inline(never)]
-fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
+#[inline(always)]
+fn power2round_array_inline(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     const D: u32 = 13;
-    // The rounding of the reference implementation leaves `r0` in `(-2^12, 2^12]`.
     let mut r1 = [0u32; 256];
     let mut r0 = [0u32; 256];
     for ((r1, r0), x) in r1.iter_mut().zip(&mut r0).zip(x) {
@@ -292,8 +324,25 @@ fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     (r1, r0)
 }
 
+/// Computes Algorithm 35 `Power2Round` per coefficient, as `(r1, r0)` with `r0` canonical.
+#[inline(never)]
+fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
+            power2round_array_inline(x)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        return unsafe { avx2(x) };
+    }
+    power2round_array_inline(x)
+}
+
 /// Adds `q` to each coefficient of `x` that stands for a negative value: `[-q, q)` to `[0, q)`.
-fn add_q_if_negative(x: &mut [Elem; 256]) {
+#[inline(always)]
+fn add_q_if_negative_inline(x: &mut [Elem; 256]) {
     let mut negative = [0u32; 256];
     for (negative, x) in negative.iter_mut().zip(x.iter()) {
         *negative = (x.0.cast_signed() >> 31).cast_unsigned();
@@ -304,32 +353,85 @@ fn add_q_if_negative(x: &mut [Elem; 256]) {
     }
 }
 
-/// Adds `b` to `a` per coefficient.
-#[inline(never)]
-fn add_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
-    // `a + b - q` is in `[-q, q)`. `a` holds it in two's complement until the last step.
+#[inline(always)]
+fn add_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
     for (a, b) in a.iter_mut().zip(b) {
         *a = Elem::new((a.0 + b.0).wrapping_sub(BaseField::Q));
     }
-    add_q_if_negative(a);
+    add_q_if_negative_inline(a);
+}
+
+/// Adds `b` to `a` per coefficient.
+#[inline(never)]
+fn add_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(a: &mut [Elem; 256], b: &[Elem; 256]) {
+            add_assign_coefficients_inline(a, b);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        unsafe {
+            avx2(a, b);
+        }
+        return;
+    }
+    add_assign_coefficients_inline(a, b);
+}
+
+#[inline(always)]
+fn sub_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
+    for (a, b) in a.iter_mut().zip(b) {
+        *a = Elem::new(a.0.wrapping_sub(b.0));
+    }
+    add_q_if_negative_inline(a);
 }
 
 /// Subtracts `b` from `a` per coefficient.
 #[inline(never)]
 fn sub_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
-    for (a, b) in a.iter_mut().zip(b) {
-        *a = Elem::new(a.0.wrapping_sub(b.0));
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(a: &mut [Elem; 256], b: &[Elem; 256]) {
+            sub_assign_coefficients_inline(a, b);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        unsafe {
+            avx2(a, b);
+        }
+        return;
     }
-    add_q_if_negative(a);
+    sub_assign_coefficients_inline(a, b);
+}
+
+#[inline(always)]
+fn sub_from_coefficients_inline(c: u32, a: &mut [Elem; 256]) {
+    for a in a.iter_mut() {
+        *a = Elem::new(c.wrapping_sub(a.0));
+    }
+    add_q_if_negative_inline(a);
 }
 
 /// Replaces `a` with `c - a` per coefficient, for `c < q`.
 #[inline(never)]
 fn sub_from_coefficients(c: u32, a: &mut [Elem; 256]) {
-    for a in a.iter_mut() {
-        *a = Elem::new(c.wrapping_sub(a.0));
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(c: u32, a: &mut [Elem; 256]) {
+            sub_from_coefficients_inline(c, a);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        unsafe {
+            avx2(c, a);
+        }
+        return;
     }
-    add_q_if_negative(a);
+    sub_from_coefficients_inline(c, a);
 }
 
 /// Adds `b` to `a` per coefficient.
@@ -366,17 +468,32 @@ pub(crate) fn decompose<K: ArraySize, TwoGamma2: Unsigned>(r1: &mut Vector<K>, r
     }
 }
 
+#[inline(always)]
+fn decompose_coefficients_inline<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
+    let (high, low) = decompose_array_inline::<TwoGamma2>(r);
+    for ((r, r1), (h, l)) in r.iter_mut().zip(r1.iter_mut()).zip(high.into_iter().zip(low)) {
+        *r1 = Elem::new(h);
+        *r = Elem::new(l);
+    }
+}
+
 /// Replaces `r` with its low bits and writes its high bits to `r1`.
 #[inline(never)]
 fn decompose_coefficients<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
-    let high = high_bits_array::<TwoGamma2>(r);
-    // `r - r1 * 2 * gamma2`, plus `q` when negative. Where `r1` wrapped to 0, `r0 = r` is
-    // already the canonical form of `r - q`.
-    for ((r, r1), high) in r.iter_mut().zip(r1.iter_mut()).zip(&high) {
-        *r = Elem::new(r.0.wrapping_sub(montgomery::wrapping_mul_u32(*high, TwoGamma2::U32)));
-        *r1 = Elem::new(*high);
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
+            decompose_coefficients_inline::<TwoGamma2>(r1, r);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        unsafe {
+            avx2::<TwoGamma2>(r1, r);
+        }
+        return;
     }
-    add_q_if_negative(r);
+    decompose_coefficients_inline::<TwoGamma2>(r1, r);
 }
 
 #[cfg(test)]
