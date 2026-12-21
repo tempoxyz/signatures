@@ -98,7 +98,9 @@ fn rej_ntt_poly(rho: &[u8], r: u8, s: u8) -> NttPolynomial {
 ///
 /// May write a rejected candidate to the slot at the returned count.
 fn rej_bounded_coeffs(coeffs: &mut [Elem; 256], mut n: usize, bytes: &[u8], eta: Eta) -> usize {
-    let mut bytes = bytes.iter();
+    let (new_n, consumed) = rejection::rej_bounded_coeffs_simd(coeffs, n, bytes, eta);
+    n = new_n;
+    let mut bytes = bytes[consumed..].iter();
 
     // While two slots are free, each candidate is stored and the count advances only if it is
     // accepted, so the loop has no branch on a candidate.

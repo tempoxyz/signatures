@@ -93,6 +93,25 @@ pub(super) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], n: usize, buf: &[u8; 1
     rej_ntt_coeffs(coeffs, n, &buf[..168])
 }
 
+/// Dispatches bounded secret rejection sampling to AVX2 when available, returning
+/// `(new_n, bytes_consumed)`.
+#[must_use]
+pub(super) fn rej_bounded_coeffs_simd(
+    coeffs: &mut [Elem; 256],
+    n: usize,
+    bytes: &[u8],
+    eta: crate::param::Eta,
+) -> (usize, usize) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if avx2_cpuid::get() {
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 and POPCNT support was detected above.
+        return unsafe { avx2::rej_bounded_coeffs(coeffs, n, bytes, eta) };
+    }
+    let _ = (coeffs, bytes, eta);
+    (n, 0)
+}
+
 /// Complete the filter with individual three-byte candidates.
 #[allow(
     clippy::chunks_exact_to_as_chunks,
@@ -120,6 +139,61 @@ fn rej_ntt_coeffs_portable(coeffs: &mut [Elem; 256], mut n: usize, bytes: &[u8])
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rej_bounded_coeffs_avx2_all_256_masks() {
+        use crate::param::Eta;
+        for eta in [Eta::Two, Eta::Four] {
+            let reject_nibble: u8 = match eta {
+                Eta::Two => 15,
+                Eta::Four => 9,
+            };
+            let accept_mod: u8 = match eta {
+                Eta::Two => 15,
+                Eta::Four => 9,
+            };
+            for mask in 0u16..256 {
+                let mut nibbles = [0u8; 8];
+                for lane in 0..8 {
+                    if (mask >> lane) & 1 == 1 {
+                        nibbles[lane] = ((mask as usize + lane * 3) as u8) % accept_mod;
+                    } else {
+                        nibbles[lane] = reject_nibble + ((lane as u8) % (16 - reject_nibble));
+                    }
+                }
+                let input = [
+                    nibbles[0] | (nibbles[1] << 4),
+                    nibbles[2] | (nibbles[3] << 4),
+                    nibbles[4] | (nibbles[5] << 4),
+                    nibbles[6] | (nibbles[7] << 4),
+                ];
+
+                let mut got = [Elem::new(0); 256];
+                let (got_n, consumed) = rej_bounded_coeffs_simd(&mut got, 0, &input, eta);
+
+                let mut expected = [Elem::new(0); 256];
+                let mut exp_n = 0;
+                for &nib in &nibbles {
+                    let (val, ok) = match eta {
+                        Eta::Two => {
+                            let b = u32::from(nib);
+                            (Elem::new(2) - Elem::new(b % 5), nib < 15)
+                        }
+                        Eta::Four => (Elem::new(4) - Elem::new(u32::from(nib)), nib < 9),
+                    };
+                    if ok {
+                        expected[exp_n] = val;
+                        exp_n += 1;
+                    }
+                }
+
+                if consumed == 4 {
+                    assert_eq!(got_n, exp_n, "eta={eta:?} mask={mask:#04x}");
+                    assert_eq!(got[..got_n], expected[..exp_n], "eta={eta:?} mask={mask:#04x}");
+                }
+            }
+        }
+    }
 
     /// Direct implementation of FIPS 204 Algorithms 14 and 30.
     fn reference(coeffs: &mut [Elem; 256], mut n: usize, bytes: &[u8]) -> usize {

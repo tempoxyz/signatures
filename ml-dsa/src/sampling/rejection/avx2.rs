@@ -4,11 +4,13 @@
 //! of the vector through a table, as the reference AVX2 implementation does.
 
 use super::{BaseField, Elem};
+use crate::param::Eta;
 use core::arch::x86_64::{
-    _mm_loadl_epi64, _mm256_and_si256, _mm256_castsi256_ps, _mm256_cmpgt_epi32,
-    _mm256_cvtepu8_epi32, _mm256_loadu_si256, _mm256_movemask_ps, _mm256_permute4x64_epi64,
-    _mm256_permutevar8x32_epi32, _mm256_set1_epi32, _mm256_setr_epi8, _mm256_shuffle_epi8,
-    _mm256_storeu_si256,
+    _mm_cvtsi32_si128, _mm_loadl_epi64, _mm256_add_epi32, _mm256_and_si256, _mm256_castsi256_ps,
+    _mm256_cmpgt_epi32, _mm256_cvtepu8_epi32, _mm256_loadu_si256, _mm256_movemask_ps,
+    _mm256_mullo_epi32, _mm256_permute4x64_epi64, _mm256_permutevar8x32_epi32, _mm256_set1_epi32,
+    _mm256_setr_epi32, _mm256_setr_epi8, _mm256_shuffle_epi8, _mm256_srai_epi32, _mm256_srli_epi32,
+    _mm256_srlv_epi32, _mm256_storeu_si256, _mm256_sub_epi32, _mm256_zextsi128_si256,
 };
 use module_lattice::Field;
 
@@ -145,4 +147,115 @@ pub(super) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], mut n: usize, buf: &[u
     }
 
     n
+}
+
+/// Appends accepted bounded secret coefficients (Algorithm 15 / 31) eight half-bytes (4 bytes)
+/// at a time to `coeffs[n..]` while at least eight coefficient slots and four input bytes remain.
+/// Returns `(new_n, bytes_consumed)`.
+///
+/// The input is secret: the only data-dependent memory access is `COMPACT[mask]`, which depends
+/// solely on which half-bytes are rejected (matching the scalar rejection loop).
+#[target_feature(enable = "avx2,popcnt")]
+#[allow(unsafe_code, reason = "SIMD loads and stores")]
+#[allow(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "an eight-bit mask and its bit count"
+)]
+pub(super) fn rej_bounded_coeffs(
+    coeffs: &mut [Elem; 256],
+    mut n: usize,
+    bytes: &[u8],
+    eta: Eta,
+) -> (usize, usize) {
+    const {
+        assert!(size_of::<Elem>() == size_of::<u32>());
+        assert!(align_of::<Elem>() == align_of::<u32>());
+    }
+
+    // Duplicate each of the 4 bytes into two consecutive 32-bit lanes, then shift odd lanes by 4.
+    let dup_bytes = _mm256_setr_epi8(
+        0, -1, -1, -1, 0, -1, -1, -1, 1, -1, -1, -1, 1, -1, -1, -1, //
+        2, -1, -1, -1, 2, -1, -1, -1, 3, -1, -1, -1, 3, -1, -1, -1,
+    );
+    let nibble_shifts = _mm256_setr_epi32(0, 4, 0, 4, 0, 4, 0, 4);
+    let mask_0f = _mm256_set1_epi32(0x0f);
+    let q_vec = _mm256_set1_epi32(BaseField::Q.cast_signed());
+
+    let mut offset = 0;
+    match eta {
+        Eta::Two => {
+            let bound = _mm256_set1_epi32(15);
+            let c205 = _mm256_set1_epi32(205);
+            let c5 = _mm256_set1_epi32(5);
+            let c2 = _mm256_set1_epi32(2);
+
+            while n + 8 <= coeffs.len() && offset + 4 <= bytes.len() {
+                let word = i32::from_le_bytes([
+                    bytes[offset],
+                    bytes[offset + 1],
+                    bytes[offset + 2],
+                    bytes[offset + 3],
+                ]);
+                let raw = _mm256_permute4x64_epi64(_mm256_zextsi128_si256(_mm_cvtsi32_si128(word)), 0);
+                let b = _mm256_and_si256(
+                    _mm256_srlv_epi32(_mm256_shuffle_epi8(raw, dup_bytes), nibble_shifts),
+                    mask_0f,
+                );
+                let accepted = _mm256_cmpgt_epi32(bound, b);
+                let mask = usize::from(_mm256_movemask_ps(_mm256_castsi256_ps(accepted)) as u8);
+
+                // b_mod_5 = b - ((205 * b) >> 10) * 5; coeff = (2 - b_mod_5) mod Q.
+                let quot = _mm256_srli_epi32::<10>(_mm256_mullo_epi32(b, c205));
+                let b_mod_5 = _mm256_sub_epi32(b, _mm256_mullo_epi32(quot, c5));
+                let diff = _mm256_sub_epi32(c2, b_mod_5);
+                let val = _mm256_add_epi32(diff, _mm256_and_si256(_mm256_srai_epi32::<31>(diff), q_vec));
+
+                // SAFETY: a table entry is eight bytes.
+                let order = unsafe { _mm_loadl_epi64(COMPACT[mask].as_ptr().cast()) };
+                let front = _mm256_permutevar8x32_epi32(val, _mm256_cvtepu8_epi32(order));
+                // SAFETY: `n + 8 <= 256` and `Elem` has the same size and alignment as `u32`.
+                unsafe { _mm256_storeu_si256(coeffs.as_mut_ptr().add(n).cast(), front) };
+
+                n += mask.count_ones() as usize;
+                offset += 4;
+            }
+        }
+        Eta::Four => {
+            let bound = _mm256_set1_epi32(9);
+            let c4 = _mm256_set1_epi32(4);
+
+            while n + 8 <= coeffs.len() && offset + 4 <= bytes.len() {
+                let word = i32::from_le_bytes([
+                    bytes[offset],
+                    bytes[offset + 1],
+                    bytes[offset + 2],
+                    bytes[offset + 3],
+                ]);
+                let raw = _mm256_permute4x64_epi64(_mm256_zextsi128_si256(_mm_cvtsi32_si128(word)), 0);
+                let b = _mm256_and_si256(
+                    _mm256_srlv_epi32(_mm256_shuffle_epi8(raw, dup_bytes), nibble_shifts),
+                    mask_0f,
+                );
+                let accepted = _mm256_cmpgt_epi32(bound, b);
+                let mask = usize::from(_mm256_movemask_ps(_mm256_castsi256_ps(accepted)) as u8);
+
+                // coeff = (4 - b) mod Q.
+                let diff = _mm256_sub_epi32(c4, b);
+                let val = _mm256_add_epi32(diff, _mm256_and_si256(_mm256_srai_epi32::<31>(diff), q_vec));
+
+                // SAFETY: a table entry is eight bytes.
+                let order = unsafe { _mm_loadl_epi64(COMPACT[mask].as_ptr().cast()) };
+                let front = _mm256_permutevar8x32_epi32(val, _mm256_cvtepu8_epi32(order));
+                // SAFETY: `n + 8 <= 256` and `Elem` has the same size and alignment as `u32`.
+                unsafe { _mm256_storeu_si256(coeffs.as_mut_ptr().add(n).cast(), front) };
+
+                n += mask.count_ones() as usize;
+                offset += 4;
+            }
+        }
+    }
+
+    (n, offset)
 }
