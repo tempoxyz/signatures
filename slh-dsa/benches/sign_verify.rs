@@ -45,41 +45,4 @@ criterion_group!(name = verify_benches;
               verify_benchmark<Sha2_128f>, verify_benchmark<Sha2_192f>, verify_benchmark<Sha2_256f>,
 );
 
-pub fn verify_batch_benchmark<P: ParameterSet>(c: &mut Criterion) {
-    let mut rng = rand::rng();
-    let count = 8usize;
-    let keys: Vec<_> = (0..count).map(|_| SigningKey::<P>::new(&mut rng)).collect();
-    let vks: Vec<_> = keys.iter().map(Keypair::verifying_key).collect();
-    let msgs: Vec<_> = (0..count)
-        .map(|i| format!("Hello, world! #{i}").into_bytes())
-        .collect();
-    let sigs: Vec<_> = keys
-        .iter()
-        .zip(&msgs)
-        .map(|(sk, m)| sk.try_sign(m).unwrap())
-        .collect();
-    let batch: Vec<_> = (0..count)
-        .map(|i| (&vks[i], msgs[i].as_slice(), &sigs[i]))
-        .collect();
-
-    c.bench_function(&format!("verify_single_x8: {}", P::NAME), |b| {
-        b.iter(|| {
-            for &(vk, msg, sig) in &batch {
-                black_box(vk.verify(msg, sig)).unwrap();
-            }
-        })
-    });
-    c.bench_function(&format!("verify_batch_x8: {}", P::NAME), |b| {
-        b.iter(|| {
-            black_box(VerifyingKey::<P>::verify_batch(&batch)).unwrap();
-        })
-    });
-}
-
-criterion_group!(name = batch_verify_benches;
-    config = Criterion::default().sample_size(20);
-    targets = verify_batch_benchmark<Shake128s>, verify_batch_benchmark<Shake128f>,
-              verify_batch_benchmark<Shake192f>, verify_batch_benchmark<Shake256f>,
-);
-
-criterion_main!(sign_benches, verify_benches, batch_verify_benches);
+criterion_main!(sign_benches, verify_benches);
