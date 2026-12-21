@@ -52,6 +52,15 @@ fn criterion_benchmark(c: &mut Criterion) {
         });
     });
 
+    // Batch verifying (8 signatures, encoded)
+    let batch_items = [(&vk_bytes, m.as_slice(), &sig_bytes); 8];
+    let mut batch_results = [false; 8];
+    c.bench_function("verify_batch_x8", |b| {
+        b.iter(|| {
+            VerifyingKey::<MlDsa65>::verify_encoded_batch(&batch_items, &ctx, &mut batch_results);
+        });
+    });
+
     // Round trip
     c.bench_function("round_trip", |b| {
         b.iter(|| {
