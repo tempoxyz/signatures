@@ -138,6 +138,61 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
         HypertreeSig(sig.into_iter().map(Option::unwrap).collect())
     }
 
+    #[cfg(feature = "alloc")]
+    fn ht_sign_with_cache(
+        &self,
+        m: &Array<u8, Self::N>,
+        sk_seed: &SkSeed<Self::N>,
+        mut idx_tree: u64,
+        mut idx_leaf: u32,
+        pk_root: &Array<u8, Self::N>,
+        cache: &crate::HypertreeCache<Self>,
+    ) -> Result<HypertreeSig<Self>, signature::Error>
+    where
+        Self: crate::ParameterSet,
+    {
+        let mut adrs = WotsHash::default();
+        let mut sig = Array::<Option<XmssSig<Self>>, Self::D>::default();
+        let mut root = m.clone();
+
+        for j in 0..Self::D::USIZE {
+            if j > 0 {
+                idx_leaf = (idx_tree & ((1 << Self::HPrime::U32) - 1))
+                    .try_into()
+                    .expect("H' is less than 32");
+                idx_tree >>= Self::HPrime::U64;
+            }
+            adrs.layer_adrs
+                .set(u32::try_from(j).expect("layer fits in u32"));
+            adrs.tree_adrs_low.set(idx_tree);
+            adrs.key_pair_adrs.set(idx_leaf);
+
+            let (xmss_sig, expected_root) =
+                if let Some((auth, cached_root)) = cache.lookup_auth_and_root(j, idx_tree, idx_leaf)
+                {
+                    let wots_sig = self.wots_sign(&root, sk_seed, &adrs);
+                    (XmssSig { sig: wots_sig, auth }, Some(cached_root))
+                } else {
+                    (self.xmss_sign(&root, sk_seed, idx_leaf, &adrs), None)
+                };
+
+            let is_top = j + 1 == Self::D::USIZE;
+            if let Some(cached_root) = expected_root {
+                let computed = self.xmss_pk_from_sig(idx_leaf, &xmss_sig, &root, &adrs);
+                if computed != cached_root || (is_top && &computed != pk_root) {
+                    return Err(signature::Error::new());
+                }
+                root = computed;
+            } else if !is_top {
+                root = self.xmss_pk_from_sig(idx_leaf, &xmss_sig, &root, &adrs);
+            }
+
+            sig[j] = Some(xmss_sig);
+        }
+
+        Ok(HypertreeSig(sig.into_iter().map(Option::unwrap).collect()))
+    }
+
     fn ht_verify(
         &self,
         m: &Array<u8, Self::N>,
