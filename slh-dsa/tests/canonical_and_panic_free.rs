@@ -1,7 +1,7 @@
 //! Canonical decoding (non-malleability) and panic-freedom tests for SLH-DSA.
 
-use slh_dsa::{Shake128f, Shake128s, Signature, SigningKey, VerifyingKey};
 use slh_dsa::signature::{Keypair, Signer};
+use slh_dsa::{Shake128f, Shake128s, Signature, SigningKey, VerifyingKey};
 
 #[test]
 fn slhdsa_decode_and_verify_never_panic_on_malformed_inputs() {
@@ -31,11 +31,17 @@ fn slhdsa_decode_and_verify_never_panic_on_malformed_inputs() {
 
     // 3. Oversized context (> 255 bytes) rejected cleanly in single & batch verify
     let big_ctx = [0u8; 256];
-    assert!(vk.try_verify_with_context(b"hello", &big_ctx, &sig).is_err());
+    assert!(
+        vk.try_verify_with_context(b"hello", &big_ctx, &sig)
+            .is_err()
+    );
     assert!(sk.try_sign_with_context(b"hello", &big_ctx, None).is_err());
     #[cfg(feature = "alloc")]
-    assert!(VerifyingKey::<Shake128f>::verify_batch_with_context(&[
-        (&vk, b"hello", &big_ctx, &sig),
-        (&vk, b"hello", b"", &sig),
-    ]).is_err());
+    assert!(
+        VerifyingKey::<Shake128f>::verify_batch_with_context(&[
+            (&vk, b"hello", &big_ctx, &sig),
+            (&vk, b"hello", b"", &sig),
+        ])
+        .is_err()
+    );
 }

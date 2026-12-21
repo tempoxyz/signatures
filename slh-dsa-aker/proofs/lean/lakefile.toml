@@ -1,0 +1,10 @@
+name = "aker_extracted"
+defaultTargets = ["AkerExtracted"]
+packagesDir = "../../../slh-dsa/proofs/.tools/aeneas/backends/lean/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../../../slh-dsa/proofs/.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "AkerExtracted"

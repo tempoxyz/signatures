@@ -408,7 +408,10 @@ fn test_wrong_key_msg_ctx_and_oversized_ctx<P: MlDsaParams>(layout: &Layout) {
 
     // Exact 255-byte context succeeds.
     let ctx_255 = [0xABu8; 255];
-    let sig_255 = sk1.expanded_key().sign_deterministic(msg, &ctx_255).unwrap();
+    let sig_255 = sk1
+        .expanded_key()
+        .sign_deterministic(msg, &ctx_255)
+        .unwrap();
     assert!(vk1.verify_with_context(msg, &ctx_255, &sig_255));
 
     // Oversized contexts (> 255 bytes) rejected everywhere.
@@ -461,7 +464,13 @@ fn test_truncated_and_extended_lengths<P: MlDsaParams>(layout: &Layout) {
     assert_eq!(vk_bytes.as_slice().len(), layout.vk_len);
 
     // Signature length checks
-    for bad_len in [0, 1, layout.sig_len - 1, layout.sig_len + 1, layout.sig_len + 64] {
+    for bad_len in [
+        0,
+        1,
+        layout.sig_len - 1,
+        layout.sig_len + 1,
+        layout.sig_len + 64,
+    ] {
         let mut buf = vec![0u8; bad_len];
         let copy_len = bad_len.min(layout.sig_len);
         buf[..copy_len].copy_from_slice(&sig_bytes.as_slice()[..copy_len]);
@@ -472,7 +481,13 @@ fn test_truncated_and_extended_lengths<P: MlDsaParams>(layout: &Layout) {
     }
 
     // VerifyingKey length checks
-    for bad_len in [0, 1, layout.vk_len - 1, layout.vk_len + 1, layout.vk_len + 64] {
+    for bad_len in [
+        0,
+        1,
+        layout.vk_len - 1,
+        layout.vk_len + 1,
+        layout.vk_len + 64,
+    ] {
         let mut buf = vec![0u8; bad_len];
         let copy_len = bad_len.min(layout.vk_len);
         buf[..copy_len].copy_from_slice(&vk_bytes.as_slice()[..copy_len]);
@@ -638,7 +653,9 @@ fn test_unpack_z_boundaries<P: MlDsaParams>(layout: &Layout) {
             let z = make_z_bytes_with_single_coeff(layout, poly, coeff, valid_val);
             let enc = make_sig_bytes(&z);
             let sig = Signature::<P>::decode(&enc).unwrap_or_else(|| {
-                panic!("valid boundary z (poly={poly}, coeff={coeff}, val={valid_val}) failed decode")
+                panic!(
+                    "valid boundary z (poly={poly}, coeff={coeff}, val={valid_val}) failed decode"
+                )
             });
             // Re-encoding must be lossless.
             assert_eq!(sig.encode(), enc);
@@ -646,7 +663,12 @@ fn test_unpack_z_boundaries<P: MlDsaParams>(layout: &Layout) {
             assert!(vk.verify(msg, &sig).is_err());
         }
 
-        for &invalid_val in &[min_pos_invalid, min_neg_invalid, 0, (1u32 << layout.z_bits) - 1] {
+        for &invalid_val in &[
+            min_pos_invalid,
+            min_neg_invalid,
+            0,
+            (1u32 << layout.z_bits) - 1,
+        ] {
             let z = make_z_bytes_with_single_coeff(layout, poly, coeff, invalid_val);
             let enc = make_sig_bytes(&z);
             assert!(
@@ -749,7 +771,10 @@ fn test_avx2_verifier_boundary_inputs<P: MlDsaParams>(layout: &Layout) {
         let vk_redecoded = VerifyingKey::<P>::decode(&vk.encode());
 
         let m = [seed_idx; 136];
-        let sig = sk.expanded_key().sign_deterministic(&m, &[seed_idx]).unwrap();
+        let sig = sk
+            .expanded_key()
+            .sign_deterministic(&m, &[seed_idx])
+            .unwrap();
         let enc = sig.encode();
         let hints = usize::from(enc.as_slice()[layout.h_offset() + layout.omega + layout.k - 1]);
         total_hints_verified += hints;
