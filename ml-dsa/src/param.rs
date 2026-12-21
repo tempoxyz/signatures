@@ -123,12 +123,15 @@ pub trait SigningKeyParams: ParameterSet {
 
     fn encode_s1(s1: &Vector<Self::L>) -> EncodedS1<Self>;
     fn decode_s1(enc: &EncodedS1<Self>) -> Vector<Self::L>;
+    fn try_decode_s1(enc: &EncodedS1<Self>) -> Option<Vector<Self::L>>;
 
     fn encode_s2(s2: &Vector<Self::K>) -> EncodedS2<Self>;
     fn decode_s2(enc: &EncodedS2<Self>) -> Vector<Self::K>;
+    fn try_decode_s2(enc: &EncodedS2<Self>) -> Option<Vector<Self::K>>;
 
     fn encode_t0(t0: &Vector<Self::K>) -> EncodedT0<Self>;
     fn decode_t0(enc: &EncodedT0<Self>) -> Vector<Self::K>;
+    fn try_decode_t0(enc: &EncodedT0<Self>) -> Option<Vector<Self::K>>;
 
     fn concat_sk(
         rho: B32,
@@ -227,6 +230,10 @@ where
         BitPack::<P::Eta, P::Eta>::unpack(enc)
     }
 
+    fn try_decode_s1(enc: &EncodedS1<Self>) -> Option<Vector<Self::L>> {
+        BitPack::<P::Eta, P::Eta>::try_unpack(enc)
+    }
+
     fn encode_s2(s2: &Vector<Self::K>) -> EncodedS2<Self> {
         BitPack::<P::Eta, P::Eta>::pack(s2)
     }
@@ -235,12 +242,20 @@ where
         BitPack::<P::Eta, P::Eta>::unpack(enc)
     }
 
+    fn try_decode_s2(enc: &EncodedS2<Self>) -> Option<Vector<Self::K>> {
+        BitPack::<P::Eta, P::Eta>::try_unpack(enc)
+    }
+
     fn encode_t0(t0: &Vector<Self::K>) -> EncodedT0<Self> {
         BitPack::<Pow2DMinus1Minus1, Pow2DMinus1>::pack(t0)
     }
 
     fn decode_t0(enc: &EncodedT0<Self>) -> Vector<Self::K> {
         BitPack::<Pow2DMinus1Minus1, Pow2DMinus1>::unpack(enc)
+    }
+
+    fn try_decode_t0(enc: &EncodedT0<Self>) -> Option<Vector<Self::K>> {
+        BitPack::<Pow2DMinus1Minus1, Pow2DMinus1>::try_unpack(enc)
     }
 
     fn concat_sk(
