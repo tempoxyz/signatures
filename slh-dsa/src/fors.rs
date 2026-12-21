@@ -5,8 +5,8 @@ use typenum::Unsigned;
 
 #[derive(Clone, Debug)]
 pub(crate) struct ForsMTSig<P: ForsParams> {
-    sk: Array<u8, P::N>,
-    auth: Array<Array<u8, P::N>, P::A>,
+    pub(crate) sk: Array<u8, P::N>,
+    pub(crate) auth: Array<Array<u8, P::N>, P::A>,
 }
 
 impl<P: ForsParams> PartialEq for ForsMTSig<P> {
@@ -68,7 +68,7 @@ impl<P: ForsParams> TryFrom<&[u8]> for ForsMTSig<P> {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct ForsSignature<P: ForsParams>(Array<ForsMTSig<P>, P::K>);
+pub(crate) struct ForsSignature<P: ForsParams>(pub(crate) Array<ForsMTSig<P>, P::K>);
 
 impl<P: ForsParams> PartialEq for ForsSignature<P> {
     fn eq(&self, other: &Self) -> bool {
