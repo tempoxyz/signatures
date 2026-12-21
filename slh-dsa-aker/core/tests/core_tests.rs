@@ -1,7 +1,9 @@
 use slh_dsa_aker_core::durability::{
-    apply_commit_outcome, decode_header, decode_snapshot, encode_header, encode_snapshot,
-    recover_state, CommitOutcome, DurabilityError, DurabilityFsm, HeaderLayout, SnapshotHeader,
-    HEADER_LEN,
+    apply_commit_outcome, apply_wal_record, decode_header, decode_snapshot, decode_wal_frame,
+    decode_wal_record, encode_header, encode_snapshot, encode_wal_frame, encode_wal_header,
+    encode_wal_record, recover_state, replay_wal, signing_mode_to_u8, CommitOutcome,
+    DurabilityError, DurabilityFsm, HeaderLayout, SnapshotHeader, WalRecord, HEADER_LEN,
+    WAL_ERR_KEY_RETIRED, WAL_ERR_WOTS_ROOT_CONFLICT, WAL_FRAME_LEN, WAL_HEADER_LEN, WAL_RECORD_LEN,
 };
 use slh_dsa_aker_core::gf::{clmul, gf_inner, gf_mul, gf_mul_clmul, reduce};
 use slh_dsa_aker_core::keccak;
@@ -359,5 +361,120 @@ fn durability_fsm_header_codec_and_recover_state() {
     assert_eq!(
         recover_state(10, 10, false, over_cand).err(),
         Some(DurabilityError::BudgetOutOfBounds)
+    );
+}
+
+#[test]
+fn wal_record_codec_frame_and_replay() {
+    // 1. Codec roundtrip for all 4 WalRecord variants
+    let records = [
+        WalRecord::Begin {
+            attempts_delta: 1,
+            cand_delta: 1024,
+            mode: signing_mode_to_u8(SigningMode::Hybrid),
+            l: 1,
+            c: 2,
+        },
+        WalRecord::Prefix {
+            l: 1,
+            pv_lo: 0x0123_4567_89ab_cdef,
+            pv_hi: 2,
+        },
+        WalRecord::WotsClaim {
+            layer: 3,
+            tree: 0xfedc_ba98_7654_3210,
+            leaf: 99,
+            root: [0x5au8; 32],
+        },
+        WalRecord::MacAbort,
+    ];
+    for rec in &records {
+        let enc = encode_wal_record(rec);
+        assert_eq!(enc.len(), WAL_RECORD_LEN);
+        assert_eq!(decode_wal_record(&enc), Ok(*rec));
+    }
+
+    // Unknown tag and non-zero canonical padding are rejected fail-closed
+    let mut bad_tag = encode_wal_record(&WalRecord::MacAbort);
+    bad_tag[0] = 99;
+    assert_eq!(
+        decode_wal_record(&bad_tag),
+        Err(DurabilityError::InvalidWalRecord)
+    );
+    let mut bad_pad = encode_wal_record(&WalRecord::MacAbort);
+    bad_pad[47] = 1;
+    assert_eq!(
+        decode_wal_record(&bad_pad),
+        Err(DurabilityError::InvalidWalRecord)
+    );
+    let mut bad_begin_pad = encode_wal_record(&records[0]);
+    bad_begin_pad[20] = 0x80;
+    assert_eq!(
+        decode_wal_record(&bad_begin_pad),
+        Err(DurabilityError::InvalidWalRecord)
+    );
+
+    // 2. Frame integrity checksum catches any single bit flip
+    let frame = encode_wal_frame(1, &records[2]);
+    assert_eq!(frame.len(), WAL_FRAME_LEN);
+    assert_eq!(decode_wal_frame(&frame), Ok((1, records[2])));
+    let mut flipped = frame;
+    flipped[15] ^= 1;
+    assert_eq!(decode_wal_frame(&flipped), Err(DurabilityError::CorruptWal));
+
+    // 3. WAL replay preserves WOTS+ uniqueness and rejects rollback/truncation/gaps
+    let mut wal = encode_wal_header().to_vec();
+    assert_eq!(wal.len(), WAL_HEADER_LEN);
+    wal.extend_from_slice(&encode_wal_frame(1, &records[0]));
+    wal.extend_from_slice(&encode_wal_frame(2, &records[1]));
+    wal.extend_from_slice(&encode_wal_frame(3, &records[2]));
+
+    assert_eq!(
+        replay_wal(&wal, 4).err(),
+        Some(DurabilityError::RollbackDetected)
+    );
+    assert_eq!(
+        replay_wal(&wal[..wal.len() - 1], 0).err(),
+        Some(DurabilityError::TruncatedWal)
+    );
+    let mut with_gap = encode_wal_header().to_vec();
+    with_gap.extend_from_slice(&encode_wal_frame(2, &records[0]));
+    assert_eq!(
+        replay_wal(&with_gap, 0).err(),
+        Some(DurabilityError::CorruptWal)
+    );
+
+    let (rev, mut st) = replay_wal(&wal, 3).unwrap();
+    assert_eq!(rev, 3);
+    assert_eq!(
+        apply_wal_record(
+            &mut st,
+            &WalRecord::WotsClaim {
+                layer: 3,
+                tree: 0xfedc_ba98_7654_3210,
+                leaf: 99,
+                root: [0xa5u8; 32],
+            }
+        ),
+        Err(WAL_ERR_WOTS_ROOT_CONFLICT)
+    );
+    assert_eq!(apply_wal_record(&mut st, &records[2]), Ok(()));
+
+    // 4. Applying MAX_MAC_ABORTS MacAbort records retires the key permanently
+    for _ in 0..MAX_MAC_ABORTS {
+        assert_eq!(apply_wal_record(&mut st, &WalRecord::MacAbort), Ok(()));
+    }
+    assert!(st.is_retired());
+    assert_eq!(
+        apply_wal_record(&mut st, &records[0]),
+        Err(WAL_ERR_KEY_RETIRED)
+    );
+    assert_eq!(
+        apply_wal_record(&mut st, &records[1]),
+        Err(WAL_ERR_KEY_RETIRED)
+    );
+    assert_eq!(
+        apply_wal_record(&mut st, &records[2]),
+        Err(WAL_ERR_KEY_RETIRED)
     );
 }

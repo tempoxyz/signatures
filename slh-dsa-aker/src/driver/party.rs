@@ -7,7 +7,9 @@
 //!   intermediate Keccak round MACs are pending a **compile-time error**.
 //! - As defense-in-depth, `open_auth` also consults the formally verified
 //!   `PartyFsm::open_auth_step` and `PartyFsm::open_auth_emit_guard` before emitting any share.
-use crate::driver::dealer::{session_id, PartyDealer, PrepSession};
+use crate::driver::dealer::{
+    session_id, zeroize_kstate, zeroize_triples, PartyDealer, PrepSession,
+};
 use crate::driver::gf_fast::combine_seeded as combine;
 use crate::driver::net::{Abort, Net, Stats};
 use crate::driver::prg::{os_entropy, Prg};
@@ -20,6 +22,50 @@ use std::marker::PhantomData;
 use zeroize::{Zeroize, Zeroizing};
 
 type Work = (KState, Triples, [u64; 25], [u64; 25], Vec<u64>);
+
+struct ZeroizingWork(Box<Work>);
+
+impl Drop for ZeroizingWork {
+    fn drop(&mut self) {
+        zeroize_kstate(&mut self.0 .0);
+        zeroize_triples(&mut self.0 .1);
+        self.0 .2.zeroize();
+        self.0 .3.zeroize();
+        self.0 .4.zeroize();
+    }
+}
+
+/// RAII wrapper that wipes a single `KState` share on drop.
+pub(crate) struct ZeroizingKState(pub(crate) KState);
+
+impl ZeroizingKState {
+    pub(crate) fn take(mut self) -> KState {
+        std::mem::replace(&mut self.0, mk::kstate_zero())
+    }
+}
+
+impl Drop for ZeroizingKState {
+    fn drop(&mut self) {
+        zeroize_kstate(&mut self.0);
+    }
+}
+
+/// RAII wrapper that wipes every `KState` share in a vector on drop.
+pub(crate) struct ZeroizingKStates(pub(crate) Vec<KState>);
+
+impl ZeroizingKStates {
+    pub(crate) fn into_inner(mut self) -> Vec<KState> {
+        std::mem::take(&mut self.0)
+    }
+}
+
+impl Drop for ZeroizingKStates {
+    fn drop(&mut self) {
+        for s in &mut self.0 {
+            zeroize_kstate(s);
+        }
+    }
+}
 
 /// Typestate marker indicating all prior MAC obligations have been verified.
 #[derive(Debug, Clone, Copy)]
@@ -34,7 +80,7 @@ pub struct MacPending;
 
 struct PartyInner {
     id: u8,
-    delta: u64,
+    delta: Zeroizing<u64>,
     net: Box<dyn Net>,
     dealer: PartyDealer,
     rng: Prg,
@@ -168,7 +214,9 @@ impl PartyInner {
     }
 
     #[allow(unused_mut)]
-    fn exchange(&mut self, mut payload: Vec<u64>, my_tags: Vec<u64>) -> Result<Vec<u64>, Abort> {
+    fn exchange(&mut self, payload: Vec<u64>, my_tags: Vec<u64>) -> Result<Vec<u64>, Abort> {
+        let mut payload = Zeroizing::new(payload);
+        let mut my_tags = Zeroizing::new(my_tags);
         #[cfg(test)]
         if self.cheat_next_open && !payload.is_empty() {
             payload[0] ^= 1;
@@ -190,7 +238,7 @@ impl PartyInner {
         }
         msg.extend_from_slice(&payload);
         payload.zeroize();
-        let other = self.exchange_words(msg, payload_len + 3)?;
+        let other = Zeroizing::new(self.exchange_words(msg, payload_len + 3)?);
         if other[0] > 1 {
             return self.fail("malformed message");
         }
@@ -205,7 +253,8 @@ impl PartyInner {
             self.acc_own ^= combine(other[1], other[2], &prev);
             prev.zeroize();
         }
-        if let Some(mut old) = self.prev_own.replace(my_tags) {
+        let owned_tags = std::mem::take(&mut *my_tags);
+        if let Some(mut old) = self.prev_own.replace(owned_tags) {
             old.zeroize();
         }
         Ok(other[3..].to_vec())
@@ -227,7 +276,7 @@ impl PartyInner {
         if let Some((s, t)) = self.next_chal.take() {
             msg = vec![1, s, t];
         }
-        let other = self.exchange_words(msg, 3)?;
+        let other = Zeroizing::new(self.exchange_words(msg, 3)?);
         if other[0] > 1 {
             return self.fail("malformed message");
         }
@@ -245,11 +294,11 @@ impl PartyInner {
         if let Some(mut prev) = self.prev_own.take() {
             prev.zeroize();
         }
-        let mine = self.acc_own;
-        let theirs = self.exchange_words(vec![mine], 1)?;
+        let mine = Zeroizing::new(self.acc_own);
+        let theirs = Zeroizing::new(self.exchange_words(vec![*mine], 1)?);
         let ok: bool = theirs[0].ct_eq(&self.acc_exp).into();
-        self.acc_own = 0;
-        self.acc_exp = 0;
+        self.acc_own.zeroize();
+        self.acc_exp.zeroize();
         if let Err(e) = self.fsm.on_check_finish(ok) {
             return self.fail(map_fsm_err(e));
         }
@@ -263,13 +312,15 @@ impl PartyInner {
             payload.extend_from_slice(&v.bits);
             tags.extend_from_slice(&v.mac);
         }
-        let other = self.exchange(payload, tags)?;
+        let other = Zeroizing::new(self.exchange(payload, tags)?);
         let mut expected = Zeroizing::new(Vec::new());
         let mut out = Vec::new();
         let mut off = 0;
+        let delta = *self.delta;
         for v in vals {
             let ob = &other[off..off + v.bits.len()];
-            expected.extend(share::expected_tags(self.delta, v, ob));
+            let tmp_tags = Zeroizing::new(share::expected_tags(delta, v, ob));
+            expected.extend_from_slice(&tmp_tags);
             out.push(share::open_bits(v, ob));
             off += v.bits.len();
         }
@@ -278,84 +329,99 @@ impl PartyInner {
     }
 
     fn keccak_batch_deferred(&mut self, states: Vec<KState>) -> Result<Vec<KState>, Abort> {
-        let mut out = Vec::with_capacity(states.len());
+        let mut remaining = ZeroizingKStates(states);
+        let mut out = ZeroizingKStates(Vec::with_capacity(remaining.0.len()));
         let shard = self.shard.max(1);
-        let mut it = states.into_iter();
-        loop {
-            let chunk: Vec<KState> = it.by_ref().take(shard).collect();
-            if chunk.is_empty() {
-                break;
-            }
-            out.extend(self.keccak_shard(chunk)?);
+        while !remaining.0.is_empty() {
+            let take_n = shard.min(remaining.0.len());
+            let chunk: Vec<KState> = remaining.0.drain(..take_n).collect();
+            out.0.extend(self.keccak_shard(chunk)?);
         }
-        Ok(out)
+        Ok(out.into_inner())
     }
 
-    fn keccak_shard(&mut self, mut st: Vec<KState>) -> Result<Vec<KState>, Abort> {
-        let n = st.len();
+    fn keccak_shard(&mut self, st: Vec<KState>) -> Result<Vec<KState>, Abort> {
+        let mut st = ZeroizingKStates(st);
+        let n = st.0.len();
         self.keccak_calls += n as u64;
         self.and_gates += 1600 * 24 * n as u64;
         let id = self.id;
-        let delta = self.delta;
+        let delta = Zeroizing::new(*self.delta);
         self.ensure_prep()?;
         for r in 0..24 {
             let base = self.next_triples;
             self.next_triples += n as u64;
             let dealer = &self.dealer;
             let prep = self.prep.as_ref().unwrap();
-            let work: Vec<Box<Work>> = st
-                .par_iter()
-                .with_min_len(4)
-                .enumerate()
-                .map(|(k, s)| {
-                    let t = dealer.triples(prep, base + k as u64);
-                    let b = mk::linear(s);
-                    let (d, e) = mk::open_shares(id, &b, &t);
-                    let tags = mk::open_macs(&b, &t);
-                    Box::new((b, t, d, e, tags))
-                })
-                .collect();
-            let mut payload = Vec::with_capacity(50 * n);
-            let mut tags = Vec::with_capacity(3200 * n);
+            let work: Vec<ZeroizingWork> =
+                st.0.par_iter()
+                    .with_min_len(4)
+                    .enumerate()
+                    .map(|(k, s)| {
+                        let t = dealer.triples(prep, base + k as u64);
+                        let b = mk::linear(s);
+                        let (d, e) = mk::open_shares(id, &b, &t);
+                        let tags = mk::open_macs(&b, &t);
+                        ZeroizingWork(Box::new((b, t, d, e, tags)))
+                    })
+                    .collect();
+            let mut payload = Zeroizing::new(Vec::with_capacity(50 * n));
+            let mut tags = Zeroizing::new(Vec::with_capacity(3200 * n));
             for w in &work {
-                payload.extend_from_slice(&w.2);
-                payload.extend_from_slice(&w.3);
-                tags.extend_from_slice(&w.4);
+                payload.extend_from_slice(&w.0 .2);
+                payload.extend_from_slice(&w.0 .3);
+                tags.extend_from_slice(&w.0 .4);
             }
             #[cfg(test)]
             if r == 0 && self.cheat_round0_once && !payload.is_empty() {
                 payload[0] ^= 1;
                 self.cheat_round0_once = false;
             }
-            let other = self.exchange(payload, tags)?;
+            let payload_owned = std::mem::take(&mut *payload);
+            let tags_owned = std::mem::take(&mut *tags);
+            let other = Zeroizing::new(self.exchange(payload_owned, tags_owned)?);
+            let delta_val = *delta;
             let expected: Zeroizing<Vec<u64>> = Zeroizing::new(
                 work.par_iter()
                     .with_min_len(4)
                     .enumerate()
-                    .flat_map_iter(|(k, w)| {
-                        let od: [u64; 25] = other[50 * k..50 * k + 25].try_into().unwrap();
-                        let oe: [u64; 25] = other[50 * k + 25..50 * k + 50].try_into().unwrap();
-                        mk::expected_macs(id, delta, &w.0, &w.1, &od, &oe)
+                    .map(|(k, w)| {
+                        let od = Zeroizing::new(
+                            <[u64; 25]>::try_from(&other[50 * k..50 * k + 25]).unwrap(),
+                        );
+                        let oe = Zeroizing::new(
+                            <[u64; 25]>::try_from(&other[50 * k + 25..50 * k + 50]).unwrap(),
+                        );
+                        Zeroizing::new(mk::expected_macs(id, delta_val, &w.0 .0, &w.0 .1, &od, &oe))
                     })
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .flat_map(|v| v.to_vec())
                     .collect(),
             );
             self.expect(&expected)?;
             let rc = mk::rc(r);
-            st = work
-                .par_iter()
-                .with_min_len(4)
-                .enumerate()
-                .map(|(k, w)| {
-                    let od: [u64; 25] = other[50 * k..50 * k + 25].try_into().unwrap();
-                    let oe: [u64; 25] = other[50 * k + 25..50 * k + 50].try_into().unwrap();
-                    let d = mk::combine(&w.2, &od);
-                    let e = mk::combine(&w.3, &oe);
-                    mk::close(id, delta, &w.0, &w.1, &d, &e, rc)
-                })
-                .collect();
+            let next_st = ZeroizingKStates(
+                work.par_iter()
+                    .with_min_len(4)
+                    .enumerate()
+                    .map(|(k, w)| {
+                        let od = Zeroizing::new(
+                            <[u64; 25]>::try_from(&other[50 * k..50 * k + 25]).unwrap(),
+                        );
+                        let oe = Zeroizing::new(
+                            <[u64; 25]>::try_from(&other[50 * k + 25..50 * k + 50]).unwrap(),
+                        );
+                        let d = Zeroizing::new(mk::combine(&w.0 .2, &od));
+                        let e = Zeroizing::new(mk::combine(&w.0 .3, &oe));
+                        mk::close(id, delta_val, &w.0 .0, &w.0 .1, &d, &e, rc)
+                    })
+                    .collect(),
+            );
+            st = next_st;
             drop(work);
         }
-        Ok(st)
+        Ok(st.into_inner())
     }
 }
 
@@ -364,7 +430,7 @@ impl Party<Clean> {
     pub fn new(net: Box<dyn Net>, dealer: PartyDealer, rng_seed: [u8; 32]) -> Party<Clean> {
         let seed = Zeroizing::new(rng_seed);
         let id = dealer.party_id();
-        let delta = dealer.delta();
+        let delta = Zeroizing::new(dealer.delta());
         Party {
             inner: PartyInner {
                 id,
@@ -399,7 +465,7 @@ impl Party<Clean> {
     }
 
     pub fn delta(&self) -> u64 {
-        self.inner.delta
+        *self.inner.delta
     }
 
     pub fn stats(&self) -> Stats {
@@ -537,7 +603,6 @@ impl Party<Clean> {
             self.inner
                 .dealer
                 .rand_auth(self.inner.prep.as_ref().unwrap(), owner, idx, lanes);
-        let rv = Zeroizing::new(rv);
         let eps: Vec<u64> = if self.inner.id == owner {
             let x = match x {
                 Some(x) if x.len() >= lanes => x,
@@ -551,7 +616,7 @@ impl Party<Clean> {
         } else {
             self.inner.recv_exact(lanes)?
         };
-        Ok(share::xor_const(self.inner.id, self.inner.delta, &r, &eps))
+        Ok(share::xor_const(self.inner.id, *self.inner.delta, &r, &eps))
     }
 
     pub fn joint_random(&mut self, lanes: usize) -> Result<Lanes, Abort> {

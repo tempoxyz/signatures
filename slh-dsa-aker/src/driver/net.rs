@@ -393,6 +393,7 @@ impl<T: ByteTransport> EncryptedChannel<T> {
 
 impl<T: ByteTransport> Net for EncryptedChannel<T> {
     fn send(&mut self, msg: Vec<u64>) -> Result<(), Abort> {
+        let msg = Zeroizing::new(msg);
         if self.failed {
             return Err(Abort("transport encryption failed"));
         }
@@ -463,6 +464,7 @@ impl EncryptedChannel<RawTcpBytes> {
     /// decrypting inbound chunks on the original stream so simultaneous large frames never
     /// deadlock on finite OS TCP socket buffers.
     fn exchange_tcp(&mut self, msg: Vec<u64>, max_in: usize) -> Result<Vec<u64>, Abort> {
+        let msg = Zeroizing::new(msg);
         if self.failed {
             return Err(Abort("transport encryption failed"));
         }

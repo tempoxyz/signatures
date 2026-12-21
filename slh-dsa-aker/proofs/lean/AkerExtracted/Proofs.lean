@@ -2546,5 +2546,1332 @@ theorem retirement_persists_across_crash_and_restart
   have hrf_true : retired_flag = true := by simpa [h_ret] using hrf
   exact ⟨hrf_true, key_state_retired_all_ops_fail s h_ret⟩
 
-end AkerExtracted.Proofs
+/-! ## 8. O(1) append-only WAL codec roundtrip & replay invariants -/
 
+private theorem nonzero2_zero : durability.nonzero2 0#u8 0#u8 = ok false := by
+  unfold durability.nonzero2
+  simp [lift, bind_ok]
+
+private theorem nonzero4_zero : durability.nonzero4 0#u8 0#u8 0#u8 0#u8 = ok false := by
+  unfold durability.nonzero4
+  simp [lift, bind_ok]
+
+private theorem nonzero8_zero :
+    durability.nonzero8 0#u8 0#u8 0#u8 0#u8 0#u8 0#u8 0#u8 0#u8 = ok false := by
+  unfold durability.nonzero8
+  simp [lift, bind_ok]
+
+private theorem bind_eq_ok_elim {α β : Type} {m : Result α} {f : α → Result β} {b : β}
+    (h : (do let a ← m; f a) = ok b) : ∃ a, m = ok a ∧ f a = ok b := by
+  cases m with
+  | ret a => exact ⟨a, rfl, by simpa [bind_ok] using h⟩
+  | vis i k =>
+    rw [bind_vis] at h
+    have hsp : (Result.vis i (fun x => do let a ← k x; f a)) ⦃ _ => True ⦄ := by
+      rw [h]; simp [WP.spec_ok]
+    exact False.elim ((WP.spec_vis _ _).mp hsp)
+  | div =>
+    rw [bind_div] at h
+    have hsp : (Result.div : Result β) ⦃ _ => True ⦄ := by
+      rw [h]; simp [WP.spec_ok]
+    exact False.elim (WP.spec_div.mp hsp)
+
+private theorem decode_wal_tag_1 (buf : Array Std.U8 48#usize)
+    (h0 : Array.index_usize buf 0#usize = ok 1#u8) :
+    durability.decode_wal_record buf = (do
+      let i1 ← Array.index_usize buf 20#usize
+      let i2 ← Array.index_usize buf 21#usize
+      let i3 ← Array.index_usize buf 22#usize
+      let i4 ← Array.index_usize buf 23#usize
+      let b ← durability.nonzero4 i1 i2 i3 i4
+      if b then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else do
+        let i5 ← Array.index_usize buf 24#usize
+        let i6 ← Array.index_usize buf 25#usize
+        let i7 ← Array.index_usize buf 26#usize
+        let i8 ← Array.index_usize buf 27#usize
+        let i9 ← Array.index_usize buf 28#usize
+        let i10 ← Array.index_usize buf 29#usize
+        let i11 ← Array.index_usize buf 30#usize
+        let i12 ← Array.index_usize buf 31#usize
+        let b1 ← durability.nonzero8 i5 i6 i7 i8 i9 i10 i11 i12
+        if b1 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+        else do
+          let i13 ← Array.index_usize buf 32#usize
+          let i14 ← Array.index_usize buf 33#usize
+          let i15 ← Array.index_usize buf 34#usize
+          let i16 ← Array.index_usize buf 35#usize
+          let i17 ← Array.index_usize buf 36#usize
+          let i18 ← Array.index_usize buf 37#usize
+          let i19 ← Array.index_usize buf 38#usize
+          let i20 ← Array.index_usize buf 39#usize
+          let b2 ← durability.nonzero8 i13 i14 i15 i16 i17 i18 i19 i20
+          if b2 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+          else do
+            let i21 ← Array.index_usize buf 40#usize
+            let i22 ← Array.index_usize buf 41#usize
+            let i23 ← Array.index_usize buf 42#usize
+            let i24 ← Array.index_usize buf 43#usize
+            let i25 ← Array.index_usize buf 44#usize
+            let i26 ← Array.index_usize buf 45#usize
+            let i27 ← Array.index_usize buf 46#usize
+            let i28 ← Array.index_usize buf 47#usize
+            let b3 ← durability.nonzero8 i21 i22 i23 i24 i25 i26 i27 i28
+            if b3 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+            else do
+              let i29 ← Array.index_usize buf 4#usize
+              let i30 ← Array.index_usize buf 5#usize
+              let i31 ← Array.index_usize buf 6#usize
+              let i32 ← Array.index_usize buf 7#usize
+              let i33 ← Array.index_usize buf 8#usize
+              let i34 ← Array.index_usize buf 9#usize
+              let i35 ← Array.index_usize buf 10#usize
+              let i36 ← Array.index_usize buf 11#usize
+              let attempts_delta ← durability.read_u64_le i29 i30 i31 i32 i33 i34 i35 i36
+              let i37 ← Array.index_usize buf 12#usize
+              let i38 ← Array.index_usize buf 13#usize
+              let i39 ← Array.index_usize buf 14#usize
+              let i40 ← Array.index_usize buf 15#usize
+              let i41 ← Array.index_usize buf 16#usize
+              let i42 ← Array.index_usize buf 17#usize
+              let i43 ← Array.index_usize buf 18#usize
+              let i44 ← Array.index_usize buf 19#usize
+              let cand_delta ← durability.read_u64_le i37 i38 i39 i40 i41 i42 i43 i44
+              let i45 ← Array.index_usize buf 1#usize
+              let i46 ← Array.index_usize buf 2#usize
+              let i47 ← Array.index_usize buf 3#usize
+              ok (core.result.Result.Ok (durability.WalRecord.Begin attempts_delta cand_delta i45 i46 i47))) := by
+  unfold durability.decode_wal_record
+  rw [h0, bind_ok]
+  rfl
+
+private theorem decode_wal_tag_2 (buf : Array Std.U8 48#usize)
+    (h0 : Array.index_usize buf 0#usize = ok 2#u8) :
+    durability.decode_wal_record buf = (do
+      let i1 ← Array.index_usize buf 2#usize
+      let i2 ← Array.index_usize buf 3#usize
+      let b ← durability.nonzero2 i1 i2
+      if b then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else do
+        let i3 ← Array.index_usize buf 20#usize
+        let i4 ← Array.index_usize buf 21#usize
+        let i5 ← Array.index_usize buf 22#usize
+        let i6 ← Array.index_usize buf 23#usize
+        let b1 ← durability.nonzero4 i3 i4 i5 i6
+        if b1 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+        else do
+          let i7 ← Array.index_usize buf 24#usize
+          let i8 ← Array.index_usize buf 25#usize
+          let i9 ← Array.index_usize buf 26#usize
+          let i10 ← Array.index_usize buf 27#usize
+          let i11 ← Array.index_usize buf 28#usize
+          let i12 ← Array.index_usize buf 29#usize
+          let i13 ← Array.index_usize buf 30#usize
+          let i14 ← Array.index_usize buf 31#usize
+          let b2 ← durability.nonzero8 i7 i8 i9 i10 i11 i12 i13 i14
+          if b2 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+          else do
+            let i15 ← Array.index_usize buf 32#usize
+            let i16 ← Array.index_usize buf 33#usize
+            let i17 ← Array.index_usize buf 34#usize
+            let i18 ← Array.index_usize buf 35#usize
+            let i19 ← Array.index_usize buf 36#usize
+            let i20 ← Array.index_usize buf 37#usize
+            let i21 ← Array.index_usize buf 38#usize
+            let i22 ← Array.index_usize buf 39#usize
+            let b3 ← durability.nonzero8 i15 i16 i17 i18 i19 i20 i21 i22
+            if b3 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+            else do
+              let i23 ← Array.index_usize buf 40#usize
+              let i24 ← Array.index_usize buf 41#usize
+              let i25 ← Array.index_usize buf 42#usize
+              let i26 ← Array.index_usize buf 43#usize
+              let i27 ← Array.index_usize buf 44#usize
+              let i28 ← Array.index_usize buf 45#usize
+              let i29 ← Array.index_usize buf 46#usize
+              let i30 ← Array.index_usize buf 47#usize
+              let b4 ← durability.nonzero8 i23 i24 i25 i26 i27 i28 i29 i30
+              if b4 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+              else do
+                let i31 ← Array.index_usize buf 4#usize
+                let i32 ← Array.index_usize buf 5#usize
+                let i33 ← Array.index_usize buf 6#usize
+                let i34 ← Array.index_usize buf 7#usize
+                let i35 ← Array.index_usize buf 8#usize
+                let i36 ← Array.index_usize buf 9#usize
+                let i37 ← Array.index_usize buf 10#usize
+                let i38 ← Array.index_usize buf 11#usize
+                let pv_lo ← durability.read_u64_le i31 i32 i33 i34 i35 i36 i37 i38
+                let i39 ← Array.index_usize buf 12#usize
+                let i40 ← Array.index_usize buf 13#usize
+                let i41 ← Array.index_usize buf 14#usize
+                let i42 ← Array.index_usize buf 15#usize
+                let i43 ← Array.index_usize buf 16#usize
+                let i44 ← Array.index_usize buf 17#usize
+                let i45 ← Array.index_usize buf 18#usize
+                let i46 ← Array.index_usize buf 19#usize
+                let pv_hi ← durability.read_u64_le i39 i40 i41 i42 i43 i44 i45 i46
+                let i47 ← Array.index_usize buf 1#usize
+                ok (core.result.Result.Ok (durability.WalRecord.Prefix i47 pv_lo pv_hi))) := by
+  unfold durability.decode_wal_record
+  rw [h0, bind_ok]
+  rfl
+
+private theorem decode_wal_tag_3 (buf : Array Std.U8 48#usize)
+    (h0 : Array.index_usize buf 0#usize = ok 3#u8) :
+    durability.decode_wal_record buf = (do
+      let i1 ← Array.index_usize buf 2#usize
+      let i2 ← Array.index_usize buf 3#usize
+      let b ← durability.nonzero2 i1 i2
+      if b then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else do
+        let i3 ← Array.index_usize buf 4#usize
+        let i4 ← Array.index_usize buf 5#usize
+        let i5 ← Array.index_usize buf 6#usize
+        let i6 ← Array.index_usize buf 7#usize
+        let i7 ← Array.index_usize buf 8#usize
+        let i8 ← Array.index_usize buf 9#usize
+        let i9 ← Array.index_usize buf 10#usize
+        let i10 ← Array.index_usize buf 11#usize
+        let tree ← durability.read_u64_le i3 i4 i5 i6 i7 i8 i9 i10
+        let i11 ← Array.index_usize buf 12#usize
+        let i12 ← Array.index_usize buf 13#usize
+        let i13 ← Array.index_usize buf 14#usize
+        let i14 ← Array.index_usize buf 15#usize
+        let leaf ← durability.read_u32_le i11 i12 i13 i14
+        let i15 ← Array.index_usize buf 16#usize
+        let i16 ← Array.index_usize buf 17#usize
+        let i17 ← Array.index_usize buf 18#usize
+        let i18 ← Array.index_usize buf 19#usize
+        let i19 ← Array.index_usize buf 20#usize
+        let i20 ← Array.index_usize buf 21#usize
+        let i21 ← Array.index_usize buf 22#usize
+        let i22 ← Array.index_usize buf 23#usize
+        let i23 ← Array.index_usize buf 24#usize
+        let i24 ← Array.index_usize buf 25#usize
+        let i25 ← Array.index_usize buf 26#usize
+        let i26 ← Array.index_usize buf 27#usize
+        let i27 ← Array.index_usize buf 28#usize
+        let i28 ← Array.index_usize buf 29#usize
+        let i29 ← Array.index_usize buf 30#usize
+        let i30 ← Array.index_usize buf 31#usize
+        let i31 ← Array.index_usize buf 32#usize
+        let i32 ← Array.index_usize buf 33#usize
+        let i33 ← Array.index_usize buf 34#usize
+        let i34 ← Array.index_usize buf 35#usize
+        let i35 ← Array.index_usize buf 36#usize
+        let i36 ← Array.index_usize buf 37#usize
+        let i37 ← Array.index_usize buf 38#usize
+        let i38 ← Array.index_usize buf 39#usize
+        let i39 ← Array.index_usize buf 40#usize
+        let i40 ← Array.index_usize buf 41#usize
+        let i41 ← Array.index_usize buf 42#usize
+        let i42 ← Array.index_usize buf 43#usize
+        let i43 ← Array.index_usize buf 44#usize
+        let i44 ← Array.index_usize buf 45#usize
+        let i45 ← Array.index_usize buf 46#usize
+        let i46 ← Array.index_usize buf 47#usize
+        let i47 ← Array.index_usize buf 1#usize
+        ok (core.result.Result.Ok (durability.WalRecord.WotsClaim i47 tree leaf
+          (Array.make 32#usize [
+            i15, i16, i17, i18, i19, i20, i21, i22, i23, i24, i25, i26, i27, i28,
+            i29, i30, i31, i32, i33, i34, i35, i36, i37, i38, i39, i40, i41, i42,
+            i43, i44, i45, i46])))) := by
+  unfold durability.decode_wal_record
+  rw [h0, bind_ok]
+  rfl
+
+private theorem decode_wal_tag_4 (buf : Array Std.U8 48#usize)
+    (h0 : Array.index_usize buf 0#usize = ok 4#u8) :
+    durability.decode_wal_record buf = (do
+      let i1 ← Array.index_usize buf 1#usize
+      if i1 != 0#u8 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else do
+        let i2 ← Array.index_usize buf 2#usize
+        let i3 ← Array.index_usize buf 3#usize
+        let b ← durability.nonzero2 i2 i3
+        if b then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+        else do
+          let i4 ← Array.index_usize buf 4#usize
+          let i5 ← Array.index_usize buf 5#usize
+          let i6 ← Array.index_usize buf 6#usize
+          let i7 ← Array.index_usize buf 7#usize
+          let b1 ← durability.nonzero4 i4 i5 i6 i7
+          if b1 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+          else do
+            let i8 ← Array.index_usize buf 8#usize
+            let i9 ← Array.index_usize buf 9#usize
+            let i10 ← Array.index_usize buf 10#usize
+            let i11 ← Array.index_usize buf 11#usize
+            let i12 ← Array.index_usize buf 12#usize
+            let i13 ← Array.index_usize buf 13#usize
+            let i14 ← Array.index_usize buf 14#usize
+            let i15 ← Array.index_usize buf 15#usize
+            let b2 ← durability.nonzero8 i8 i9 i10 i11 i12 i13 i14 i15
+            if b2 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+            else do
+              let i16 ← Array.index_usize buf 16#usize
+              let i17 ← Array.index_usize buf 17#usize
+              let i18 ← Array.index_usize buf 18#usize
+              let i19 ← Array.index_usize buf 19#usize
+              let i20 ← Array.index_usize buf 20#usize
+              let i21 ← Array.index_usize buf 21#usize
+              let i22 ← Array.index_usize buf 22#usize
+              let i23 ← Array.index_usize buf 23#usize
+              let b3 ← durability.nonzero8 i16 i17 i18 i19 i20 i21 i22 i23
+              if b3 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+              else do
+                let i24 ← Array.index_usize buf 24#usize
+                let i25 ← Array.index_usize buf 25#usize
+                let i26 ← Array.index_usize buf 26#usize
+                let i27 ← Array.index_usize buf 27#usize
+                let i28 ← Array.index_usize buf 28#usize
+                let i29 ← Array.index_usize buf 29#usize
+                let i30 ← Array.index_usize buf 30#usize
+                let i31 ← Array.index_usize buf 31#usize
+                let b4 ← durability.nonzero8 i24 i25 i26 i27 i28 i29 i30 i31
+                if b4 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+                else do
+                  let i32 ← Array.index_usize buf 32#usize
+                  let i33 ← Array.index_usize buf 33#usize
+                  let i34 ← Array.index_usize buf 34#usize
+                  let i35 ← Array.index_usize buf 35#usize
+                  let i36 ← Array.index_usize buf 36#usize
+                  let i37 ← Array.index_usize buf 37#usize
+                  let i38 ← Array.index_usize buf 38#usize
+                  let i39 ← Array.index_usize buf 39#usize
+                  let b5 ← durability.nonzero8 i32 i33 i34 i35 i36 i37 i38 i39
+                  if b5 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+                  else do
+                    let i40 ← Array.index_usize buf 40#usize
+                    let i41 ← Array.index_usize buf 41#usize
+                    let i42 ← Array.index_usize buf 42#usize
+                    let i43 ← Array.index_usize buf 43#usize
+                    let i44 ← Array.index_usize buf 44#usize
+                    let i45 ← Array.index_usize buf 45#usize
+                    let i46 ← Array.index_usize buf 46#usize
+                    let i47 ← Array.index_usize buf 47#usize
+                    let b6 ← durability.nonzero8 i40 i41 i42 i43 i44 i45 i46 i47
+                    if b6 then ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+                    else ok (core.result.Result.Ok durability.WalRecord.MacAbort)) := by
+  unfold durability.decode_wal_record
+  rw [h0, bind_ok]
+  rfl
+
+private theorem array32_eta (root : Array Std.U8 32#usize)
+    (hlen : root.val.length = 32) :
+    Array.make 32#usize [
+      root.val[0]'(by omega), root.val[1]'(by omega), root.val[2]'(by omega), root.val[3]'(by omega),
+      root.val[4]'(by omega), root.val[5]'(by omega), root.val[6]'(by omega), root.val[7]'(by omega),
+      root.val[8]'(by omega), root.val[9]'(by omega), root.val[10]'(by omega), root.val[11]'(by omega),
+      root.val[12]'(by omega), root.val[13]'(by omega), root.val[14]'(by omega), root.val[15]'(by omega),
+      root.val[16]'(by omega), root.val[17]'(by omega), root.val[18]'(by omega), root.val[19]'(by omega),
+      root.val[20]'(by omega), root.val[21]'(by omega), root.val[22]'(by omega), root.val[23]'(by omega),
+      root.val[24]'(by omega), root.val[25]'(by omega), root.val[26]'(by omega), root.val[27]'(by omega),
+      root.val[28]'(by omega), root.val[29]'(by omega), root.val[30]'(by omega), root.val[31]'(by omega)
+    ] rfl = root := by
+  apply Std.Array.ext
+  simp only [Array.make, Array.from_val]
+  apply List.ext_getElem
+  · simp [hlen]
+  · intro j hj1 hj2
+    match j with
+    | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl
+    | 4 => rfl | 5 => rfl | 6 => rfl | 7 => rfl
+    | 8 => rfl | 9 => rfl | 10 => rfl | 11 => rfl
+    | 12 => rfl | 13 => rfl | 14 => rfl | 15 => rfl
+    | 16 => rfl | 17 => rfl | 18 => rfl | 19 => rfl
+    | 20 => rfl | 21 => rfl | 22 => rfl | 23 => rfl
+    | 24 => rfl | 25 => rfl | 26 => rfl | 27 => rfl
+    | 28 => rfl | 29 => rfl | 30 => rfl | 31 => rfl
+    | _ + 32 => simp at hj1
+
+/-- Unconditional O(1) WAL record codec roundtrip directly on extracted
+`durability::encode_wal_record` and `durability::decode_wal_record`: for EVERY
+`WalRecord` `r`, encoding `r` to 48 bytes and decoding it back yields `Ok r`. -/
+theorem wal_record_codec_roundtrip (r : durability.WalRecord) :
+    (do
+      let buf ← durability.encode_wal_record r
+      durability.decode_wal_record buf) = ok (core.result.Result.Ok r) := by
+  cases r with
+  | Begin attempts_delta cand_delta mode l c =>
+    let bytes : List Std.U8 := [
+      1#u8, mode, l, c,
+      UScalar.cast .U8 attempts_delta,
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 8⟩ : Std.U64),
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 16⟩ : Std.U64),
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 24⟩ : Std.U64),
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 32⟩ : Std.U64),
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 40⟩ : Std.U64),
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 48⟩ : Std.U64),
+      UScalar.cast .U8 (⟨attempts_delta.bv >>> 56⟩ : Std.U64),
+      UScalar.cast .U8 cand_delta,
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 8⟩ : Std.U64),
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 16⟩ : Std.U64),
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 24⟩ : Std.U64),
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 32⟩ : Std.U64),
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 40⟩ : Std.U64),
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 48⟩ : Std.U64),
+      UScalar.cast .U8 (⟨cand_delta.bv >>> 56⟩ : Std.U64),
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8
+    ]
+    have henc : durability.encode_wal_record
+        (durability.WalRecord.Begin attempts_delta cand_delta mode l c) =
+        ok (Array.make 48#usize bytes rfl) := by
+      unfold durability.encode_wal_record
+      dsimp only
+      repeat (refine Eq.trans (lift_bind_ok _ _) ?_)
+      rfl
+    set buf : Array Std.U8 48#usize := Array.make 48#usize bytes rfl
+    have hb : ∀ (k : Std.Usize) (hk : k.val < 48) (x : Std.U8),
+        bytes[k.val]'(by simpa [bytes] using hk) = x → Array.index_usize buf k = ok x := by
+      intro k hk x hx
+      rw [array_val_index_ok buf bytes rfl k (by simpa [bytes] using hk), hx]
+    have step_u64 : ∀ (k0 k1 k2 k3 k4 k5 k6 k7 : Std.Usize) (v : Std.U64)
+        (h0 : k0.val < 48) (h1 : k1.val < 48) (h2 : k2.val < 48) (h3 : k3.val < 48)
+        (h4 : k4.val < 48) (h5 : k5.val < 48) (h6 : k6.val < 48) (h7 : k7.val < 48)
+        (e0 : bytes[k0.val]'(by simpa [bytes] using h0) = UScalar.cast .U8 v)
+        (e1 : bytes[k1.val]'(by simpa [bytes] using h1) = UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+        (e2 : bytes[k2.val]'(by simpa [bytes] using h2) = UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64))
+        (e3 : bytes[k3.val]'(by simpa [bytes] using h3) = UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+        (e4 : bytes[k4.val]'(by simpa [bytes] using h4) = UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64))
+        (e5 : bytes[k5.val]'(by simpa [bytes] using h5) = UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+        (e6 : bytes[k6.val]'(by simpa [bytes] using h6) = UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64))
+        (e7 : bytes[k7.val]'(by simpa [bytes] using h7) = UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+        {β : Type} (f : Std.U64 → Result β),
+        (do
+          let a0 ← Array.index_usize buf k0
+          let a1 ← Array.index_usize buf k1
+          let a2 ← Array.index_usize buf k2
+          let a3 ← Array.index_usize buf k3
+          let a4 ← Array.index_usize buf k4
+          let a5 ← Array.index_usize buf k5
+          let a6 ← Array.index_usize buf k6
+          let a7 ← Array.index_usize buf k7
+          let out ← durability.read_u64_le a0 a1 a2 a3 a4 a5 a6 a7
+          f out) = f v := by
+      intro k0 k1 k2 k3 k4 k5 k6 k7 v h0 h1 h2 h3 h4 h5 h6 h7 e0 e1 e2 e3 e4 e5 e6 e7 β f
+      rw [hb k0 h0 _ e0, bind_ok, hb k1 h1 _ e1, bind_ok, hb k2 h2 _ e2, bind_ok,
+        hb k3 h3 _ e3, bind_ok, hb k4 h4 _ e4, bind_ok, hb k5 h5 _ e5, bind_ok,
+        hb k6 h6 _ e6, bind_ok, hb k7 h7 _ e7, bind_ok,
+        read_u64_le_eq (UScalar.cast .U8 v) (UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+          v rfl rfl rfl rfl rfl rfl rfl rfl, bind_ok]
+    refine Eq.trans (bind_congr_ok henc) ?_
+    rw [decode_wal_tag_1 buf (hb 0#usize (by decide) 1#u8 rfl)]
+    rw [hb 20#usize (by decide) 0#u8 rfl, bind_ok, hb 21#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 22#usize (by decide) 0#u8 rfl, bind_ok, hb 23#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero4_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 24#usize (by decide) 0#u8 rfl, bind_ok, hb 25#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 26#usize (by decide) 0#u8 rfl, bind_ok, hb 27#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 28#usize (by decide) 0#u8 rfl, bind_ok, hb 29#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 30#usize (by decide) 0#u8 rfl, bind_ok, hb 31#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 32#usize (by decide) 0#u8 rfl, bind_ok, hb 33#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 34#usize (by decide) 0#u8 rfl, bind_ok, hb 35#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 36#usize (by decide) 0#u8 rfl, bind_ok, hb 37#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 38#usize (by decide) 0#u8 rfl, bind_ok, hb 39#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 40#usize (by decide) 0#u8 rfl, bind_ok, hb 41#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 42#usize (by decide) 0#u8 rfl, bind_ok, hb 43#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 44#usize (by decide) 0#u8 rfl, bind_ok, hb 45#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 46#usize (by decide) 0#u8 rfl, bind_ok, hb 47#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    refine Eq.trans (step_u64 4#usize 5#usize 6#usize 7#usize 8#usize 9#usize 10#usize 11#usize
+      attempts_delta (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+    refine Eq.trans (step_u64 12#usize 13#usize 14#usize 15#usize 16#usize 17#usize 18#usize 19#usize
+      cand_delta (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+    rw [hb 1#usize (by decide) mode rfl, bind_ok, hb 2#usize (by decide) l rfl, bind_ok,
+        hb 3#usize (by decide) c rfl, bind_ok]
+  | Prefix l pv_lo pv_hi =>
+    let bytes : List Std.U8 := [
+      2#u8, l, 0#u8, 0#u8,
+      UScalar.cast .U8 pv_lo,
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 8⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 16⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 24⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 32⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 40⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 48⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_lo.bv >>> 56⟩ : Std.U64),
+      UScalar.cast .U8 pv_hi,
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 8⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 16⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 24⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 32⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 40⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 48⟩ : Std.U64),
+      UScalar.cast .U8 (⟨pv_hi.bv >>> 56⟩ : Std.U64),
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8
+    ]
+    have henc : durability.encode_wal_record
+        (durability.WalRecord.Prefix l pv_lo pv_hi) =
+        ok (Array.make 48#usize bytes rfl) := by
+      unfold durability.encode_wal_record
+      dsimp only
+      repeat (refine Eq.trans (lift_bind_ok _ _) ?_)
+      rfl
+    set buf : Array Std.U8 48#usize := Array.make 48#usize bytes rfl
+    have hb : ∀ (k : Std.Usize) (hk : k.val < 48) (x : Std.U8),
+        bytes[k.val]'(by simpa [bytes] using hk) = x → Array.index_usize buf k = ok x := by
+      intro k hk x hx
+      rw [array_val_index_ok buf bytes rfl k (by simpa [bytes] using hk), hx]
+    have step_u64 : ∀ (k0 k1 k2 k3 k4 k5 k6 k7 : Std.Usize) (v : Std.U64)
+        (h0 : k0.val < 48) (h1 : k1.val < 48) (h2 : k2.val < 48) (h3 : k3.val < 48)
+        (h4 : k4.val < 48) (h5 : k5.val < 48) (h6 : k6.val < 48) (h7 : k7.val < 48)
+        (e0 : bytes[k0.val]'(by simpa [bytes] using h0) = UScalar.cast .U8 v)
+        (e1 : bytes[k1.val]'(by simpa [bytes] using h1) = UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+        (e2 : bytes[k2.val]'(by simpa [bytes] using h2) = UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64))
+        (e3 : bytes[k3.val]'(by simpa [bytes] using h3) = UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+        (e4 : bytes[k4.val]'(by simpa [bytes] using h4) = UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64))
+        (e5 : bytes[k5.val]'(by simpa [bytes] using h5) = UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+        (e6 : bytes[k6.val]'(by simpa [bytes] using h6) = UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64))
+        (e7 : bytes[k7.val]'(by simpa [bytes] using h7) = UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+        {β : Type} (f : Std.U64 → Result β),
+        (do
+          let a0 ← Array.index_usize buf k0
+          let a1 ← Array.index_usize buf k1
+          let a2 ← Array.index_usize buf k2
+          let a3 ← Array.index_usize buf k3
+          let a4 ← Array.index_usize buf k4
+          let a5 ← Array.index_usize buf k5
+          let a6 ← Array.index_usize buf k6
+          let a7 ← Array.index_usize buf k7
+          let out ← durability.read_u64_le a0 a1 a2 a3 a4 a5 a6 a7
+          f out) = f v := by
+      intro k0 k1 k2 k3 k4 k5 k6 k7 v h0 h1 h2 h3 h4 h5 h6 h7 e0 e1 e2 e3 e4 e5 e6 e7 β f
+      rw [hb k0 h0 _ e0, bind_ok, hb k1 h1 _ e1, bind_ok, hb k2 h2 _ e2, bind_ok,
+        hb k3 h3 _ e3, bind_ok, hb k4 h4 _ e4, bind_ok, hb k5 h5 _ e5, bind_ok,
+        hb k6 h6 _ e6, bind_ok, hb k7 h7 _ e7, bind_ok,
+        read_u64_le_eq (UScalar.cast .U8 v) (UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+          v rfl rfl rfl rfl rfl rfl rfl rfl, bind_ok]
+    refine Eq.trans (bind_congr_ok henc) ?_
+    rw [decode_wal_tag_2 buf (hb 0#usize (by decide) 2#u8 rfl)]
+    rw [hb 2#usize (by decide) 0#u8 rfl, bind_ok, hb 3#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero2_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 20#usize (by decide) 0#u8 rfl, bind_ok, hb 21#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 22#usize (by decide) 0#u8 rfl, bind_ok, hb 23#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero4_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 24#usize (by decide) 0#u8 rfl, bind_ok, hb 25#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 26#usize (by decide) 0#u8 rfl, bind_ok, hb 27#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 28#usize (by decide) 0#u8 rfl, bind_ok, hb 29#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 30#usize (by decide) 0#u8 rfl, bind_ok, hb 31#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 32#usize (by decide) 0#u8 rfl, bind_ok, hb 33#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 34#usize (by decide) 0#u8 rfl, bind_ok, hb 35#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 36#usize (by decide) 0#u8 rfl, bind_ok, hb 37#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 38#usize (by decide) 0#u8 rfl, bind_ok, hb 39#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 40#usize (by decide) 0#u8 rfl, bind_ok, hb 41#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 42#usize (by decide) 0#u8 rfl, bind_ok, hb 43#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 44#usize (by decide) 0#u8 rfl, bind_ok, hb 45#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 46#usize (by decide) 0#u8 rfl, bind_ok, hb 47#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    refine Eq.trans (step_u64 4#usize 5#usize 6#usize 7#usize 8#usize 9#usize 10#usize 11#usize
+      pv_lo (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+    refine Eq.trans (step_u64 12#usize 13#usize 14#usize 15#usize 16#usize 17#usize 18#usize 19#usize
+      pv_hi (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+    rw [hb 1#usize (by decide) l rfl, bind_ok]
+  | WotsClaim layer tree leaf root =>
+    have hrl : root.val.length = 32 := by simp
+    have hr : ∀ (k : Std.Usize) (hk : k.val < 32),
+        Array.index_usize root k = ok (root.val[k.val]'(by omega)) := by
+      intro k hk
+      exact array_val_index_ok root root.val rfl k (by omega)
+    let bytes : List Std.U8 := [
+      3#u8, layer, 0#u8, 0#u8,
+      UScalar.cast .U8 tree,
+      UScalar.cast .U8 (⟨tree.bv >>> 8⟩ : Std.U64),
+      UScalar.cast .U8 (⟨tree.bv >>> 16⟩ : Std.U64),
+      UScalar.cast .U8 (⟨tree.bv >>> 24⟩ : Std.U64),
+      UScalar.cast .U8 (⟨tree.bv >>> 32⟩ : Std.U64),
+      UScalar.cast .U8 (⟨tree.bv >>> 40⟩ : Std.U64),
+      UScalar.cast .U8 (⟨tree.bv >>> 48⟩ : Std.U64),
+      UScalar.cast .U8 (⟨tree.bv >>> 56⟩ : Std.U64),
+      UScalar.cast .U8 leaf,
+      UScalar.cast .U8 (⟨leaf.bv >>> 8⟩ : Std.U32),
+      UScalar.cast .U8 (⟨leaf.bv >>> 16⟩ : Std.U32),
+      UScalar.cast .U8 (⟨leaf.bv >>> 24⟩ : Std.U32),
+      root.val[0]'(by omega), root.val[1]'(by omega), root.val[2]'(by omega), root.val[3]'(by omega),
+      root.val[4]'(by omega), root.val[5]'(by omega), root.val[6]'(by omega), root.val[7]'(by omega),
+      root.val[8]'(by omega), root.val[9]'(by omega), root.val[10]'(by omega), root.val[11]'(by omega),
+      root.val[12]'(by omega), root.val[13]'(by omega), root.val[14]'(by omega), root.val[15]'(by omega),
+      root.val[16]'(by omega), root.val[17]'(by omega), root.val[18]'(by omega), root.val[19]'(by omega),
+      root.val[20]'(by omega), root.val[21]'(by omega), root.val[22]'(by omega), root.val[23]'(by omega),
+      root.val[24]'(by omega), root.val[25]'(by omega), root.val[26]'(by omega), root.val[27]'(by omega),
+      root.val[28]'(by omega), root.val[29]'(by omega), root.val[30]'(by omega), root.val[31]'(by omega)
+    ]
+    have henc : durability.encode_wal_record
+        (durability.WalRecord.WotsClaim layer tree leaf root) =
+        ok (Array.make 48#usize bytes rfl) := by
+      unfold durability.encode_wal_record
+      dsimp only
+      repeat (refine Eq.trans (lift_bind_ok _ _) ?_)
+      rw [hr 0#usize (by decide), bind_ok, hr 1#usize (by decide), bind_ok,
+          hr 2#usize (by decide), bind_ok, hr 3#usize (by decide), bind_ok,
+          hr 4#usize (by decide), bind_ok, hr 5#usize (by decide), bind_ok,
+          hr 6#usize (by decide), bind_ok, hr 7#usize (by decide), bind_ok,
+          hr 8#usize (by decide), bind_ok, hr 9#usize (by decide), bind_ok,
+          hr 10#usize (by decide), bind_ok, hr 11#usize (by decide), bind_ok,
+          hr 12#usize (by decide), bind_ok, hr 13#usize (by decide), bind_ok,
+          hr 14#usize (by decide), bind_ok, hr 15#usize (by decide), bind_ok,
+          hr 16#usize (by decide), bind_ok, hr 17#usize (by decide), bind_ok,
+          hr 18#usize (by decide), bind_ok, hr 19#usize (by decide), bind_ok,
+          hr 20#usize (by decide), bind_ok, hr 21#usize (by decide), bind_ok,
+          hr 22#usize (by decide), bind_ok, hr 23#usize (by decide), bind_ok,
+          hr 24#usize (by decide), bind_ok, hr 25#usize (by decide), bind_ok,
+          hr 26#usize (by decide), bind_ok, hr 27#usize (by decide), bind_ok,
+          hr 28#usize (by decide), bind_ok, hr 29#usize (by decide), bind_ok,
+          hr 30#usize (by decide), bind_ok, hr 31#usize (by decide), bind_ok]
+      rfl
+    set buf : Array Std.U8 48#usize := Array.make 48#usize bytes rfl
+    have hb : ∀ (k : Std.Usize) (hk : k.val < 48) (x : Std.U8),
+        bytes[k.val]'(by simpa [bytes] using hk) = x → Array.index_usize buf k = ok x := by
+      intro k hk x hx
+      rw [array_val_index_ok buf bytes rfl k (by simpa [bytes] using hk), hx]
+    have step_u32 : ∀ (k0 k1 k2 k3 : Std.Usize) (v : Std.U32)
+        (h0 : k0.val < 48) (h1 : k1.val < 48) (h2 : k2.val < 48) (h3 : k3.val < 48)
+        (e0 : bytes[k0.val]'(by simpa [bytes] using h0) = UScalar.cast .U8 v)
+        (e1 : bytes[k1.val]'(by simpa [bytes] using h1) = UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U32))
+        (e2 : bytes[k2.val]'(by simpa [bytes] using h2) = UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U32))
+        (e3 : bytes[k3.val]'(by simpa [bytes] using h3) = UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U32))
+        {β : Type} (f : Std.U32 → Result β),
+        (do
+          let a0 ← Array.index_usize buf k0
+          let a1 ← Array.index_usize buf k1
+          let a2 ← Array.index_usize buf k2
+          let a3 ← Array.index_usize buf k3
+          let out ← durability.read_u32_le a0 a1 a2 a3
+          f out) = f v := by
+      intro k0 k1 k2 k3 v h0 h1 h2 h3 e0 e1 e2 e3 β f
+      rw [hb k0 h0 _ e0, bind_ok, hb k1 h1 _ e1, bind_ok, hb k2 h2 _ e2, bind_ok,
+        hb k3 h3 _ e3, bind_ok,
+        read_u32_le_eq (UScalar.cast .U8 v) (UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U32))
+          (UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U32)) (UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U32))
+          v rfl rfl rfl rfl, bind_ok]
+    have step_u64 : ∀ (k0 k1 k2 k3 k4 k5 k6 k7 : Std.Usize) (v : Std.U64)
+        (h0 : k0.val < 48) (h1 : k1.val < 48) (h2 : k2.val < 48) (h3 : k3.val < 48)
+        (h4 : k4.val < 48) (h5 : k5.val < 48) (h6 : k6.val < 48) (h7 : k7.val < 48)
+        (e0 : bytes[k0.val]'(by simpa [bytes] using h0) = UScalar.cast .U8 v)
+        (e1 : bytes[k1.val]'(by simpa [bytes] using h1) = UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+        (e2 : bytes[k2.val]'(by simpa [bytes] using h2) = UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64))
+        (e3 : bytes[k3.val]'(by simpa [bytes] using h3) = UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+        (e4 : bytes[k4.val]'(by simpa [bytes] using h4) = UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64))
+        (e5 : bytes[k5.val]'(by simpa [bytes] using h5) = UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+        (e6 : bytes[k6.val]'(by simpa [bytes] using h6) = UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64))
+        (e7 : bytes[k7.val]'(by simpa [bytes] using h7) = UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+        {β : Type} (f : Std.U64 → Result β),
+        (do
+          let a0 ← Array.index_usize buf k0
+          let a1 ← Array.index_usize buf k1
+          let a2 ← Array.index_usize buf k2
+          let a3 ← Array.index_usize buf k3
+          let a4 ← Array.index_usize buf k4
+          let a5 ← Array.index_usize buf k5
+          let a6 ← Array.index_usize buf k6
+          let a7 ← Array.index_usize buf k7
+          let out ← durability.read_u64_le a0 a1 a2 a3 a4 a5 a6 a7
+          f out) = f v := by
+      intro k0 k1 k2 k3 k4 k5 k6 k7 v h0 h1 h2 h3 h4 h5 h6 h7 e0 e1 e2 e3 e4 e5 e6 e7 β f
+      rw [hb k0 h0 _ e0, bind_ok, hb k1 h1 _ e1, bind_ok, hb k2 h2 _ e2, bind_ok,
+        hb k3 h3 _ e3, bind_ok, hb k4 h4 _ e4, bind_ok, hb k5 h5 _ e5, bind_ok,
+        hb k6 h6 _ e6, bind_ok, hb k7 h7 _ e7, bind_ok,
+        read_u64_le_eq (UScalar.cast .U8 v) (UScalar.cast .U8 (⟨v.bv >>> 8⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 16⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 24⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 32⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 40⟩ : Std.U64))
+          (UScalar.cast .U8 (⟨v.bv >>> 48⟩ : Std.U64)) (UScalar.cast .U8 (⟨v.bv >>> 56⟩ : Std.U64))
+          v rfl rfl rfl rfl rfl rfl rfl rfl, bind_ok]
+    refine Eq.trans (bind_congr_ok henc) ?_
+    rw [decode_wal_tag_3 buf (hb 0#usize (by decide) 3#u8 rfl)]
+    rw [hb 2#usize (by decide) 0#u8 rfl, bind_ok, hb 3#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero2_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    refine Eq.trans (step_u64 4#usize 5#usize 6#usize 7#usize 8#usize 9#usize 10#usize 11#usize
+      tree (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) rfl rfl rfl rfl rfl rfl rfl rfl _) ?_
+    refine Eq.trans (step_u32 12#usize 13#usize 14#usize 15#usize leaf
+      (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl _) ?_
+    rw [hb 16#usize (by decide) (root.val[0]'(by omega)) rfl, bind_ok,
+        hb 17#usize (by decide) (root.val[1]'(by omega)) rfl, bind_ok,
+        hb 18#usize (by decide) (root.val[2]'(by omega)) rfl, bind_ok,
+        hb 19#usize (by decide) (root.val[3]'(by omega)) rfl, bind_ok,
+        hb 20#usize (by decide) (root.val[4]'(by omega)) rfl, bind_ok,
+        hb 21#usize (by decide) (root.val[5]'(by omega)) rfl, bind_ok,
+        hb 22#usize (by decide) (root.val[6]'(by omega)) rfl, bind_ok,
+        hb 23#usize (by decide) (root.val[7]'(by omega)) rfl, bind_ok,
+        hb 24#usize (by decide) (root.val[8]'(by omega)) rfl, bind_ok,
+        hb 25#usize (by decide) (root.val[9]'(by omega)) rfl, bind_ok,
+        hb 26#usize (by decide) (root.val[10]'(by omega)) rfl, bind_ok,
+        hb 27#usize (by decide) (root.val[11]'(by omega)) rfl, bind_ok,
+        hb 28#usize (by decide) (root.val[12]'(by omega)) rfl, bind_ok,
+        hb 29#usize (by decide) (root.val[13]'(by omega)) rfl, bind_ok,
+        hb 30#usize (by decide) (root.val[14]'(by omega)) rfl, bind_ok,
+        hb 31#usize (by decide) (root.val[15]'(by omega)) rfl, bind_ok,
+        hb 32#usize (by decide) (root.val[16]'(by omega)) rfl, bind_ok,
+        hb 33#usize (by decide) (root.val[17]'(by omega)) rfl, bind_ok,
+        hb 34#usize (by decide) (root.val[18]'(by omega)) rfl, bind_ok,
+        hb 35#usize (by decide) (root.val[19]'(by omega)) rfl, bind_ok,
+        hb 36#usize (by decide) (root.val[20]'(by omega)) rfl, bind_ok,
+        hb 37#usize (by decide) (root.val[21]'(by omega)) rfl, bind_ok,
+        hb 38#usize (by decide) (root.val[22]'(by omega)) rfl, bind_ok,
+        hb 39#usize (by decide) (root.val[23]'(by omega)) rfl, bind_ok,
+        hb 40#usize (by decide) (root.val[24]'(by omega)) rfl, bind_ok,
+        hb 41#usize (by decide) (root.val[25]'(by omega)) rfl, bind_ok,
+        hb 42#usize (by decide) (root.val[26]'(by omega)) rfl, bind_ok,
+        hb 43#usize (by decide) (root.val[27]'(by omega)) rfl, bind_ok,
+        hb 44#usize (by decide) (root.val[28]'(by omega)) rfl, bind_ok,
+        hb 45#usize (by decide) (root.val[29]'(by omega)) rfl, bind_ok,
+        hb 46#usize (by decide) (root.val[30]'(by omega)) rfl, bind_ok,
+        hb 47#usize (by decide) (root.val[31]'(by omega)) rfl, bind_ok,
+        hb 1#usize (by decide) layer rfl, bind_ok]
+    rw [array32_eta root hrl]
+  | MacAbort =>
+    let bytes : List Std.U8 := [
+      4#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+      0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8
+    ]
+    have henc : durability.encode_wal_record durability.WalRecord.MacAbort =
+        ok (Array.make 48#usize bytes rfl) := rfl
+    set buf : Array Std.U8 48#usize := Array.make 48#usize bytes rfl
+    have hb : ∀ (k : Std.Usize) (hk : k.val < 48) (x : Std.U8),
+        bytes[k.val]'(by simpa [bytes] using hk) = x → Array.index_usize buf k = ok x := by
+      intro k hk x hx
+      rw [array_val_index_ok buf bytes rfl k (by simpa [bytes] using hk), hx]
+    refine Eq.trans (bind_congr_ok henc) ?_
+    rw [decode_wal_tag_4 buf (hb 0#usize (by decide) 4#u8 rfl)]
+    rw [hb 1#usize (by decide) 0#u8 rfl, bind_ok]
+    simp only [bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
+    rw [hb 2#usize (by decide) 0#u8 rfl, bind_ok, hb 3#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero2_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 4#usize (by decide) 0#u8 rfl, bind_ok, hb 5#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 6#usize (by decide) 0#u8 rfl, bind_ok, hb 7#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero4_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 8#usize (by decide) 0#u8 rfl, bind_ok, hb 9#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 10#usize (by decide) 0#u8 rfl, bind_ok, hb 11#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 12#usize (by decide) 0#u8 rfl, bind_ok, hb 13#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 14#usize (by decide) 0#u8 rfl, bind_ok, hb 15#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 16#usize (by decide) 0#u8 rfl, bind_ok, hb 17#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 18#usize (by decide) 0#u8 rfl, bind_ok, hb 19#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 20#usize (by decide) 0#u8 rfl, bind_ok, hb 21#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 22#usize (by decide) 0#u8 rfl, bind_ok, hb 23#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 24#usize (by decide) 0#u8 rfl, bind_ok, hb 25#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 26#usize (by decide) 0#u8 rfl, bind_ok, hb 27#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 28#usize (by decide) 0#u8 rfl, bind_ok, hb 29#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 30#usize (by decide) 0#u8 rfl, bind_ok, hb 31#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 32#usize (by decide) 0#u8 rfl, bind_ok, hb 33#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 34#usize (by decide) 0#u8 rfl, bind_ok, hb 35#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 36#usize (by decide) 0#u8 rfl, bind_ok, hb 37#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 38#usize (by decide) 0#u8 rfl, bind_ok, hb 39#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    rw [hb 40#usize (by decide) 0#u8 rfl, bind_ok, hb 41#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 42#usize (by decide) 0#u8 rfl, bind_ok, hb 43#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 44#usize (by decide) 0#u8 rfl, bind_ok, hb 45#usize (by decide) 0#u8 rfl, bind_ok,
+        hb 46#usize (by decide) 0#u8 rfl, bind_ok, hb 47#usize (by decide) 0#u8 rfl, bind_ok,
+        nonzero8_zero, bind_ok]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+
+/-- Reflexive-transitive closure of extracted `durability::apply_wal_record` replay transitions. -/
+inductive WalReplay : key_state.KeyState → key_state.KeyState → Prop
+  | refl (s : key_state.KeyState) : WalReplay s s
+  | step {s s' s'' : key_state.KeyState} (rec : durability.WalRecord)
+      (res : core.result.Result Unit Std.U8) :
+      durability.apply_wal_record s rec = ok (res, s') →
+      WalReplay s' s'' →
+      WalReplay s s''
+
+private theorem key_state_begin_tail_wots
+    (s s' : key_state.KeyState) (mode : key_state.SigningMode)
+    (lfin : Option key_state.PrefixLayout) (budget : Std.U64)
+    (res : core.result.Result Unit key_state.KeyStateError)
+    (ht : (if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+       else do
+         let i ← key_state.ATTEMPTS
+         if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+         else do
+           let i1 ← lift (UScalar.cast .U128 budget)
+           let o ← lift (U128.checked_add s.candidates i1)
+           match o with
+           | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+           | some v => do
+             let i2 ← key_state.CANDIDATES
+             if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             else do
+               let i3 ← s.attempts + 1#u64
+               ok (core.result.Result.Ok (),
+                 { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })) =
+      ok (res, s')) :
+    s'.wots = s.wots := by
+  by_cases hb0 : budget = 0#u64
+  · simp only [hb0, ↓reduceIte] at ht
+    have heq := ok_inj ht; injection heq with _ hs; subst hs; rfl
+  simp only [hb0, ↓reduceIte] at ht
+  rcases bind_eq_ok_elim ht with ⟨att, _, ht⟩
+  by_cases ha : s.attempts >= att
+  · simp only [ha, ↓reduceIte] at ht
+    have heq := ok_inj ht; injection heq with _ hs; subst hs; rfl
+  simp only [ha, ↓reduceIte, lift, bind_ok] at ht
+  cases hadd : U128.checked_add s.candidates (UScalar.cast .U128 budget) with
+  | none =>
+    rw [hadd] at ht
+    have heq := ok_inj ht; injection heq with _ hs; subst hs; rfl
+  | some v =>
+    rw [hadd] at ht
+    rcases bind_eq_ok_elim ht with ⟨cand, _, ht⟩
+    by_cases hc : v > cand
+    · simp only [hc, ↓reduceIte] at ht
+      have heq := ok_inj ht; injection heq with _ hs; subst hs; rfl
+    simp only [hc, ↓reduceIte] at ht
+    rcases bind_eq_ok_elim ht with ⟨i3, _, ht⟩
+    have heq := ok_inj ht; injection heq with _ hs; subst hs; rfl
+
+private theorem key_state_begin_preserves_wots
+    (s s' : key_state.KeyState) (mode : key_state.SigningMode)
+    (layout : Option key_state.PrefixLayout) (budget : Std.U64)
+    (res : core.result.Result Unit key_state.KeyStateError)
+    (h : key_state.KeyState.begin s mode layout budget = ok (res, s')) :
+    s'.wots = s.wots := by
+  unfold key_state.KeyState.begin at h
+  by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp only [hret, ↓reduceIte] at h
+    have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+  simp only [hret, ↓reduceIte] at h
+  have hcheck_lc : ∀ (lc : key_state.PrefixLayout) (lfin : Option key_state.PrefixLayout),
+      (match s.layout with
+       | none =>
+         if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+         else do
+           let i ← key_state.ATTEMPTS
+           if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+           else do
+             let i1 ← lift (UScalar.cast .U128 budget)
+             let o ← lift (U128.checked_add s.candidates i1)
+             match o with
+             | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             | some v => do
+               let i2 ← key_state.CANDIDATES
+               if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+               else do
+                 let i3 ← s.attempts + 1#u64
+                 ok (core.result.Result.Ok (),
+                   { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })
+       | some old_lc => do
+         let b1 ← key_state.layout_eq old_lc lc
+         if b1 then
+           if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+           else do
+             let i ← key_state.ATTEMPTS
+             if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             else do
+               let i1 ← lift (UScalar.cast .U128 budget)
+               let o ← lift (U128.checked_add s.candidates i1)
+               match o with
+               | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+               | some v => do
+                 let i2 ← key_state.CANDIDATES
+                 if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                 else do
+                   let i3 ← s.attempts + 1#u64
+                   ok (core.result.Result.Ok (),
+                     { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })
+         else ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged, s)) =
+      ok (res, s') → s'.wots = s.wots := by
+    intro lc lfin hl
+    cases hsl : s.layout with
+    | none =>
+      rw [hsl] at hl
+      exact key_state_begin_tail_wots s s' mode lfin budget res hl
+    | some old_lc =>
+      rw [hsl] at hl
+      rcases bind_eq_ok_elim hl with ⟨b1, _, hl⟩
+      cases b1
+      · simp only [Bool.false_eq_true, ↓reduceIte] at hl
+        have heq := ok_inj hl; injection heq with _ hs; subst hs; rfl
+      · simp only [↓reduceIte] at hl
+        exact key_state_begin_tail_wots s s' mode lfin budget res hl
+  have hmode_lc : ∀ (lc : key_state.PrefixLayout) (lfin : Option key_state.PrefixLayout),
+      (match s.mode with
+       | none =>
+         match s.layout with
+         | none =>
+           if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+           else do
+             let i ← key_state.ATTEMPTS
+             if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             else do
+               let i1 ← lift (UScalar.cast .U128 budget)
+               let o ← lift (U128.checked_add s.candidates i1)
+               match o with
+               | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+               | some v => do
+                 let i2 ← key_state.CANDIDATES
+                 if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                 else do
+                   let i3 ← s.attempts + 1#u64
+                   ok (core.result.Result.Ok (),
+                     { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })
+         | some old_lc => do
+           let b1 ← key_state.layout_eq old_lc lc
+           if b1 then
+             if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             else do
+               let i ← key_state.ATTEMPTS
+               if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+               else do
+                 let i1 ← lift (UScalar.cast .U128 budget)
+                 let o ← lift (U128.checked_add s.candidates i1)
+                 match o with
+                 | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                 | some v => do
+                   let i2 ← key_state.CANDIDATES
+                   if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                   else do
+                     let i3 ← s.attempts + 1#u64
+                     ok (core.result.Result.Ok (),
+                       { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })
+           else ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged, s)
+       | some old_mode => do
+         let b1 ← key_state.mode_eq old_mode mode
+         if b1 then
+           match s.layout with
+           | none =>
+             if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+             else do
+               let i ← key_state.ATTEMPTS
+               if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+               else do
+                 let i1 ← lift (UScalar.cast .U128 budget)
+                 let o ← lift (U128.checked_add s.candidates i1)
+                 match o with
+                 | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                 | some v => do
+                   let i2 ← key_state.CANDIDATES
+                   if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                   else do
+                     let i3 ← s.attempts + 1#u64
+                     ok (core.result.Result.Ok (),
+                       { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })
+           | some old_lc => do
+             let b2 ← key_state.layout_eq old_lc lc
+             if b2 then
+               if budget = 0#u64 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+               else do
+                 let i ← key_state.ATTEMPTS
+                 if s.attempts >= i then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                 else do
+                   let i1 ← lift (UScalar.cast .U128 budget)
+                   let o ← lift (U128.checked_add s.candidates i1)
+                   match o with
+                   | none => ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                   | some v => do
+                     let i2 ← key_state.CANDIDATES
+                     if v > i2 then ok (core.result.Result.Err key_state.KeyStateError.BudgetExhausted, s)
+                     else do
+                       let i3 ← s.attempts + 1#u64
+                       ok (core.result.Result.Ok (),
+                         { s with mode := some mode, layout := lfin, attempts := i3, candidates := v })
+             else ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged, s)
+         else ok (core.result.Result.Err key_state.KeyStateError.ModePinned, s)) =
+      ok (res, s') → s'.wots = s.wots := by
+    intro lc lfin hm
+    cases hsm : s.mode with
+    | none =>
+      rw [hsm] at hm
+      exact hcheck_lc lc lfin hm
+    | some old_mode =>
+      rw [hsm] at hm
+      rcases bind_eq_ok_elim hm with ⟨b1, _, hm⟩
+      cases b1
+      · simp only [Bool.false_eq_true, ↓reduceIte] at hm
+        have heq := ok_inj hm; injection heq with _ hs; subst hs; rfl
+      · simp only [↓reduceIte] at hm
+        exact hcheck_lc lc lfin hm
+  rcases bind_eq_ok_elim h with ⟨b, _, h⟩
+  cases b
+  · simp only [Bool.false_eq_true, ↓reduceIte] at h
+    rcases bind_eq_ok_elim h with ⟨b1, _, h⟩
+    cases b1
+    · simp only [Bool.false_eq_true, ↓reduceIte] at h
+      cases layout with
+      | some lc =>
+        dsimp only [core.option.Option.is_some] at h
+        have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+      | none =>
+        dsimp only [core.option.Option.is_some] at h
+        cases hsl : s.layout with
+        | some _ =>
+          rw [hsl] at h
+          have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+        | none =>
+          rw [hsl] at h
+          cases hsm : s.mode with
+          | none =>
+            rw [hsm] at h
+            exact key_state_begin_tail_wots s s' mode none budget res h
+          | some old_mode =>
+            rw [hsm] at h
+            rcases bind_eq_ok_elim h with ⟨b4, _, h⟩
+            cases b4
+            · simp only [Bool.false_eq_true, ↓reduceIte] at h
+              have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+            · simp only [↓reduceIte] at h
+              exact key_state_begin_tail_wots s s' mode none budget res h
+    · simp only [↓reduceIte] at h
+      cases layout with
+      | none =>
+        have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+      | some lc =>
+        by_cases hl : lc.l = 0#usize
+        · simp only [hl, ↓reduceIte] at h
+          have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+        · simp only [hl, ↓reduceIte] at h
+          exact hmode_lc lc (some lc) h
+  · simp only [↓reduceIte] at h
+    cases layout with
+    | none =>
+      have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+    | some lc =>
+      by_cases hl : lc.l = 0#usize
+      · simp only [hl, ↓reduceIte] at h
+        have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+      · by_cases hc : lc.c = 0#usize
+        · simp only [hl, hc, ↓reduceIte] at h
+          have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+        · simp only [hl, hc, ↓reduceIte] at h
+          exact hmode_lc lc (some lc) h
+
+private theorem key_state_register_prefix_preserves_wots
+    (s s' : key_state.KeyState) (l c : Std.Usize) (pv : Std.U64)
+    (res : core.result.Result Unit key_state.KeyStateError)
+    (h : key_state.KeyState.register_prefix s l c pv = ok (res, s')) :
+    s'.wots = s.wots := by
+  unfold key_state.KeyState.register_prefix at h
+  by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp only [hret, ↓reduceIte] at h
+    have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+  simp only [hret, ↓reduceIte] at h
+  by_cases hl0 : l = 0#usize
+  · simp only [hl0, ↓reduceIte] at h
+    have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+  simp only [hl0, ↓reduceIte] at h
+  cases hsm : s.mode with
+  | none =>
+    rw [hsm] at h
+    cases hsl : s.layout with
+    | none =>
+      rw [hsl] at h
+      rcases bind_eq_ok_elim h with ⟨⟨_, _, _⟩, _, h⟩
+      have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+    | some old_lc =>
+      rw [hsl] at h
+      rcases bind_eq_ok_elim h with ⟨b, _, h⟩
+      cases b
+      · simp only [Bool.false_eq_true, ↓reduceIte] at h
+        have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+      · simp only [↓reduceIte] at h
+        rcases bind_eq_ok_elim h with ⟨⟨_, _, _⟩, _, h⟩
+        have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+  | some old_mode =>
+    rw [hsm] at h
+    rcases bind_eq_ok_elim h with ⟨b, _, h⟩
+    cases b
+    · simp only [Bool.false_eq_true, ↓reduceIte] at h
+      rcases bind_eq_ok_elim h with ⟨b1, _, h⟩
+      cases b1
+      · simp only [Bool.false_eq_true, ↓reduceIte] at h
+        cases hsl : s.layout with
+        | none =>
+          rw [hsl] at h
+          rcases bind_eq_ok_elim h with ⟨⟨_, _, _⟩, _, h⟩
+          have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+        | some old_lc =>
+          rw [hsl] at h
+          rcases bind_eq_ok_elim h with ⟨b2, _, h⟩
+          cases b2
+          · simp only [Bool.false_eq_true, ↓reduceIte] at h
+            have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+          · simp only [↓reduceIte] at h
+            rcases bind_eq_ok_elim h with ⟨⟨_, _, _⟩, _, h⟩
+            have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+      · simp only [↓reduceIte] at h
+        by_cases hc0 : c = 0#usize
+        · simp only [hc0, ↓reduceIte] at h
+          have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+        · simp only [hc0, ↓reduceIte] at h
+          cases hsl : s.layout with
+          | none =>
+            rw [hsl] at h
+            rcases bind_eq_ok_elim h with ⟨⟨_, _, _⟩, _, h⟩
+            have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+          | some old_lc =>
+            rw [hsl] at h
+            rcases bind_eq_ok_elim h with ⟨b2, _, h⟩
+            cases b2
+            · simp only [Bool.false_eq_true, ↓reduceIte] at h
+              have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+            · simp only [↓reduceIte] at h
+              rcases bind_eq_ok_elim h with ⟨⟨_, _, _⟩, _, h⟩
+              have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+    · simp only [↓reduceIte] at h
+      have heq := ok_inj h; injection heq with _ hs; subst hs; rfl
+
+private theorem apply_wal_record_preserves_first_root
+    (s s' : key_state.KeyState) (rec : durability.WalRecord)
+    (addr : key_state.WotsAddress) (r : List Std.U8)
+    (res : core.result.Result Unit Std.U8)
+    (hfirst : first_wots_root s.wots.val addr r)
+    (hstep : durability.apply_wal_record s rec = ok (res, s')) :
+    first_wots_root s'.wots.val addr r := by
+  unfold durability.apply_wal_record at hstep
+  cases rec with
+  | Begin attempts_delta cand_delta mode l c =>
+    by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+    · simp only [hret, ↓reduceIte] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    simp only [hret, ↓reduceIte] at hstep
+    by_cases had : attempts_delta != 1#u64
+    · simp only [had, ↓reduceIte] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    simp only [had, Bool.false_eq_true, ↓reduceIte] at hstep
+    rcases bind_eq_ok_elim hstep with ⟨o, _, hstep⟩
+    cases o with
+    | none =>
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    | some m =>
+      rcases bind_eq_ok_elim hstep with ⟨layout, _, hstep⟩
+      rcases bind_eq_ok_elim hstep with ⟨⟨r1, st1⟩, hbeg, hstep⟩
+      have hw : st1.wots = s.wots :=
+        key_state_begin_preserves_wots s st1 m layout cand_delta r1 hbeg
+      cases r1 with
+      | Ok _ =>
+        have heq := ok_inj hstep; injection heq with _ hs; subst hs
+        simpa [hw] using hfirst
+      | Err _ =>
+        rcases bind_eq_ok_elim hstep with ⟨_, _, hstep⟩
+        have heq := ok_inj hstep; injection heq with _ hs; subst hs
+        simpa [hw] using hfirst
+  | Prefix l pv_lo pv_hi =>
+    by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+    · simp only [hret, ↓reduceIte] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    simp only [hret, ↓reduceIte, lift, bind_ok] at hstep
+    by_cases hhi : pv_hi > UScalar.cast .U64 core.num.U32.MAX
+    · simp only [hhi, ↓reduceIte] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    simp only [hhi, ↓reduceIte] at hstep
+    rcases bind_eq_ok_elim hstep with ⟨⟨r1, st1⟩, hrp, hstep⟩
+    have hw : st1.wots = s.wots :=
+      key_state_register_prefix_preserves_wots s st1
+        (UScalar.cast .Usize l) (UScalar.cast .Usize pv_hi) pv_lo r1 hrp
+    cases r1 with
+    | Ok _ =>
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs
+      simpa [hw] using hfirst
+    | Err _ =>
+      rcases bind_eq_ok_elim hstep with ⟨_, _, hstep⟩
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs
+      simpa [hw] using hfirst
+  | WotsClaim layer' tree' leaf' root' =>
+    by_cases hret : s.mac_aborts >= key_state.MAX_MAC_ABORTS
+    · simp only [hret, ↓reduceIte] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    simp only [hret, ↓reduceIte, lift, bind_ok] at hstep
+    rcases bind_eq_ok_elim hstep with ⟨⟨r1, st1⟩, hrw, hstep⟩
+    have hf1 : first_wots_root st1.wots.val addr r :=
+      reserve_wots_preserves_first_root s st1 addr
+        { layer := UScalar.cast .Usize layer', tree := tree', leaf := leaf' }
+        r (Array.to_slice root') r1 hfirst hrw
+    cases r1 with
+    | Ok _ =>
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hf1
+    | Err _ =>
+      rcases bind_eq_ok_elim hstep with ⟨_, _, hstep⟩
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hf1
+  | MacAbort =>
+    unfold key_state.KeyState.record_mac_abort at hstep
+    simp only [lift, bind_ok] at hstep
+    by_cases hret : core.num.U64.saturating_add s.mac_aborts 1#u64 >= key_state.MAX_MAC_ABORTS
+    · simp only [hret, ↓reduceIte, bind_ok] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+    · simp only [hret, ↓reduceIte, bind_ok] at hstep
+      have heq := ok_inj hstep; injection heq with _ hs; subst hs; exact hfirst
+
+/-- WOTS+ address-to-root uniqueness across O(1) WAL replay directly on extracted
+`durability::apply_wal_record`: once a `WalRecord::WotsClaim` binds `(layer, tree, leaf)`
+to `root1`, after ANY finite sequence of subsequent WAL records (`Begin`, `Prefix`,
+`WotsClaim`, `MacAbort`), applying any `WalRecord::WotsClaim` for the same
+`(layer, tree, leaf)` with any distinct `root2 ≠ root1` ALWAYS fails and leaves state unchanged. -/
+theorem wal_replay_preserves_wots_uniqueness
+    (s0 s1 s2 : key_state.KeyState)
+    (layer : Std.U8) (tree : Std.U64) (leaf : Std.U32)
+    (root1 root2 : Array Std.U8 32#usize)
+    (hne : root1 ≠ root2)
+    (h1 : durability.apply_wal_record s0
+      (durability.WalRecord.WotsClaim layer tree leaf root1) =
+      ok (core.result.Result.Ok (), s1))
+    (hreach : WalReplay s1 s2) :
+    durability.apply_wal_record s2
+      (durability.WalRecord.WotsClaim layer tree leaf root2) ⦃ p =>
+      (p.1 = core.result.Result.Err durability.WAL_ERR_KEY_RETIRED ∨
+       p.1 = core.result.Result.Err durability.WAL_ERR_WOTS_ROOT_CONFLICT) ∧
+      p.2 = s2 ⦄ := by
+  let addr : key_state.WotsAddress := { layer := UScalar.cast .Usize layer, tree, leaf }
+  have hrw1 : key_state.KeyState.reserve_wots s0 addr (Array.to_slice root1) =
+      ok (core.result.Result.Ok (), s1) := by
+    unfold durability.apply_wal_record at h1
+    by_cases hret : s0.mac_aborts >= key_state.MAX_MAC_ABORTS
+    · simp only [hret, ↓reduceIte] at h1
+      have heq := ok_inj h1; injection heq with hr _; cases hr
+    simp only [hret, ↓reduceIte, lift, bind_ok] at h1
+    rcases bind_eq_ok_elim h1 with ⟨⟨r1, st1⟩, hrw, h1⟩
+    cases r1 with
+    | Ok u =>
+      cases u
+      have heq := ok_inj h1; injection heq with _ hs; subst hs
+      exact hrw
+    | Err _ =>
+      rcases bind_eq_ok_elim h1 with ⟨_, _, h1⟩
+      have heq := ok_inj h1; injection heq with hr _; cases hr
+  have hfirst1 : first_wots_root s1.wots.val addr (Array.to_slice root1).val :=
+    (reserve_wots_establishes_first_root s0 s1 addr (Array.to_slice root1) hrw1).2
+  have hpres : ∀ a b, WalReplay a b →
+      first_wots_root a.wots.val addr (Array.to_slice root1).val →
+      first_wots_root b.wots.val addr (Array.to_slice root1).val := by
+    intro a b hr
+    induction hr with
+    | refl _ => intro h; exact h
+    | step rec res hstep _ ih =>
+      intro h
+      exact ih (apply_wal_record_preserves_first_root _ _ rec addr (Array.to_slice root1).val res h hstep)
+  have hfirst2 : first_wots_root s2.wots.val addr (Array.to_slice root1).val :=
+    hpres s1 s2 hreach hfirst1
+  have hne_val : (Array.to_slice root1).val ≠ (Array.to_slice root2).val := by
+    intro heq
+    apply hne
+    exact Std.Array.ext root1 root2 (by simpa [Array.to_slice] using heq)
+  unfold durability.apply_wal_record
+  by_cases hret : s2.mac_aborts >= key_state.MAX_MAC_ABORTS
+  · simp [hret, WP.spec_ok]
+  simp only [hret, ↓reduceIte, lift, bind_ok]
+  have hrw2 : key_state.KeyState.reserve_wots s2 addr (Array.to_slice root2) ⦃ p =>
+      p = (core.result.Result.Err key_state.KeyStateError.WotsRootConflict, s2) ⦄ := by
+    unfold key_state.KeyState.reserve_wots
+    simp only [hret, ↓reduceIte]
+    have hloop := reserve_wots_loop_found s2.wots addr (Array.to_slice root2)
+      (Array.to_slice root1).val hfirst2
+    simp only [hne_val, ↓reduceIte] at hloop
+    refine WP.spec_bind hloop ?_
+    rintro ⟨r, v⟩ hr
+    injection hr with h1' h2'
+    subst h1' h2'
+    cases s2
+    change ok _ ⦃ _ ⦄
+    simp [WP.spec_ok]
+  rcases spec_to_ok hrw2 with ⟨p, hp_eq, hp_val⟩
+  rw [hp_eq, hp_val, bind_ok]
+  simp [durability.key_state_err_to_u8, bind_ok, WP.spec_ok]
+
+/-- Replay `n` `WalRecord::MacAbort` records sequentially through extracted
+`durability::apply_wal_record`. -/
+def replay_wal_mac_aborts : Nat → key_state.KeyState → Result key_state.KeyState
+  | 0, s => ok s
+  | n + 1, s => do
+    let (_, s1) ← durability.apply_wal_record s durability.WalRecord.MacAbort
+    replay_wal_mac_aborts n s1
+
+private theorem apply_wal_mac_abort_step (s : key_state.KeyState) :
+    durability.apply_wal_record s durability.WalRecord.MacAbort =
+      ok (core.result.Result.Ok (),
+        { s with mac_aborts := core.num.U64.saturating_add s.mac_aborts 1#u64 }) := by
+  unfold durability.apply_wal_record key_state.KeyState.record_mac_abort
+  simp only [lift, bind_ok]
+  by_cases h : core.num.U64.saturating_add s.mac_aborts 1#u64 >= key_state.MAX_MAC_ABORTS <;>
+    simp [h, bind_ok]
+
+private theorem replay_wal_mac_aborts_ge (n : Nat) (hn : n ≤ 8) (s : key_state.KeyState) :
+    ∃ s', replay_wal_mac_aborts n s = ok s' ∧ s'.mac_aborts.val ≥ min (s.mac_aborts.val + n) 8 := by
+  induction n generalizing s with
+  | zero => exact ⟨s, rfl, by omega⟩
+  | succ m ih =>
+    have h8le : 8 ≤ U64.max := by scalar_tac
+    unfold replay_wal_mac_aborts
+    rw [apply_wal_mac_abort_step, bind_ok]
+    set s1 := { s with mac_aborts := core.num.U64.saturating_add s.mac_aborts 1#u64 }
+    rcases ih (by omega) s1 with ⟨s', hs', hge⟩
+    refine ⟨s', hs', ?_⟩
+    have hstep_val : s1.mac_aborts.val = min U64.max (s.mac_aborts.val + 1) := by
+      simpa [s1, core.num.U64.saturating_add] using UScalar.saturating_add_val s.mac_aborts 1#u64
+    omega
+
+/-- MAC-abort retirement persistence across O(1) WAL replay directly on extracted
+`durability::apply_wal_record`: replaying `MAX_MAC_ABORTS` (8) `WalRecord::MacAbort` records
+from ANY initial `KeyState` `s0` succeeds and produces a retired state `s_ret` on which
+`is_retired = true` and EVERY subsequent `WalRecord::Begin`, `WalRecord::Prefix`, and
+`WalRecord::WotsClaim` fails with `Err WAL_ERR_KEY_RETIRED` and leaves `s_ret` unchanged. -/
+theorem wal_replay_preserves_retirement (s0 : key_state.KeyState) :
+    ∃ s_ret,
+      replay_wal_mac_aborts key_state.MAX_MAC_ABORTS.val s0 = ok s_ret ∧
+      key_state.KeyState.is_retired s_ret = ok true ∧
+      (∀ attempts_delta cand_delta mode l c,
+        durability.apply_wal_record s_ret
+          (durability.WalRecord.Begin attempts_delta cand_delta mode l c) =
+          ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED, s_ret)) ∧
+      (∀ l pv_lo pv_hi,
+        durability.apply_wal_record s_ret
+          (durability.WalRecord.Prefix l pv_lo pv_hi) =
+          ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED, s_ret)) ∧
+      (∀ layer tree leaf root,
+        durability.apply_wal_record s_ret
+          (durability.WalRecord.WotsClaim layer tree leaf root) =
+          ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED, s_ret)) := by
+  have hm8 : key_state.MAX_MAC_ABORTS.val = 8 := by simp [key_state.MAX_MAC_ABORTS]
+  rcases replay_wal_mac_aborts_ge key_state.MAX_MAC_ABORTS.val (by omega) s0 with ⟨s_ret, hrep, hge⟩
+  have hret : s_ret.mac_aborts >= key_state.MAX_MAC_ABORTS := by
+    change key_state.MAX_MAC_ABORTS.val ≤ s_ret.mac_aborts.val
+    omega
+  refine ⟨s_ret, hrep, ?_, ?_, ?_, ?_⟩
+  · unfold key_state.KeyState.is_retired; simp [hret]
+  · intro attempts_delta cand_delta mode l c
+    unfold durability.apply_wal_record; simp [hret]
+  · intro l pv_lo pv_hi
+    unfold durability.apply_wal_record; simp [hret]
+  · intro layer tree leaf root
+    unfold durability.apply_wal_record; simp [hret]
+
+end AkerExtracted.Proofs

@@ -24,6 +24,16 @@ noncomputable section
 
 namespace slh_dsa_aker_core
 
+/-- Trait implementation: [core::array::equality::{impl core::cmp::PartialEq<[U; N]> for [T; N]}]
+    Source: '/rustc/library/core/src/array/equality.rs', lines 5:0-7:28
+    Name pattern: [core::cmp::PartialEq<[@T; @N], [@U; @N]>] -/
+@[reducible, rust_trait_impl "core::cmp::PartialEq<[@T; @N], [@U; @N]>"]
+def Array.Insts.CoreCmpPartialEqArray {T : Type _} {U : Type _} (N : Std.Usize)
+  (cmpPartialEqInst : core.cmp.PartialEq T U) : core.cmp.PartialEq (Array T N)
+  (Array U N) := {
+  eq := core.array.equality.PartialEqArray.eq cmpPartialEqInst
+}
+
 /-- [slh_dsa_aker_core::adrs::WOTS_HASH]
     Source: 'slh-dsa-aker/core/src/adrs.rs', lines 2:0-2:29
     Visibility: public -/
@@ -209,32 +219,32 @@ def adrs.new_adrs
   adrs.set_type a2 ty
 
 /-- [slh_dsa_aker_core::durability::SNAPSHOT_MAGIC]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 13:0-13:61
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 14:0-14:61
     Visibility: public -/
 @[global_simps, irreducible]
 def durability.SNAPSHOT_MAGIC : Array Std.U8 4#usize :=
   Array.make 4#usize [ 65#u8, 75#u8, 82#u8, 49#u8 ]
 
 /-- [slh_dsa_aker_core::durability::HEADER_LEN]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 16:0-16:33
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 17:0-17:33
     Visibility: public -/
 @[global_simps, irreducible] def durability.HEADER_LEN : Std.Usize := 64#usize
 
 /-- [slh_dsa_aker_core::durability::MAX_WOTS_ROOT_LEN]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 19:0-19:41
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 20:0-20:41
     Visibility: public -/
 @[global_simps, irreducible]
 def durability.MAX_WOTS_ROOT_LEN : Std.Usize := 256#usize
 
 /-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::CommitOutcome}::clone]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:9-22:14
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:9-23:14
     Visibility: public -/
 def durability.CommitOutcome.Insts.CoreCloneClone.clone
   (self : durability.CommitOutcome) : Result durability.CommitOutcome := do
   ok self
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::CommitOutcome}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:9-22:14 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:9-23:14 -/
 @[reducible]
 def durability.CommitOutcome.Insts.CoreCloneClone : core.clone.Clone
   durability.CommitOutcome := {
@@ -242,7 +252,7 @@ def durability.CommitOutcome.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::CommitOutcome}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:16-22:20 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:16-23:20 -/
 @[reducible]
 def durability.CommitOutcome.Insts.CoreMarkerCopy : core.marker.Copy
   durability.CommitOutcome := {
@@ -250,7 +260,7 @@ def durability.CommitOutcome.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::CommitOutcome> for slh_dsa_aker_core::durability::CommitOutcome}::eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:22-22:31
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:22-23:31
     Visibility: public -/
 def durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome.eq
   (self : durability.CommitOutcome) (other : durability.CommitOutcome) :
@@ -261,7 +271,7 @@ def durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::CommitOutcome> for slh_dsa_aker_core::durability::CommitOutcome}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:22-22:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:22-23:31 -/
 @[reducible]
 def durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome :
   core.cmp.PartialEq durability.CommitOutcome durability.CommitOutcome := {
@@ -269,14 +279,14 @@ def durability.CommitOutcome.Insts.CoreCmpPartialEqCommitOutcome :
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::CommitOutcome}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:22-22:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:22-23:31 -/
 @[reducible]
 def durability.CommitOutcome.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq durability.CommitOutcome := {
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::CommitOutcome}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 22:33-22:35 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:33-23:35 -/
 @[reducible]
 impl_def durability.CommitOutcome.Insts.CoreCmpEq : core.cmp.Eq
   durability.CommitOutcome := {
@@ -286,7 +296,7 @@ impl_def durability.CommitOutcome.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::CommitOutcome}::fmt]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 33:4-39:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 34:4-40:5
     Visibility: public -/
 def durability.CommitOutcome.Insts.CoreFmtDebug.fmt
   (self : durability.CommitOutcome) (f : core.fmt.Formatter) :
@@ -301,7 +311,7 @@ def durability.CommitOutcome.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "Durable")
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::CommitOutcome}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 32:0-40:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 33:0-41:1 -/
 @[reducible]
 def durability.CommitOutcome.Insts.CoreFmtDebug : core.fmt.Debug
   durability.CommitOutcome := {
@@ -309,14 +319,14 @@ def durability.CommitOutcome.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityError}::clone]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:9-43:14
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:9-44:14
     Visibility: public -/
 def durability.DurabilityError.Insts.CoreCloneClone.clone
   (self : durability.DurabilityError) : Result durability.DurabilityError := do
   ok self
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityError}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:9-43:14 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:9-44:14 -/
 @[reducible]
 def durability.DurabilityError.Insts.CoreCloneClone : core.clone.Clone
   durability.DurabilityError := {
@@ -324,7 +334,7 @@ def durability.DurabilityError.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::DurabilityError}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:16-43:20 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:16-44:20 -/
 @[reducible]
 def durability.DurabilityError.Insts.CoreMarkerCopy : core.marker.Copy
   durability.DurabilityError := {
@@ -332,7 +342,7 @@ def durability.DurabilityError.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityError> for slh_dsa_aker_core::durability::DurabilityError}::eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:22-43:31
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:22-44:31
     Visibility: public -/
 def durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError.eq
   (self : durability.DurabilityError) (other : durability.DurabilityError) :
@@ -343,7 +353,7 @@ def durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityError> for slh_dsa_aker_core::durability::DurabilityError}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:22-43:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:22-44:31 -/
 @[reducible]
 def durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError :
   core.cmp.PartialEq durability.DurabilityError durability.DurabilityError := {
@@ -351,14 +361,14 @@ def durability.DurabilityError.Insts.CoreCmpPartialEqDurabilityError :
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::DurabilityError}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:22-43:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:22-44:31 -/
 @[reducible]
 def durability.DurabilityError.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq durability.DurabilityError := {
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::DurabilityError}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 43:33-43:35 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:33-44:35 -/
 @[reducible]
 impl_def durability.DurabilityError.Insts.CoreCmpEq : core.cmp.Eq
   durability.DurabilityError := {
@@ -369,7 +379,7 @@ impl_def durability.DurabilityError.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityError}::fmt]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 59:4-73:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 63:4-80:5
     Visibility: public -/
 def durability.DurabilityError.Insts.CoreFmtDebug.fmt
   (self : durability.DurabilityError) (f : core.fmt.Formatter) :
@@ -398,9 +408,15 @@ def durability.DurabilityError.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "CountOverflow")
   | durability.DurabilityError.RootTooLong =>
     core.fmt.Formatter.write_str f (toStr "RootTooLong")
+  | durability.DurabilityError.InvalidWalRecord =>
+    core.fmt.Formatter.write_str f (toStr "InvalidWalRecord")
+  | durability.DurabilityError.TruncatedWal =>
+    core.fmt.Formatter.write_str f (toStr "TruncatedWal")
+  | durability.DurabilityError.CorruptWal =>
+    core.fmt.Formatter.write_str f (toStr "CorruptWal")
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityError}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 58:0-74:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 62:0-81:1 -/
 @[reducible]
 def durability.DurabilityError.Insts.CoreFmtDebug : core.fmt.Debug
   durability.DurabilityError := {
@@ -408,7 +424,7 @@ def durability.DurabilityError.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [slh_dsa_aker_core::durability::apply_commit_outcome]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 82:0-87:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 89:0-94:1
     Visibility: public -/
 def durability.apply_commit_outcome
   (mem_rev : Std.U64) (outcome : durability.CommitOutcome) :
@@ -421,14 +437,14 @@ def durability.apply_commit_outcome
   | durability.CommitOutcome.Durable => ok (U64.checked_add mem_rev 1#u64)
 
 /-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityFsm}::clone]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:9-90:14
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:9-97:14
     Visibility: public -/
 def durability.DurabilityFsm.Insts.CoreCloneClone.clone
   (self : durability.DurabilityFsm) : Result durability.DurabilityFsm := do
   ok self
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::DurabilityFsm}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:9-90:14 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:9-97:14 -/
 @[reducible]
 def durability.DurabilityFsm.Insts.CoreCloneClone : core.clone.Clone
   durability.DurabilityFsm := {
@@ -436,7 +452,7 @@ def durability.DurabilityFsm.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::DurabilityFsm}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:16-90:20 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:16-97:20 -/
 @[reducible]
 def durability.DurabilityFsm.Insts.CoreMarkerCopy : core.marker.Copy
   durability.DurabilityFsm := {
@@ -444,7 +460,7 @@ def durability.DurabilityFsm.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityFsm> for slh_dsa_aker_core::durability::DurabilityFsm}::eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:22-90:31
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:22-97:31
     Visibility: public -/
 def durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm.eq
   (self : durability.DurabilityFsm) (other : durability.DurabilityFsm) :
@@ -453,7 +469,7 @@ def durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm.eq
   ok (self.revision = other.revision)
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::DurabilityFsm> for slh_dsa_aker_core::durability::DurabilityFsm}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:22-90:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:22-97:31 -/
 @[reducible]
 def durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm :
   core.cmp.PartialEq durability.DurabilityFsm durability.DurabilityFsm := {
@@ -461,21 +477,21 @@ def durability.DurabilityFsm.Insts.CoreCmpPartialEqDurabilityFsm :
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::DurabilityFsm}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:22-90:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:22-97:31 -/
 @[reducible]
 def durability.DurabilityFsm.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq durability.DurabilityFsm := {
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::DurabilityFsm}::assert_fields_are_eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:33-90:35
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:33-97:35
     Visibility: public -/
 def durability.DurabilityFsm.Insts.CoreCmpEq.assert_fields_are_eq
   (self : durability.DurabilityFsm) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::DurabilityFsm}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 90:33-90:35 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 97:33-97:35 -/
 @[reducible]
 def durability.DurabilityFsm.Insts.CoreCmpEq : core.cmp.Eq
   durability.DurabilityFsm := {
@@ -485,7 +501,7 @@ def durability.DurabilityFsm.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityFsm}::fmt]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 96:4-98:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 103:4-105:5
     Visibility: public -/
 def durability.DurabilityFsm.Insts.CoreFmtDebug.fmt
   (self : durability.DurabilityFsm) (f : core.fmt.Formatter) :
@@ -494,7 +510,7 @@ def durability.DurabilityFsm.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.write_str f (toStr "DurabilityFsm")
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::DurabilityFsm}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 95:0-99:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 102:0-106:1 -/
 @[reducible]
 def durability.DurabilityFsm.Insts.CoreFmtDebug : core.fmt.Debug
   durability.DurabilityFsm := {
@@ -502,14 +518,14 @@ def durability.DurabilityFsm.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [slh_dsa_aker_core::durability::{slh_dsa_aker_core::durability::DurabilityFsm}::new]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 102:4-104:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 109:4-111:5
     Visibility: public -/
 def durability.DurabilityFsm.new
   (revision : Std.U64) : Result durability.DurabilityFsm := do
   ok { revision }
 
 /-- [slh_dsa_aker_core::durability::{slh_dsa_aker_core::durability::DurabilityFsm}::apply]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 106:4-114:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 113:4-121:5
     Visibility: public -/
 def durability.DurabilityFsm.apply
   (self : durability.DurabilityFsm) (outcome : durability.CommitOutcome) :
@@ -524,14 +540,14 @@ def durability.DurabilityFsm.apply
   | some next => ok (core.result.Result.Ok next, { revision := next })
 
 /-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::HeaderLayout}::clone]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:9-118:14
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:9-125:14
     Visibility: public -/
 def durability.HeaderLayout.Insts.CoreCloneClone.clone
   (self : durability.HeaderLayout) : Result durability.HeaderLayout := do
   ok self
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::HeaderLayout}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:9-118:14 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:9-125:14 -/
 @[reducible]
 def durability.HeaderLayout.Insts.CoreCloneClone : core.clone.Clone
   durability.HeaderLayout := {
@@ -539,7 +555,7 @@ def durability.HeaderLayout.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::HeaderLayout}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:16-118:20 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:16-125:20 -/
 @[reducible]
 def durability.HeaderLayout.Insts.CoreMarkerCopy : core.marker.Copy
   durability.HeaderLayout := {
@@ -547,7 +563,7 @@ def durability.HeaderLayout.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::HeaderLayout> for slh_dsa_aker_core::durability::HeaderLayout}::eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:22-118:31
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:22-125:31
     Visibility: public -/
 def durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout.eq
   (self : durability.HeaderLayout) (other : durability.HeaderLayout) :
@@ -558,7 +574,7 @@ def durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout.eq
   else ok false
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::HeaderLayout> for slh_dsa_aker_core::durability::HeaderLayout}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:22-118:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:22-125:31 -/
 @[reducible]
 def durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout :
   core.cmp.PartialEq durability.HeaderLayout durability.HeaderLayout := {
@@ -566,21 +582,21 @@ def durability.HeaderLayout.Insts.CoreCmpPartialEqHeaderLayout :
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::HeaderLayout}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:22-118:31 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:22-125:31 -/
 @[reducible]
 def durability.HeaderLayout.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq durability.HeaderLayout := {
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::HeaderLayout}::assert_fields_are_eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:33-118:35
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:33-125:35
     Visibility: public -/
 def durability.HeaderLayout.Insts.CoreCmpEq.assert_fields_are_eq
   (self : durability.HeaderLayout) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::HeaderLayout}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 118:33-118:35 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:33-125:35 -/
 @[reducible]
 def durability.HeaderLayout.Insts.CoreCmpEq : core.cmp.Eq
   durability.HeaderLayout := {
@@ -590,7 +606,7 @@ def durability.HeaderLayout.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::HeaderLayout}::fmt]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 125:4-127:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 132:4-134:5
     Visibility: public -/
 def durability.HeaderLayout.Insts.CoreFmtDebug.fmt
   (self : durability.HeaderLayout) (f : core.fmt.Formatter) :
@@ -599,7 +615,7 @@ def durability.HeaderLayout.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.write_str f (toStr "HeaderLayout")
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::HeaderLayout}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 124:0-128:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:0-135:1 -/
 @[reducible]
 def durability.HeaderLayout.Insts.CoreFmtDebug : core.fmt.Debug
   durability.HeaderLayout := {
@@ -607,14 +623,14 @@ def durability.HeaderLayout.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::SnapshotHeader}::clone]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:9-131:14
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 138:9-138:14
     Visibility: public -/
 def durability.SnapshotHeader.Insts.CoreCloneClone.clone
   (self : durability.SnapshotHeader) : Result durability.SnapshotHeader := do
   ok self
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::SnapshotHeader}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:9-131:14 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 138:9-138:14 -/
 @[reducible]
 def durability.SnapshotHeader.Insts.CoreCloneClone : core.clone.Clone
   durability.SnapshotHeader := {
@@ -622,7 +638,7 @@ def durability.SnapshotHeader.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::SnapshotHeader}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 131:16-131:20 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 138:16-138:20 -/
 @[reducible]
 def durability.SnapshotHeader.Insts.CoreMarkerCopy : core.marker.Copy
   durability.SnapshotHeader := {
@@ -661,7 +677,7 @@ def key_state.mode_eq
     | key_state.SigningMode.PrefixOts => ok true
 
 /-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::SnapshotHeader> for slh_dsa_aker_core::durability::SnapshotHeader}::eq]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 145:4-165:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 152:4-172:5
     Visibility: public -/
 def durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader.eq
   (self : durability.SnapshotHeader) (other : durability.SnapshotHeader) :
@@ -713,7 +729,7 @@ def durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader.eq
   else ok false
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::SnapshotHeader> for slh_dsa_aker_core::durability::SnapshotHeader}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 144:0-166:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 151:0-173:1 -/
 @[reducible]
 def durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader :
   core.cmp.PartialEq durability.SnapshotHeader durability.SnapshotHeader := {
@@ -721,7 +737,7 @@ def durability.SnapshotHeader.Insts.CoreCmpPartialEqSnapshotHeader :
 }
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::SnapshotHeader}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 168:0-168:29 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 175:0-175:29 -/
 @[reducible]
 impl_def durability.SnapshotHeader.Insts.CoreCmpEq : core.cmp.Eq
   durability.SnapshotHeader := {
@@ -732,7 +748,7 @@ impl_def durability.SnapshotHeader.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::SnapshotHeader}::fmt]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 171:4-173:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 178:4-180:5
     Visibility: public -/
 def durability.SnapshotHeader.Insts.CoreFmtDebug.fmt
   (self : durability.SnapshotHeader) (f : core.fmt.Formatter) :
@@ -741,7 +757,7 @@ def durability.SnapshotHeader.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.write_str f (toStr "SnapshotHeader")
 
 /-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::SnapshotHeader}]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 170:0-174:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 177:0-181:1 -/
 @[reducible]
 def durability.SnapshotHeader.Insts.CoreFmtDebug : core.fmt.Debug
   durability.SnapshotHeader := {
@@ -749,7 +765,7 @@ def durability.SnapshotHeader.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [slh_dsa_aker_core::durability::read_u64_le]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 177:0-186:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 184:0-193:1 -/
 def durability.read_u64_le
   (b0 : Std.U8) (b1 : Std.U8) (b2 : Std.U8) (b3 : Std.U8) (b4 : Std.U8)
   (b5 : Std.U8) (b6 : Std.U8) (b7 : Std.U8) :
@@ -779,7 +795,7 @@ def durability.read_u64_le
   ok (i18 ||| i20)
 
 /-- [slh_dsa_aker_core::durability::read_u32_le]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 188:0-190:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 195:0-197:1 -/
 def durability.read_u32_le
   (b0 : Std.U8) (b1 : Std.U8) (b2 : Std.U8) (b3 : Std.U8) :
   Result Std.U32
@@ -796,7 +812,7 @@ def durability.read_u32_le
   ok (i6 ||| i8)
 
 /-- [slh_dsa_aker_core::durability::read_u128_le]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 192:0-194:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 199:0-201:1 -/
 def durability.read_u128_le
   (lo : Std.U64) (hi : Std.U64) : Result Std.U128 := do
   let i ← lift (UScalar.cast .U128 lo)
@@ -805,7 +821,7 @@ def durability.read_u128_le
   ok (i ||| i2)
 
 /-- [slh_dsa_aker_core::durability::push_u32_le]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 196:0-201:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 203:0-208:1 -/
 def durability.push_u32_le
   (out : alloc.vec.Vec Std.U8) (v : Std.U32) :
   Result (alloc.vec.Vec Std.U8)
@@ -823,7 +839,7 @@ def durability.push_u32_le
   alloc.vec.Vec.push out3 i6
 
 /-- [slh_dsa_aker_core::durability::push_u64_le]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 203:0-212:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 210:0-219:1 -/
 def durability.push_u64_le
   (out : alloc.vec.Vec Std.U8) (v : Std.U64) :
   Result (alloc.vec.Vec Std.U8)
@@ -853,7 +869,7 @@ def durability.push_u64_le
   alloc.vec.Vec.push out7 i14
 
 /-- [slh_dsa_aker_core::durability::encode_header]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 215:0-301:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 222:0-308:1
     Visibility: public -/
 def durability.encode_header
   (h : durability.SnapshotHeader) : Result (Array Std.U8 64#usize) := do
@@ -993,7 +1009,7 @@ def durability.encode_header
       ])
 
 /-- [slh_dsa_aker_core::durability::decode_mode_tag]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 303:0-312:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 310:0-319:1 -/
 def durability.decode_mode_tag
   (tag : Std.U8) :
   Result (core.result.Result (Option key_state.SigningMode)
@@ -1010,7 +1026,7 @@ def durability.decode_mode_tag
   | _ => ok (core.result.Result.Err durability.DurabilityError.InvalidModeTag)
 
 /-- [slh_dsa_aker_core::durability::decode_layout_tag]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 314:0-326:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 321:0-333:1 -/
 def durability.decode_layout_tag
   (flag : Std.U8) (ll : Std.U32) (lc : Std.U32) :
   Result (core.result.Result (Option durability.HeaderLayout)
@@ -1032,7 +1048,7 @@ def durability.decode_layout_tag
     ok (core.result.Result.Err durability.DurabilityError.InvalidLayoutFlag)
 
 /-- [slh_dsa_aker_core::durability::decode_retired_tag]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 328:0-334:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 335:0-341:1 -/
 def durability.decode_retired_tag
   (flag : Std.U8) :
   Result (core.result.Result Bool durability.DurabilityError)
@@ -1044,7 +1060,7 @@ def durability.decode_retired_tag
     ok (core.result.Result.Err durability.DurabilityError.InvalidRetiredFlag)
 
 /-- [slh_dsa_aker_core::durability::decode_header]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 338:0-390:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 345:0-397:1
     Visibility: public -/
 def durability.decode_header
   (buf : Array Std.U8 64#usize) :
@@ -1194,7 +1210,7 @@ def key_state.CANDIDATES : Result Std.U128 := 1#u128 <<< 64#i32
 def key_state.ATTEMPTS : Result Std.U64 := 1#u64 <<< 35#i32
 
 /-- [slh_dsa_aker_core::durability::recover_state]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 397:0-414:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 404:0-421:1
     Visibility: public -/
 def durability.recover_state
   (disk_rev : Std.U64) (min_rev : Std.U64) (retired_flag : Bool)
@@ -1222,7 +1238,7 @@ def durability.recover_state
         else ok (core.result.Result.Ok state)
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 420:4-423:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 427:4-430:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.clone_key_state_loop0.body
@@ -1246,7 +1262,7 @@ def durability.clone_key_state_loop0.body
       s.wots, prefixes))
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 420:4-423:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 427:4-430:5
     Visibility: public -/
 @[rust_loop]
 def durability.clone_key_state_loop0
@@ -1261,7 +1277,7 @@ def durability.clone_key_state_loop0
     (prefixes, i)
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 429:8-432:9
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 436:8-439:9
     Visibility: public -/
 @[rust_loop_body]
 def durability.clone_key_state_loop1_loop0.body
@@ -1285,7 +1301,7 @@ def durability.clone_key_state_loop1_loop0.body
   else ok (done root)
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]: loop 2:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 429:8-432:9
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 436:8-439:9
     Visibility: public -/
 @[rust_loop]
 def durability.clone_key_state_loop1_loop0
@@ -1299,7 +1315,7 @@ def durability.clone_key_state_loop1_loop0
     (root, k)
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 426:4-438:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 433:4-445:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.clone_key_state_loop1.body
@@ -1323,7 +1339,7 @@ def durability.clone_key_state_loop1.body
   else ok (done wots)
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]: loop 1:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 426:4-438:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 433:4-445:5
     Visibility: public -/
 @[rust_loop]
 def durability.clone_key_state_loop1
@@ -1336,7 +1352,7 @@ def durability.clone_key_state_loop1
     (wots, j)
 
 /-- [slh_dsa_aker_core::durability::clone_key_state]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 417:0-448:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 424:0-455:1
     Visibility: public -/
 def durability.clone_key_state
   (s : key_state.KeyState) : Result key_state.KeyState := do
@@ -1357,7 +1373,7 @@ def durability.clone_key_state
     }
 
 /-- [slh_dsa_aker_core::durability::decode_snapshot_header]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 457:4-460:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 464:4-467:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.decode_snapshot_header_loop.body
@@ -1374,7 +1390,7 @@ def durability.decode_snapshot_header_loop.body
   else ok (done hdr_buf)
 
 /-- [slh_dsa_aker_core::durability::decode_snapshot_header]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 457:4-460:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 464:4-467:5
     Visibility: public -/
 @[rust_loop]
 def durability.decode_snapshot_header_loop
@@ -1387,7 +1403,7 @@ def durability.decode_snapshot_header_loop
     (hdr_buf, i)
 
 /-- [slh_dsa_aker_core::durability::decode_snapshot_header]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 451:0-462:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 458:0-469:1
     Visibility: public -/
 def durability.decode_snapshot_header
   (bytes : Slice Std.U8) :
@@ -1404,7 +1420,7 @@ def durability.decode_snapshot_header
     durability.decode_header hdr_buf1
 
 /-- [slh_dsa_aker_core::durability::copy_range]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 467:4-470:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 474:4-477:5 -/
 @[rust_loop_body]
 def durability.copy_range_loop.body
   (bytes : Slice Std.U8) (off : Std.Usize) (len : Std.Usize)
@@ -1422,7 +1438,7 @@ def durability.copy_range_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::copy_range]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 467:4-470:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 474:4-477:5 -/
 @[rust_loop]
 def durability.copy_range_loop
   (bytes : Slice Std.U8) (off : Std.Usize) (len : Std.Usize)
@@ -1434,7 +1450,7 @@ def durability.copy_range_loop
     (out, i)
 
 /-- [slh_dsa_aker_core::durability::copy_range]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 464:0-472:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 471:0-479:1 -/
 @[reducible]
 def durability.copy_range
   (bytes : Slice Std.U8) (off : Std.Usize) (len : Std.Usize) :
@@ -1443,7 +1459,7 @@ def durability.copy_range
   durability.copy_range_loop bytes off len (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [slh_dsa_aker_core::durability::validate_one_wots_claim]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 474:0-482:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 481:0-489:1 -/
 def durability.validate_one_wots_claim
   (claim : key_state.WotsClaim) : Result Std.U8 := do
   let i ← lift (UScalar.cast .Usize core.num.U32.MAX)
@@ -1456,7 +1472,7 @@ def durability.validate_one_wots_claim
     else ok 0#u8
 
 /-- [slh_dsa_aker_core::durability::validate_wots_claims]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 487:4-491:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 494:4-498:5 -/
 @[rust_loop_body]
 def durability.validate_wots_claims_loop.body
   (wots : Slice key_state.WotsClaim) (code : Std.U8) (w : Std.Usize) :
@@ -1475,7 +1491,7 @@ def durability.validate_wots_claims_loop.body
   else ok (done code)
 
 /-- [slh_dsa_aker_core::durability::validate_wots_claims]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 487:4-491:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 494:4-498:5 -/
 @[rust_loop]
 def durability.validate_wots_claims_loop
   (wots : Slice key_state.WotsClaim) (code : Std.U8) (w : Std.Usize) :
@@ -1487,7 +1503,7 @@ def durability.validate_wots_claims_loop
     (code, w)
 
 /-- [slh_dsa_aker_core::durability::validate_wots_claims]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 484:0-497:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 491:0-504:1 -/
 def durability.validate_wots_claims
   (wots : Slice key_state.WotsClaim) :
   Result (Option durability.DurabilityError)
@@ -1499,7 +1515,7 @@ def durability.validate_wots_claims
   | _ => ok none
 
 /-- [slh_dsa_aker_core::durability::encode_wots_claim]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 505:4-508:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 512:4-515:5 -/
 @[rust_loop_body]
 def durability.encode_wots_claim_loop.body
   (v : alloc.vec.Vec Std.U8) (out : alloc.vec.Vec Std.U8) (r : Std.Usize) :
@@ -1517,7 +1533,7 @@ def durability.encode_wots_claim_loop.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_wots_claim]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 505:4-508:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 512:4-515:5 -/
 @[rust_loop]
 def durability.encode_wots_claim_loop
   (out : alloc.vec.Vec Std.U8) (v : alloc.vec.Vec Std.U8) (r : Std.Usize) :
@@ -1528,7 +1544,7 @@ def durability.encode_wots_claim_loop
     (out, r)
 
 /-- [slh_dsa_aker_core::durability::encode_wots_claim]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 499:0-509:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 506:0-516:1 -/
 def durability.encode_wots_claim
   (out : alloc.vec.Vec Std.U8) (claim : key_state.WotsClaim) :
   Result (alloc.vec.Vec Std.U8)
@@ -1543,7 +1559,7 @@ def durability.encode_wots_claim
   durability.encode_wots_claim_loop out4 claim.root 0#usize
 
 /-- [slh_dsa_aker_core::durability::decode_prefixes]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 526:4-540:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 533:4-547:5 -/
 @[rust_loop_body]
 def durability.decode_prefixes_loop.body
   (bytes : Slice Std.U8) (count : Std.Usize) (prefixes : alloc.vec.Vec Std.U64)
@@ -1576,7 +1592,7 @@ def durability.decode_prefixes_loop.body
   else ok (done (prefixes, off))
 
 /-- [slh_dsa_aker_core::durability::decode_prefixes]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 526:4-540:5 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 533:4-547:5 -/
 @[rust_loop]
 def durability.decode_prefixes_loop
   (bytes : Slice Std.U8) (count : Std.Usize) (prefixes : alloc.vec.Vec Std.U64)
@@ -1589,7 +1605,7 @@ def durability.decode_prefixes_loop
     (prefixes, off, p)
 
 /-- [slh_dsa_aker_core::durability::decode_prefixes]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 511:0-542:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 518:0-549:1 -/
 def durability.decode_prefixes
   (bytes : Slice Std.U8) (start_off : Std.Usize) (count : Std.Usize) :
   Result (core.result.Result ((alloc.vec.Vec Std.U64) × Std.Usize)
@@ -1612,7 +1628,7 @@ def durability.decode_prefixes
       ok (core.result.Result.Ok (prefixes, off))
 
 /-- [slh_dsa_aker_core::durability::decode_one_wots]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 544:0-590:1 -/
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 551:0-597:1 -/
 def durability.decode_one_wots
   (bytes : Slice Std.U8) (off : Std.Usize) :
   Result (core.result.Result (key_state.WotsClaim × Std.Usize)
@@ -1692,7 +1708,7 @@ def key_state.KeyState.is_retired
   ok (self.mac_aborts >= key_state.MAX_MAC_ABORTS)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 634:4-637:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.encode_snapshot_loop0.body
@@ -1710,7 +1726,7 @@ def durability.encode_snapshot_loop0.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 634:4-637:5
     Visibility: public -/
 @[rust_loop]
 def durability.encode_snapshot_loop0
@@ -1723,7 +1739,7 @@ def durability.encode_snapshot_loop0
     (out, i)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 639:4-642:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.encode_snapshot_loop1.body
@@ -1742,7 +1758,7 @@ def durability.encode_snapshot_loop1.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 1:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 639:4-642:5
     Visibility: public -/
 @[rust_loop]
 def durability.encode_snapshot_loop1
@@ -1754,7 +1770,7 @@ def durability.encode_snapshot_loop1
     (out, p)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 644:4-647:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.encode_snapshot_loop2.body
@@ -1775,7 +1791,7 @@ def durability.encode_snapshot_loop2.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 2:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 644:4-647:5
     Visibility: public -/
 @[rust_loop]
 def durability.encode_snapshot_loop2
@@ -1788,7 +1804,7 @@ def durability.encode_snapshot_loop2
     (out, w)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 634:4-637:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.encode_snapshot_loop3.body
@@ -1806,7 +1822,7 @@ def durability.encode_snapshot_loop3.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 3:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 627:4-630:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 634:4-637:5
     Visibility: public -/
 @[rust_loop]
 def durability.encode_snapshot_loop3
@@ -1819,7 +1835,7 @@ def durability.encode_snapshot_loop3
     (out, i)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 4:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 639:4-642:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.encode_snapshot_loop4.body
@@ -1838,7 +1854,7 @@ def durability.encode_snapshot_loop4.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 4:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 632:4-635:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 639:4-642:5
     Visibility: public -/
 @[rust_loop]
 def durability.encode_snapshot_loop4
@@ -1850,7 +1866,7 @@ def durability.encode_snapshot_loop4
     (out, p)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop body 5:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 644:4-647:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.encode_snapshot_loop5.body
@@ -1871,7 +1887,7 @@ def durability.encode_snapshot_loop5.body
   else ok (done out)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]: loop 5:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 637:4-640:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 644:4-647:5
     Visibility: public -/
 @[rust_loop]
 def durability.encode_snapshot_loop5
@@ -1884,7 +1900,7 @@ def durability.encode_snapshot_loop5
     (out, w)
 
 /-- [slh_dsa_aker_core::durability::encode_snapshot]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 593:0-642:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 600:0-649:1
     Visibility: public -/
 def durability.encode_snapshot
   (revision : Std.U64) (state : key_state.KeyState) :
@@ -1976,7 +1992,7 @@ def durability.encode_snapshot
             | some e => ok (core.result.Result.Err e)
 
 /-- [slh_dsa_aker_core::durability::decode_snapshot]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 659:4-670:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 666:4-677:5
     Visibility: public -/
 @[rust_loop_body]
 def durability.decode_snapshot_loop.body
@@ -2005,7 +2021,7 @@ def durability.decode_snapshot_loop.body
   else ok (done (off, wots, decode_err))
 
 /-- [slh_dsa_aker_core::durability::decode_snapshot]: loop 0:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 659:4-670:5
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 666:4-677:5
     Visibility: public -/
 @[rust_loop]
 def durability.decode_snapshot_loop
@@ -2021,7 +2037,7 @@ def durability.decode_snapshot_loop
     (off, wots, w, decode_err)
 
 /-- [slh_dsa_aker_core::durability::decode_snapshot]:
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 646:0-697:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 653:0-704:1
     Visibility: public -/
 def durability.decode_snapshot
   (bytes : Slice Std.U8) (min_rev : Std.U64) :
@@ -2073,6 +2089,4076 @@ def durability.decode_snapshot
       | some e => ok (core.result.Result.Err e)
     | core.result.Result.Err e => ok (core.result.Result.Err e)
   | core.result.Result.Err e => ok (core.result.Result.Err e)
+
+/-- [slh_dsa_aker_core::durability::WAL_HEADER_MAGIC]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 707:0-707:63
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_HEADER_MAGIC : Array Std.U8 4#usize :=
+  Array.make 4#usize [ 65#u8, 75#u8, 87#u8, 49#u8 ]
+
+/-- [slh_dsa_aker_core::durability::WAL_HEADER_LEN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 710:0-710:36
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_HEADER_LEN : Std.Usize := 8#usize
+
+/-- [slh_dsa_aker_core::durability::WAL_FRAME_MAGIC]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 713:0-713:62
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_FRAME_MAGIC : Array Std.U8 4#usize :=
+  Array.make 4#usize [ 65#u8, 87#u8, 70#u8, 49#u8 ]
+
+/-- [slh_dsa_aker_core::durability::WAL_REV_FRAME_MAGIC]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 716:0-716:66
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_REV_FRAME_MAGIC : Array Std.U8 4#usize :=
+  Array.make 4#usize [ 65#u8, 87#u8, 82#u8, 49#u8 ]
+
+/-- [slh_dsa_aker_core::durability::WAL_RECORD_LEN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 719:0-719:37
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_RECORD_LEN : Std.Usize := 48#usize
+
+/-- [slh_dsa_aker_core::durability::WAL_CHECKSUM_LEN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 722:0-722:39
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_CHECKSUM_LEN : Std.Usize := 16#usize
+
+/-- [slh_dsa_aker_core::durability::WAL_FRAME_LEN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 725:0-725:75
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_FRAME_LEN : Result Std.Usize := do
+  let i ← 4#usize + 8#usize
+  let i1 ← i + durability.WAL_RECORD_LEN
+  i1 + durability.WAL_CHECKSUM_LEN
+
+/-- [slh_dsa_aker_core::durability::WAL_CHECKSUM_DOMAIN]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 728:0-730:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_CHECKSUM_DOMAIN : Array Std.U8 11#usize :=
+  Array.make 11#usize [
+    65#u8, 107#u8, 101#u8, 114#u8, 47#u8, 87#u8, 65#u8, 76#u8, 47#u8, 118#u8,
+    49#u8
+    ]
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_KEY_RETIRED]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 733:0-733:38
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_KEY_RETIRED : Std.U8 := 1#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_MODE_PINNED]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 734:0-734:38
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_MODE_PINNED : Std.U8 := 2#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_LAYOUT_CHANGED]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 735:0-735:41
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_LAYOUT_CHANGED : Std.U8 := 3#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_MISSING_CACHED_LAYERS]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 736:0-736:48
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_MISSING_CACHED_LAYERS : Std.U8 := 4#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_BUDGET_EXHAUSTED]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 737:0-737:43
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_BUDGET_EXHAUSTED : Std.U8 := 5#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_PREFIX_ALREADY_USED]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 738:0-738:46
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_PREFIX_ALREADY_USED : Std.U8 := 6#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_WOTS_ROOT_CONFLICT]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 739:0-739:45
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_WOTS_ROOT_CONFLICT : Std.U8 := 7#u8
+
+/-- [slh_dsa_aker_core::durability::WAL_ERR_INVALID_RECORD]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 740:0-740:41
+    Visibility: public -/
+@[global_simps, irreducible]
+def durability.WAL_ERR_INVALID_RECORD : Std.U8 := 8#u8
+
+/-- [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::WalRecord}::clone]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:9-743:14
+    Visibility: public -/
+def durability.WalRecord.Insts.CoreCloneClone.clone
+  (self : durability.WalRecord) : Result durability.WalRecord := do
+  ok self
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::clone::Clone for slh_dsa_aker_core::durability::WalRecord}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:9-743:14 -/
+@[reducible]
+def durability.WalRecord.Insts.CoreCloneClone : core.clone.Clone
+  durability.WalRecord := {
+  clone := durability.WalRecord.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::Copy for slh_dsa_aker_core::durability::WalRecord}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:16-743:20 -/
+@[reducible]
+def durability.WalRecord.Insts.CoreMarkerCopy : core.marker.Copy
+  durability.WalRecord := {
+  cloneInst := durability.WalRecord.Insts.CoreCloneClone
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::WalRecord> for slh_dsa_aker_core::durability::WalRecord}::eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:22-743:31
+    Visibility: public -/
+def durability.WalRecord.Insts.CoreCmpPartialEqWalRecord.eq
+  (self : durability.WalRecord) (other : durability.WalRecord) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | durability.WalRecord.Begin __self_0 __self_1 __self_2 __self_3 __self_4
+      =>
+      match other with
+      | durability.WalRecord.Begin __arg1_0 __arg1_1 __arg1_2 __arg1_3 __arg1_4
+        =>
+        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+        if b
+        then
+          let b1 ← lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+          if b1
+          then
+            let b2 ← lift (core.cmp.impls.PartialEqU8.eq __self_2 __arg1_2)
+            if b2
+            then
+              let b3 ← lift (core.cmp.impls.PartialEqU8.eq __self_3 __arg1_3)
+              if b3
+              then lift (core.cmp.impls.PartialEqU8.eq __self_4 __arg1_4)
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      | durability.WalRecord.Prefix _ _ _ => ok true
+      | durability.WalRecord.WotsClaim _ _ _ _ => ok true
+      | durability.WalRecord.MacAbort => ok true
+    | durability.WalRecord.Prefix __self_0 __self_1 __self_2 =>
+      match other with
+      | durability.WalRecord.Begin _ _ _ _ _ => ok true
+      | durability.WalRecord.Prefix __arg1_0 __arg1_1 __arg1_2 =>
+        let b ← lift (core.cmp.impls.PartialEqU8.eq __self_0 __arg1_0)
+        if b
+        then
+          let b1 ← lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+          if b1
+          then lift (core.cmp.impls.PartialEqU64.eq __self_2 __arg1_2)
+          else ok false
+        else ok false
+      | durability.WalRecord.WotsClaim _ _ _ _ => ok true
+      | durability.WalRecord.MacAbort => ok true
+    | durability.WalRecord.WotsClaim __self_0 __self_1 __self_2 __self_3 =>
+      match other with
+      | durability.WalRecord.Begin _ _ _ _ _ => ok true
+      | durability.WalRecord.Prefix _ _ _ => ok true
+      | durability.WalRecord.WotsClaim __arg1_0 __arg1_1 __arg1_2 __arg1_3 =>
+        let b ← lift (core.cmp.impls.PartialEqU8.eq __self_0 __arg1_0)
+        if b
+        then
+          let b1 ← lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+          if b1
+          then
+            let b2 ← lift (core.cmp.impls.PartialEqU32.eq __self_2 __arg1_2)
+            if b2
+            then
+              core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8
+                __self_3 __arg1_3
+            else ok false
+          else ok false
+        else ok false
+      | durability.WalRecord.MacAbort => ok true
+    | durability.WalRecord.MacAbort => ok true
+  else ok false
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::PartialEq<slh_dsa_aker_core::durability::WalRecord> for slh_dsa_aker_core::durability::WalRecord}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:22-743:31 -/
+@[reducible]
+def durability.WalRecord.Insts.CoreCmpPartialEqWalRecord : core.cmp.PartialEq
+  durability.WalRecord durability.WalRecord := {
+  eq := durability.WalRecord.Insts.CoreCmpPartialEqWalRecord.eq
+}
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::marker::StructuralPartialEq for slh_dsa_aker_core::durability::WalRecord}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:22-743:31 -/
+@[reducible]
+def durability.WalRecord.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq durability.WalRecord := {
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::WalRecord}::assert_fields_are_eq]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:33-743:35
+    Visibility: public -/
+def durability.WalRecord.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : durability.WalRecord) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::cmp::Eq for slh_dsa_aker_core::durability::WalRecord}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 743:33-743:35 -/
+@[reducible]
+def durability.WalRecord.Insts.CoreCmpEq : core.cmp.Eq durability.WalRecord
+  := {
+  partialEqInst := durability.WalRecord.Insts.CoreCmpPartialEqWalRecord
+  assert_fields_are_eq :=
+    durability.WalRecord.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::WalRecord}::fmt]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 767:4-774:5
+    Visibility: public -/
+def durability.WalRecord.Insts.CoreFmtDebug.fmt
+  (self : durability.WalRecord) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | durability.WalRecord.Begin _ _ _ _ _ =>
+    core.fmt.Formatter.write_str f (toStr "WalRecord::Begin")
+  | durability.WalRecord.Prefix _ _ _ =>
+    core.fmt.Formatter.write_str f (toStr "WalRecord::Prefix")
+  | durability.WalRecord.WotsClaim _ _ _ _ =>
+    core.fmt.Formatter.write_str f (toStr "WalRecord::WotsClaim")
+  | durability.WalRecord.MacAbort =>
+    core.fmt.Formatter.write_str f (toStr "WalRecord::MacAbort")
+
+/-- Trait implementation: [slh_dsa_aker_core::durability::{impl core::fmt::Debug for slh_dsa_aker_core::durability::WalRecord}]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 766:0-775:1 -/
+@[reducible]
+def durability.WalRecord.Insts.CoreFmtDebug : core.fmt.Debug
+  durability.WalRecord := {
+  fmt := durability.WalRecord.Insts.CoreFmtDebug.fmt
+}
+
+/-- [slh_dsa_aker_core::durability::key_state_err_to_u8]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 778:0-788:1
+    Visibility: public -/
+def durability.key_state_err_to_u8
+  (e : key_state.KeyStateError) : Result Std.U8 := do
+  match e with
+  | key_state.KeyStateError.KeyRetired => ok durability.WAL_ERR_KEY_RETIRED
+  | key_state.KeyStateError.ModePinned => ok durability.WAL_ERR_MODE_PINNED
+  | key_state.KeyStateError.LayoutChanged =>
+    ok durability.WAL_ERR_LAYOUT_CHANGED
+  | key_state.KeyStateError.MissingCachedLayers =>
+    ok durability.WAL_ERR_MISSING_CACHED_LAYERS
+  | key_state.KeyStateError.BudgetExhausted =>
+    ok durability.WAL_ERR_BUDGET_EXHAUSTED
+  | key_state.KeyStateError.PrefixAlreadyUsed =>
+    ok durability.WAL_ERR_PREFIX_ALREADY_USED
+  | key_state.KeyStateError.WotsRootConflict =>
+    ok durability.WAL_ERR_WOTS_ROOT_CONFLICT
+
+/-- [slh_dsa_aker_core::durability::signing_mode_to_u8]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 791:0-798:1
+    Visibility: public -/
+def durability.signing_mode_to_u8
+  (mode : key_state.SigningMode) : Result Std.U8 := do
+  match mode with
+  | key_state.SigningMode.Standard => ok 1#u8
+  | key_state.SigningMode.Cached => ok 2#u8
+  | key_state.SigningMode.Hybrid => ok 3#u8
+  | key_state.SigningMode.PrefixOts => ok 4#u8
+
+/-- [slh_dsa_aker_core::durability::decode_wal_mode]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 800:0-808:1 -/
+def durability.decode_wal_mode
+  (tag : Std.U8) : Result (Option key_state.SigningMode) := do
+  match tag with
+  | 1#uscalar => ok (some key_state.SigningMode.Standard)
+  | 2#uscalar => ok (some key_state.SigningMode.Cached)
+  | 3#uscalar => ok (some key_state.SigningMode.Hybrid)
+  | 4#uscalar => ok (some key_state.SigningMode.PrefixOts)
+  | _ => ok none
+
+/-- [slh_dsa_aker_core::durability::nonzero2]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 810:0-812:1 -/
+def durability.nonzero2 (b0 : Std.U8) (b1 : Std.U8) : Result Bool := do
+  let i ← lift (b0 ||| b1)
+  ok (i != 0#u8)
+
+/-- [slh_dsa_aker_core::durability::nonzero4]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 814:0-816:1 -/
+def durability.nonzero4
+  (b0 : Std.U8) (b1 : Std.U8) (b2 : Std.U8) (b3 : Std.U8) : Result Bool := do
+  let i ← lift (b0 ||| b1)
+  let i1 ← lift (i ||| b2)
+  let i2 ← lift (i1 ||| b3)
+  ok (i2 != 0#u8)
+
+/-- [slh_dsa_aker_core::durability::nonzero8]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 819:0-821:1 -/
+def durability.nonzero8
+  (b0 : Std.U8) (b1 : Std.U8) (b2 : Std.U8) (b3 : Std.U8) (b4 : Std.U8)
+  (b5 : Std.U8) (b6 : Std.U8) (b7 : Std.U8) :
+  Result Bool
+  := do
+  let i ← lift (b0 ||| b1)
+  let i1 ← lift (i ||| b2)
+  let i2 ← lift (i1 ||| b3)
+  let i3 ← lift (i2 ||| b4)
+  let i4 ← lift (i3 ||| b5)
+  let i5 ← lift (i4 ||| b6)
+  let i6 ← lift (i5 ||| b7)
+  ok (i6 != 0#u8)
+
+/-- [slh_dsa_aker_core::durability::encode_wal_record]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 824:0-1004:1
+    Visibility: public -/
+def durability.encode_wal_record
+  (rec : durability.WalRecord) : Result (Array Std.U8 48#usize) := do
+  match rec with
+  | durability.WalRecord.Begin attempts_delta cand_delta mode l c =>
+    let i ← lift (UScalar.cast .U8 attempts_delta)
+    let i1 ← attempts_delta >>> 8#i32
+    let i2 ← lift (UScalar.cast .U8 i1)
+    let i3 ← attempts_delta >>> 16#i32
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let i5 ← attempts_delta >>> 24#i32
+    let i6 ← lift (UScalar.cast .U8 i5)
+    let i7 ← attempts_delta >>> 32#i32
+    let i8 ← lift (UScalar.cast .U8 i7)
+    let i9 ← attempts_delta >>> 40#i32
+    let i10 ← lift (UScalar.cast .U8 i9)
+    let i11 ← attempts_delta >>> 48#i32
+    let i12 ← lift (UScalar.cast .U8 i11)
+    let i13 ← attempts_delta >>> 56#i32
+    let i14 ← lift (UScalar.cast .U8 i13)
+    let i15 ← lift (UScalar.cast .U8 cand_delta)
+    let i16 ← cand_delta >>> 8#i32
+    let i17 ← lift (UScalar.cast .U8 i16)
+    let i18 ← cand_delta >>> 16#i32
+    let i19 ← lift (UScalar.cast .U8 i18)
+    let i20 ← cand_delta >>> 24#i32
+    let i21 ← lift (UScalar.cast .U8 i20)
+    let i22 ← cand_delta >>> 32#i32
+    let i23 ← lift (UScalar.cast .U8 i22)
+    let i24 ← cand_delta >>> 40#i32
+    let i25 ← lift (UScalar.cast .U8 i24)
+    let i26 ← cand_delta >>> 48#i32
+    let i27 ← lift (UScalar.cast .U8 i26)
+    let i28 ← cand_delta >>> 56#i32
+    let i29 ← lift (UScalar.cast .U8 i28)
+    ok
+      (Array.make 48#usize [
+        1#u8, mode, l, c, i, i2, i4, i6, i8, i10, i12, i14, i15, i17, i19, i21,
+        i23, i25, i27, i29, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8
+        ])
+  | durability.WalRecord.Prefix l pv_lo pv_hi =>
+    let i ← lift (UScalar.cast .U8 pv_lo)
+    let i1 ← pv_lo >>> 8#i32
+    let i2 ← lift (UScalar.cast .U8 i1)
+    let i3 ← pv_lo >>> 16#i32
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let i5 ← pv_lo >>> 24#i32
+    let i6 ← lift (UScalar.cast .U8 i5)
+    let i7 ← pv_lo >>> 32#i32
+    let i8 ← lift (UScalar.cast .U8 i7)
+    let i9 ← pv_lo >>> 40#i32
+    let i10 ← lift (UScalar.cast .U8 i9)
+    let i11 ← pv_lo >>> 48#i32
+    let i12 ← lift (UScalar.cast .U8 i11)
+    let i13 ← pv_lo >>> 56#i32
+    let i14 ← lift (UScalar.cast .U8 i13)
+    let i15 ← lift (UScalar.cast .U8 pv_hi)
+    let i16 ← pv_hi >>> 8#i32
+    let i17 ← lift (UScalar.cast .U8 i16)
+    let i18 ← pv_hi >>> 16#i32
+    let i19 ← lift (UScalar.cast .U8 i18)
+    let i20 ← pv_hi >>> 24#i32
+    let i21 ← lift (UScalar.cast .U8 i20)
+    let i22 ← pv_hi >>> 32#i32
+    let i23 ← lift (UScalar.cast .U8 i22)
+    let i24 ← pv_hi >>> 40#i32
+    let i25 ← lift (UScalar.cast .U8 i24)
+    let i26 ← pv_hi >>> 48#i32
+    let i27 ← lift (UScalar.cast .U8 i26)
+    let i28 ← pv_hi >>> 56#i32
+    let i29 ← lift (UScalar.cast .U8 i28)
+    ok
+      (Array.make 48#usize [
+        2#u8, l, 0#u8, 0#u8, i, i2, i4, i6, i8, i10, i12, i14, i15, i17, i19,
+        i21, i23, i25, i27, i29, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8
+        ])
+  | durability.WalRecord.WotsClaim layer tree leaf root =>
+    let i ← lift (UScalar.cast .U8 tree)
+    let i1 ← tree >>> 8#i32
+    let i2 ← lift (UScalar.cast .U8 i1)
+    let i3 ← tree >>> 16#i32
+    let i4 ← lift (UScalar.cast .U8 i3)
+    let i5 ← tree >>> 24#i32
+    let i6 ← lift (UScalar.cast .U8 i5)
+    let i7 ← tree >>> 32#i32
+    let i8 ← lift (UScalar.cast .U8 i7)
+    let i9 ← tree >>> 40#i32
+    let i10 ← lift (UScalar.cast .U8 i9)
+    let i11 ← tree >>> 48#i32
+    let i12 ← lift (UScalar.cast .U8 i11)
+    let i13 ← tree >>> 56#i32
+    let i14 ← lift (UScalar.cast .U8 i13)
+    let i15 ← lift (UScalar.cast .U8 leaf)
+    let i16 ← leaf >>> 8#i32
+    let i17 ← lift (UScalar.cast .U8 i16)
+    let i18 ← leaf >>> 16#i32
+    let i19 ← lift (UScalar.cast .U8 i18)
+    let i20 ← leaf >>> 24#i32
+    let i21 ← lift (UScalar.cast .U8 i20)
+    let i22 ← Array.index_usize root 0#usize
+    let i23 ← Array.index_usize root 1#usize
+    let i24 ← Array.index_usize root 2#usize
+    let i25 ← Array.index_usize root 3#usize
+    let i26 ← Array.index_usize root 4#usize
+    let i27 ← Array.index_usize root 5#usize
+    let i28 ← Array.index_usize root 6#usize
+    let i29 ← Array.index_usize root 7#usize
+    let i30 ← Array.index_usize root 8#usize
+    let i31 ← Array.index_usize root 9#usize
+    let i32 ← Array.index_usize root 10#usize
+    let i33 ← Array.index_usize root 11#usize
+    let i34 ← Array.index_usize root 12#usize
+    let i35 ← Array.index_usize root 13#usize
+    let i36 ← Array.index_usize root 14#usize
+    let i37 ← Array.index_usize root 15#usize
+    let i38 ← Array.index_usize root 16#usize
+    let i39 ← Array.index_usize root 17#usize
+    let i40 ← Array.index_usize root 18#usize
+    let i41 ← Array.index_usize root 19#usize
+    let i42 ← Array.index_usize root 20#usize
+    let i43 ← Array.index_usize root 21#usize
+    let i44 ← Array.index_usize root 22#usize
+    let i45 ← Array.index_usize root 23#usize
+    let i46 ← Array.index_usize root 24#usize
+    let i47 ← Array.index_usize root 25#usize
+    let i48 ← Array.index_usize root 26#usize
+    let i49 ← Array.index_usize root 27#usize
+    let i50 ← Array.index_usize root 28#usize
+    let i51 ← Array.index_usize root 29#usize
+    let i52 ← Array.index_usize root 30#usize
+    let i53 ← Array.index_usize root 31#usize
+    ok
+      (Array.make 48#usize [
+        3#u8, layer, 0#u8, 0#u8, i, i2, i4, i6, i8, i10, i12, i14, i15, i17,
+        i19, i21, i22, i23, i24, i25, i26, i27, i28, i29, i30, i31, i32, i33,
+        i34, i35, i36, i37, i38, i39, i40, i41, i42, i43, i44, i45, i46, i47,
+        i48, i49, i50, i51, i52, i53
+        ])
+  | durability.WalRecord.MacAbort =>
+    ok
+      (Array.make 48#usize [
+        4#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8,
+        0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8
+        ])
+
+/-- [slh_dsa_aker_core::durability::decode_wal_record]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1008:0-1112:1
+    Visibility: public -/
+def durability.decode_wal_record
+  (buf : Array Std.U8 48#usize) :
+  Result (core.result.Result durability.WalRecord durability.DurabilityError)
+  := do
+  let i ← Array.index_usize buf 0#usize
+  match i with
+  | 1#uscalar =>
+    let i1 ← Array.index_usize buf 20#usize
+    let i2 ← Array.index_usize buf 21#usize
+    let i3 ← Array.index_usize buf 22#usize
+    let i4 ← Array.index_usize buf 23#usize
+    let b ← durability.nonzero4 i1 i2 i3 i4
+    if b
+    then
+      ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+    else
+      let i5 ← Array.index_usize buf 24#usize
+      let i6 ← Array.index_usize buf 25#usize
+      let i7 ← Array.index_usize buf 26#usize
+      let i8 ← Array.index_usize buf 27#usize
+      let i9 ← Array.index_usize buf 28#usize
+      let i10 ← Array.index_usize buf 29#usize
+      let i11 ← Array.index_usize buf 30#usize
+      let i12 ← Array.index_usize buf 31#usize
+      let b1 ← durability.nonzero8 i5 i6 i7 i8 i9 i10 i11 i12
+      if b1
+      then
+        ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else
+        let i13 ← Array.index_usize buf 32#usize
+        let i14 ← Array.index_usize buf 33#usize
+        let i15 ← Array.index_usize buf 34#usize
+        let i16 ← Array.index_usize buf 35#usize
+        let i17 ← Array.index_usize buf 36#usize
+        let i18 ← Array.index_usize buf 37#usize
+        let i19 ← Array.index_usize buf 38#usize
+        let i20 ← Array.index_usize buf 39#usize
+        let b2 ← durability.nonzero8 i13 i14 i15 i16 i17 i18 i19 i20
+        if b2
+        then
+          ok (core.result.Result.Err
+            durability.DurabilityError.InvalidWalRecord)
+        else
+          let i21 ← Array.index_usize buf 40#usize
+          let i22 ← Array.index_usize buf 41#usize
+          let i23 ← Array.index_usize buf 42#usize
+          let i24 ← Array.index_usize buf 43#usize
+          let i25 ← Array.index_usize buf 44#usize
+          let i26 ← Array.index_usize buf 45#usize
+          let i27 ← Array.index_usize buf 46#usize
+          let i28 ← Array.index_usize buf 47#usize
+          let b3 ← durability.nonzero8 i21 i22 i23 i24 i25 i26 i27 i28
+          if b3
+          then
+            ok (core.result.Result.Err
+              durability.DurabilityError.InvalidWalRecord)
+          else
+            let i29 ← Array.index_usize buf 4#usize
+            let i30 ← Array.index_usize buf 5#usize
+            let i31 ← Array.index_usize buf 6#usize
+            let i32 ← Array.index_usize buf 7#usize
+            let i33 ← Array.index_usize buf 8#usize
+            let i34 ← Array.index_usize buf 9#usize
+            let i35 ← Array.index_usize buf 10#usize
+            let i36 ← Array.index_usize buf 11#usize
+            let attempts_delta ←
+              durability.read_u64_le i29 i30 i31 i32 i33 i34 i35 i36
+            let i37 ← Array.index_usize buf 12#usize
+            let i38 ← Array.index_usize buf 13#usize
+            let i39 ← Array.index_usize buf 14#usize
+            let i40 ← Array.index_usize buf 15#usize
+            let i41 ← Array.index_usize buf 16#usize
+            let i42 ← Array.index_usize buf 17#usize
+            let i43 ← Array.index_usize buf 18#usize
+            let i44 ← Array.index_usize buf 19#usize
+            let cand_delta ←
+              durability.read_u64_le i37 i38 i39 i40 i41 i42 i43 i44
+            let i45 ← Array.index_usize buf 1#usize
+            let i46 ← Array.index_usize buf 2#usize
+            let i47 ← Array.index_usize buf 3#usize
+            ok (core.result.Result.Ok (durability.WalRecord.Begin
+              attempts_delta cand_delta i45 i46 i47))
+  | 2#uscalar =>
+    let i1 ← Array.index_usize buf 2#usize
+    let i2 ← Array.index_usize buf 3#usize
+    let b ← durability.nonzero2 i1 i2
+    if b
+    then
+      ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+    else
+      let i3 ← Array.index_usize buf 20#usize
+      let i4 ← Array.index_usize buf 21#usize
+      let i5 ← Array.index_usize buf 22#usize
+      let i6 ← Array.index_usize buf 23#usize
+      let b1 ← durability.nonzero4 i3 i4 i5 i6
+      if b1
+      then
+        ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else
+        let i7 ← Array.index_usize buf 24#usize
+        let i8 ← Array.index_usize buf 25#usize
+        let i9 ← Array.index_usize buf 26#usize
+        let i10 ← Array.index_usize buf 27#usize
+        let i11 ← Array.index_usize buf 28#usize
+        let i12 ← Array.index_usize buf 29#usize
+        let i13 ← Array.index_usize buf 30#usize
+        let i14 ← Array.index_usize buf 31#usize
+        let b2 ← durability.nonzero8 i7 i8 i9 i10 i11 i12 i13 i14
+        if b2
+        then
+          ok (core.result.Result.Err
+            durability.DurabilityError.InvalidWalRecord)
+        else
+          let i15 ← Array.index_usize buf 32#usize
+          let i16 ← Array.index_usize buf 33#usize
+          let i17 ← Array.index_usize buf 34#usize
+          let i18 ← Array.index_usize buf 35#usize
+          let i19 ← Array.index_usize buf 36#usize
+          let i20 ← Array.index_usize buf 37#usize
+          let i21 ← Array.index_usize buf 38#usize
+          let i22 ← Array.index_usize buf 39#usize
+          let b3 ← durability.nonzero8 i15 i16 i17 i18 i19 i20 i21 i22
+          if b3
+          then
+            ok (core.result.Result.Err
+              durability.DurabilityError.InvalidWalRecord)
+          else
+            let i23 ← Array.index_usize buf 40#usize
+            let i24 ← Array.index_usize buf 41#usize
+            let i25 ← Array.index_usize buf 42#usize
+            let i26 ← Array.index_usize buf 43#usize
+            let i27 ← Array.index_usize buf 44#usize
+            let i28 ← Array.index_usize buf 45#usize
+            let i29 ← Array.index_usize buf 46#usize
+            let i30 ← Array.index_usize buf 47#usize
+            let b4 ← durability.nonzero8 i23 i24 i25 i26 i27 i28 i29 i30
+            if b4
+            then
+              ok (core.result.Result.Err
+                durability.DurabilityError.InvalidWalRecord)
+            else
+              let i31 ← Array.index_usize buf 4#usize
+              let i32 ← Array.index_usize buf 5#usize
+              let i33 ← Array.index_usize buf 6#usize
+              let i34 ← Array.index_usize buf 7#usize
+              let i35 ← Array.index_usize buf 8#usize
+              let i36 ← Array.index_usize buf 9#usize
+              let i37 ← Array.index_usize buf 10#usize
+              let i38 ← Array.index_usize buf 11#usize
+              let pv_lo ←
+                durability.read_u64_le i31 i32 i33 i34 i35 i36 i37 i38
+              let i39 ← Array.index_usize buf 12#usize
+              let i40 ← Array.index_usize buf 13#usize
+              let i41 ← Array.index_usize buf 14#usize
+              let i42 ← Array.index_usize buf 15#usize
+              let i43 ← Array.index_usize buf 16#usize
+              let i44 ← Array.index_usize buf 17#usize
+              let i45 ← Array.index_usize buf 18#usize
+              let i46 ← Array.index_usize buf 19#usize
+              let pv_hi ←
+                durability.read_u64_le i39 i40 i41 i42 i43 i44 i45 i46
+              let i47 ← Array.index_usize buf 1#usize
+              ok (core.result.Result.Ok (durability.WalRecord.Prefix i47 pv_lo
+                pv_hi))
+  | 3#uscalar =>
+    let i1 ← Array.index_usize buf 2#usize
+    let i2 ← Array.index_usize buf 3#usize
+    let b ← durability.nonzero2 i1 i2
+    if b
+    then
+      ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+    else
+      let i3 ← Array.index_usize buf 4#usize
+      let i4 ← Array.index_usize buf 5#usize
+      let i5 ← Array.index_usize buf 6#usize
+      let i6 ← Array.index_usize buf 7#usize
+      let i7 ← Array.index_usize buf 8#usize
+      let i8 ← Array.index_usize buf 9#usize
+      let i9 ← Array.index_usize buf 10#usize
+      let i10 ← Array.index_usize buf 11#usize
+      let tree ← durability.read_u64_le i3 i4 i5 i6 i7 i8 i9 i10
+      let i11 ← Array.index_usize buf 12#usize
+      let i12 ← Array.index_usize buf 13#usize
+      let i13 ← Array.index_usize buf 14#usize
+      let i14 ← Array.index_usize buf 15#usize
+      let leaf ← durability.read_u32_le i11 i12 i13 i14
+      let i15 ← Array.index_usize buf 16#usize
+      let i16 ← Array.index_usize buf 17#usize
+      let i17 ← Array.index_usize buf 18#usize
+      let i18 ← Array.index_usize buf 19#usize
+      let i19 ← Array.index_usize buf 20#usize
+      let i20 ← Array.index_usize buf 21#usize
+      let i21 ← Array.index_usize buf 22#usize
+      let i22 ← Array.index_usize buf 23#usize
+      let i23 ← Array.index_usize buf 24#usize
+      let i24 ← Array.index_usize buf 25#usize
+      let i25 ← Array.index_usize buf 26#usize
+      let i26 ← Array.index_usize buf 27#usize
+      let i27 ← Array.index_usize buf 28#usize
+      let i28 ← Array.index_usize buf 29#usize
+      let i29 ← Array.index_usize buf 30#usize
+      let i30 ← Array.index_usize buf 31#usize
+      let i31 ← Array.index_usize buf 32#usize
+      let i32 ← Array.index_usize buf 33#usize
+      let i33 ← Array.index_usize buf 34#usize
+      let i34 ← Array.index_usize buf 35#usize
+      let i35 ← Array.index_usize buf 36#usize
+      let i36 ← Array.index_usize buf 37#usize
+      let i37 ← Array.index_usize buf 38#usize
+      let i38 ← Array.index_usize buf 39#usize
+      let i39 ← Array.index_usize buf 40#usize
+      let i40 ← Array.index_usize buf 41#usize
+      let i41 ← Array.index_usize buf 42#usize
+      let i42 ← Array.index_usize buf 43#usize
+      let i43 ← Array.index_usize buf 44#usize
+      let i44 ← Array.index_usize buf 45#usize
+      let i45 ← Array.index_usize buf 46#usize
+      let i46 ← Array.index_usize buf 47#usize
+      let i47 ← Array.index_usize buf 1#usize
+      ok (core.result.Result.Ok (durability.WalRecord.WotsClaim i47 tree leaf
+        (Array.make 32#usize [
+          i15, i16, i17, i18, i19, i20, i21, i22, i23, i24, i25, i26, i27, i28,
+          i29, i30, i31, i32, i33, i34, i35, i36, i37, i38, i39, i40, i41, i42,
+          i43, i44, i45, i46
+          ])))
+  | 4#uscalar =>
+    let i1 ← Array.index_usize buf 1#usize
+    if i1 != 0#u8
+    then
+      ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+    else
+      let i2 ← Array.index_usize buf 2#usize
+      let i3 ← Array.index_usize buf 3#usize
+      let b ← durability.nonzero2 i2 i3
+      if b
+      then
+        ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+      else
+        let i4 ← Array.index_usize buf 4#usize
+        let i5 ← Array.index_usize buf 5#usize
+        let i6 ← Array.index_usize buf 6#usize
+        let i7 ← Array.index_usize buf 7#usize
+        let b1 ← durability.nonzero4 i4 i5 i6 i7
+        if b1
+        then
+          ok (core.result.Result.Err
+            durability.DurabilityError.InvalidWalRecord)
+        else
+          let i8 ← Array.index_usize buf 8#usize
+          let i9 ← Array.index_usize buf 9#usize
+          let i10 ← Array.index_usize buf 10#usize
+          let i11 ← Array.index_usize buf 11#usize
+          let i12 ← Array.index_usize buf 12#usize
+          let i13 ← Array.index_usize buf 13#usize
+          let i14 ← Array.index_usize buf 14#usize
+          let i15 ← Array.index_usize buf 15#usize
+          let b2 ← durability.nonzero8 i8 i9 i10 i11 i12 i13 i14 i15
+          if b2
+          then
+            ok (core.result.Result.Err
+              durability.DurabilityError.InvalidWalRecord)
+          else
+            let i16 ← Array.index_usize buf 16#usize
+            let i17 ← Array.index_usize buf 17#usize
+            let i18 ← Array.index_usize buf 18#usize
+            let i19 ← Array.index_usize buf 19#usize
+            let i20 ← Array.index_usize buf 20#usize
+            let i21 ← Array.index_usize buf 21#usize
+            let i22 ← Array.index_usize buf 22#usize
+            let i23 ← Array.index_usize buf 23#usize
+            let b3 ← durability.nonzero8 i16 i17 i18 i19 i20 i21 i22 i23
+            if b3
+            then
+              ok (core.result.Result.Err
+                durability.DurabilityError.InvalidWalRecord)
+            else
+              let i24 ← Array.index_usize buf 24#usize
+              let i25 ← Array.index_usize buf 25#usize
+              let i26 ← Array.index_usize buf 26#usize
+              let i27 ← Array.index_usize buf 27#usize
+              let i28 ← Array.index_usize buf 28#usize
+              let i29 ← Array.index_usize buf 29#usize
+              let i30 ← Array.index_usize buf 30#usize
+              let i31 ← Array.index_usize buf 31#usize
+              let b4 ← durability.nonzero8 i24 i25 i26 i27 i28 i29 i30 i31
+              if b4
+              then
+                ok (core.result.Result.Err
+                  durability.DurabilityError.InvalidWalRecord)
+              else
+                let i32 ← Array.index_usize buf 32#usize
+                let i33 ← Array.index_usize buf 33#usize
+                let i34 ← Array.index_usize buf 34#usize
+                let i35 ← Array.index_usize buf 35#usize
+                let i36 ← Array.index_usize buf 36#usize
+                let i37 ← Array.index_usize buf 37#usize
+                let i38 ← Array.index_usize buf 38#usize
+                let i39 ← Array.index_usize buf 39#usize
+                let b5 ← durability.nonzero8 i32 i33 i34 i35 i36 i37 i38 i39
+                if b5
+                then
+                  ok (core.result.Result.Err
+                    durability.DurabilityError.InvalidWalRecord)
+                else
+                  let i40 ← Array.index_usize buf 40#usize
+                  let i41 ← Array.index_usize buf 41#usize
+                  let i42 ← Array.index_usize buf 42#usize
+                  let i43 ← Array.index_usize buf 43#usize
+                  let i44 ← Array.index_usize buf 44#usize
+                  let i45 ← Array.index_usize buf 45#usize
+                  let i46 ← Array.index_usize buf 46#usize
+                  let i47 ← Array.index_usize buf 47#usize
+                  let b6 ←
+                    durability.nonzero8 i40 i41 i42 i43 i44 i45 i46 i47
+                  if b6
+                  then
+                    ok (core.result.Result.Err
+                      durability.DurabilityError.InvalidWalRecord)
+                  else ok (core.result.Result.Ok durability.WalRecord.MacAbort)
+  | _ =>
+    ok (core.result.Result.Err durability.DurabilityError.InvalidWalRecord)
+
+/-- [slh_dsa_aker_core::key_state::clone_bytes]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 131:4-134:5 -/
+@[rust_loop_body]
+def key_state.clone_bytes_loop.body
+  (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
+  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
+    Std.U8))
+  := do
+  let i1 := Slice.len src
+  if i < i1
+  then
+    let i2 ← Slice.index_usize src i
+    let out1 ← alloc.vec.Vec.push out i2
+    let i3 ← i + 1#usize
+    ok (cont (out1, i3))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::key_state::clone_bytes]: loop 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 131:4-134:5 -/
+@[rust_loop]
+def key_state.clone_bytes_loop
+  (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  loop
+    (fun (out1, i1) => key_state.clone_bytes_loop.body src out1 i1)
+    (out, i)
+
+/-- [slh_dsa_aker_core::key_state::clone_bytes]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 128:0-136:1 -/
+@[reducible]
+def key_state.clone_bytes
+  (src : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
+  key_state.clone_bytes_loop src (alloc.vec.Vec.new Std.U8) 0#usize
+
+/-- [slh_dsa_aker_core::key_state::bytes_eq_slice]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 119:4-126:1 -/
+@[rust_loop_body]
+def key_state.bytes_eq_slice_loop.body
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  let i1 := Slice.len a
+  if i < i1
+  then
+    let i2 ← Slice.index_usize a i
+    let i3 ← Slice.index_usize b i
+    if i2 != i3
+    then ok (done false)
+    else let i4 ← i + 1#usize
+         ok (cont i4)
+  else ok (done true)
+
+/-- [slh_dsa_aker_core::key_state::bytes_eq_slice]: loop 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 119:4-126:1 -/
+@[rust_loop]
+def key_state.bytes_eq_slice_loop
+  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : Result Bool := do
+  loop
+    (fun i1 => key_state.bytes_eq_slice_loop.body a b i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::bytes_eq_slice]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 114:0-126:1 -/
+def key_state.bytes_eq_slice
+  (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
+  let i := Slice.len a
+  let i1 := Slice.len b
+  if i != i1
+  then ok false
+  else key_state.bytes_eq_slice_loop a b 0#usize
+
+/-- [slh_dsa_aker_core::key_state::wots_addr_eq]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 86:0-88:1
+    Visibility: public -/
+def key_state.wots_addr_eq
+  (a : key_state.WotsAddress) (b : key_state.WotsAddress) : Result Bool := do
+  if a.layer = b.layer
+  then if a.tree = b.tree
+       then ok (a.leaf = b.leaf)
+       else ok false
+  else ok false
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 285:8-300:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.reserve_wots_loop.body
+  (v : alloc.vec.Vec key_state.WotsClaim) (addr : key_state.WotsAddress)
+  (root : Slice Std.U8) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × (alloc.vec.Vec key_state.WotsClaim)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let wc ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        key_state.WotsClaim) v i
+    let b ← key_state.wots_addr_eq wc.addr addr
+    if b
+    then
+      let s := alloc.vec.Vec.deref wc.root
+      let b1 ← key_state.bytes_eq_slice s root
+      if b1
+      then ok (done (core.result.Result.Ok (), v))
+      else
+        ok (done (core.result.Result.Err
+          key_state.KeyStateError.WotsRootConflict, v))
+    else let i2 ← i + 1#usize
+         ok (cont i2)
+  else
+    let v1 ← key_state.clone_bytes root
+    let v2 ←
+      alloc.vec.Vec.push v ({ addr, root := v1 } : key_state.WotsClaim)
+    ok (done (core.result.Result.Ok (), v2))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]: loop 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 285:8-300:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.reserve_wots_loop
+  (v : alloc.vec.Vec key_state.WotsClaim) (addr : key_state.WotsAddress)
+  (root : Slice Std.U8) (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) × (alloc.vec.Vec
+    key_state.WotsClaim))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.reserve_wots_loop.body v addr root i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 280:4-300:5
+    Visibility: public -/
+def key_state.KeyState.reserve_wots
+  (self : key_state.KeyState) (addr : key_state.WotsAddress)
+  (root : Slice Std.U8) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.KeyState)
+  := do
+  if self.mac_aborts >= key_state.MAX_MAC_ABORTS
+  then ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, self)
+  else
+    let (r, v) ←
+      key_state.KeyState.reserve_wots_loop self.wots addr root 0#usize
+    ok (r, { self with wots := v })
+
+/-- [slh_dsa_aker_core::key_state::mode_requires_cached_layers]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 106:0-112:1
+    Visibility: public -/
+def key_state.mode_requires_cached_layers
+  (mode : key_state.SigningMode) : Result Bool := do
+  match mode with
+  | key_state.SigningMode.Standard => ok false
+  | key_state.SigningMode.Cached => ok false
+  | key_state.SigningMode.Hybrid => ok true
+  | key_state.SigningMode.PrefixOts => ok true
+
+/-- [slh_dsa_aker_core::key_state::layout_eq]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 90:0-92:1
+    Visibility: public -/
+def key_state.layout_eq
+  (a : key_state.PrefixLayout) (b : key_state.PrefixLayout) : Result Bool := do
+  if a.l = b.l
+  then ok (a.c = b.c)
+  else ok false
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.register_prefix_loop0.body
+  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × (Option key_state.PrefixLayout) ×
+    (alloc.vec.Vec Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv
+    then
+      ok (done (core.result.Result.Err
+        key_state.KeyStateError.PrefixAlreadyUsed, none, v))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else
+    let v1 ← alloc.vec.Vec.push v pv
+    ok (done (core.result.Result.Ok (), some { l, c }, v1))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 0:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.register_prefix_loop0
+  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
+  (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) × (Option
+    key_state.PrefixLayout) × (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.register_prefix_loop0.body v pv l c i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.register_prefix_loop1.body
+  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
+  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × key_state.PrefixLayout × (alloc.vec.Vec
+    Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv
+    then
+      ok (done (core.result.Result.Err
+        key_state.KeyStateError.PrefixAlreadyUsed, old_lc, v))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else
+    let v1 ← alloc.vec.Vec.push v pv
+    ok (done (core.result.Result.Ok (), { l, c }, v1))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 1:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.register_prefix_loop1
+  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
+  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.PrefixLayout × (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.register_prefix_loop1.body old_lc v pv l c
+      i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 2:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.register_prefix_loop2.body
+  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × (Option key_state.PrefixLayout) ×
+    (alloc.vec.Vec Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv
+    then
+      ok (done (core.result.Result.Err
+        key_state.KeyStateError.PrefixAlreadyUsed, none, v))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else
+    let v1 ← alloc.vec.Vec.push v pv
+    ok (done (core.result.Result.Ok (), some { l, c }, v1))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 2:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.register_prefix_loop2
+  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
+  (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) × (Option
+    key_state.PrefixLayout) × (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.register_prefix_loop2.body v pv l c i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 3:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.register_prefix_loop3.body
+  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
+  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × key_state.PrefixLayout × (alloc.vec.Vec
+    Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv
+    then
+      ok (done (core.result.Result.Err
+        key_state.KeyStateError.PrefixAlreadyUsed, old_lc, v))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else
+    let v1 ← alloc.vec.Vec.push v pv
+    ok (done (core.result.Result.Ok (), { l, c }, v1))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 3:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.register_prefix_loop3
+  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
+  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.PrefixLayout × (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.register_prefix_loop3.body old_lc v pv l c
+      i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 4:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.register_prefix_loop4.body
+  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × (Option key_state.PrefixLayout) ×
+    (alloc.vec.Vec Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv
+    then
+      ok (done (core.result.Result.Err
+        key_state.KeyStateError.PrefixAlreadyUsed, none, v))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else
+    let v1 ← alloc.vec.Vec.push v pv
+    ok (done (core.result.Result.Ok (), some { l, c }, v1))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 4:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.register_prefix_loop4
+  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
+  (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) × (Option
+    key_state.PrefixLayout) × (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.register_prefix_loop4.body v pv l c i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 5:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop_body]
+def key_state.KeyState.register_prefix_loop5.body
+  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
+  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize ((core.result.Result Unit
+    key_state.KeyStateError) × key_state.PrefixLayout × (alloc.vec.Vec
+    Std.U64)))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv
+    then
+      ok (done (core.result.Result.Err
+        key_state.KeyStateError.PrefixAlreadyUsed, old_lc, v))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else
+    let v1 ← alloc.vec.Vec.push v pv
+    ok (done (core.result.Result.Ok (), { l, c }, v1))
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 5:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
+    Visibility: public -/
+@[rust_loop]
+def key_state.KeyState.register_prefix_loop5
+  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
+  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.PrefixLayout × (alloc.vec.Vec Std.U64))
+  := do
+  loop
+    (fun i1 => key_state.KeyState.register_prefix_loop5.body old_lc v pv l c
+      i1)
+    i
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 245:4-276:5
+    Visibility: public -/
+def key_state.KeyState.register_prefix
+  (self : key_state.KeyState) (l : Std.Usize) (c : Std.Usize) (pv : Std.U64) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.KeyState)
+  := do
+  if self.mac_aborts >= key_state.MAX_MAC_ABORTS
+  then ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, self)
+  else
+    if l = 0#usize
+    then
+      ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged, self)
+    else
+      match self.mode with
+      | none =>
+        match self.layout with
+        | none =>
+          let (r, o, v) ←
+            key_state.KeyState.register_prefix_loop0 self.prefixes pv l c
+              0#usize
+          ok (r, { self with layout := o, prefixes := v })
+        | some old_lc =>
+          let b ← key_state.layout_eq old_lc { l, c }
+          if b
+          then
+            let (r, pl, v) ←
+              key_state.KeyState.register_prefix_loop1 old_lc self.prefixes pv
+                l c 0#usize
+            ok (r, { self with layout := (some pl), prefixes := v })
+          else
+            ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged,
+              self)
+      | some old_mode =>
+        let b ← key_state.mode_eq old_mode key_state.SigningMode.Standard
+        if b
+        then
+          ok (core.result.Result.Err key_state.KeyStateError.ModePinned, self)
+        else
+          let b1 ← key_state.mode_requires_cached_layers old_mode
+          if b1
+          then
+            if c = 0#usize
+            then
+              ok (core.result.Result.Err
+                key_state.KeyStateError.MissingCachedLayers, self)
+            else
+              match self.layout with
+              | none =>
+                let (r, o, v) ←
+                  key_state.KeyState.register_prefix_loop2 self.prefixes pv l c
+                    0#usize
+                ok (r, { self with layout := o, prefixes := v })
+              | some old_lc =>
+                let b2 ← key_state.layout_eq old_lc { l, c }
+                if b2
+                then
+                  let (r, pl, v) ←
+                    key_state.KeyState.register_prefix_loop3 old_lc
+                      self.prefixes pv l c 0#usize
+                  ok (r, { self with layout := (some pl), prefixes := v })
+                else
+                  ok (core.result.Result.Err
+                    key_state.KeyStateError.LayoutChanged, self)
+          else
+            match self.layout with
+            | none =>
+              let (r, o, v) ←
+                key_state.KeyState.register_prefix_loop4 self.prefixes pv l c
+                  0#usize
+              ok (r, { self with layout := o, prefixes := v })
+            | some old_lc =>
+              let b2 ← key_state.layout_eq old_lc { l, c }
+              if b2
+              then
+                let (r, pl, v) ←
+                  key_state.KeyState.register_prefix_loop5 old_lc self.prefixes
+                    pv l c 0#usize
+                ok (r, { self with layout := (some pl), prefixes := v })
+              else
+                ok (core.result.Result.Err
+                  key_state.KeyStateError.LayoutChanged, self)
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::begin]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 169:4-242:5
+    Visibility: public -/
+def key_state.KeyState.begin
+  (self : key_state.KeyState) (mode : key_state.SigningMode)
+  (layout : Option key_state.PrefixLayout) (budget : Std.U64) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.KeyState)
+  := do
+  if self.mac_aborts >= key_state.MAX_MAC_ABORTS
+  then ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, self)
+  else
+    let b ← key_state.mode_requires_cached_layers mode
+    if b
+    then
+      match layout with
+      | none =>
+        ok (core.result.Result.Err key_state.KeyStateError.MissingCachedLayers,
+          self)
+      | some lc =>
+        if lc.l = 0#usize
+        then
+          ok (core.result.Result.Err
+            key_state.KeyStateError.MissingCachedLayers, self)
+        else
+          if lc.c = 0#usize
+          then
+            ok (core.result.Result.Err
+              key_state.KeyStateError.MissingCachedLayers, self)
+          else
+            match self.mode with
+            | none =>
+              match self.layout with
+              | none =>
+                if budget = 0#u64
+                then
+                  ok (core.result.Result.Err
+                    key_state.KeyStateError.BudgetExhausted, self)
+                else
+                  let i ← key_state.ATTEMPTS
+                  if self.attempts >= i
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i1 ← lift (UScalar.cast .U128 budget)
+                    let o ← lift (U128.checked_add self.candidates i1)
+                    match o with
+                    | none =>
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    | some v =>
+                      let i2 ← key_state.CANDIDATES
+                      if v > i2
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i3 ← self.attempts + 1#u64
+                        ok (core.result.Result.Ok (),
+                          {
+                            self
+                              with
+                              mode := (some mode),
+                              layout,
+                              attempts := i3,
+                              candidates := v
+                          })
+              | some old_lc =>
+                let b1 ← key_state.layout_eq old_lc lc
+                if b1
+                then
+                  if budget = 0#u64
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i ← key_state.ATTEMPTS
+                    if self.attempts >= i
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i1 ← lift (UScalar.cast .U128 budget)
+                      let o ← lift (U128.checked_add self.candidates i1)
+                      match o with
+                      | none =>
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      | some v =>
+                        let i2 ← key_state.CANDIDATES
+                        if v > i2
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i3 ← self.attempts + 1#u64
+                          ok (core.result.Result.Ok (),
+                            {
+                              self
+                                with
+                                mode := (some mode),
+                                layout,
+                                attempts := i3,
+                                candidates := v
+                            })
+                else
+                  ok (core.result.Result.Err
+                    key_state.KeyStateError.LayoutChanged, self)
+            | some old_mode =>
+              let b1 ← key_state.mode_eq old_mode mode
+              if b1
+              then
+                match self.layout with
+                | none =>
+                  if budget = 0#u64
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i ← key_state.ATTEMPTS
+                    if self.attempts >= i
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i1 ← lift (UScalar.cast .U128 budget)
+                      let o ← lift (U128.checked_add self.candidates i1)
+                      match o with
+                      | none =>
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      | some v =>
+                        let i2 ← key_state.CANDIDATES
+                        if v > i2
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i3 ← self.attempts + 1#u64
+                          ok (core.result.Result.Ok (),
+                            {
+                              self
+                                with
+                                mode := (some mode),
+                                layout,
+                                attempts := i3,
+                                candidates := v
+                            })
+                | some old_lc =>
+                  let b2 ← key_state.layout_eq old_lc lc
+                  if b2
+                  then
+                    if budget = 0#u64
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i ← key_state.ATTEMPTS
+                      if self.attempts >= i
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i1 ← lift (UScalar.cast .U128 budget)
+                        let o ← lift (U128.checked_add self.candidates i1)
+                        match o with
+                        | none =>
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        | some v =>
+                          let i2 ← key_state.CANDIDATES
+                          if v > i2
+                          then
+                            ok (core.result.Result.Err
+                              key_state.KeyStateError.BudgetExhausted, self)
+                          else
+                            let i3 ← self.attempts + 1#u64
+                            ok (core.result.Result.Ok (),
+                              {
+                                self
+                                  with
+                                  mode := (some mode),
+                                  layout,
+                                  attempts := i3,
+                                  candidates := v
+                              })
+                  else
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.LayoutChanged, self)
+              else
+                ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
+                  self)
+    else
+      let b1 ← key_state.mode_eq mode key_state.SigningMode.Cached
+      if b1
+      then
+        match layout with
+        | none =>
+          ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged,
+            self)
+        | some lc =>
+          if lc.l = 0#usize
+          then
+            ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged,
+              self)
+          else
+            match self.mode with
+            | none =>
+              match self.layout with
+              | none =>
+                if budget = 0#u64
+                then
+                  ok (core.result.Result.Err
+                    key_state.KeyStateError.BudgetExhausted, self)
+                else
+                  let i ← key_state.ATTEMPTS
+                  if self.attempts >= i
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i1 ← lift (UScalar.cast .U128 budget)
+                    let o ← lift (U128.checked_add self.candidates i1)
+                    match o with
+                    | none =>
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    | some v =>
+                      let i2 ← key_state.CANDIDATES
+                      if v > i2
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i3 ← self.attempts + 1#u64
+                        ok (core.result.Result.Ok (),
+                          {
+                            self
+                              with
+                              mode := (some mode),
+                              layout,
+                              attempts := i3,
+                              candidates := v
+                          })
+              | some old_lc =>
+                let b2 ← key_state.layout_eq old_lc lc
+                if b2
+                then
+                  if budget = 0#u64
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i ← key_state.ATTEMPTS
+                    if self.attempts >= i
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i1 ← lift (UScalar.cast .U128 budget)
+                      let o ← lift (U128.checked_add self.candidates i1)
+                      match o with
+                      | none =>
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      | some v =>
+                        let i2 ← key_state.CANDIDATES
+                        if v > i2
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i3 ← self.attempts + 1#u64
+                          ok (core.result.Result.Ok (),
+                            {
+                              self
+                                with
+                                mode := (some mode),
+                                layout,
+                                attempts := i3,
+                                candidates := v
+                            })
+                else
+                  ok (core.result.Result.Err
+                    key_state.KeyStateError.LayoutChanged, self)
+            | some old_mode =>
+              let b2 ← key_state.mode_eq old_mode mode
+              if b2
+              then
+                match self.layout with
+                | none =>
+                  if budget = 0#u64
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i ← key_state.ATTEMPTS
+                    if self.attempts >= i
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i1 ← lift (UScalar.cast .U128 budget)
+                      let o ← lift (U128.checked_add self.candidates i1)
+                      match o with
+                      | none =>
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      | some v =>
+                        let i2 ← key_state.CANDIDATES
+                        if v > i2
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i3 ← self.attempts + 1#u64
+                          ok (core.result.Result.Ok (),
+                            {
+                              self
+                                with
+                                mode := (some mode),
+                                layout,
+                                attempts := i3,
+                                candidates := v
+                            })
+                | some old_lc =>
+                  let b3 ← key_state.layout_eq old_lc lc
+                  if b3
+                  then
+                    if budget = 0#u64
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i ← key_state.ATTEMPTS
+                      if self.attempts >= i
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i1 ← lift (UScalar.cast .U128 budget)
+                        let o ← lift (U128.checked_add self.candidates i1)
+                        match o with
+                        | none =>
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        | some v =>
+                          let i2 ← key_state.CANDIDATES
+                          if v > i2
+                          then
+                            ok (core.result.Result.Err
+                              key_state.KeyStateError.BudgetExhausted, self)
+                          else
+                            let i3 ← self.attempts + 1#u64
+                            ok (core.result.Result.Ok (),
+                              {
+                                self
+                                  with
+                                  mode := (some mode),
+                                  layout,
+                                  attempts := i3,
+                                  candidates := v
+                              })
+                  else
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.LayoutChanged, self)
+              else
+                ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
+                  self)
+      else
+        let b2 := core.option.Option.is_some layout
+        if b2
+        then
+          ok (core.result.Result.Err key_state.KeyStateError.ModePinned, self)
+        else
+          let b3 := core.option.Option.is_some self.layout
+          if b3
+          then
+            ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
+              self)
+          else
+            match self.mode with
+            | none =>
+              match layout with
+              | none =>
+                if budget = 0#u64
+                then
+                  ok (core.result.Result.Err
+                    key_state.KeyStateError.BudgetExhausted, self)
+                else
+                  let i ← key_state.ATTEMPTS
+                  if self.attempts >= i
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i1 ← lift (UScalar.cast .U128 budget)
+                    let o ← lift (U128.checked_add self.candidates i1)
+                    match o with
+                    | none =>
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    | some v =>
+                      let i2 ← key_state.CANDIDATES
+                      if v > i2
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i3 ← self.attempts + 1#u64
+                        ok (core.result.Result.Ok (),
+                          {
+                            self
+                              with
+                              mode := (some mode),
+                              attempts := i3,
+                              candidates := v
+                          })
+              | some lc =>
+                match self.layout with
+                | none =>
+                  if budget = 0#u64
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i ← key_state.ATTEMPTS
+                    if self.attempts >= i
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i1 ← lift (UScalar.cast .U128 budget)
+                      let o ← lift (U128.checked_add self.candidates i1)
+                      match o with
+                      | none =>
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      | some v =>
+                        let i2 ← key_state.CANDIDATES
+                        if v > i2
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i3 ← self.attempts + 1#u64
+                          ok (core.result.Result.Ok (),
+                            {
+                              self
+                                with
+                                mode := (some mode),
+                                layout,
+                                attempts := i3,
+                                candidates := v
+                            })
+                | some old_lc =>
+                  let b4 ← key_state.layout_eq old_lc lc
+                  if b4
+                  then
+                    if budget = 0#u64
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i ← key_state.ATTEMPTS
+                      if self.attempts >= i
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i1 ← lift (UScalar.cast .U128 budget)
+                        let o ← lift (U128.checked_add self.candidates i1)
+                        match o with
+                        | none =>
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        | some v =>
+                          let i2 ← key_state.CANDIDATES
+                          if v > i2
+                          then
+                            ok (core.result.Result.Err
+                              key_state.KeyStateError.BudgetExhausted, self)
+                          else
+                            let i3 ← self.attempts + 1#u64
+                            ok (core.result.Result.Ok (),
+                              {
+                                self
+                                  with
+                                  mode := (some mode),
+                                  layout,
+                                  attempts := i3,
+                                  candidates := v
+                              })
+                  else
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.LayoutChanged, self)
+            | some old_mode =>
+              let b4 ← key_state.mode_eq old_mode mode
+              if b4
+              then
+                match layout with
+                | none =>
+                  if budget = 0#u64
+                  then
+                    ok (core.result.Result.Err
+                      key_state.KeyStateError.BudgetExhausted, self)
+                  else
+                    let i ← key_state.ATTEMPTS
+                    if self.attempts >= i
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i1 ← lift (UScalar.cast .U128 budget)
+                      let o ← lift (U128.checked_add self.candidates i1)
+                      match o with
+                      | none =>
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      | some v =>
+                        let i2 ← key_state.CANDIDATES
+                        if v > i2
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i3 ← self.attempts + 1#u64
+                          ok (core.result.Result.Ok (),
+                            {
+                              self
+                                with
+                                mode := (some mode),
+                                attempts := i3,
+                                candidates := v
+                            })
+                | some lc =>
+                  match self.layout with
+                  | none =>
+                    if budget = 0#u64
+                    then
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.BudgetExhausted, self)
+                    else
+                      let i ← key_state.ATTEMPTS
+                      if self.attempts >= i
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i1 ← lift (UScalar.cast .U128 budget)
+                        let o ← lift (U128.checked_add self.candidates i1)
+                        match o with
+                        | none =>
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        | some v =>
+                          let i2 ← key_state.CANDIDATES
+                          if v > i2
+                          then
+                            ok (core.result.Result.Err
+                              key_state.KeyStateError.BudgetExhausted, self)
+                          else
+                            let i3 ← self.attempts + 1#u64
+                            ok (core.result.Result.Ok (),
+                              {
+                                self
+                                  with
+                                  mode := (some mode),
+                                  layout,
+                                  attempts := i3,
+                                  candidates := v
+                              })
+                  | some old_lc =>
+                    let b5 ← key_state.layout_eq old_lc lc
+                    if b5
+                    then
+                      if budget = 0#u64
+                      then
+                        ok (core.result.Result.Err
+                          key_state.KeyStateError.BudgetExhausted, self)
+                      else
+                        let i ← key_state.ATTEMPTS
+                        if self.attempts >= i
+                        then
+                          ok (core.result.Result.Err
+                            key_state.KeyStateError.BudgetExhausted, self)
+                        else
+                          let i1 ← lift (UScalar.cast .U128 budget)
+                          let o ← lift (U128.checked_add self.candidates i1)
+                          match o with
+                          | none =>
+                            ok (core.result.Result.Err
+                              key_state.KeyStateError.BudgetExhausted, self)
+                          | some v =>
+                            let i2 ← key_state.CANDIDATES
+                            if v > i2
+                            then
+                              ok (core.result.Result.Err
+                                key_state.KeyStateError.BudgetExhausted, self)
+                            else
+                              let i3 ← self.attempts + 1#u64
+                              ok (core.result.Result.Ok (),
+                                {
+                                  self
+                                    with
+                                    mode := (some mode),
+                                    layout,
+                                    attempts := i3,
+                                    candidates := v
+                                })
+                    else
+                      ok (core.result.Result.Err
+                        key_state.KeyStateError.LayoutChanged, self)
+              else
+                ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
+                  self)
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::record_mac_abort]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 158:4-165:5
+    Visibility: public -/
+def key_state.KeyState.record_mac_abort
+  (self : key_state.KeyState) :
+  Result ((core.result.Result Unit key_state.KeyStateError) ×
+    key_state.KeyState)
+  := do
+  let i ← lift (core.num.U64.saturating_add self.mac_aborts 1#u64)
+  if i >= key_state.MAX_MAC_ABORTS
+  then
+    ok (core.result.Result.Err key_state.KeyStateError.KeyRetired,
+      { self with mac_aborts := i })
+  else ok (core.result.Result.Ok (), { self with mac_aborts := i })
+
+/-- [slh_dsa_aker_core::durability::apply_wal_record]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1117:0-1185:1
+    Visibility: public -/
+def durability.apply_wal_record
+  (st : key_state.KeyState) (rec : durability.WalRecord) :
+  Result ((core.result.Result Unit Std.U8) × key_state.KeyState)
+  := do
+  match rec with
+  | durability.WalRecord.Begin attempts_delta cand_delta mode l c =>
+    if st.mac_aborts >= key_state.MAX_MAC_ABORTS
+    then ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED, st)
+    else
+      if attempts_delta != 1#u64
+      then ok (core.result.Result.Err durability.WAL_ERR_INVALID_RECORD, st)
+      else
+        let o ← durability.decode_wal_mode mode
+        match o with
+        | none =>
+          ok (core.result.Result.Err durability.WAL_ERR_INVALID_RECORD, st)
+        | some m =>
+          let layout ←
+            if l = 0#u8
+            then
+              if c = 0#u8
+              then ok none
+              else
+                do
+                let i ← lift (UScalar.cast .Usize l)
+                let i1 ← lift (UScalar.cast .Usize c)
+                ok (some ({ l := i, c := i1 } : key_state.PrefixLayout))
+            else
+              do
+              let i ← lift (UScalar.cast .Usize l)
+              let i1 ← lift (UScalar.cast .Usize c)
+              ok (some ({ l := i, c := i1 } : key_state.PrefixLayout))
+          let (r, st1) ← key_state.KeyState.begin st m layout cand_delta
+          match r with
+          | core.result.Result.Ok _ => ok (core.result.Result.Ok (), st1)
+          | core.result.Result.Err e =>
+            let i ← durability.key_state_err_to_u8 e
+            ok (core.result.Result.Err i, st1)
+  | durability.WalRecord.Prefix l pv_lo pv_hi =>
+    if st.mac_aborts >= key_state.MAX_MAC_ABORTS
+    then ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED, st)
+    else
+      let i ← lift (UScalar.cast .U64 core.num.U32.MAX)
+      if pv_hi > i
+      then ok (core.result.Result.Err durability.WAL_ERR_INVALID_RECORD, st)
+      else
+        let i1 ← lift (UScalar.cast .Usize l)
+        let i2 ← lift (UScalar.cast .Usize pv_hi)
+        let (r, st1) ← key_state.KeyState.register_prefix st i1 i2 pv_lo
+        match r with
+        | core.result.Result.Ok _ => ok (core.result.Result.Ok (), st1)
+        | core.result.Result.Err e =>
+          let i3 ← durability.key_state_err_to_u8 e
+          ok (core.result.Result.Err i3, st1)
+  | durability.WalRecord.WotsClaim layer tree leaf root =>
+    if st.mac_aborts >= key_state.MAX_MAC_ABORTS
+    then ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED, st)
+    else
+      let i ← lift (UScalar.cast .Usize layer)
+      let s ← lift (Array.to_slice root)
+      let (r, st1) ←
+        key_state.KeyState.reserve_wots st { layer := i, tree, leaf } s
+      match r with
+      | core.result.Result.Ok _ => ok (core.result.Result.Ok (), st1)
+      | core.result.Result.Err e =>
+        let i1 ← durability.key_state_err_to_u8 e
+        ok (core.result.Result.Err i1, st1)
+  | durability.WalRecord.MacAbort =>
+    let (_, st1) ← key_state.KeyState.record_mac_abort st
+    ok (core.result.Result.Ok (), st1)
+
+/-- [slh_dsa_aker_core::durability::root_matches_32]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1192:4-1199:1 -/
+@[rust_loop_body]
+def durability.root_matches_32_loop.body
+  (stored : Slice Std.U8) (expected : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize Bool)
+  := do
+  if i < 32#usize
+  then
+    let i1 ← Slice.index_usize stored i
+    let i2 ← Array.index_usize expected i
+    if i1 != i2
+    then ok (done false)
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done true)
+
+/-- [slh_dsa_aker_core::durability::root_matches_32]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1192:4-1199:1 -/
+@[rust_loop]
+def durability.root_matches_32_loop
+  (stored : Slice Std.U8) (expected : Array Std.U8 32#usize) (i : Std.Usize) :
+  Result Bool
+  := do
+  loop
+    (fun i1 => durability.root_matches_32_loop.body stored expected i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::root_matches_32]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1187:0-1199:1 -/
+def durability.root_matches_32
+  (stored : Slice Std.U8) (expected : Array Std.U8 32#usize) :
+  Result Bool
+  := do
+  let i := Slice.len stored
+  if i != 32#usize
+  then ok false
+  else durability.root_matches_32_loop stored expected 0#usize
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop0.body
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv_lo
+    then
+      ok (done (core.result.Result.Err durability.WAL_ERR_PREFIX_ALREADY_USED))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop0
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i1 => durability.validate_wal_record_loop0.body v pv_lo i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop1.body
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv_lo
+    then
+      ok (done (core.result.Result.Err durability.WAL_ERR_PREFIX_ALREADY_USED))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop1
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i1 => durability.validate_wal_record_loop1.body v pv_lo i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop2.body
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv_lo
+    then
+      ok (done (core.result.Result.Err durability.WAL_ERR_PREFIX_ALREADY_USED))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop2
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i1 => durability.validate_wal_record_loop2.body v pv_lo i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 3:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop3.body
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv_lo
+    then
+      ok (done (core.result.Result.Err durability.WAL_ERR_PREFIX_ALREADY_USED))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 3:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop3
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i1 => durability.validate_wal_record_loop3.body v pv_lo i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 4:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop4.body
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv_lo
+    then
+      ok (done (core.result.Result.Err durability.WAL_ERR_PREFIX_ALREADY_USED))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 4:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop4
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i1 => durability.validate_wal_record_loop4.body v pv_lo i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 5:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop5.body
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i < i1
+  then
+    let i2 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
+    if i2 = pv_lo
+    then
+      ok (done (core.result.Result.Err durability.WAL_ERR_PREFIX_ALREADY_USED))
+    else let i3 ← i + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 5:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1301:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop5
+  (v : alloc.vec.Vec Std.U64) (pv_lo : Std.U64) (i : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i1 => durability.validate_wal_record_loop5.body v pv_lo i1)
+    i
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop body 6:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1324:12-1338:1
+    Visibility: public -/
+@[rust_loop_body]
+def durability.validate_wal_record_loop6.body
+  (v : alloc.vec.Vec key_state.WotsClaim) (root : Array Std.U8 32#usize)
+  (i : Std.Usize) (tree : Std.U64) (leaf : Std.U32) (i1 : Std.Usize) :
+  Result (ControlFlow Std.Usize (core.result.Result Unit Std.U8))
+  := do
+  let i2 := alloc.vec.Vec.len v
+  if i1 < i2
+  then
+    let wc ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        key_state.WotsClaim) v i1
+    let b ← key_state.wots_addr_eq wc.addr { layer := i, tree, leaf }
+    if b
+    then
+      let s := alloc.vec.Vec.deref wc.root
+      let b1 ← durability.root_matches_32 s root
+      if b1
+      then ok (done (core.result.Result.Ok ()))
+      else
+        ok (done (core.result.Result.Err
+          durability.WAL_ERR_WOTS_ROOT_CONFLICT))
+    else let i3 ← i1 + 1#usize
+         ok (cont i3)
+  else ok (done (core.result.Result.Ok ()))
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]: loop 6:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1324:12-1338:1
+    Visibility: public -/
+@[rust_loop]
+def durability.validate_wal_record_loop6
+  (v : alloc.vec.Vec key_state.WotsClaim) (root : Array Std.U8 32#usize)
+  (i : Std.Usize) (tree : Std.U64) (leaf : Std.U32) (i1 : Std.Usize) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  loop
+    (fun i2 => durability.validate_wal_record_loop6.body v root i tree leaf i2)
+    i1
+
+/-- [slh_dsa_aker_core::durability::validate_wal_record]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1202:0-1338:1
+    Visibility: public -/
+def durability.validate_wal_record
+  (st : key_state.KeyState) (rec : durability.WalRecord) :
+  Result (core.result.Result Unit Std.U8)
+  := do
+  match rec with
+  | durability.WalRecord.Begin attempts_delta cand_delta mode l c =>
+    if st.mac_aborts >= key_state.MAX_MAC_ABORTS
+    then ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED)
+    else
+      if attempts_delta != 1#u64
+      then ok (core.result.Result.Err durability.WAL_ERR_INVALID_RECORD)
+      else
+        let o ← durability.decode_wal_mode mode
+        match o with
+        | none => ok (core.result.Result.Err durability.WAL_ERR_INVALID_RECORD)
+        | some m =>
+          let layout ←
+            if l = 0#u8
+            then
+              if c = 0#u8
+              then ok none
+              else
+                do
+                let i ← lift (UScalar.cast .Usize l)
+                let i1 ← lift (UScalar.cast .Usize c)
+                ok (some ({ l := i, c := i1 } : key_state.PrefixLayout))
+            else
+              do
+              let i ← lift (UScalar.cast .Usize l)
+              let i1 ← lift (UScalar.cast .Usize c)
+              ok (some ({ l := i, c := i1 } : key_state.PrefixLayout))
+          let b ← key_state.mode_requires_cached_layers m
+          if b
+          then
+            match layout with
+            | none =>
+              ok (core.result.Result.Err
+                durability.WAL_ERR_MISSING_CACHED_LAYERS)
+            | some lc =>
+              if lc.l = 0#usize
+              then
+                ok (core.result.Result.Err
+                  durability.WAL_ERR_MISSING_CACHED_LAYERS)
+              else
+                if lc.c = 0#usize
+                then
+                  ok (core.result.Result.Err
+                    durability.WAL_ERR_MISSING_CACHED_LAYERS)
+                else
+                  match st.mode with
+                  | none =>
+                    match st.layout with
+                    | none =>
+                      if cand_delta = 0#u64
+                      then
+                        ok (core.result.Result.Err
+                          durability.WAL_ERR_BUDGET_EXHAUSTED)
+                      else
+                        let i ← key_state.ATTEMPTS
+                        if st.attempts >= i
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i1 ← lift (UScalar.cast .U128 cand_delta)
+                          let o1 ← lift (U128.checked_add st.candidates i1)
+                          match o1 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          | some v =>
+                            let i2 ← key_state.CANDIDATES
+                            if v > i2
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else ok (core.result.Result.Ok ())
+                    | some old_lc =>
+                      let b1 ← key_state.layout_eq old_lc lc
+                      if b1
+                      then
+                        if cand_delta = 0#u64
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i ← key_state.ATTEMPTS
+                          if st.attempts >= i
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i1 ← lift (UScalar.cast .U128 cand_delta)
+                            let o1 ← lift (U128.checked_add st.candidates i1)
+                            match o1 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            | some v =>
+                              let i2 ← key_state.CANDIDATES
+                              if v > i2
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else ok (core.result.Result.Ok ())
+                      else
+                        ok (core.result.Result.Err
+                          durability.WAL_ERR_LAYOUT_CHANGED)
+                  | some old_mode =>
+                    let b1 ← key_state.mode_eq old_mode m
+                    if b1
+                    then
+                      match st.layout with
+                      | none =>
+                        if cand_delta = 0#u64
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i ← key_state.ATTEMPTS
+                          if st.attempts >= i
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i1 ← lift (UScalar.cast .U128 cand_delta)
+                            let o1 ← lift (U128.checked_add st.candidates i1)
+                            match o1 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            | some v =>
+                              let i2 ← key_state.CANDIDATES
+                              if v > i2
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else ok (core.result.Result.Ok ())
+                      | some old_lc =>
+                        let b2 ← key_state.layout_eq old_lc lc
+                        if b2
+                        then
+                          if cand_delta = 0#u64
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i ← key_state.ATTEMPTS
+                            if st.attempts >= i
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else
+                              let i1 ← lift (UScalar.cast .U128 cand_delta)
+                              let o1 ←
+                                lift (U128.checked_add st.candidates i1)
+                              match o1 with
+                              | none =>
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              | some v =>
+                                let i2 ← key_state.CANDIDATES
+                                if v > i2
+                                then
+                                  ok (core.result.Result.Err
+                                    durability.WAL_ERR_BUDGET_EXHAUSTED)
+                                else ok (core.result.Result.Ok ())
+                        else
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_LAYOUT_CHANGED)
+                    else
+                      ok (core.result.Result.Err
+                        durability.WAL_ERR_MODE_PINNED)
+          else
+            let b1 ← key_state.mode_eq m key_state.SigningMode.Cached
+            if b1
+            then
+              match layout with
+              | none =>
+                ok (core.result.Result.Err durability.WAL_ERR_LAYOUT_CHANGED)
+              | some lc =>
+                if lc.l = 0#usize
+                then
+                  ok (core.result.Result.Err durability.WAL_ERR_LAYOUT_CHANGED)
+                else
+                  match st.mode with
+                  | none =>
+                    match st.layout with
+                    | none =>
+                      if cand_delta = 0#u64
+                      then
+                        ok (core.result.Result.Err
+                          durability.WAL_ERR_BUDGET_EXHAUSTED)
+                      else
+                        let i ← key_state.ATTEMPTS
+                        if st.attempts >= i
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i1 ← lift (UScalar.cast .U128 cand_delta)
+                          let o1 ← lift (U128.checked_add st.candidates i1)
+                          match o1 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          | some v =>
+                            let i2 ← key_state.CANDIDATES
+                            if v > i2
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else ok (core.result.Result.Ok ())
+                    | some old_lc =>
+                      let b2 ← key_state.layout_eq old_lc lc
+                      if b2
+                      then
+                        if cand_delta = 0#u64
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i ← key_state.ATTEMPTS
+                          if st.attempts >= i
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i1 ← lift (UScalar.cast .U128 cand_delta)
+                            let o1 ← lift (U128.checked_add st.candidates i1)
+                            match o1 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            | some v =>
+                              let i2 ← key_state.CANDIDATES
+                              if v > i2
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else ok (core.result.Result.Ok ())
+                      else
+                        ok (core.result.Result.Err
+                          durability.WAL_ERR_LAYOUT_CHANGED)
+                  | some old_mode =>
+                    let b2 ← key_state.mode_eq old_mode m
+                    if b2
+                    then
+                      match st.layout with
+                      | none =>
+                        if cand_delta = 0#u64
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i ← key_state.ATTEMPTS
+                          if st.attempts >= i
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i1 ← lift (UScalar.cast .U128 cand_delta)
+                            let o1 ← lift (U128.checked_add st.candidates i1)
+                            match o1 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            | some v =>
+                              let i2 ← key_state.CANDIDATES
+                              if v > i2
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else ok (core.result.Result.Ok ())
+                      | some old_lc =>
+                        let b3 ← key_state.layout_eq old_lc lc
+                        if b3
+                        then
+                          if cand_delta = 0#u64
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i ← key_state.ATTEMPTS
+                            if st.attempts >= i
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else
+                              let i1 ← lift (UScalar.cast .U128 cand_delta)
+                              let o1 ←
+                                lift (U128.checked_add st.candidates i1)
+                              match o1 with
+                              | none =>
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              | some v =>
+                                let i2 ← key_state.CANDIDATES
+                                if v > i2
+                                then
+                                  ok (core.result.Result.Err
+                                    durability.WAL_ERR_BUDGET_EXHAUSTED)
+                                else ok (core.result.Result.Ok ())
+                        else
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_LAYOUT_CHANGED)
+                    else
+                      ok (core.result.Result.Err
+                        durability.WAL_ERR_MODE_PINNED)
+            else
+              let b2 := core.option.Option.is_some layout
+              if b2
+              then ok (core.result.Result.Err durability.WAL_ERR_MODE_PINNED)
+              else
+                let b3 := core.option.Option.is_some st.layout
+                if b3
+                then ok (core.result.Result.Err durability.WAL_ERR_MODE_PINNED)
+                else
+                  match st.mode with
+                  | none =>
+                    match layout with
+                    | none =>
+                      if cand_delta = 0#u64
+                      then
+                        ok (core.result.Result.Err
+                          durability.WAL_ERR_BUDGET_EXHAUSTED)
+                      else
+                        let i ← key_state.ATTEMPTS
+                        if st.attempts >= i
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i1 ← lift (UScalar.cast .U128 cand_delta)
+                          let o1 ← lift (U128.checked_add st.candidates i1)
+                          match o1 with
+                          | none =>
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          | some v =>
+                            let i2 ← key_state.CANDIDATES
+                            if v > i2
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else ok (core.result.Result.Ok ())
+                    | some lc =>
+                      match st.layout with
+                      | none =>
+                        if cand_delta = 0#u64
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i ← key_state.ATTEMPTS
+                          if st.attempts >= i
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i1 ← lift (UScalar.cast .U128 cand_delta)
+                            let o1 ← lift (U128.checked_add st.candidates i1)
+                            match o1 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            | some v =>
+                              let i2 ← key_state.CANDIDATES
+                              if v > i2
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else ok (core.result.Result.Ok ())
+                      | some old_lc =>
+                        let b4 ← key_state.layout_eq old_lc lc
+                        if b4
+                        then
+                          if cand_delta = 0#u64
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i ← key_state.ATTEMPTS
+                            if st.attempts >= i
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else
+                              let i1 ← lift (UScalar.cast .U128 cand_delta)
+                              let o1 ←
+                                lift (U128.checked_add st.candidates i1)
+                              match o1 with
+                              | none =>
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              | some v =>
+                                let i2 ← key_state.CANDIDATES
+                                if v > i2
+                                then
+                                  ok (core.result.Result.Err
+                                    durability.WAL_ERR_BUDGET_EXHAUSTED)
+                                else ok (core.result.Result.Ok ())
+                        else
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_LAYOUT_CHANGED)
+                  | some old_mode =>
+                    let b4 ← key_state.mode_eq old_mode m
+                    if b4
+                    then
+                      match layout with
+                      | none =>
+                        if cand_delta = 0#u64
+                        then
+                          ok (core.result.Result.Err
+                            durability.WAL_ERR_BUDGET_EXHAUSTED)
+                        else
+                          let i ← key_state.ATTEMPTS
+                          if st.attempts >= i
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i1 ← lift (UScalar.cast .U128 cand_delta)
+                            let o1 ← lift (U128.checked_add st.candidates i1)
+                            match o1 with
+                            | none =>
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            | some v =>
+                              let i2 ← key_state.CANDIDATES
+                              if v > i2
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else ok (core.result.Result.Ok ())
+                      | some lc =>
+                        match st.layout with
+                        | none =>
+                          if cand_delta = 0#u64
+                          then
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_BUDGET_EXHAUSTED)
+                          else
+                            let i ← key_state.ATTEMPTS
+                            if st.attempts >= i
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else
+                              let i1 ← lift (UScalar.cast .U128 cand_delta)
+                              let o1 ←
+                                lift (U128.checked_add st.candidates i1)
+                              match o1 with
+                              | none =>
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              | some v =>
+                                let i2 ← key_state.CANDIDATES
+                                if v > i2
+                                then
+                                  ok (core.result.Result.Err
+                                    durability.WAL_ERR_BUDGET_EXHAUSTED)
+                                else ok (core.result.Result.Ok ())
+                        | some old_lc =>
+                          let b5 ← key_state.layout_eq old_lc lc
+                          if b5
+                          then
+                            if cand_delta = 0#u64
+                            then
+                              ok (core.result.Result.Err
+                                durability.WAL_ERR_BUDGET_EXHAUSTED)
+                            else
+                              let i ← key_state.ATTEMPTS
+                              if st.attempts >= i
+                              then
+                                ok (core.result.Result.Err
+                                  durability.WAL_ERR_BUDGET_EXHAUSTED)
+                              else
+                                let i1 ← lift (UScalar.cast .U128 cand_delta)
+                                let o1 ←
+                                  lift (U128.checked_add st.candidates i1)
+                                match o1 with
+                                | none =>
+                                  ok (core.result.Result.Err
+                                    durability.WAL_ERR_BUDGET_EXHAUSTED)
+                                | some v =>
+                                  let i2 ← key_state.CANDIDATES
+                                  if v > i2
+                                  then
+                                    ok (core.result.Result.Err
+                                      durability.WAL_ERR_BUDGET_EXHAUSTED)
+                                  else ok (core.result.Result.Ok ())
+                          else
+                            ok (core.result.Result.Err
+                              durability.WAL_ERR_LAYOUT_CHANGED)
+                    else
+                      ok (core.result.Result.Err
+                        durability.WAL_ERR_MODE_PINNED)
+  | durability.WalRecord.Prefix l pv_lo pv_hi =>
+    if st.mac_aborts >= key_state.MAX_MAC_ABORTS
+    then ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED)
+    else
+      let i ← lift (UScalar.cast .U64 core.num.U32.MAX)
+      if pv_hi > i
+      then ok (core.result.Result.Err durability.WAL_ERR_INVALID_RECORD)
+      else
+        let lu ← lift (UScalar.cast .Usize l)
+        let cu ← lift (UScalar.cast .Usize pv_hi)
+        if lu = 0#usize
+        then ok (core.result.Result.Err durability.WAL_ERR_LAYOUT_CHANGED)
+        else
+          match st.mode with
+          | none =>
+            match st.layout with
+            | none =>
+              durability.validate_wal_record_loop0 st.prefixes pv_lo 0#usize
+            | some old_lc =>
+              let b ← key_state.layout_eq old_lc { l := lu, c := cu }
+              if b
+              then
+                durability.validate_wal_record_loop1 st.prefixes pv_lo 0#usize
+              else
+                ok (core.result.Result.Err durability.WAL_ERR_LAYOUT_CHANGED)
+          | some old_mode =>
+            let b ← key_state.mode_eq old_mode key_state.SigningMode.Standard
+            if b
+            then ok (core.result.Result.Err durability.WAL_ERR_MODE_PINNED)
+            else
+              let b1 ← key_state.mode_requires_cached_layers old_mode
+              if b1
+              then
+                if cu = 0#usize
+                then
+                  ok (core.result.Result.Err
+                    durability.WAL_ERR_MISSING_CACHED_LAYERS)
+                else
+                  match st.layout with
+                  | none =>
+                    durability.validate_wal_record_loop2 st.prefixes pv_lo
+                      0#usize
+                  | some old_lc =>
+                    let b2 ← key_state.layout_eq old_lc { l := lu, c := cu }
+                    if b2
+                    then
+                      durability.validate_wal_record_loop3 st.prefixes pv_lo
+                        0#usize
+                    else
+                      ok (core.result.Result.Err
+                        durability.WAL_ERR_LAYOUT_CHANGED)
+              else
+                match st.layout with
+                | none =>
+                  durability.validate_wal_record_loop4 st.prefixes pv_lo
+                    0#usize
+                | some old_lc =>
+                  let b2 ← key_state.layout_eq old_lc { l := lu, c := cu }
+                  if b2
+                  then
+                    durability.validate_wal_record_loop5 st.prefixes pv_lo
+                      0#usize
+                  else
+                    ok (core.result.Result.Err
+                      durability.WAL_ERR_LAYOUT_CHANGED)
+  | durability.WalRecord.WotsClaim layer tree leaf root =>
+    if st.mac_aborts >= key_state.MAX_MAC_ABORTS
+    then ok (core.result.Result.Err durability.WAL_ERR_KEY_RETIRED)
+    else
+      let i ← lift (UScalar.cast .Usize layer)
+      durability.validate_wal_record_loop6 st.wots root i tree leaf 0#usize
+  | durability.WalRecord.MacAbort => ok (core.result.Result.Ok ())
+
+/-- [slh_dsa_aker_core::durability::encode_wal_header]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1341:0-1352:1
+    Visibility: public -/
+def durability.encode_wal_header : Result (Array Std.U8 8#usize) := do
+  let i ← Array.index_usize durability.WAL_HEADER_MAGIC 0#usize
+  let i1 ← Array.index_usize durability.WAL_HEADER_MAGIC 1#usize
+  let i2 ← Array.index_usize durability.WAL_HEADER_MAGIC 2#usize
+  let i3 ← Array.index_usize durability.WAL_HEADER_MAGIC 3#usize
+  ok (Array.make 8#usize [ i, i1, i2, i3, 0#u8, 0#u8, 0#u8, 0#u8 ])
+
+/-- [slh_dsa_aker_core::shake::RATE]
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 4:0-4:28
+    Visibility: public -/
+@[global_simps, irreducible] def shake.RATE : Std.Usize := 136#usize
+
+/-- [slh_dsa_aker_core::keccak::theta_d]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 105:4-108:5
+    Visibility: public -/
+@[rust_loop_body]
+def keccak.theta_d_loop0.body
+  (a : Array Std.U64 25#usize) (parity : Array Std.U64 5#usize) (x : Std.Usize)
+  :
+  Result (ControlFlow ((Array Std.U64 5#usize) × Std.Usize) (Array Std.U64
+    5#usize))
+  := do
+  if x < 5#usize
+  then
+    let i ← Array.index_usize a x
+    let i1 ← x + 5#usize
+    let i2 ← Array.index_usize a i1
+    let i3 ← lift (i ^^^ i2)
+    let i4 ← x + 10#usize
+    let i5 ← Array.index_usize a i4
+    let i6 ← lift (i3 ^^^ i5)
+    let i7 ← x + 15#usize
+    let i8 ← Array.index_usize a i7
+    let i9 ← lift (i6 ^^^ i8)
+    let i10 ← x + 20#usize
+    let i11 ← Array.index_usize a i10
+    let i12 ← lift (i9 ^^^ i11)
+    let a1 ← Array.update parity x i12
+    let x1 ← x + 1#usize
+    ok (cont (a1, x1))
+  else ok (done parity)
+
+/-- [slh_dsa_aker_core::keccak::theta_d]: loop 0:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 105:4-108:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.theta_d_loop0
+  (a : Array Std.U64 25#usize) (parity : Array Std.U64 5#usize) (x : Std.Usize)
+  :
+  Result (Array Std.U64 5#usize)
+  := do
+  loop
+    (fun (parity1, x1) => keccak.theta_d_loop0.body a parity1 x1)
+    (parity, x)
+
+/-- [slh_dsa_aker_core::keccak::theta_d]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 111:4-114:5
+    Visibility: public -/
+@[rust_loop_body]
+def keccak.theta_d_loop1.body
+  (parity : Array Std.U64 5#usize) (d : Array Std.U64 5#usize) (x2 : Std.Usize)
+  :
+  Result (ControlFlow ((Array Std.U64 5#usize) × Std.Usize) (Array Std.U64
+    5#usize))
+  := do
+  if x2 < 5#usize
+  then
+    let i ← x2 + 4#usize
+    let i1 ← i % 5#usize
+    let i2 ← Array.index_usize parity i1
+    let i3 ← x2 + 1#usize
+    let i4 ← i3 % 5#usize
+    let i5 ← Array.index_usize parity i4
+    let i6 ← lift (core.num.U64.rotate_left i5 1#u32)
+    let i7 ← lift (i2 ^^^ i6)
+    let a ← Array.update d x2 i7
+    ok (cont (a, i3))
+  else ok (done d)
+
+/-- [slh_dsa_aker_core::keccak::theta_d]: loop 1:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 111:4-114:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.theta_d_loop1
+  (parity : Array Std.U64 5#usize) (d : Array Std.U64 5#usize) (x2 : Std.Usize)
+  :
+  Result (Array Std.U64 5#usize)
+  := do
+  loop
+    (fun (d1, x21) => keccak.theta_d_loop1.body parity d1 x21)
+    (d, x2)
+
+/-- [slh_dsa_aker_core::keccak::theta_d]:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 102:0-116:1
+    Visibility: public -/
+def keccak.theta_d
+  (a : Array Std.U64 25#usize) : Result (Array Std.U64 5#usize) := do
+  let parity := Array.repeat 5#usize 0#u64
+  let parity1 ← keccak.theta_d_loop0 a parity 0#usize
+  let d := Array.repeat 5#usize 0#u64
+  keccak.theta_d_loop1 parity1 d 0#usize
+
+/-- [slh_dsa_aker_core::keccak::chi]:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 71:0-99:1
+    Visibility: public -/
+def keccak.chi
+  (b : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  let i ← Array.index_usize b 0#usize
+  let i1 ← Array.index_usize b 1#usize
+  let i2 ← lift (~~~ i1)
+  let i3 ← Array.index_usize b 2#usize
+  let i4 ← lift (i2 &&& i3)
+  let i5 ← lift (i ^^^ i4)
+  let i6 ← lift (~~~ i3)
+  let i7 ← Array.index_usize b 3#usize
+  let i8 ← lift (i6 &&& i7)
+  let i9 ← lift (i1 ^^^ i8)
+  let i10 ← lift (~~~ i7)
+  let i11 ← Array.index_usize b 4#usize
+  let i12 ← lift (i10 &&& i11)
+  let i13 ← lift (i3 ^^^ i12)
+  let i14 ← lift (~~~ i11)
+  let i15 ← lift (i14 &&& i)
+  let i16 ← lift (i7 ^^^ i15)
+  let i17 ← lift (~~~ i)
+  let i18 ← lift (i17 &&& i1)
+  let i19 ← lift (i11 ^^^ i18)
+  let i20 ← Array.index_usize b 5#usize
+  let i21 ← Array.index_usize b 6#usize
+  let i22 ← lift (~~~ i21)
+  let i23 ← Array.index_usize b 7#usize
+  let i24 ← lift (i22 &&& i23)
+  let i25 ← lift (i20 ^^^ i24)
+  let i26 ← lift (~~~ i23)
+  let i27 ← Array.index_usize b 8#usize
+  let i28 ← lift (i26 &&& i27)
+  let i29 ← lift (i21 ^^^ i28)
+  let i30 ← lift (~~~ i27)
+  let i31 ← Array.index_usize b 9#usize
+  let i32 ← lift (i30 &&& i31)
+  let i33 ← lift (i23 ^^^ i32)
+  let i34 ← lift (~~~ i31)
+  let i35 ← lift (i34 &&& i20)
+  let i36 ← lift (i27 ^^^ i35)
+  let i37 ← lift (~~~ i20)
+  let i38 ← lift (i37 &&& i21)
+  let i39 ← lift (i31 ^^^ i38)
+  let i40 ← Array.index_usize b 10#usize
+  let i41 ← Array.index_usize b 11#usize
+  let i42 ← lift (~~~ i41)
+  let i43 ← Array.index_usize b 12#usize
+  let i44 ← lift (i42 &&& i43)
+  let i45 ← lift (i40 ^^^ i44)
+  let i46 ← lift (~~~ i43)
+  let i47 ← Array.index_usize b 13#usize
+  let i48 ← lift (i46 &&& i47)
+  let i49 ← lift (i41 ^^^ i48)
+  let i50 ← lift (~~~ i47)
+  let i51 ← Array.index_usize b 14#usize
+  let i52 ← lift (i50 &&& i51)
+  let i53 ← lift (i43 ^^^ i52)
+  let i54 ← lift (~~~ i51)
+  let i55 ← lift (i54 &&& i40)
+  let i56 ← lift (i47 ^^^ i55)
+  let i57 ← lift (~~~ i40)
+  let i58 ← lift (i57 &&& i41)
+  let i59 ← lift (i51 ^^^ i58)
+  let i60 ← Array.index_usize b 15#usize
+  let i61 ← Array.index_usize b 16#usize
+  let i62 ← lift (~~~ i61)
+  let i63 ← Array.index_usize b 17#usize
+  let i64 ← lift (i62 &&& i63)
+  let i65 ← lift (i60 ^^^ i64)
+  let i66 ← lift (~~~ i63)
+  let i67 ← Array.index_usize b 18#usize
+  let i68 ← lift (i66 &&& i67)
+  let i69 ← lift (i61 ^^^ i68)
+  let i70 ← lift (~~~ i67)
+  let i71 ← Array.index_usize b 19#usize
+  let i72 ← lift (i70 &&& i71)
+  let i73 ← lift (i63 ^^^ i72)
+  let i74 ← lift (~~~ i71)
+  let i75 ← lift (i74 &&& i60)
+  let i76 ← lift (i67 ^^^ i75)
+  let i77 ← lift (~~~ i60)
+  let i78 ← lift (i77 &&& i61)
+  let i79 ← lift (i71 ^^^ i78)
+  let i80 ← Array.index_usize b 20#usize
+  let i81 ← Array.index_usize b 21#usize
+  let i82 ← lift (~~~ i81)
+  let i83 ← Array.index_usize b 22#usize
+  let i84 ← lift (i82 &&& i83)
+  let i85 ← lift (i80 ^^^ i84)
+  let i86 ← lift (~~~ i83)
+  let i87 ← Array.index_usize b 23#usize
+  let i88 ← lift (i86 &&& i87)
+  let i89 ← lift (i81 ^^^ i88)
+  let i90 ← lift (~~~ i87)
+  let i91 ← Array.index_usize b 24#usize
+  let i92 ← lift (i90 &&& i91)
+  let i93 ← lift (i83 ^^^ i92)
+  let i94 ← lift (~~~ i91)
+  let i95 ← lift (i94 &&& i80)
+  let i96 ← lift (i87 ^^^ i95)
+  let i97 ← lift (~~~ i80)
+  let i98 ← lift (i97 &&& i81)
+  let i99 ← lift (i91 ^^^ i98)
+  ok
+    (Array.make 25#usize [
+      i5, i9, i13, i16, i19, i25, i29, i33, i36, i39, i45, i49, i53, i56, i59,
+      i65, i69, i73, i76, i79, i85, i89, i93, i96, i99
+      ])
+
+/-- [slh_dsa_aker_core::keccak::rho_pi]:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 40:0-68:1
+    Visibility: public -/
+def keccak.rho_pi
+  (a : Array Std.U64 25#usize) (d : Array Std.U64 5#usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  let i ← Array.index_usize a 0#usize
+  let i1 ← Array.index_usize d 0#usize
+  let i2 ← lift (i ^^^ i1)
+  let i3 ← lift (core.num.U64.rotate_left i2 0#u32)
+  let i4 ← Array.index_usize a 6#usize
+  let i5 ← Array.index_usize d 1#usize
+  let i6 ← lift (i4 ^^^ i5)
+  let i7 ← lift (core.num.U64.rotate_left i6 44#u32)
+  let i8 ← Array.index_usize a 12#usize
+  let i9 ← Array.index_usize d 2#usize
+  let i10 ← lift (i8 ^^^ i9)
+  let i11 ← lift (core.num.U64.rotate_left i10 43#u32)
+  let i12 ← Array.index_usize a 18#usize
+  let i13 ← Array.index_usize d 3#usize
+  let i14 ← lift (i12 ^^^ i13)
+  let i15 ← lift (core.num.U64.rotate_left i14 21#u32)
+  let i16 ← Array.index_usize a 24#usize
+  let i17 ← Array.index_usize d 4#usize
+  let i18 ← lift (i16 ^^^ i17)
+  let i19 ← lift (core.num.U64.rotate_left i18 14#u32)
+  let i20 ← Array.index_usize a 3#usize
+  let i21 ← lift (i20 ^^^ i13)
+  let i22 ← lift (core.num.U64.rotate_left i21 28#u32)
+  let i23 ← Array.index_usize a 9#usize
+  let i24 ← lift (i23 ^^^ i17)
+  let i25 ← lift (core.num.U64.rotate_left i24 20#u32)
+  let i26 ← Array.index_usize a 10#usize
+  let i27 ← lift (i26 ^^^ i1)
+  let i28 ← lift (core.num.U64.rotate_left i27 3#u32)
+  let i29 ← Array.index_usize a 16#usize
+  let i30 ← lift (i29 ^^^ i5)
+  let i31 ← lift (core.num.U64.rotate_left i30 45#u32)
+  let i32 ← Array.index_usize a 22#usize
+  let i33 ← lift (i32 ^^^ i9)
+  let i34 ← lift (core.num.U64.rotate_left i33 61#u32)
+  let i35 ← Array.index_usize a 1#usize
+  let i36 ← lift (i35 ^^^ i5)
+  let i37 ← lift (core.num.U64.rotate_left i36 1#u32)
+  let i38 ← Array.index_usize a 7#usize
+  let i39 ← lift (i38 ^^^ i9)
+  let i40 ← lift (core.num.U64.rotate_left i39 6#u32)
+  let i41 ← Array.index_usize a 13#usize
+  let i42 ← lift (i41 ^^^ i13)
+  let i43 ← lift (core.num.U64.rotate_left i42 25#u32)
+  let i44 ← Array.index_usize a 19#usize
+  let i45 ← lift (i44 ^^^ i17)
+  let i46 ← lift (core.num.U64.rotate_left i45 8#u32)
+  let i47 ← Array.index_usize a 20#usize
+  let i48 ← lift (i47 ^^^ i1)
+  let i49 ← lift (core.num.U64.rotate_left i48 18#u32)
+  let i50 ← Array.index_usize a 4#usize
+  let i51 ← lift (i50 ^^^ i17)
+  let i52 ← lift (core.num.U64.rotate_left i51 27#u32)
+  let i53 ← Array.index_usize a 5#usize
+  let i54 ← lift (i53 ^^^ i1)
+  let i55 ← lift (core.num.U64.rotate_left i54 36#u32)
+  let i56 ← Array.index_usize a 11#usize
+  let i57 ← lift (i56 ^^^ i5)
+  let i58 ← lift (core.num.U64.rotate_left i57 10#u32)
+  let i59 ← Array.index_usize a 17#usize
+  let i60 ← lift (i59 ^^^ i9)
+  let i61 ← lift (core.num.U64.rotate_left i60 15#u32)
+  let i62 ← Array.index_usize a 23#usize
+  let i63 ← lift (i62 ^^^ i13)
+  let i64 ← lift (core.num.U64.rotate_left i63 56#u32)
+  let i65 ← Array.index_usize a 2#usize
+  let i66 ← lift (i65 ^^^ i9)
+  let i67 ← lift (core.num.U64.rotate_left i66 62#u32)
+  let i68 ← Array.index_usize a 8#usize
+  let i69 ← lift (i68 ^^^ i13)
+  let i70 ← lift (core.num.U64.rotate_left i69 55#u32)
+  let i71 ← Array.index_usize a 14#usize
+  let i72 ← lift (i71 ^^^ i17)
+  let i73 ← lift (core.num.U64.rotate_left i72 39#u32)
+  let i74 ← Array.index_usize a 15#usize
+  let i75 ← lift (i74 ^^^ i1)
+  let i76 ← lift (core.num.U64.rotate_left i75 41#u32)
+  let i77 ← Array.index_usize a 21#usize
+  let i78 ← lift (i77 ^^^ i5)
+  let i79 ← lift (core.num.U64.rotate_left i78 2#u32)
+  ok
+    (Array.make 25#usize [
+      i3, i7, i11, i15, i19, i22, i25, i28, i31, i34, i37, i40, i43, i46, i49,
+      i52, i55, i58, i61, i64, i67, i70, i73, i76, i79
+      ])
+
+/-- [slh_dsa_aker_core::keccak::round]:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 119:0-125:1
+    Visibility: public -/
+def keccak.round
+  (a : Array Std.U64 25#usize) (rc : Std.U64) :
+  Result (Array Std.U64 25#usize)
+  := do
+  let d ← keccak.theta_d a
+  let b ← keccak.rho_pi a d
+  let out ← keccak.chi b
+  let i ← Array.index_usize out 0#usize
+  let i1 ← lift (i ^^^ rc)
+  Array.update out 0#usize i1
+
+/-- [slh_dsa_aker_core::keccak::RC]
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 4:0-29:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def keccak.RC : Array Std.U64 24#usize :=
+  Array.make 24#usize [
+    1#u64, 32898#u64, 9223372036854808714#u64, 9223372039002292224#u64,
+    32907#u64, 2147483649#u64, 9223372039002292353#u64,
+    9223372036854808585#u64, 138#u64, 136#u64, 2147516425#u64, 2147483658#u64,
+    2147516555#u64, 9223372036854775947#u64, 9223372036854808713#u64,
+    9223372036854808579#u64, 9223372036854808578#u64, 9223372036854775936#u64,
+    32778#u64, 9223372039002259466#u64, 9223372039002292353#u64,
+    9223372036854808704#u64, 2147483649#u64, 9223372039002292232#u64
+    ]
+
+/-- [slh_dsa_aker_core::keccak::permute]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 131:4-134:5
+    Visibility: public -/
+@[rust_loop_body]
+def keccak.permute_loop.body
+  (a : Array Std.U64 25#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 25#usize) × Std.Usize) (Array Std.U64
+    25#usize))
+  := do
+  if i < 24#usize
+  then
+    let i1 ← Array.index_usize keccak.RC i
+    let a1 ← keccak.round a i1
+    let i2 ← i + 1#usize
+    ok (cont (a1, i2))
+  else ok (done a)
+
+/-- [slh_dsa_aker_core::keccak::permute]: loop 0:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 131:4-134:5
+    Visibility: public -/
+@[rust_loop]
+def keccak.permute_loop
+  (a : Array Std.U64 25#usize) (i : Std.Usize) :
+  Result (Array Std.U64 25#usize)
+  := do
+  loop
+    (fun (a1, i1) => keccak.permute_loop.body a1 i1)
+    (a, i)
+
+/-- [slh_dsa_aker_core::keccak::permute]:
+    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 128:0-136:1
+    Visibility: public -/
+@[reducible]
+def keccak.permute
+  (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
+  keccak.permute_loop state 0#usize
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 46:8-54:9
+    Visibility: public -/
+@[rust_loop_body]
+def shake.Sponge.finish_loop.body
+  (a : Array Std.U64 25#usize) (out : Slice Std.U8) (pos : Std.Usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 25#usize) × (Slice Std.U8) × Std.Usize
+    × Std.Usize) (Slice Std.U8))
+  := do
+  let i1 := Slice.len out
+  if i < i1
+  then
+    let (a1, pos1) ←
+      if pos = shake.RATE
+      then do
+           let a2 ← keccak.permute a
+           ok (a2, 0#usize)
+      else ok (a, pos)
+    let i2 ← pos1 / 8#usize
+    let i3 ← Array.index_usize a1 i2
+    let i4 ← pos1 % 8#usize
+    let i5 ← 8#usize * i4
+    let i6 ← i3 >>> i5
+    let i7 ← lift (UScalar.cast .U8 i6)
+    let s ← Slice.update out i i7
+    let pos2 ← pos1 + 1#usize
+    let i8 ← i + 1#usize
+    ok (cont (a1, s, pos2, i8))
+  else ok (done out)
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]: loop 0:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 46:8-54:9
+    Visibility: public -/
+@[rust_loop]
+def shake.Sponge.finish_loop
+  (a : Array Std.U64 25#usize) (out : Slice Std.U8) (pos : Std.Usize)
+  (i : Std.Usize) :
+  Result (Slice Std.U8)
+  := do
+  loop
+    (fun (a1, out1, pos1, i1) => shake.Sponge.finish_loop.body a1 out1 pos1 i1)
+    (a, out, pos, i)
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 40:4-55:5
+    Visibility: public -/
+def shake.Sponge.finish
+  (self : shake.Sponge) (out : Slice Std.U8) : Result (Slice Std.U8) := do
+  let i ← self.pos % 8#usize
+  let i1 ← 8#usize * i
+  let i2 ← 31#u64 <<< i1
+  let i3 ← self.pos / 8#usize
+  let i4 ← Array.index_usize self.lanes i3
+  let i5 ← lift (i4 ^^^ i2)
+  let a ← Array.update self.lanes i3 i5
+  let i6 ← 1#u64 <<< 63#i32
+  let i7 ← shake.RATE / 8#usize
+  let i8 ← i7 - 1#usize
+  let i9 ← Array.index_usize a i8
+  let i10 ← lift (i9 ^^^ i6)
+  let a1 ← Array.update a i8 i10
+  let a2 ← keccak.permute a1
+  shake.Sponge.finish_loop a2 out 0#usize 0#usize
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 22:8-30:9
+    Visibility: public -/
+@[rust_loop_body]
+def shake.Sponge.absorb_loop.body
+  (data : Slice Std.U8) (self : shake.Sponge) (i : Std.Usize) :
+  Result (ControlFlow (shake.Sponge × Std.Usize) shake.Sponge)
+  := do
+  let i1 := Slice.len data
+  if i < i1
+  then
+    let i2 ← Slice.index_usize data i
+    let i3 ← lift (UScalar.cast .U64 i2)
+    let i4 ← self.pos % 8#usize
+    let i5 ← 8#usize * i4
+    let i6 ← i3 <<< i5
+    let i7 ← self.pos / 8#usize
+    let i8 ← Array.index_usize self.lanes i7
+    let i9 ← lift (i8 ^^^ i6)
+    let (_, index_mut_back) ← Array.index_mut_usize self.lanes i7
+    let i10 ← self.pos + 1#usize
+    let (a, i11) ←
+      if i10 = shake.RATE
+      then
+        do
+        let a1 := index_mut_back i9
+        let a2 ← keccak.permute a1
+        ok (a2, 0#usize)
+      else let a1 := index_mut_back i9
+           ok (a1, i10)
+    let i12 ← i + 1#usize
+    ok (cont ({ lanes := a, pos := i11 }, i12))
+  else ok (done self)
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]: loop 0:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 22:8-30:9
+    Visibility: public -/
+@[rust_loop]
+def shake.Sponge.absorb_loop
+  (self : shake.Sponge) (data : Slice Std.U8) (i : Std.Usize) :
+  Result shake.Sponge
+  := do
+  loop
+    (fun (self1, i1) => shake.Sponge.absorb_loop.body data self1 i1)
+    (self, i)
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 20:4-31:5
+    Visibility: public -/
+@[reducible]
+def shake.Sponge.absorb
+  (self : shake.Sponge) (data : Slice Std.U8) : Result shake.Sponge := do
+  shake.Sponge.absorb_loop self data 0#usize
+
+/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::new]:
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 13:4-18:5
+    Visibility: public -/
+def shake.Sponge.new : Result shake.Sponge := do
+  let a := Array.repeat 25#usize 0#u64
+  ok { lanes := a, pos := 0#usize }
+
+/-- [slh_dsa_aker_core::durability::wal_frame_checksum]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1354:0-1361:1 -/
+def durability.wal_frame_checksum
+  (body : Array Std.U8 60#usize) : Result (Array Std.U8 16#usize) := do
+  let sp ← shake.Sponge.new
+  let s ← lift (Array.to_slice durability.WAL_CHECKSUM_DOMAIN)
+  let sp1 ← shake.Sponge.absorb sp s
+  let s1 ← lift (Array.to_slice body)
+  let sp2 ← shake.Sponge.absorb sp1 s1
+  let tag := Array.repeat 16#usize 0#u8
+  let (s2, to_slice_mut_back) ← lift (Array.to_slice_mut tag)
+  let s3 ← shake.Sponge.finish sp2 s2
+  ok (to_slice_mut_back s3)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1382:4-1385:5 -/
+@[rust_loop_body]
+def durability.assemble_wal_frame_loop0.body
+  (rec_bytes : Array Std.U8 48#usize) (body : Array Std.U8 60#usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 60#usize) × Std.Usize) (Array Std.U8
+    60#usize))
+  := do
+  if i < durability.WAL_RECORD_LEN
+  then
+    let i1 ← Array.index_usize rec_bytes i
+    let i2 ← 12#usize + i
+    let a ← Array.update body i2 i1
+    let i3 ← i + 1#usize
+    ok (cont (a, i3))
+  else ok (done body)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1382:4-1385:5 -/
+@[rust_loop]
+def durability.assemble_wal_frame_loop0
+  (rec_bytes : Array Std.U8 48#usize) (body : Array Std.U8 60#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 60#usize)
+  := do
+  loop
+    (fun (body1, i1) => durability.assemble_wal_frame_loop0.body rec_bytes
+      body1 i1)
+    (body, i)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1389:4-1392:5 -/
+@[rust_loop_body]
+def durability.assemble_wal_frame_loop1.body
+  (body : Array Std.U8 60#usize) (frame : Array Std.U8 76#usize)
+  (j : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 76#usize) × Std.Usize) (Array Std.U8
+    76#usize))
+  := do
+  if j < 60#usize
+  then
+    let i ← Array.index_usize body j
+    let a ← Array.update frame j i
+    let j1 ← j + 1#usize
+    ok (cont (a, j1))
+  else ok (done frame)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1389:4-1392:5 -/
+@[rust_loop]
+def durability.assemble_wal_frame_loop1
+  (body : Array Std.U8 60#usize) (frame : Array Std.U8 76#usize)
+  (j : Std.Usize) :
+  Result (Array Std.U8 76#usize)
+  := do
+  loop
+    (fun (frame1, j1) => durability.assemble_wal_frame_loop1.body body frame1
+      j1)
+    (frame, j)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]: loop body 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1394:4-1397:5 -/
+@[rust_loop_body]
+def durability.assemble_wal_frame_loop2.body
+  (tag : Array Std.U8 16#usize) (frame : Array Std.U8 76#usize) (k : Std.Usize)
+  :
+  Result (ControlFlow ((Array Std.U8 76#usize) × Std.Usize) (Array Std.U8
+    76#usize))
+  := do
+  if k < durability.WAL_CHECKSUM_LEN
+  then
+    let i ← Array.index_usize tag k
+    let i1 ← 60#usize + k
+    let a ← Array.update frame i1 i
+    let k1 ← k + 1#usize
+    ok (cont (a, k1))
+  else ok (done frame)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]: loop 2:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1394:4-1397:5 -/
+@[rust_loop]
+def durability.assemble_wal_frame_loop2
+  (tag : Array Std.U8 16#usize) (frame : Array Std.U8 76#usize) (k : Std.Usize)
+  :
+  Result (Array Std.U8 76#usize)
+  := do
+  loop
+    (fun (frame1, k1) => durability.assemble_wal_frame_loop2.body tag frame1
+      k1)
+    (frame, k)
+
+/-- [slh_dsa_aker_core::durability::assemble_wal_frame]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1363:0-1399:1 -/
+def durability.assemble_wal_frame
+  (magic : Array Std.U8 4#usize) (revision : Std.U64)
+  (rec_bytes : Array Std.U8 48#usize) :
+  Result (Array Std.U8 76#usize)
+  := do
+  let body := Array.repeat 60#usize 0#u8
+  let i ← Array.index_usize magic 0#usize
+  let body1 ← Array.update body 0#usize i
+  let i1 ← Array.index_usize magic 1#usize
+  let body2 ← Array.update body1 1#usize i1
+  let i2 ← Array.index_usize magic 2#usize
+  let body3 ← Array.update body2 2#usize i2
+  let i3 ← Array.index_usize magic 3#usize
+  let body4 ← Array.update body3 3#usize i3
+  let i4 ← lift (UScalar.cast .U8 revision)
+  let body5 ← Array.update body4 4#usize i4
+  let i5 ← revision >>> 8#i32
+  let i6 ← lift (UScalar.cast .U8 i5)
+  let body6 ← Array.update body5 5#usize i6
+  let i7 ← revision >>> 16#i32
+  let i8 ← lift (UScalar.cast .U8 i7)
+  let body7 ← Array.update body6 6#usize i8
+  let i9 ← revision >>> 24#i32
+  let i10 ← lift (UScalar.cast .U8 i9)
+  let body8 ← Array.update body7 7#usize i10
+  let i11 ← revision >>> 32#i32
+  let i12 ← lift (UScalar.cast .U8 i11)
+  let body9 ← Array.update body8 8#usize i12
+  let i13 ← revision >>> 40#i32
+  let i14 ← lift (UScalar.cast .U8 i13)
+  let body10 ← Array.update body9 9#usize i14
+  let i15 ← revision >>> 48#i32
+  let i16 ← lift (UScalar.cast .U8 i15)
+  let body11 ← Array.update body10 10#usize i16
+  let i17 ← revision >>> 56#i32
+  let i18 ← lift (UScalar.cast .U8 i17)
+  let a ← Array.update body11 11#usize i18
+  let body12 ← durability.assemble_wal_frame_loop0 rec_bytes a 0#usize
+  let tag ← durability.wal_frame_checksum body12
+  let frame := Array.repeat 76#usize 0#u8
+  let frame1 ← durability.assemble_wal_frame_loop1 body12 frame 0#usize
+  durability.assemble_wal_frame_loop2 tag frame1 0#usize
+
+/-- [slh_dsa_aker_core::durability::encode_wal_frame]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1402:0-1405:1
+    Visibility: public -/
+def durability.encode_wal_frame
+  (revision : Std.U64) (rec : durability.WalRecord) :
+  Result (Array Std.U8 76#usize)
+  := do
+  let rec_bytes ← durability.encode_wal_record rec
+  durability.assemble_wal_frame durability.WAL_FRAME_MAGIC revision rec_bytes
+
+/-- [slh_dsa_aker_core::durability::encode_wal_rev_frame]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1408:0-1411:1
+    Visibility: public -/
+def durability.encode_wal_rev_frame
+  (revision : Std.U64) : Result (Array Std.U8 76#usize) := do
+  let zero_rec := Array.repeat 48#usize 0#u8
+  durability.assemble_wal_frame durability.WAL_REV_FRAME_MAGIC revision
+    zero_rec
+
+/-- [slh_dsa_aker_core::durability::verify_wal_frame_checksum]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1416:4-1419:5 -/
+@[rust_loop_body]
+def durability.verify_wal_frame_checksum_loop0.body
+  (frame : Array Std.U8 76#usize) (body : Array Std.U8 60#usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 60#usize) × Std.Usize) (Array Std.U8
+    60#usize))
+  := do
+  if i < 60#usize
+  then
+    let i1 ← Array.index_usize frame i
+    let a ← Array.update body i i1
+    let i2 ← i + 1#usize
+    ok (cont (a, i2))
+  else ok (done body)
+
+/-- [slh_dsa_aker_core::durability::verify_wal_frame_checksum]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1416:4-1419:5 -/
+@[rust_loop]
+def durability.verify_wal_frame_checksum_loop0
+  (frame : Array Std.U8 76#usize) (body : Array Std.U8 60#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 60#usize)
+  := do
+  loop
+    (fun (body1, i1) => durability.verify_wal_frame_checksum_loop0.body frame
+      body1 i1)
+    (body, i)
+
+/-- [slh_dsa_aker_core::durability::verify_wal_frame_checksum]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1423:4-1426:5 -/
+@[rust_loop_body]
+def durability.verify_wal_frame_checksum_loop1.body
+  (frame : Array Std.U8 76#usize) (expected : Array Std.U8 16#usize)
+  (diff : Std.U8) (k : Std.Usize) :
+  Result (ControlFlow (Std.U8 × Std.Usize) Std.U8)
+  := do
+  if k < durability.WAL_CHECKSUM_LEN
+  then
+    let i ← 60#usize + k
+    let i1 ← Array.index_usize frame i
+    let i2 ← Array.index_usize expected k
+    let i3 ← lift (i1 ^^^ i2)
+    let diff1 ← lift (diff ||| i3)
+    let k1 ← k + 1#usize
+    ok (cont (diff1, k1))
+  else ok (done diff)
+
+/-- [slh_dsa_aker_core::durability::verify_wal_frame_checksum]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1423:4-1426:5 -/
+@[rust_loop]
+def durability.verify_wal_frame_checksum_loop1
+  (frame : Array Std.U8 76#usize) (expected : Array Std.U8 16#usize)
+  (diff : Std.U8) (k : Std.Usize) :
+  Result Std.U8
+  := do
+  loop
+    (fun (diff1, k1) => durability.verify_wal_frame_checksum_loop1.body frame
+      expected diff1 k1)
+    (diff, k)
+
+/-- [slh_dsa_aker_core::durability::verify_wal_frame_checksum]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1413:0-1428:1 -/
+def durability.verify_wal_frame_checksum
+  (frame : Array Std.U8 76#usize) : Result Bool := do
+  let body := Array.repeat 60#usize 0#u8
+  let body1 ← durability.verify_wal_frame_checksum_loop0 frame body 0#usize
+  let expected ← durability.wal_frame_checksum body1
+  let diff ←
+    durability.verify_wal_frame_checksum_loop1 frame expected 0#u8 0#usize
+  ok (diff = 0#u8)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_frame]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1448:4-1451:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.decode_wal_frame_loop.body
+  (frame : Array Std.U8 76#usize) (rec_buf : Array Std.U8 48#usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 48#usize) × Std.Usize) (Array Std.U8
+    48#usize))
+  := do
+  if i < durability.WAL_RECORD_LEN
+  then
+    let i1 ← 12#usize + i
+    let i2 ← Array.index_usize frame i1
+    let a ← Array.update rec_buf i i2
+    let i3 ← i + 1#usize
+    ok (cont (a, i3))
+  else ok (done rec_buf)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_frame]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1448:4-1451:5
+    Visibility: public -/
+@[rust_loop]
+def durability.decode_wal_frame_loop
+  (frame : Array Std.U8 76#usize) (rec_buf : Array Std.U8 48#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 48#usize)
+  := do
+  loop
+    (fun (rec_buf1, i1) => durability.decode_wal_frame_loop.body frame rec_buf1
+      i1)
+    (rec_buf, i)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_frame]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1432:0-1457:1
+    Visibility: public -/
+def durability.decode_wal_frame
+  (frame : Array Std.U8 76#usize) :
+  Result (core.result.Result (Std.U64 × durability.WalRecord)
+    durability.DurabilityError)
+  := do
+  let i ← Array.index_usize frame 0#usize
+  let i1 ← Array.index_usize durability.WAL_FRAME_MAGIC 0#usize
+  if i != i1
+  then ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+  else
+    let i2 ← Array.index_usize frame 1#usize
+    let i3 ← Array.index_usize durability.WAL_FRAME_MAGIC 1#usize
+    if i2 != i3
+    then ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+    else
+      let i4 ← Array.index_usize frame 2#usize
+      let i5 ← Array.index_usize durability.WAL_FRAME_MAGIC 2#usize
+      if i4 != i5
+      then ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+      else
+        let i6 ← Array.index_usize frame 3#usize
+        let i7 ← Array.index_usize durability.WAL_FRAME_MAGIC 3#usize
+        if i6 != i7
+        then ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+        else
+          let b ← durability.verify_wal_frame_checksum frame
+          if b
+          then
+            let i8 ← Array.index_usize frame 4#usize
+            let i9 ← Array.index_usize frame 5#usize
+            let i10 ← Array.index_usize frame 6#usize
+            let i11 ← Array.index_usize frame 7#usize
+            let i12 ← Array.index_usize frame 8#usize
+            let i13 ← Array.index_usize frame 9#usize
+            let i14 ← Array.index_usize frame 10#usize
+            let i15 ← Array.index_usize frame 11#usize
+            let rev ← durability.read_u64_le i8 i9 i10 i11 i12 i13 i14 i15
+            let rec_buf := Array.repeat 48#usize 0#u8
+            let rec_buf1 ←
+              durability.decode_wal_frame_loop frame rec_buf 0#usize
+            let r ← durability.decode_wal_record rec_buf1
+            match r with
+            | core.result.Result.Ok r1 => ok (core.result.Result.Ok (rev, r1))
+            | core.result.Result.Err e => ok (core.result.Result.Err e)
+          else
+            ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_tail_revision]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1478:8-1481:9
+    Visibility: public -/
+@[rust_loop_body]
+def durability.decode_wal_tail_revision_loop0.body
+  (frame : Array Std.U8 76#usize) (rec_buf : Array Std.U8 48#usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 48#usize) × Std.Usize) (Array Std.U8
+    48#usize))
+  := do
+  if i < durability.WAL_RECORD_LEN
+  then
+    let i1 ← 12#usize + i
+    let i2 ← Array.index_usize frame i1
+    let a ← Array.update rec_buf i i2
+    let i3 ← i + 1#usize
+    ok (cont (a, i3))
+  else ok (done rec_buf)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_tail_revision]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1478:8-1481:9
+    Visibility: public -/
+@[rust_loop]
+def durability.decode_wal_tail_revision_loop0
+  (frame : Array Std.U8 76#usize) (rec_buf : Array Std.U8 48#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 48#usize)
+  := do
+  loop
+    (fun (rec_buf1, i1) => durability.decode_wal_tail_revision_loop0.body frame
+      rec_buf1 i1)
+    (rec_buf, i)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_tail_revision]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1478:8-1481:9
+    Visibility: public -/
+@[rust_loop_body]
+def durability.decode_wal_tail_revision_loop1.body
+  (frame : Array Std.U8 76#usize) (rec_buf : Array Std.U8 48#usize)
+  (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 48#usize) × Std.Usize) (Array Std.U8
+    48#usize))
+  := do
+  if i < durability.WAL_RECORD_LEN
+  then
+    let i1 ← 12#usize + i
+    let i2 ← Array.index_usize frame i1
+    let a ← Array.update rec_buf i i2
+    let i3 ← i + 1#usize
+    ok (cont (a, i3))
+  else ok (done rec_buf)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_tail_revision]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1478:8-1481:9
+    Visibility: public -/
+@[rust_loop]
+def durability.decode_wal_tail_revision_loop1
+  (frame : Array Std.U8 76#usize) (rec_buf : Array Std.U8 48#usize)
+  (i : Std.Usize) :
+  Result (Array Std.U8 48#usize)
+  := do
+  loop
+    (fun (rec_buf1, i1) => durability.decode_wal_tail_revision_loop1.body frame
+      rec_buf1 i1)
+    (rec_buf, i)
+
+/-- [slh_dsa_aker_core::durability::decode_wal_tail_revision]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1460:0-1490:1
+    Visibility: public -/
+def durability.decode_wal_tail_revision
+  (frame : Array Std.U8 76#usize) :
+  Result (core.result.Result Std.U64 durability.DurabilityError)
+  := do
+  let i ← Array.index_usize frame 0#usize
+  let i1 ← Array.index_usize durability.WAL_FRAME_MAGIC 0#usize
+  let is_rec ←
+    if i = i1
+    then
+      do
+      let i2 ← Array.index_usize frame 1#usize
+      let i3 ← Array.index_usize durability.WAL_FRAME_MAGIC 1#usize
+      if i2 = i3
+      then
+        let i4 ← Array.index_usize frame 2#usize
+        let i5 ← Array.index_usize durability.WAL_FRAME_MAGIC 2#usize
+        if i4 = i5
+        then
+          let i6 ← Array.index_usize frame 3#usize
+          let i7 ← Array.index_usize durability.WAL_FRAME_MAGIC 3#usize
+          ok (i6 = i7)
+        else ok false
+      else ok false
+    else ok false
+  let i2 ← Array.index_usize durability.WAL_REV_FRAME_MAGIC 0#usize
+  let is_rev ←
+    if i = i2
+    then
+      do
+      let i3 ← Array.index_usize frame 1#usize
+      let i4 ← Array.index_usize durability.WAL_REV_FRAME_MAGIC 1#usize
+      if i3 = i4
+      then
+        let i5 ← Array.index_usize frame 2#usize
+        let i6 ← Array.index_usize durability.WAL_REV_FRAME_MAGIC 2#usize
+        if i5 = i6
+        then
+          let i7 ← Array.index_usize frame 3#usize
+          let i8 ← Array.index_usize durability.WAL_REV_FRAME_MAGIC 3#usize
+          ok (i7 = i8)
+        else ok false
+      else ok false
+    else ok false
+  if is_rec
+  then
+    let b ← durability.verify_wal_frame_checksum frame
+    if b
+    then
+      if is_rec
+      then
+        let rec_buf := Array.repeat 48#usize 0#u8
+        let rec_buf1 ←
+          durability.decode_wal_tail_revision_loop0 frame rec_buf 0#usize
+        let r ← durability.decode_wal_record rec_buf1
+        match r with
+        | core.result.Result.Ok _ =>
+          let i3 ← Array.index_usize frame 4#usize
+          let i4 ← Array.index_usize frame 5#usize
+          let i5 ← Array.index_usize frame 6#usize
+          let i6 ← Array.index_usize frame 7#usize
+          let i7 ← Array.index_usize frame 8#usize
+          let i8 ← Array.index_usize frame 9#usize
+          let i9 ← Array.index_usize frame 10#usize
+          let i10 ← Array.index_usize frame 11#usize
+          let i11 ← durability.read_u64_le i3 i4 i5 i6 i7 i8 i9 i10
+          ok (core.result.Result.Ok i11)
+        | core.result.Result.Err _ =>
+          ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+      else
+        let i3 ← Array.index_usize frame 4#usize
+        let i4 ← Array.index_usize frame 5#usize
+        let i5 ← Array.index_usize frame 6#usize
+        let i6 ← Array.index_usize frame 7#usize
+        let i7 ← Array.index_usize frame 8#usize
+        let i8 ← Array.index_usize frame 9#usize
+        let i9 ← Array.index_usize frame 10#usize
+        let i10 ← Array.index_usize frame 11#usize
+        let i11 ← durability.read_u64_le i3 i4 i5 i6 i7 i8 i9 i10
+        ok (core.result.Result.Ok i11)
+    else ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+  else
+    if is_rev
+    then
+      let b ← durability.verify_wal_frame_checksum frame
+      if b
+      then
+        if is_rec
+        then
+          let rec_buf := Array.repeat 48#usize 0#u8
+          let rec_buf1 ←
+            durability.decode_wal_tail_revision_loop1 frame rec_buf 0#usize
+          let r ← durability.decode_wal_record rec_buf1
+          match r with
+          | core.result.Result.Ok _ =>
+            let i3 ← Array.index_usize frame 4#usize
+            let i4 ← Array.index_usize frame 5#usize
+            let i5 ← Array.index_usize frame 6#usize
+            let i6 ← Array.index_usize frame 7#usize
+            let i7 ← Array.index_usize frame 8#usize
+            let i8 ← Array.index_usize frame 9#usize
+            let i9 ← Array.index_usize frame 10#usize
+            let i10 ← Array.index_usize frame 11#usize
+            let i11 ← durability.read_u64_le i3 i4 i5 i6 i7 i8 i9 i10
+            ok (core.result.Result.Ok i11)
+          | core.result.Result.Err _ =>
+            ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+        else
+          let i3 ← Array.index_usize frame 4#usize
+          let i4 ← Array.index_usize frame 5#usize
+          let i5 ← Array.index_usize frame 6#usize
+          let i6 ← Array.index_usize frame 7#usize
+          let i7 ← Array.index_usize frame 8#usize
+          let i8 ← Array.index_usize frame 9#usize
+          let i9 ← Array.index_usize frame 10#usize
+          let i10 ← Array.index_usize frame 11#usize
+          let i11 ← durability.read_u64_le i3 i4 i5 i6 i7 i8 i9 i10
+          ok (core.result.Result.Ok i11)
+      else ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+    else ok (core.result.Result.Err durability.DurabilityError.CorruptWal)
+
+/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::new]:
+    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 139:4-149:5
+    Visibility: public -/
+def key_state.KeyState.new : Result key_state.KeyState := do
+  ok
+    {
+      mode := none,
+      layout := none,
+      prefixes := (alloc.vec.Vec.new Std.U64),
+      attempts := 0#u64,
+      candidates := 0#u128,
+      mac_aborts := 0#u64,
+      wots := (alloc.vec.Vec.new key_state.WotsClaim)
+    }
+
+/-- [slh_dsa_aker_core::durability::replay_wal]: loop body 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1521:8-1524:9
+    Visibility: public -/
+@[rust_loop_body]
+def durability.replay_wal_loop0_loop0.body
+  (i : Std.Usize) (bytes : Slice Std.U8) (off : Std.Usize)
+  (frame : Array Std.U8 76#usize) (i1 : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 76#usize) × Std.Usize) (Array Std.U8
+    76#usize))
+  := do
+  if i1 < i
+  then
+    let i2 ← off + i1
+    let i3 ← Slice.index_usize bytes i2
+    let a ← Array.update frame i1 i3
+    let i4 ← i1 + 1#usize
+    ok (cont (a, i4))
+  else ok (done frame)
+
+/-- [slh_dsa_aker_core::durability::replay_wal]: loop 1:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1521:8-1524:9
+    Visibility: public -/
+@[rust_loop]
+def durability.replay_wal_loop0_loop0
+  (i : Std.Usize) (bytes : Slice Std.U8) (off : Std.Usize)
+  (frame : Array Std.U8 76#usize) (i1 : Std.Usize) :
+  Result (Array Std.U8 76#usize)
+  := do
+  loop
+    (fun (frame1, i2) => durability.replay_wal_loop0_loop0.body i bytes off
+      frame1 i2)
+    (frame, i1)
+
+/-- [slh_dsa_aker_core::durability::replay_wal]: loop body 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1518:4-1554:5
+    Visibility: public -/
+@[rust_loop_body]
+def durability.replay_wal_loop0.body
+  (i : Std.Usize) (bytes : Slice Std.U8) (state : key_state.KeyState)
+  (rev : Std.U64) (off : Std.Usize) (err : Option durability.DurabilityError) :
+  Result (ControlFlow (key_state.KeyState × Std.U64 × Std.Usize × (Option
+    durability.DurabilityError)) (key_state.KeyState × Std.U64 × (Option
+    durability.DurabilityError)))
+  := do
+  let i1 := Slice.len bytes
+  if off < i1
+  then
+    let b := core.option.Option.is_none err
+    if b
+    then
+      let frame := Array.repeat 76#usize 0#u8
+      let frame1 ←
+        durability.replay_wal_loop0_loop0 i bytes off frame 0#usize
+      let r ← durability.decode_wal_frame frame1
+      match r with
+      | core.result.Result.Ok p =>
+        let (frame_rev, rec) := p
+        let o ← lift (U64.checked_add rev 1#u64)
+        match o with
+        | none =>
+          ok (cont (state, rev, off, some
+            durability.DurabilityError.RevisionOverflow))
+        | some expected_rev =>
+          if frame_rev != expected_rev
+          then
+            if frame_rev <= rev
+            then
+              ok (cont (state, rev, off, some
+                durability.DurabilityError.RollbackDetected))
+            else
+              ok (cont (state, rev, off, some
+                durability.DurabilityError.CorruptWal))
+          else
+            let (r1, state1) ← durability.apply_wal_record state rec
+            match r1 with
+            | core.result.Result.Ok _ =>
+              let off1 ← off + i
+              ok (cont (state1, frame_rev, off1, err))
+            | core.result.Result.Err _ =>
+              ok (cont (state1, rev, off, some
+                durability.DurabilityError.CorruptWal))
+      | core.result.Result.Err e => ok (cont (state, rev, off, some e))
+    else ok (done (state, rev, err))
+  else ok (done (state, rev, err))
+
+/-- [slh_dsa_aker_core::durability::replay_wal]: loop 0:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1518:4-1554:5
+    Visibility: public -/
+@[rust_loop]
+def durability.replay_wal_loop0
+  (i : Std.Usize) (bytes : Slice Std.U8) (state : key_state.KeyState)
+  (rev : Std.U64) (off : Std.Usize) (err : Option durability.DurabilityError) :
+  Result (key_state.KeyState × Std.U64 × (Option durability.DurabilityError))
+  := do
+  loop
+    (fun (state1, rev1, off1, err1) => durability.replay_wal_loop0.body i bytes
+      state1 rev1 off1 err1)
+    (state, rev, off, err)
+
+/-- [slh_dsa_aker_core::durability::replay_wal]:
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 1495:0-1563:1
+    Visibility: public -/
+def durability.replay_wal
+  (bytes : Slice Std.U8) (min_rev : Std.U64) :
+  Result (core.result.Result (Std.U64 × key_state.KeyState)
+    durability.DurabilityError)
+  := do
+  let i := Slice.len bytes
+  if i < durability.WAL_HEADER_LEN
+  then ok (core.result.Result.Err durability.DurabilityError.TruncatedWal)
+  else
+    let i1 ← Slice.index_usize bytes 0#usize
+    let i2 ← Array.index_usize durability.WAL_HEADER_MAGIC 0#usize
+    if i1 != i2
+    then ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+    else
+      let i3 ← Slice.index_usize bytes 1#usize
+      let i4 ← Array.index_usize durability.WAL_HEADER_MAGIC 1#usize
+      if i3 != i4
+      then ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+      else
+        let i5 ← Slice.index_usize bytes 2#usize
+        let i6 ← Array.index_usize durability.WAL_HEADER_MAGIC 2#usize
+        if i5 != i6
+        then
+          ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+        else
+          let i7 ← Slice.index_usize bytes 3#usize
+          let i8 ← Array.index_usize durability.WAL_HEADER_MAGIC 3#usize
+          if i7 != i8
+          then
+            ok (core.result.Result.Err durability.DurabilityError.InvalidMagic)
+          else
+            let i9 ← Slice.index_usize bytes 4#usize
+            if i9 != 0#u8
+            then
+              ok (core.result.Result.Err
+                durability.DurabilityError.InvalidMagic)
+            else
+              let i10 ← Slice.index_usize bytes 5#usize
+              if i10 != 0#u8
+              then
+                ok (core.result.Result.Err
+                  durability.DurabilityError.InvalidMagic)
+              else
+                let i11 ← Slice.index_usize bytes 6#usize
+                if i11 != 0#u8
+                then
+                  ok (core.result.Result.Err
+                    durability.DurabilityError.InvalidMagic)
+                else
+                  let i12 ← Slice.index_usize bytes 7#usize
+                  if i12 != 0#u8
+                  then
+                    ok (core.result.Result.Err
+                      durability.DurabilityError.InvalidMagic)
+                  else
+                    let i13 := Slice.len bytes
+                    let body_len ← i13 - durability.WAL_HEADER_LEN
+                    let i14 ← durability.WAL_FRAME_LEN
+                    let i15 ← body_len % i14
+                    if i15 != 0#usize
+                    then
+                      ok (core.result.Result.Err
+                        durability.DurabilityError.TruncatedWal)
+                    else
+                      let state ← key_state.KeyState.new
+                      let (state1, rev, err) ←
+                        durability.replay_wal_loop0 i14 bytes state 0#u64
+                          durability.WAL_HEADER_LEN none
+                      match err with
+                      | none =>
+                        let retired ← key_state.KeyState.is_retired state1
+                        let r ←
+                          durability.recover_state rev min_rev retired state1
+                        match r with
+                        | core.result.Result.Ok recovered =>
+                          ok (core.result.Result.Ok (rev, recovered))
+                        | core.result.Result.Err e =>
+                          ok (core.result.Result.Err e)
+                      | some e => ok (core.result.Result.Err e)
 
 /-- [slh_dsa_aker_core::encode::zeros]: loop body 0:
     Source: 'slh-dsa-aker/core/src/encode.rs', lines 7:4-10:5
@@ -2886,21 +6972,6 @@ def gf.powers
   (s : Std.U64) (count : Std.Usize) : Result (alloc.vec.Vec Std.U64) := do
   gf.powers_loop s count (alloc.vec.Vec.new Std.U64) s 0#usize
 
-/-- [slh_dsa_aker_core::keccak::RC]
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 4:0-29:2
-    Visibility: public -/
-@[global_simps, irreducible]
-def keccak.RC : Array Std.U64 24#usize :=
-  Array.make 24#usize [
-    1#u64, 32898#u64, 9223372036854808714#u64, 9223372039002292224#u64,
-    32907#u64, 2147483649#u64, 9223372039002292353#u64,
-    9223372036854808585#u64, 138#u64, 136#u64, 2147516425#u64, 2147483658#u64,
-    2147516555#u64, 9223372036854775947#u64, 9223372036854808713#u64,
-    9223372036854808579#u64, 9223372036854808578#u64, 9223372036854775936#u64,
-    32778#u64, 9223372039002259466#u64, 9223372039002292353#u64,
-    9223372036854808704#u64, 2147483649#u64, 9223372039002292232#u64
-    ]
-
 /-- [slh_dsa_aker_core::keccak::ROT]
     Source: 'slh-dsa-aker/core/src/keccak.rs', lines 31:0-33:2
     Visibility: public -/
@@ -2923,351 +6994,6 @@ def keccak.PI_SRC : Array Std.Usize 25#usize :=
     4#usize, 5#usize, 11#usize, 17#usize, 23#usize, 2#usize, 8#usize, 14#usize,
     15#usize, 21#usize
     ]
-
-/-- [slh_dsa_aker_core::keccak::rho_pi]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 40:0-68:1
-    Visibility: public -/
-def keccak.rho_pi
-  (a : Array Std.U64 25#usize) (d : Array Std.U64 5#usize) :
-  Result (Array Std.U64 25#usize)
-  := do
-  let i ← Array.index_usize a 0#usize
-  let i1 ← Array.index_usize d 0#usize
-  let i2 ← lift (i ^^^ i1)
-  let i3 ← lift (core.num.U64.rotate_left i2 0#u32)
-  let i4 ← Array.index_usize a 6#usize
-  let i5 ← Array.index_usize d 1#usize
-  let i6 ← lift (i4 ^^^ i5)
-  let i7 ← lift (core.num.U64.rotate_left i6 44#u32)
-  let i8 ← Array.index_usize a 12#usize
-  let i9 ← Array.index_usize d 2#usize
-  let i10 ← lift (i8 ^^^ i9)
-  let i11 ← lift (core.num.U64.rotate_left i10 43#u32)
-  let i12 ← Array.index_usize a 18#usize
-  let i13 ← Array.index_usize d 3#usize
-  let i14 ← lift (i12 ^^^ i13)
-  let i15 ← lift (core.num.U64.rotate_left i14 21#u32)
-  let i16 ← Array.index_usize a 24#usize
-  let i17 ← Array.index_usize d 4#usize
-  let i18 ← lift (i16 ^^^ i17)
-  let i19 ← lift (core.num.U64.rotate_left i18 14#u32)
-  let i20 ← Array.index_usize a 3#usize
-  let i21 ← lift (i20 ^^^ i13)
-  let i22 ← lift (core.num.U64.rotate_left i21 28#u32)
-  let i23 ← Array.index_usize a 9#usize
-  let i24 ← lift (i23 ^^^ i17)
-  let i25 ← lift (core.num.U64.rotate_left i24 20#u32)
-  let i26 ← Array.index_usize a 10#usize
-  let i27 ← lift (i26 ^^^ i1)
-  let i28 ← lift (core.num.U64.rotate_left i27 3#u32)
-  let i29 ← Array.index_usize a 16#usize
-  let i30 ← lift (i29 ^^^ i5)
-  let i31 ← lift (core.num.U64.rotate_left i30 45#u32)
-  let i32 ← Array.index_usize a 22#usize
-  let i33 ← lift (i32 ^^^ i9)
-  let i34 ← lift (core.num.U64.rotate_left i33 61#u32)
-  let i35 ← Array.index_usize a 1#usize
-  let i36 ← lift (i35 ^^^ i5)
-  let i37 ← lift (core.num.U64.rotate_left i36 1#u32)
-  let i38 ← Array.index_usize a 7#usize
-  let i39 ← lift (i38 ^^^ i9)
-  let i40 ← lift (core.num.U64.rotate_left i39 6#u32)
-  let i41 ← Array.index_usize a 13#usize
-  let i42 ← lift (i41 ^^^ i13)
-  let i43 ← lift (core.num.U64.rotate_left i42 25#u32)
-  let i44 ← Array.index_usize a 19#usize
-  let i45 ← lift (i44 ^^^ i17)
-  let i46 ← lift (core.num.U64.rotate_left i45 8#u32)
-  let i47 ← Array.index_usize a 20#usize
-  let i48 ← lift (i47 ^^^ i1)
-  let i49 ← lift (core.num.U64.rotate_left i48 18#u32)
-  let i50 ← Array.index_usize a 4#usize
-  let i51 ← lift (i50 ^^^ i17)
-  let i52 ← lift (core.num.U64.rotate_left i51 27#u32)
-  let i53 ← Array.index_usize a 5#usize
-  let i54 ← lift (i53 ^^^ i1)
-  let i55 ← lift (core.num.U64.rotate_left i54 36#u32)
-  let i56 ← Array.index_usize a 11#usize
-  let i57 ← lift (i56 ^^^ i5)
-  let i58 ← lift (core.num.U64.rotate_left i57 10#u32)
-  let i59 ← Array.index_usize a 17#usize
-  let i60 ← lift (i59 ^^^ i9)
-  let i61 ← lift (core.num.U64.rotate_left i60 15#u32)
-  let i62 ← Array.index_usize a 23#usize
-  let i63 ← lift (i62 ^^^ i13)
-  let i64 ← lift (core.num.U64.rotate_left i63 56#u32)
-  let i65 ← Array.index_usize a 2#usize
-  let i66 ← lift (i65 ^^^ i9)
-  let i67 ← lift (core.num.U64.rotate_left i66 62#u32)
-  let i68 ← Array.index_usize a 8#usize
-  let i69 ← lift (i68 ^^^ i13)
-  let i70 ← lift (core.num.U64.rotate_left i69 55#u32)
-  let i71 ← Array.index_usize a 14#usize
-  let i72 ← lift (i71 ^^^ i17)
-  let i73 ← lift (core.num.U64.rotate_left i72 39#u32)
-  let i74 ← Array.index_usize a 15#usize
-  let i75 ← lift (i74 ^^^ i1)
-  let i76 ← lift (core.num.U64.rotate_left i75 41#u32)
-  let i77 ← Array.index_usize a 21#usize
-  let i78 ← lift (i77 ^^^ i5)
-  let i79 ← lift (core.num.U64.rotate_left i78 2#u32)
-  ok
-    (Array.make 25#usize [
-      i3, i7, i11, i15, i19, i22, i25, i28, i31, i34, i37, i40, i43, i46, i49,
-      i52, i55, i58, i61, i64, i67, i70, i73, i76, i79
-      ])
-
-/-- [slh_dsa_aker_core::keccak::chi]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 71:0-99:1
-    Visibility: public -/
-def keccak.chi
-  (b : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
-  let i ← Array.index_usize b 0#usize
-  let i1 ← Array.index_usize b 1#usize
-  let i2 ← lift (~~~ i1)
-  let i3 ← Array.index_usize b 2#usize
-  let i4 ← lift (i2 &&& i3)
-  let i5 ← lift (i ^^^ i4)
-  let i6 ← lift (~~~ i3)
-  let i7 ← Array.index_usize b 3#usize
-  let i8 ← lift (i6 &&& i7)
-  let i9 ← lift (i1 ^^^ i8)
-  let i10 ← lift (~~~ i7)
-  let i11 ← Array.index_usize b 4#usize
-  let i12 ← lift (i10 &&& i11)
-  let i13 ← lift (i3 ^^^ i12)
-  let i14 ← lift (~~~ i11)
-  let i15 ← lift (i14 &&& i)
-  let i16 ← lift (i7 ^^^ i15)
-  let i17 ← lift (~~~ i)
-  let i18 ← lift (i17 &&& i1)
-  let i19 ← lift (i11 ^^^ i18)
-  let i20 ← Array.index_usize b 5#usize
-  let i21 ← Array.index_usize b 6#usize
-  let i22 ← lift (~~~ i21)
-  let i23 ← Array.index_usize b 7#usize
-  let i24 ← lift (i22 &&& i23)
-  let i25 ← lift (i20 ^^^ i24)
-  let i26 ← lift (~~~ i23)
-  let i27 ← Array.index_usize b 8#usize
-  let i28 ← lift (i26 &&& i27)
-  let i29 ← lift (i21 ^^^ i28)
-  let i30 ← lift (~~~ i27)
-  let i31 ← Array.index_usize b 9#usize
-  let i32 ← lift (i30 &&& i31)
-  let i33 ← lift (i23 ^^^ i32)
-  let i34 ← lift (~~~ i31)
-  let i35 ← lift (i34 &&& i20)
-  let i36 ← lift (i27 ^^^ i35)
-  let i37 ← lift (~~~ i20)
-  let i38 ← lift (i37 &&& i21)
-  let i39 ← lift (i31 ^^^ i38)
-  let i40 ← Array.index_usize b 10#usize
-  let i41 ← Array.index_usize b 11#usize
-  let i42 ← lift (~~~ i41)
-  let i43 ← Array.index_usize b 12#usize
-  let i44 ← lift (i42 &&& i43)
-  let i45 ← lift (i40 ^^^ i44)
-  let i46 ← lift (~~~ i43)
-  let i47 ← Array.index_usize b 13#usize
-  let i48 ← lift (i46 &&& i47)
-  let i49 ← lift (i41 ^^^ i48)
-  let i50 ← lift (~~~ i47)
-  let i51 ← Array.index_usize b 14#usize
-  let i52 ← lift (i50 &&& i51)
-  let i53 ← lift (i43 ^^^ i52)
-  let i54 ← lift (~~~ i51)
-  let i55 ← lift (i54 &&& i40)
-  let i56 ← lift (i47 ^^^ i55)
-  let i57 ← lift (~~~ i40)
-  let i58 ← lift (i57 &&& i41)
-  let i59 ← lift (i51 ^^^ i58)
-  let i60 ← Array.index_usize b 15#usize
-  let i61 ← Array.index_usize b 16#usize
-  let i62 ← lift (~~~ i61)
-  let i63 ← Array.index_usize b 17#usize
-  let i64 ← lift (i62 &&& i63)
-  let i65 ← lift (i60 ^^^ i64)
-  let i66 ← lift (~~~ i63)
-  let i67 ← Array.index_usize b 18#usize
-  let i68 ← lift (i66 &&& i67)
-  let i69 ← lift (i61 ^^^ i68)
-  let i70 ← lift (~~~ i67)
-  let i71 ← Array.index_usize b 19#usize
-  let i72 ← lift (i70 &&& i71)
-  let i73 ← lift (i63 ^^^ i72)
-  let i74 ← lift (~~~ i71)
-  let i75 ← lift (i74 &&& i60)
-  let i76 ← lift (i67 ^^^ i75)
-  let i77 ← lift (~~~ i60)
-  let i78 ← lift (i77 &&& i61)
-  let i79 ← lift (i71 ^^^ i78)
-  let i80 ← Array.index_usize b 20#usize
-  let i81 ← Array.index_usize b 21#usize
-  let i82 ← lift (~~~ i81)
-  let i83 ← Array.index_usize b 22#usize
-  let i84 ← lift (i82 &&& i83)
-  let i85 ← lift (i80 ^^^ i84)
-  let i86 ← lift (~~~ i83)
-  let i87 ← Array.index_usize b 23#usize
-  let i88 ← lift (i86 &&& i87)
-  let i89 ← lift (i81 ^^^ i88)
-  let i90 ← lift (~~~ i87)
-  let i91 ← Array.index_usize b 24#usize
-  let i92 ← lift (i90 &&& i91)
-  let i93 ← lift (i83 ^^^ i92)
-  let i94 ← lift (~~~ i91)
-  let i95 ← lift (i94 &&& i80)
-  let i96 ← lift (i87 ^^^ i95)
-  let i97 ← lift (~~~ i80)
-  let i98 ← lift (i97 &&& i81)
-  let i99 ← lift (i91 ^^^ i98)
-  ok
-    (Array.make 25#usize [
-      i5, i9, i13, i16, i19, i25, i29, i33, i36, i39, i45, i49, i53, i56, i59,
-      i65, i69, i73, i76, i79, i85, i89, i93, i96, i99
-      ])
-
-/-- [slh_dsa_aker_core::keccak::theta_d]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 105:4-108:5
-    Visibility: public -/
-@[rust_loop_body]
-def keccak.theta_d_loop0.body
-  (a : Array Std.U64 25#usize) (parity : Array Std.U64 5#usize) (x : Std.Usize)
-  :
-  Result (ControlFlow ((Array Std.U64 5#usize) × Std.Usize) (Array Std.U64
-    5#usize))
-  := do
-  if x < 5#usize
-  then
-    let i ← Array.index_usize a x
-    let i1 ← x + 5#usize
-    let i2 ← Array.index_usize a i1
-    let i3 ← lift (i ^^^ i2)
-    let i4 ← x + 10#usize
-    let i5 ← Array.index_usize a i4
-    let i6 ← lift (i3 ^^^ i5)
-    let i7 ← x + 15#usize
-    let i8 ← Array.index_usize a i7
-    let i9 ← lift (i6 ^^^ i8)
-    let i10 ← x + 20#usize
-    let i11 ← Array.index_usize a i10
-    let i12 ← lift (i9 ^^^ i11)
-    let a1 ← Array.update parity x i12
-    let x1 ← x + 1#usize
-    ok (cont (a1, x1))
-  else ok (done parity)
-
-/-- [slh_dsa_aker_core::keccak::theta_d]: loop 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 105:4-108:5
-    Visibility: public -/
-@[rust_loop]
-def keccak.theta_d_loop0
-  (a : Array Std.U64 25#usize) (parity : Array Std.U64 5#usize) (x : Std.Usize)
-  :
-  Result (Array Std.U64 5#usize)
-  := do
-  loop
-    (fun (parity1, x1) => keccak.theta_d_loop0.body a parity1 x1)
-    (parity, x)
-
-/-- [slh_dsa_aker_core::keccak::theta_d]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 111:4-114:5
-    Visibility: public -/
-@[rust_loop_body]
-def keccak.theta_d_loop1.body
-  (parity : Array Std.U64 5#usize) (d : Array Std.U64 5#usize) (x2 : Std.Usize)
-  :
-  Result (ControlFlow ((Array Std.U64 5#usize) × Std.Usize) (Array Std.U64
-    5#usize))
-  := do
-  if x2 < 5#usize
-  then
-    let i ← x2 + 4#usize
-    let i1 ← i % 5#usize
-    let i2 ← Array.index_usize parity i1
-    let i3 ← x2 + 1#usize
-    let i4 ← i3 % 5#usize
-    let i5 ← Array.index_usize parity i4
-    let i6 ← lift (core.num.U64.rotate_left i5 1#u32)
-    let i7 ← lift (i2 ^^^ i6)
-    let a ← Array.update d x2 i7
-    ok (cont (a, i3))
-  else ok (done d)
-
-/-- [slh_dsa_aker_core::keccak::theta_d]: loop 1:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 111:4-114:5
-    Visibility: public -/
-@[rust_loop]
-def keccak.theta_d_loop1
-  (parity : Array Std.U64 5#usize) (d : Array Std.U64 5#usize) (x2 : Std.Usize)
-  :
-  Result (Array Std.U64 5#usize)
-  := do
-  loop
-    (fun (d1, x21) => keccak.theta_d_loop1.body parity d1 x21)
-    (d, x2)
-
-/-- [slh_dsa_aker_core::keccak::theta_d]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 102:0-116:1
-    Visibility: public -/
-def keccak.theta_d
-  (a : Array Std.U64 25#usize) : Result (Array Std.U64 5#usize) := do
-  let parity := Array.repeat 5#usize 0#u64
-  let parity1 ← keccak.theta_d_loop0 a parity 0#usize
-  let d := Array.repeat 5#usize 0#u64
-  keccak.theta_d_loop1 parity1 d 0#usize
-
-/-- [slh_dsa_aker_core::keccak::round]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 119:0-125:1
-    Visibility: public -/
-def keccak.round
-  (a : Array Std.U64 25#usize) (rc : Std.U64) :
-  Result (Array Std.U64 25#usize)
-  := do
-  let d ← keccak.theta_d a
-  let b ← keccak.rho_pi a d
-  let out ← keccak.chi b
-  let i ← Array.index_usize out 0#usize
-  let i1 ← lift (i ^^^ rc)
-  Array.update out 0#usize i1
-
-/-- [slh_dsa_aker_core::keccak::permute]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 131:4-134:5
-    Visibility: public -/
-@[rust_loop_body]
-def keccak.permute_loop.body
-  (a : Array Std.U64 25#usize) (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 25#usize) × Std.Usize) (Array Std.U64
-    25#usize))
-  := do
-  if i < 24#usize
-  then
-    let i1 ← Array.index_usize keccak.RC i
-    let a1 ← keccak.round a i1
-    let i2 ← i + 1#usize
-    ok (cont (a1, i2))
-  else ok (done a)
-
-/-- [slh_dsa_aker_core::keccak::permute]: loop 0:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 131:4-134:5
-    Visibility: public -/
-@[rust_loop]
-def keccak.permute_loop
-  (a : Array Std.U64 25#usize) (i : Std.Usize) :
-  Result (Array Std.U64 25#usize)
-  := do
-  loop
-    (fun (a1, i1) => keccak.permute_loop.body a1 i1)
-    (a, i)
-
-/-- [slh_dsa_aker_core::keccak::permute]:
-    Source: 'slh-dsa-aker/core/src/keccak.rs', lines 128:0-136:1
-    Visibility: public -/
-@[reducible]
-def keccak.permute
-  (state : Array Std.U64 25#usize) : Result (Array Std.U64 25#usize) := do
-  keccak.permute_loop state 0#usize
 
 /-- [slh_dsa_aker_core::key_state::{impl core::clone::Clone for slh_dsa_aker_core::key_state::SigningMode}::clone]:
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 13:9-13:14
@@ -3641,1148 +7367,6 @@ def key_state.KeyStateError.Insts.CoreFmtDebug : core.fmt.Debug
   key_state.KeyStateError := {
   fmt := key_state.KeyStateError.Insts.CoreFmtDebug.fmt
 }
-
-/-- [slh_dsa_aker_core::key_state::wots_addr_eq]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 86:0-88:1
-    Visibility: public -/
-def key_state.wots_addr_eq
-  (a : key_state.WotsAddress) (b : key_state.WotsAddress) : Result Bool := do
-  if a.layer = b.layer
-  then if a.tree = b.tree
-       then ok (a.leaf = b.leaf)
-       else ok false
-  else ok false
-
-/-- [slh_dsa_aker_core::key_state::layout_eq]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 90:0-92:1
-    Visibility: public -/
-def key_state.layout_eq
-  (a : key_state.PrefixLayout) (b : key_state.PrefixLayout) : Result Bool := do
-  if a.l = b.l
-  then ok (a.c = b.c)
-  else ok false
-
-/-- [slh_dsa_aker_core::key_state::mode_requires_cached_layers]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 106:0-112:1
-    Visibility: public -/
-def key_state.mode_requires_cached_layers
-  (mode : key_state.SigningMode) : Result Bool := do
-  match mode with
-  | key_state.SigningMode.Standard => ok false
-  | key_state.SigningMode.Cached => ok false
-  | key_state.SigningMode.Hybrid => ok true
-  | key_state.SigningMode.PrefixOts => ok true
-
-/-- [slh_dsa_aker_core::key_state::bytes_eq_slice]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 119:4-126:1 -/
-@[rust_loop_body]
-def key_state.bytes_eq_slice_loop.body
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Bool)
-  := do
-  let i1 := Slice.len a
-  if i < i1
-  then
-    let i2 ← Slice.index_usize a i
-    let i3 ← Slice.index_usize b i
-    if i2 != i3
-    then ok (done false)
-    else let i4 ← i + 1#usize
-         ok (cont i4)
-  else ok (done true)
-
-/-- [slh_dsa_aker_core::key_state::bytes_eq_slice]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 119:4-126:1 -/
-@[rust_loop]
-def key_state.bytes_eq_slice_loop
-  (a : Slice Std.U8) (b : Slice Std.U8) (i : Std.Usize) : Result Bool := do
-  loop
-    (fun i1 => key_state.bytes_eq_slice_loop.body a b i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::bytes_eq_slice]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 114:0-126:1 -/
-def key_state.bytes_eq_slice
-  (a : Slice Std.U8) (b : Slice Std.U8) : Result Bool := do
-  let i := Slice.len a
-  let i1 := Slice.len b
-  if i != i1
-  then ok false
-  else key_state.bytes_eq_slice_loop a b 0#usize
-
-/-- [slh_dsa_aker_core::key_state::clone_bytes]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 131:4-134:5 -/
-@[rust_loop_body]
-def key_state.clone_bytes_loop.body
-  (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
-    Std.U8))
-  := do
-  let i1 := Slice.len src
-  if i < i1
-  then
-    let i2 ← Slice.index_usize src i
-    let out1 ← alloc.vec.Vec.push out i2
-    let i3 ← i + 1#usize
-    ok (cont (out1, i3))
-  else ok (done out)
-
-/-- [slh_dsa_aker_core::key_state::clone_bytes]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 131:4-134:5 -/
-@[rust_loop]
-def key_state.clone_bytes_loop
-  (src : Slice Std.U8) (out : alloc.vec.Vec Std.U8) (i : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  loop
-    (fun (out1, i1) => key_state.clone_bytes_loop.body src out1 i1)
-    (out, i)
-
-/-- [slh_dsa_aker_core::key_state::clone_bytes]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 128:0-136:1 -/
-@[reducible]
-def key_state.clone_bytes
-  (src : Slice Std.U8) : Result (alloc.vec.Vec Std.U8) := do
-  key_state.clone_bytes_loop src (alloc.vec.Vec.new Std.U8) 0#usize
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::new]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 139:4-149:5
-    Visibility: public -/
-def key_state.KeyState.new : Result key_state.KeyState := do
-  ok
-    {
-      mode := none,
-      layout := none,
-      prefixes := (alloc.vec.Vec.new Std.U64),
-      attempts := 0#u64,
-      candidates := 0#u128,
-      mac_aborts := 0#u64,
-      wots := (alloc.vec.Vec.new key_state.WotsClaim)
-    }
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::record_mac_abort]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 158:4-165:5
-    Visibility: public -/
-def key_state.KeyState.record_mac_abort
-  (self : key_state.KeyState) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.KeyState)
-  := do
-  let i ← lift (core.num.U64.saturating_add self.mac_aborts 1#u64)
-  if i >= key_state.MAX_MAC_ABORTS
-  then
-    ok (core.result.Result.Err key_state.KeyStateError.KeyRetired,
-      { self with mac_aborts := i })
-  else ok (core.result.Result.Ok (), { self with mac_aborts := i })
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::begin]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 169:4-242:5
-    Visibility: public -/
-def key_state.KeyState.begin
-  (self : key_state.KeyState) (mode : key_state.SigningMode)
-  (layout : Option key_state.PrefixLayout) (budget : Std.U64) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.KeyState)
-  := do
-  if self.mac_aborts >= key_state.MAX_MAC_ABORTS
-  then ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, self)
-  else
-    let b ← key_state.mode_requires_cached_layers mode
-    if b
-    then
-      match layout with
-      | none =>
-        ok (core.result.Result.Err key_state.KeyStateError.MissingCachedLayers,
-          self)
-      | some lc =>
-        if lc.l = 0#usize
-        then
-          ok (core.result.Result.Err
-            key_state.KeyStateError.MissingCachedLayers, self)
-        else
-          if lc.c = 0#usize
-          then
-            ok (core.result.Result.Err
-              key_state.KeyStateError.MissingCachedLayers, self)
-          else
-            match self.mode with
-            | none =>
-              match self.layout with
-              | none =>
-                if budget = 0#u64
-                then
-                  ok (core.result.Result.Err
-                    key_state.KeyStateError.BudgetExhausted, self)
-                else
-                  let i ← key_state.ATTEMPTS
-                  if self.attempts >= i
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i1 ← lift (UScalar.cast .U128 budget)
-                    let o ← lift (U128.checked_add self.candidates i1)
-                    match o with
-                    | none =>
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    | some v =>
-                      let i2 ← key_state.CANDIDATES
-                      if v > i2
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i3 ← self.attempts + 1#u64
-                        ok (core.result.Result.Ok (),
-                          {
-                            self
-                              with
-                              mode := (some mode),
-                              layout,
-                              attempts := i3,
-                              candidates := v
-                          })
-              | some old_lc =>
-                let b1 ← key_state.layout_eq old_lc lc
-                if b1
-                then
-                  if budget = 0#u64
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i ← key_state.ATTEMPTS
-                    if self.attempts >= i
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i1 ← lift (UScalar.cast .U128 budget)
-                      let o ← lift (U128.checked_add self.candidates i1)
-                      match o with
-                      | none =>
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      | some v =>
-                        let i2 ← key_state.CANDIDATES
-                        if v > i2
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i3 ← self.attempts + 1#u64
-                          ok (core.result.Result.Ok (),
-                            {
-                              self
-                                with
-                                mode := (some mode),
-                                layout,
-                                attempts := i3,
-                                candidates := v
-                            })
-                else
-                  ok (core.result.Result.Err
-                    key_state.KeyStateError.LayoutChanged, self)
-            | some old_mode =>
-              let b1 ← key_state.mode_eq old_mode mode
-              if b1
-              then
-                match self.layout with
-                | none =>
-                  if budget = 0#u64
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i ← key_state.ATTEMPTS
-                    if self.attempts >= i
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i1 ← lift (UScalar.cast .U128 budget)
-                      let o ← lift (U128.checked_add self.candidates i1)
-                      match o with
-                      | none =>
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      | some v =>
-                        let i2 ← key_state.CANDIDATES
-                        if v > i2
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i3 ← self.attempts + 1#u64
-                          ok (core.result.Result.Ok (),
-                            {
-                              self
-                                with
-                                mode := (some mode),
-                                layout,
-                                attempts := i3,
-                                candidates := v
-                            })
-                | some old_lc =>
-                  let b2 ← key_state.layout_eq old_lc lc
-                  if b2
-                  then
-                    if budget = 0#u64
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i ← key_state.ATTEMPTS
-                      if self.attempts >= i
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i1 ← lift (UScalar.cast .U128 budget)
-                        let o ← lift (U128.checked_add self.candidates i1)
-                        match o with
-                        | none =>
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        | some v =>
-                          let i2 ← key_state.CANDIDATES
-                          if v > i2
-                          then
-                            ok (core.result.Result.Err
-                              key_state.KeyStateError.BudgetExhausted, self)
-                          else
-                            let i3 ← self.attempts + 1#u64
-                            ok (core.result.Result.Ok (),
-                              {
-                                self
-                                  with
-                                  mode := (some mode),
-                                  layout,
-                                  attempts := i3,
-                                  candidates := v
-                              })
-                  else
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.LayoutChanged, self)
-              else
-                ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
-                  self)
-    else
-      let b1 ← key_state.mode_eq mode key_state.SigningMode.Cached
-      if b1
-      then
-        match layout with
-        | none =>
-          ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged,
-            self)
-        | some lc =>
-          if lc.l = 0#usize
-          then
-            ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged,
-              self)
-          else
-            match self.mode with
-            | none =>
-              match self.layout with
-              | none =>
-                if budget = 0#u64
-                then
-                  ok (core.result.Result.Err
-                    key_state.KeyStateError.BudgetExhausted, self)
-                else
-                  let i ← key_state.ATTEMPTS
-                  if self.attempts >= i
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i1 ← lift (UScalar.cast .U128 budget)
-                    let o ← lift (U128.checked_add self.candidates i1)
-                    match o with
-                    | none =>
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    | some v =>
-                      let i2 ← key_state.CANDIDATES
-                      if v > i2
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i3 ← self.attempts + 1#u64
-                        ok (core.result.Result.Ok (),
-                          {
-                            self
-                              with
-                              mode := (some mode),
-                              layout,
-                              attempts := i3,
-                              candidates := v
-                          })
-              | some old_lc =>
-                let b2 ← key_state.layout_eq old_lc lc
-                if b2
-                then
-                  if budget = 0#u64
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i ← key_state.ATTEMPTS
-                    if self.attempts >= i
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i1 ← lift (UScalar.cast .U128 budget)
-                      let o ← lift (U128.checked_add self.candidates i1)
-                      match o with
-                      | none =>
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      | some v =>
-                        let i2 ← key_state.CANDIDATES
-                        if v > i2
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i3 ← self.attempts + 1#u64
-                          ok (core.result.Result.Ok (),
-                            {
-                              self
-                                with
-                                mode := (some mode),
-                                layout,
-                                attempts := i3,
-                                candidates := v
-                            })
-                else
-                  ok (core.result.Result.Err
-                    key_state.KeyStateError.LayoutChanged, self)
-            | some old_mode =>
-              let b2 ← key_state.mode_eq old_mode mode
-              if b2
-              then
-                match self.layout with
-                | none =>
-                  if budget = 0#u64
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i ← key_state.ATTEMPTS
-                    if self.attempts >= i
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i1 ← lift (UScalar.cast .U128 budget)
-                      let o ← lift (U128.checked_add self.candidates i1)
-                      match o with
-                      | none =>
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      | some v =>
-                        let i2 ← key_state.CANDIDATES
-                        if v > i2
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i3 ← self.attempts + 1#u64
-                          ok (core.result.Result.Ok (),
-                            {
-                              self
-                                with
-                                mode := (some mode),
-                                layout,
-                                attempts := i3,
-                                candidates := v
-                            })
-                | some old_lc =>
-                  let b3 ← key_state.layout_eq old_lc lc
-                  if b3
-                  then
-                    if budget = 0#u64
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i ← key_state.ATTEMPTS
-                      if self.attempts >= i
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i1 ← lift (UScalar.cast .U128 budget)
-                        let o ← lift (U128.checked_add self.candidates i1)
-                        match o with
-                        | none =>
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        | some v =>
-                          let i2 ← key_state.CANDIDATES
-                          if v > i2
-                          then
-                            ok (core.result.Result.Err
-                              key_state.KeyStateError.BudgetExhausted, self)
-                          else
-                            let i3 ← self.attempts + 1#u64
-                            ok (core.result.Result.Ok (),
-                              {
-                                self
-                                  with
-                                  mode := (some mode),
-                                  layout,
-                                  attempts := i3,
-                                  candidates := v
-                              })
-                  else
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.LayoutChanged, self)
-              else
-                ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
-                  self)
-      else
-        let b2 := core.option.Option.is_some layout
-        if b2
-        then
-          ok (core.result.Result.Err key_state.KeyStateError.ModePinned, self)
-        else
-          let b3 := core.option.Option.is_some self.layout
-          if b3
-          then
-            ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
-              self)
-          else
-            match self.mode with
-            | none =>
-              match layout with
-              | none =>
-                if budget = 0#u64
-                then
-                  ok (core.result.Result.Err
-                    key_state.KeyStateError.BudgetExhausted, self)
-                else
-                  let i ← key_state.ATTEMPTS
-                  if self.attempts >= i
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i1 ← lift (UScalar.cast .U128 budget)
-                    let o ← lift (U128.checked_add self.candidates i1)
-                    match o with
-                    | none =>
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    | some v =>
-                      let i2 ← key_state.CANDIDATES
-                      if v > i2
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i3 ← self.attempts + 1#u64
-                        ok (core.result.Result.Ok (),
-                          {
-                            self
-                              with
-                              mode := (some mode),
-                              attempts := i3,
-                              candidates := v
-                          })
-              | some lc =>
-                match self.layout with
-                | none =>
-                  if budget = 0#u64
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i ← key_state.ATTEMPTS
-                    if self.attempts >= i
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i1 ← lift (UScalar.cast .U128 budget)
-                      let o ← lift (U128.checked_add self.candidates i1)
-                      match o with
-                      | none =>
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      | some v =>
-                        let i2 ← key_state.CANDIDATES
-                        if v > i2
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i3 ← self.attempts + 1#u64
-                          ok (core.result.Result.Ok (),
-                            {
-                              self
-                                with
-                                mode := (some mode),
-                                layout,
-                                attempts := i3,
-                                candidates := v
-                            })
-                | some old_lc =>
-                  let b4 ← key_state.layout_eq old_lc lc
-                  if b4
-                  then
-                    if budget = 0#u64
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i ← key_state.ATTEMPTS
-                      if self.attempts >= i
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i1 ← lift (UScalar.cast .U128 budget)
-                        let o ← lift (U128.checked_add self.candidates i1)
-                        match o with
-                        | none =>
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        | some v =>
-                          let i2 ← key_state.CANDIDATES
-                          if v > i2
-                          then
-                            ok (core.result.Result.Err
-                              key_state.KeyStateError.BudgetExhausted, self)
-                          else
-                            let i3 ← self.attempts + 1#u64
-                            ok (core.result.Result.Ok (),
-                              {
-                                self
-                                  with
-                                  mode := (some mode),
-                                  layout,
-                                  attempts := i3,
-                                  candidates := v
-                              })
-                  else
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.LayoutChanged, self)
-            | some old_mode =>
-              let b4 ← key_state.mode_eq old_mode mode
-              if b4
-              then
-                match layout with
-                | none =>
-                  if budget = 0#u64
-                  then
-                    ok (core.result.Result.Err
-                      key_state.KeyStateError.BudgetExhausted, self)
-                  else
-                    let i ← key_state.ATTEMPTS
-                    if self.attempts >= i
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i1 ← lift (UScalar.cast .U128 budget)
-                      let o ← lift (U128.checked_add self.candidates i1)
-                      match o with
-                      | none =>
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      | some v =>
-                        let i2 ← key_state.CANDIDATES
-                        if v > i2
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i3 ← self.attempts + 1#u64
-                          ok (core.result.Result.Ok (),
-                            {
-                              self
-                                with
-                                mode := (some mode),
-                                attempts := i3,
-                                candidates := v
-                            })
-                | some lc =>
-                  match self.layout with
-                  | none =>
-                    if budget = 0#u64
-                    then
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.BudgetExhausted, self)
-                    else
-                      let i ← key_state.ATTEMPTS
-                      if self.attempts >= i
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i1 ← lift (UScalar.cast .U128 budget)
-                        let o ← lift (U128.checked_add self.candidates i1)
-                        match o with
-                        | none =>
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        | some v =>
-                          let i2 ← key_state.CANDIDATES
-                          if v > i2
-                          then
-                            ok (core.result.Result.Err
-                              key_state.KeyStateError.BudgetExhausted, self)
-                          else
-                            let i3 ← self.attempts + 1#u64
-                            ok (core.result.Result.Ok (),
-                              {
-                                self
-                                  with
-                                  mode := (some mode),
-                                  layout,
-                                  attempts := i3,
-                                  candidates := v
-                              })
-                  | some old_lc =>
-                    let b5 ← key_state.layout_eq old_lc lc
-                    if b5
-                    then
-                      if budget = 0#u64
-                      then
-                        ok (core.result.Result.Err
-                          key_state.KeyStateError.BudgetExhausted, self)
-                      else
-                        let i ← key_state.ATTEMPTS
-                        if self.attempts >= i
-                        then
-                          ok (core.result.Result.Err
-                            key_state.KeyStateError.BudgetExhausted, self)
-                        else
-                          let i1 ← lift (UScalar.cast .U128 budget)
-                          let o ← lift (U128.checked_add self.candidates i1)
-                          match o with
-                          | none =>
-                            ok (core.result.Result.Err
-                              key_state.KeyStateError.BudgetExhausted, self)
-                          | some v =>
-                            let i2 ← key_state.CANDIDATES
-                            if v > i2
-                            then
-                              ok (core.result.Result.Err
-                                key_state.KeyStateError.BudgetExhausted, self)
-                            else
-                              let i3 ← self.attempts + 1#u64
-                              ok (core.result.Result.Ok (),
-                                {
-                                  self
-                                    with
-                                    mode := (some mode),
-                                    layout,
-                                    attempts := i3,
-                                    candidates := v
-                                })
-                    else
-                      ok (core.result.Result.Err
-                        key_state.KeyStateError.LayoutChanged, self)
-              else
-                ok (core.result.Result.Err key_state.KeyStateError.ModePinned,
-                  self)
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.register_prefix_loop0.body
-  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × (Option key_state.PrefixLayout) ×
-    (alloc.vec.Vec Std.U64)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-    if i2 = pv
-    then
-      ok (done (core.result.Result.Err
-        key_state.KeyStateError.PrefixAlreadyUsed, none, v))
-    else let i3 ← i + 1#usize
-         ok (cont i3)
-  else
-    let v1 ← alloc.vec.Vec.push v pv
-    ok (done (core.result.Result.Ok (), some { l, c }, v1))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.register_prefix_loop0
-  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
-  (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) × (Option
-    key_state.PrefixLayout) × (alloc.vec.Vec Std.U64))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.register_prefix_loop0.body v pv l c i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 1:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.register_prefix_loop1.body
-  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
-  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × key_state.PrefixLayout × (alloc.vec.Vec
-    Std.U64)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-    if i2 = pv
-    then
-      ok (done (core.result.Result.Err
-        key_state.KeyStateError.PrefixAlreadyUsed, old_lc, v))
-    else let i3 ← i + 1#usize
-         ok (cont i3)
-  else
-    let v1 ← alloc.vec.Vec.push v pv
-    ok (done (core.result.Result.Ok (), { l, c }, v1))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 1:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.register_prefix_loop1
-  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
-  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.PrefixLayout × (alloc.vec.Vec Std.U64))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.register_prefix_loop1.body old_lc v pv l c
-      i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 2:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.register_prefix_loop2.body
-  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × (Option key_state.PrefixLayout) ×
-    (alloc.vec.Vec Std.U64)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-    if i2 = pv
-    then
-      ok (done (core.result.Result.Err
-        key_state.KeyStateError.PrefixAlreadyUsed, none, v))
-    else let i3 ← i + 1#usize
-         ok (cont i3)
-  else
-    let v1 ← alloc.vec.Vec.push v pv
-    ok (done (core.result.Result.Ok (), some { l, c }, v1))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 2:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.register_prefix_loop2
-  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
-  (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) × (Option
-    key_state.PrefixLayout) × (alloc.vec.Vec Std.U64))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.register_prefix_loop2.body v pv l c i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 3:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.register_prefix_loop3.body
-  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
-  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × key_state.PrefixLayout × (alloc.vec.Vec
-    Std.U64)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-    if i2 = pv
-    then
-      ok (done (core.result.Result.Err
-        key_state.KeyStateError.PrefixAlreadyUsed, old_lc, v))
-    else let i3 ← i + 1#usize
-         ok (cont i3)
-  else
-    let v1 ← alloc.vec.Vec.push v pv
-    ok (done (core.result.Result.Ok (), { l, c }, v1))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 3:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.register_prefix_loop3
-  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
-  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.PrefixLayout × (alloc.vec.Vec Std.U64))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.register_prefix_loop3.body old_lc v pv l c
-      i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 4:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.register_prefix_loop4.body
-  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × (Option key_state.PrefixLayout) ×
-    (alloc.vec.Vec Std.U64)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-    if i2 = pv
-    then
-      ok (done (core.result.Result.Err
-        key_state.KeyStateError.PrefixAlreadyUsed, none, v))
-    else let i3 ← i + 1#usize
-         ok (cont i3)
-  else
-    let v1 ← alloc.vec.Vec.push v pv
-    ok (done (core.result.Result.Ok (), some { l, c }, v1))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 4:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.register_prefix_loop4
-  (v : alloc.vec.Vec Std.U64) (pv : Std.U64) (l : Std.Usize) (c : Std.Usize)
-  (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) × (Option
-    key_state.PrefixLayout) × (alloc.vec.Vec Std.U64))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.register_prefix_loop4.body v pv l c i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop body 5:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.register_prefix_loop5.body
-  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
-  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × key_state.PrefixLayout × (alloc.vec.Vec
-    Std.U64)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let i2 ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64) v i
-    if i2 = pv
-    then
-      ok (done (core.result.Result.Err
-        key_state.KeyStateError.PrefixAlreadyUsed, old_lc, v))
-    else let i3 ← i + 1#usize
-         ok (cont i3)
-  else
-    let v1 ← alloc.vec.Vec.push v pv
-    ok (done (core.result.Result.Ok (), { l, c }, v1))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]: loop 5:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 267:8-276:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.register_prefix_loop5
-  (old_lc : key_state.PrefixLayout) (v : alloc.vec.Vec Std.U64) (pv : Std.U64)
-  (l : Std.Usize) (c : Std.Usize) (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.PrefixLayout × (alloc.vec.Vec Std.U64))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.register_prefix_loop5.body old_lc v pv l c
-      i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::register_prefix]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 245:4-276:5
-    Visibility: public -/
-def key_state.KeyState.register_prefix
-  (self : key_state.KeyState) (l : Std.Usize) (c : Std.Usize) (pv : Std.U64) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.KeyState)
-  := do
-  if self.mac_aborts >= key_state.MAX_MAC_ABORTS
-  then ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, self)
-  else
-    if l = 0#usize
-    then
-      ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged, self)
-    else
-      match self.mode with
-      | none =>
-        match self.layout with
-        | none =>
-          let (r, o, v) ←
-            key_state.KeyState.register_prefix_loop0 self.prefixes pv l c
-              0#usize
-          ok (r, { self with layout := o, prefixes := v })
-        | some old_lc =>
-          let b ← key_state.layout_eq old_lc { l, c }
-          if b
-          then
-            let (r, pl, v) ←
-              key_state.KeyState.register_prefix_loop1 old_lc self.prefixes pv
-                l c 0#usize
-            ok (r, { self with layout := (some pl), prefixes := v })
-          else
-            ok (core.result.Result.Err key_state.KeyStateError.LayoutChanged,
-              self)
-      | some old_mode =>
-        let b ← key_state.mode_eq old_mode key_state.SigningMode.Standard
-        if b
-        then
-          ok (core.result.Result.Err key_state.KeyStateError.ModePinned, self)
-        else
-          let b1 ← key_state.mode_requires_cached_layers old_mode
-          if b1
-          then
-            if c = 0#usize
-            then
-              ok (core.result.Result.Err
-                key_state.KeyStateError.MissingCachedLayers, self)
-            else
-              match self.layout with
-              | none =>
-                let (r, o, v) ←
-                  key_state.KeyState.register_prefix_loop2 self.prefixes pv l c
-                    0#usize
-                ok (r, { self with layout := o, prefixes := v })
-              | some old_lc =>
-                let b2 ← key_state.layout_eq old_lc { l, c }
-                if b2
-                then
-                  let (r, pl, v) ←
-                    key_state.KeyState.register_prefix_loop3 old_lc
-                      self.prefixes pv l c 0#usize
-                  ok (r, { self with layout := (some pl), prefixes := v })
-                else
-                  ok (core.result.Result.Err
-                    key_state.KeyStateError.LayoutChanged, self)
-          else
-            match self.layout with
-            | none =>
-              let (r, o, v) ←
-                key_state.KeyState.register_prefix_loop4 self.prefixes pv l c
-                  0#usize
-              ok (r, { self with layout := o, prefixes := v })
-            | some old_lc =>
-              let b2 ← key_state.layout_eq old_lc { l, c }
-              if b2
-              then
-                let (r, pl, v) ←
-                  key_state.KeyState.register_prefix_loop5 old_lc self.prefixes
-                    pv l c 0#usize
-                ok (r, { self with layout := (some pl), prefixes := v })
-              else
-                ok (core.result.Result.Err
-                  key_state.KeyStateError.LayoutChanged, self)
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 285:8-300:5
-    Visibility: public -/
-@[rust_loop_body]
-def key_state.KeyState.reserve_wots_loop.body
-  (v : alloc.vec.Vec key_state.WotsClaim) (addr : key_state.WotsAddress)
-  (root : Slice Std.U8) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize ((core.result.Result Unit
-    key_state.KeyStateError) × (alloc.vec.Vec key_state.WotsClaim)))
-  := do
-  let i1 := alloc.vec.Vec.len v
-  if i < i1
-  then
-    let wc ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        key_state.WotsClaim) v i
-    let b ← key_state.wots_addr_eq wc.addr addr
-    if b
-    then
-      let s := alloc.vec.Vec.deref wc.root
-      let b1 ← key_state.bytes_eq_slice s root
-      if b1
-      then ok (done (core.result.Result.Ok (), v))
-      else
-        ok (done (core.result.Result.Err
-          key_state.KeyStateError.WotsRootConflict, v))
-    else let i2 ← i + 1#usize
-         ok (cont i2)
-  else
-    let v1 ← key_state.clone_bytes root
-    let v2 ←
-      alloc.vec.Vec.push v ({ addr, root := v1 } : key_state.WotsClaim)
-    ok (done (core.result.Result.Ok (), v2))
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]: loop 0:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 285:8-300:5
-    Visibility: public -/
-@[rust_loop]
-def key_state.KeyState.reserve_wots_loop
-  (v : alloc.vec.Vec key_state.WotsClaim) (addr : key_state.WotsAddress)
-  (root : Slice Std.U8) (i : Std.Usize) :
-  Result ((core.result.Result Unit key_state.KeyStateError) × (alloc.vec.Vec
-    key_state.WotsClaim))
-  := do
-  loop
-    (fun i1 => key_state.KeyState.reserve_wots_loop.body v addr root i1)
-    i
-
-/-- [slh_dsa_aker_core::key_state::{slh_dsa_aker_core::key_state::KeyState}::reserve_wots]:
-    Source: 'slh-dsa-aker/core/src/key_state.rs', lines 280:4-300:5
-    Visibility: public -/
-def key_state.KeyState.reserve_wots
-  (self : key_state.KeyState) (addr : key_state.WotsAddress)
-  (root : Slice Std.U8) :
-  Result ((core.result.Result Unit key_state.KeyStateError) ×
-    key_state.KeyState)
-  := do
-  if self.mac_aborts >= key_state.MAX_MAC_ABORTS
-  then ok (core.result.Result.Err key_state.KeyStateError.KeyRetired, self)
-  else
-    let (r, v) ←
-      key_state.KeyState.reserve_wots_loop self.wots addr root 0#usize
-    ok (r, { self with wots := v })
 
 /-- [slh_dsa_aker_core::key_state::{impl core::default::Default for slh_dsa_aker_core::key_state::KeyState}::default]:
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 304:4-306:5
@@ -6114,11 +8698,6 @@ def mpc_keccak.round2
 def mpc_keccak.rc (r : Std.Usize) : Result Std.U64 := do
   Array.index_usize keccak.RC r
 
-/-- [slh_dsa_aker_core::shake::RATE]
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 4:0-4:28
-    Visibility: public -/
-@[global_simps, irreducible] def shake.RATE : Std.Usize := 136#usize
-
 /-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::padded_lanes]:
     Source: 'slh-dsa-aker/core/src/shake.rs', lines 33:4-38:5
     Visibility: public -/
@@ -6137,67 +8716,6 @@ def shake.Sponge.padded_lanes
   let i9 ← Array.index_usize l i8
   let i10 ← lift (i9 ^^^ i6)
   Array.update l i8 i10
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 22:8-30:9
-    Visibility: public -/
-@[rust_loop_body]
-def shake.Sponge.absorb_loop.body
-  (data : Slice Std.U8) (self : shake.Sponge) (i : Std.Usize) :
-  Result (ControlFlow (shake.Sponge × Std.Usize) shake.Sponge)
-  := do
-  let i1 := Slice.len data
-  if i < i1
-  then
-    let i2 ← Slice.index_usize data i
-    let i3 ← lift (UScalar.cast .U64 i2)
-    let i4 ← self.pos % 8#usize
-    let i5 ← 8#usize * i4
-    let i6 ← i3 <<< i5
-    let i7 ← self.pos / 8#usize
-    let i8 ← Array.index_usize self.lanes i7
-    let i9 ← lift (i8 ^^^ i6)
-    let (_, index_mut_back) ← Array.index_mut_usize self.lanes i7
-    let i10 ← self.pos + 1#usize
-    let (a, i11) ←
-      if i10 = shake.RATE
-      then
-        do
-        let a1 := index_mut_back i9
-        let a2 ← keccak.permute a1
-        ok (a2, 0#usize)
-      else let a1 := index_mut_back i9
-           ok (a1, i10)
-    let i12 ← i + 1#usize
-    ok (cont ({ lanes := a, pos := i11 }, i12))
-  else ok (done self)
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]: loop 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 22:8-30:9
-    Visibility: public -/
-@[rust_loop]
-def shake.Sponge.absorb_loop
-  (self : shake.Sponge) (data : Slice Std.U8) (i : Std.Usize) :
-  Result shake.Sponge
-  := do
-  loop
-    (fun (self1, i1) => shake.Sponge.absorb_loop.body data self1 i1)
-    (self, i)
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::absorb]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 20:4-31:5
-    Visibility: public -/
-@[reducible]
-def shake.Sponge.absorb
-  (self : shake.Sponge) (data : Slice Std.U8) : Result shake.Sponge := do
-  shake.Sponge.absorb_loop self data 0#usize
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::new]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 13:4-18:5
-    Visibility: public -/
-def shake.Sponge.new : Result shake.Sponge := do
-  let a := Array.repeat 25#usize 0#u64
-  ok { lanes := a, pos := 0#usize }
 
 /-- [slh_dsa_aker_core::mpc_keccak::tweak_block]:
     Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 273:0-280:1
@@ -8069,71 +10587,6 @@ def randomizer.JOINT_SEED_LEN : Std.Usize := 32#usize
     Visibility: public -/
 def randomizer.joint_seed_len : Result Std.Usize := do
   ok randomizer.JOINT_SEED_LEN
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]: loop body 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 46:8-54:9
-    Visibility: public -/
-@[rust_loop_body]
-def shake.Sponge.finish_loop.body
-  (a : Array Std.U64 25#usize) (out : Slice Std.U8) (pos : Std.Usize)
-  (i : Std.Usize) :
-  Result (ControlFlow ((Array Std.U64 25#usize) × (Slice Std.U8) × Std.Usize
-    × Std.Usize) (Slice Std.U8))
-  := do
-  let i1 := Slice.len out
-  if i < i1
-  then
-    let (a1, pos1) ←
-      if pos = shake.RATE
-      then do
-           let a2 ← keccak.permute a
-           ok (a2, 0#usize)
-      else ok (a, pos)
-    let i2 ← pos1 / 8#usize
-    let i3 ← Array.index_usize a1 i2
-    let i4 ← pos1 % 8#usize
-    let i5 ← 8#usize * i4
-    let i6 ← i3 >>> i5
-    let i7 ← lift (UScalar.cast .U8 i6)
-    let s ← Slice.update out i i7
-    let pos2 ← pos1 + 1#usize
-    let i8 ← i + 1#usize
-    ok (cont (a1, s, pos2, i8))
-  else ok (done out)
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]: loop 0:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 46:8-54:9
-    Visibility: public -/
-@[rust_loop]
-def shake.Sponge.finish_loop
-  (a : Array Std.U64 25#usize) (out : Slice Std.U8) (pos : Std.Usize)
-  (i : Std.Usize) :
-  Result (Slice Std.U8)
-  := do
-  loop
-    (fun (a1, out1, pos1, i1) => shake.Sponge.finish_loop.body a1 out1 pos1 i1)
-    (a, out, pos, i)
-
-/-- [slh_dsa_aker_core::shake::{slh_dsa_aker_core::shake::Sponge}::finish]:
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 40:4-55:5
-    Visibility: public -/
-def shake.Sponge.finish
-  (self : shake.Sponge) (out : Slice Std.U8) : Result (Slice Std.U8) := do
-  let i ← self.pos % 8#usize
-  let i1 ← 8#usize * i
-  let i2 ← 31#u64 <<< i1
-  let i3 ← self.pos / 8#usize
-  let i4 ← Array.index_usize self.lanes i3
-  let i5 ← lift (i4 ^^^ i2)
-  let a ← Array.update self.lanes i3 i5
-  let i6 ← 1#u64 <<< 63#i32
-  let i7 ← shake.RATE / 8#usize
-  let i8 ← i7 - 1#usize
-  let i9 ← Array.index_usize a i8
-  let i10 ← lift (i9 ^^^ i6)
-  let a1 ← Array.update a i8 i10
-  let a2 ← keccak.permute a1
-  shake.Sponge.finish_loop a2 out 0#usize 0#usize
 
 /-- [slh_dsa_aker_core::randomizer::candidate]:
     Source: 'slh-dsa-aker/core/src/randomizer.rs', lines 18:0-28:1

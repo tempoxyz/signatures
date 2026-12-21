@@ -19,6 +19,7 @@ use slh_dsa_aker_core::randomizer::{candidate, joint_seed_len, max_counter};
 use slh_dsa_aker_core::share::{zeroize_lanes, Lanes};
 use slh_dsa_aker_core::slh_core as slh;
 use std::collections::{HashMap, HashSet};
+use zeroize::Zeroizing;
 
 /// RAII wrapper ensuring removed OTS boundary chains are zeroized on every exit path.
 struct ZeroizingChains(Vec<Vec<Lanes>>);
@@ -149,16 +150,18 @@ fn verify_opt_rand_agreement(
     hasher.update(b"Aker/opt_rand/v2");
     hasher.update(pk_seed);
     hasher.update(opt_rand);
-    let mut digest = [0u8; 32];
-    hasher.finalize_xof_into(&mut digest);
-    let mine: Vec<u64> = digest
-        .as_chunks::<8>()
-        .0
-        .iter()
-        .map(|c| u64::from_le_bytes(*c))
-        .collect();
-    let theirs = party.exchange_plain(mine.clone(), 4)?;
-    let mut peer_bytes = [0u8; 32];
+    let mut digest = Zeroizing::new([0u8; 32]);
+    hasher.finalize_xof_into(&mut *digest);
+    let mine = Zeroizing::new(
+        digest
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|c| u64::from_le_bytes(*c))
+            .collect::<Vec<u64>>(),
+    );
+    let theirs = Zeroizing::new(party.exchange_plain(mine.to_vec(), 4)?);
+    let mut peer_bytes = Zeroizing::new([0u8; 32]);
     for (i, w) in theirs.iter().enumerate() {
         peer_bytes[8 * i..8 * i + 8].copy_from_slice(&w.to_le_bytes());
     }
@@ -193,13 +196,13 @@ pub fn sign_standard(
     }
     key.state.begin(SigningMode::Standard, None, 1)?;
     let res = (|| {
-        let agreed_opt_rand = match opt_rand {
+        let agreed_opt_rand = Zeroizing::new(match opt_rand {
             None => open_rho(party, n)?,
             Some(orand) => {
                 verify_opt_rand_agreement(party, &key.pk_seed, orand)?;
                 orand.to_vec()
             }
-        };
+        });
         let r = mpc_prf_msg(party, &key.sk_prf, n, &agreed_opt_rand, &mp)?;
         let r = open_bytes(party, &[r])?.pop().unwrap();
         sign_with_r(party, key, &mp, &r, None)
@@ -409,7 +412,7 @@ pub(crate) fn agree_randomizer(
 ) -> Result<(Vec<u8>, u64, usize), Abort> {
     let p = key.p;
     let seed_len = joint_seed_len();
-    let seed = open_rho(party, seed_len)?;
+    let seed = Zeroizing::new(open_rho(party, seed_len)?);
     let bound = max_counter(pre.l, p.hp);
     let (r, trials) = if party.id() == 0 {
         let block = 1u64 << 14;
@@ -574,7 +577,7 @@ pub fn sign_hybrid_ots(
         let p = key.p;
         let ps = key.pk_seed.clone();
         let (r, _, _) = agree_randomizer(party, key, pre, &mp, Usage::Boundary)?;
-        let rho = open_rho(party, joint_seed_len())?;
+        let rho = Zeroizing::new(open_rho(party, joint_seed_len())?);
         let digest = slh::h_msg(&p, &r, &ps, &key.pk_root, &mp);
         let (md, idx_tree, idx_leaf) = split_digest(&p, &digest);
         let (lo, top) = (pre.lo(&p), pre.top(&p));
@@ -635,7 +638,7 @@ pub fn sign_prefix_ots(
         let p = key.p;
         let ps = key.pk_seed.clone();
         let (r, _, _) = agree_randomizer(party, key, pre, &mp, Usage::Boundary)?;
-        let rho = open_rho(party, joint_seed_len())?;
+        let rho = Zeroizing::new(open_rho(party, joint_seed_len())?);
         let digest = slh::h_msg(&p, &r, &ps, &key.pk_root, &mp);
         let (md, idx_tree, idx_leaf) = split_digest(&p, &digest);
         let (lo, top) = (pre.lo(&p), pre.top(&p));
@@ -1009,7 +1012,7 @@ pub(crate) fn test_prepare_prefix_clear(
     pv: u64,
 ) -> Result<Prefix, Abort> {
     let p = key.p;
-    let o = open_bytes(party, std::slice::from_ref(&key.sk_seed))?;
+    let o = Zeroizing::new(open_bytes(party, std::slice::from_ref(&key.sk_seed))?);
     let sk_seed = &o[0];
     let ps = &key.pk_seed;
     let top = p.d - l;

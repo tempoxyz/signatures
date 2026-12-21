@@ -1,6 +1,8 @@
 //! SLH-DSA MPC building blocks and two-party key generation.
 use crate::driver::net::Abort;
-use crate::driver::party::{const_state, lanes_to_kstate, take_lanes, xor_into, Party};
+use crate::driver::party::{
+    const_state, lanes_to_kstate, take_lanes, xor_into, Party, ZeroizingKState, ZeroizingKStates,
+};
 use crate::driver::rollback::RollbackGuard;
 use crate::driver::state::{Claim, GuardedKeyState};
 use ctutils::CtEq;
@@ -11,6 +13,7 @@ use slh_dsa_aker_core::params::*;
 use slh_dsa_aker_core::share::{self, Lanes};
 use slh_dsa_aker_core::slh_core as slh;
 use std::sync::Arc;
+use zeroize::{Zeroize, Zeroizing};
 
 /// Non-clonable two-party SLH-DSA signing capability (zeroized on drop via `Lanes`).
 pub struct KeyShare {
@@ -46,10 +49,12 @@ impl KeyShare {
 }
 
 pub fn block_lanes(bytes: &[u8]) -> [u64; 25] {
-    let mut b = [0u8; 200];
+    let mut b = Zeroizing::new([0u8; 200]);
     b[..bytes.len()].copy_from_slice(bytes);
-    let l = bytes_to_lanes(&b, 25);
-    l.try_into().unwrap()
+    let l = Zeroizing::new(bytes_to_lanes(&*b, 25));
+    let mut out = [0u64; 25];
+    out.copy_from_slice(&l[..25]);
+    out
 }
 
 pub fn tweak_state(party: &Party, pk_seed: &[u8], ad: &[u8; 32], x: &Lanes) -> KState {
@@ -74,11 +79,8 @@ fn mpc_thash_deferred(
         .iter()
         .map(|(a, x)| tweak_state(party, pk_seed, a, x))
         .collect();
-    Ok(party
-        .keccak_batch_deferred(states)?
-        .iter()
-        .map(|s| take_lanes(s, n8))
-        .collect())
+    let out_states = ZeroizingKStates(party.keccak_batch_deferred(states)?);
+    Ok(out_states.0.iter().map(|s| take_lanes(s, n8)).collect())
 }
 
 pub fn mpc_thash(
@@ -91,11 +93,8 @@ pub fn mpc_thash(
         .iter()
         .map(|(a, x)| tweak_state(party, pk_seed, a, x))
         .collect();
-    Ok(party
-        .keccak_batch(states)?
-        .iter()
-        .map(|s| take_lanes(s, n8))
-        .collect())
+    let out_states = ZeroizingKStates(party.keccak_batch(states)?);
+    Ok(out_states.0.iter().map(|s| take_lanes(s, n8)).collect())
 }
 
 pub fn mpc_prf_msg(
@@ -105,7 +104,7 @@ pub fn mpc_prf_msg(
     opt_rand: &[u8],
     m: &[u8],
 ) -> Result<Lanes, Abort> {
-    let mut buf = vec![0u8; n];
+    let mut buf = Zeroizing::new(vec![0u8; n]);
     buf.extend_from_slice(opt_rand);
     buf.extend_from_slice(m);
     buf.push(0x1f);
@@ -114,30 +113,30 @@ pub fn mpc_prf_msg(
     }
     let last = buf.len() - 1;
     buf[last] ^= 0x80;
-    let mut st = const_state(party.id(), party.delta(), &block_lanes(&buf[..136]));
-    xor_into(&mut st, sk_prf, 0);
-    st = party.keccak_batch_deferred(vec![st])?.pop().unwrap();
+    let mut blk0 = Zeroizing::new(block_lanes(&buf[..136]));
+    let mut st = ZeroizingKState(const_state(party.id(), party.delta(), &blk0));
+    blk0.zeroize();
+    xor_into(&mut st.0, sk_prf, 0);
+    st = ZeroizingKState(party.keccak_batch_deferred(vec![st.take()])?.pop().unwrap());
     let mut off = 136;
     while off < buf.len() {
-        let c = share::constant(
-            party.id(),
-            party.delta(),
-            &block_lanes(&buf[off..off + 136]),
-        );
-        let cs = lanes_to_kstate(&c);
-        let mut ns = st.clone();
+        let mut blk = Zeroizing::new(block_lanes(&buf[off..off + 136]));
+        let c = share::constant(party.id(), party.delta(), &*blk);
+        blk.zeroize();
+        let cs = ZeroizingKState(lanes_to_kstate(&c));
+        let mut ns = ZeroizingKState(st.take());
         for l in 0..25 {
-            ns.bits[l] ^= cs.bits[l];
+            ns.0.bits[l] ^= cs.0.bits[l];
         }
         for j in 0..1600 {
-            ns.mac[j] ^= cs.mac[j];
-            ns.key[j] ^= cs.key[j];
+            ns.0.mac[j] ^= cs.0.mac[j];
+            ns.0.key[j] ^= cs.0.key[j];
         }
-        st = party.keccak_batch_deferred(vec![ns])?.pop().unwrap();
+        st = ZeroizingKState(party.keccak_batch_deferred(vec![ns.take()])?.pop().unwrap());
         off += 136;
     }
     party.flush_macs()?;
-    Ok(take_lanes(&st, n / 8))
+    Ok(take_lanes(&st.0, n / 8))
 }
 
 #[derive(Clone)]
@@ -225,11 +224,12 @@ pub fn to_bytes(v: &[u64]) -> Vec<u8> {
 }
 
 pub fn open_bytes(party: &mut Party, vals: &[Lanes]) -> Result<Vec<Vec<u8>>, Abort> {
-    Ok(party
-        .open_auth(vals)?
-        .iter()
-        .map(|v| lanes_to_bytes(v))
-        .collect())
+    let mut opened = party.open_auth(vals)?;
+    let out = opened.iter().map(|v| lanes_to_bytes(v)).collect();
+    for v in &mut opened {
+        v.zeroize();
+    }
+    Ok(out)
 }
 
 pub fn leaves_from_ends(
@@ -306,9 +306,12 @@ pub fn test_keygen_fast(party: &mut Party, p: Params) -> Result<KeyShare, Abort>
     let sk_seed = party.joint_random(n8)?;
     let sk_prf = party.joint_random(n8)?;
     let pks = party.joint_random(n8)?;
-    let o = party.open_auth(&[pks, sk_seed.clone()])?;
+    let mut o = party.open_auth(&[pks, sk_seed.clone()])?;
     let pk_seed = to_bytes(&o[0]);
-    let s = to_bytes(&o[1]);
+    let s = Zeroizing::new(to_bytes(&o[1]));
+    for v in &mut o {
+        v.zeroize();
+    }
     let leaves = slh::xmss_leaves(&p, &s, &pk_seed, (p.d - 1) as u32, 0);
     let (root, _) = slh::xmss_root_auth(&p, &leaves, &pk_seed, (p.d - 1) as u32, 0, 0);
     let mut key = KeyShare {

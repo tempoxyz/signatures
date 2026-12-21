@@ -892,36 +892,35 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// Full snapshot persistence under CommittedSyncFailed keeps in-memory and on-disk
+    /// Append-only WAL persistence under CommittedSyncFailed keeps in-memory and on-disk
     /// revisions and KeyState synchronized so subsequent edits and crash reloads succeed.
     #[test]
     fn committed_sync_failed_keeps_snapshot_and_revision_in_sync() {
-        struct FlakySnapshotGuard {
+        struct FlakyWalGuard {
             inner: FileRollbackGuard,
             fail_sync_once: AtomicBool,
         }
 
-        impl RollbackGuard for FlakySnapshotGuard {
+        impl RollbackGuard for FlakyWalGuard {
             fn enroll(&self, id: [u8; 32]) -> Result<(), Abort> {
                 self.inner.enroll(id)
             }
             fn advance(&self, id: [u8; 32], expected: u64) -> Result<(), Abort> {
                 self.inner.advance(id, expected)
             }
-            fn commit_state_atomic(
+            fn append_wal_atomic(
                 &self,
                 id: [u8; 32],
                 expected: u64,
-                snapshot: &[u8],
+                record_count: u64,
+                frames: &[u8],
             ) -> Result<(), AdvanceError> {
                 self.inner
-                    .commit_state_with_sync_dir(id, expected, snapshot, |dir| {
+                    .append_wal_with_sync(id, expected, record_count, frames, |f| {
                         if self.fail_sync_once.swap(false, Ordering::SeqCst) {
                             Err(Abort("rollback authority fsync"))
                         } else {
-                            std::fs::File::open(dir)
-                                .and_then(|f| f.sync_all())
-                                .map_err(|_| Abort("rollback authority fsync"))
+                            f.sync_all().map_err(|_| Abort("rollback authority fsync"))
                         }
                     })
             }
@@ -930,19 +929,19 @@ mod tests {
             }
         }
 
-        let dir = std::env::temp_dir().join(format!("aker-sync-snap-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("aker-sync-wal-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
         let pk = [0x55u8; 32];
         let key_id = crate::driver::rollback::id(&pk, 0);
-        let guard: Arc<dyn RollbackGuard> = Arc::new(FlakySnapshotGuard {
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FlakyWalGuard {
             inner: FileRollbackGuard::open(&dir).unwrap(),
             fail_sync_once: AtomicBool::new(true),
         });
         let state = GuardedKeyState::bind(guard.clone(), &pk, 0).unwrap();
 
-        // First edit commits rename (rev 0 -> 1 with WOTS claim) then fails directory fsync.
+        // First edit appends WAL frame (rev 0 -> 1 with WOTS claim) then fails fsync.
         let addr1 = (1usize, 10u64, 2u32);
         assert_eq!(
             state.reserve(&[(addr1, vec![0x11u8; 16])]),
@@ -955,7 +954,7 @@ mod tests {
         assert!(state.reserve(&[(addr2, vec![0x22u8; 16])]).is_ok());
         assert_eq!(state.revision(), 2);
 
-        // Reload confirms BOTH claims survived on disk at revision 2.
+        // Reload confirms BOTH claims survived in the WAL at revision 2.
         drop(state);
         let reloaded = GuardedKeyState::reload(guard, key_id, 2).unwrap();
         assert_eq!(reloaded.revision(), 2);
@@ -967,6 +966,127 @@ mod tests {
             reloaded.reserve(&[(addr2, vec![0x88u8; 16])]),
             Err(Abort("WOTS address already signed another root"))
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// O(1) WAL append size per edit: 100 edits append exactly WAL_FRAME_LEN bytes per edit
+    /// (O(1) per edit, O(n) total file size — never O(n^2) full-history rewrites), and crash +
+    /// reload replays all 100 edits faithfully.
+    #[test]
+    fn wal_append_is_o1_per_edit() {
+        use slh_dsa_aker_core::durability::{WAL_FRAME_LEN, WAL_HEADER_LEN};
+
+        let dir = std::env::temp_dir().join(format!("aker-wal-o1-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let pk = [0x66u8; 32];
+        let key_id = crate::driver::rollback::id(&pk, 0);
+        let key_file: String = key_id.iter().map(|x| format!("{x:02x}")).collect();
+        let wal_path = dir.join(&key_file);
+
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FileRollbackGuard::open(&dir).unwrap());
+        let state = GuardedKeyState::bind(guard.clone(), &pk, 0).unwrap();
+
+        let mut prev_len = std::fs::metadata(&wal_path).unwrap().len() as usize;
+        assert_eq!(prev_len, WAL_HEADER_LEN);
+
+        // Edit 1: begin
+        state.begin(SigningMode::Standard, None, 1).unwrap();
+        let cur_len = std::fs::metadata(&wal_path).unwrap().len() as usize;
+        assert_eq!(cur_len - prev_len, WAL_FRAME_LEN);
+        prev_len = cur_len;
+
+        // Edits 2..=100: 99 distinct WOTS+ leaf claims, each appending strictly WAL_FRAME_LEN bytes.
+        for i in 0u32..99 {
+            let mut root = vec![0u8; 16];
+            root[..4].copy_from_slice(&i.to_le_bytes());
+            state.reserve(&[((1usize, 42u64, i), root)]).unwrap();
+            let next_len = std::fs::metadata(&wal_path).unwrap().len() as usize;
+            assert_eq!(
+                next_len - prev_len,
+                WAL_FRAME_LEN,
+                "edit {} appended {} bytes instead of O(1) WAL_FRAME_LEN ({})",
+                i + 2,
+                next_len - prev_len,
+                WAL_FRAME_LEN
+            );
+            prev_len = next_len;
+        }
+        assert_eq!(prev_len, WAL_HEADER_LEN + 100 * WAL_FRAME_LEN);
+        assert_eq!(state.revision(), 100);
+        drop(state);
+
+        // Crash + reload replays all 100 records and rejects grafting any of the 99 WOTS+ roots.
+        let reloaded = GuardedKeyState::reload(guard, key_id, 100).unwrap();
+        assert_eq!(reloaded.revision(), 100);
+        for i in [0u32, 49, 98] {
+            let mut good_root = vec![0u8; 16];
+            good_root[..4].copy_from_slice(&i.to_le_bytes());
+            let mut bad_root = good_root.clone();
+            bad_root[15] ^= 0xff;
+            assert_eq!(
+                reloaded.reserve(&[((1usize, 42u64, i), bad_root)]),
+                Err(Abort("WOTS address already signed another root"))
+            );
+            assert!(reloaded.reserve(&[((1usize, 42u64, i), good_root)]).is_ok());
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Corrupt, bit-flipped, truncated, or trailing-garbage WAL tails are rejected fail-closed.
+    #[test]
+    fn reload_rejects_corrupt_and_truncated_wal_tail() {
+        let dir = std::env::temp_dir().join(format!("aker-wal-corrupt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let pk = [0x77u8; 32];
+        let key_id = crate::driver::rollback::id(&pk, 0);
+        let key_file: String = key_id.iter().map(|x| format!("{x:02x}")).collect();
+        let wal_path = dir.join(&key_file);
+
+        let guard: Arc<dyn RollbackGuard> = Arc::new(FileRollbackGuard::open(&dir).unwrap());
+        let state = GuardedKeyState::bind(guard.clone(), &pk, 0).unwrap();
+        state.begin(SigningMode::Standard, None, 1).unwrap();
+        state
+            .reserve(&[((0usize, 1u64, 2u32), vec![0xabu8; 16])])
+            .unwrap();
+        let good_wal = std::fs::read(&wal_path).unwrap();
+        drop(state);
+
+        // 1. Truncated WAL tail (simulating torn write mid-frame) -> fail-closed
+        std::fs::write(&wal_path, &good_wal[..good_wal.len() - 7]).unwrap();
+        assert_eq!(
+            GuardedKeyState::reload(guard.clone(), key_id, 0).err(),
+            Some(Abort("rollback authority corrupt"))
+        );
+
+        // 2. Trailing garbage byte -> fail-closed
+        let mut trailing = good_wal.clone();
+        trailing.push(0x00);
+        std::fs::write(&wal_path, &trailing).unwrap();
+        assert_eq!(
+            GuardedKeyState::reload(guard.clone(), key_id, 0).err(),
+            Some(Abort("rollback authority corrupt"))
+        );
+
+        // 3. Single bit-flip in WAL tail payload -> caught by SHAKE256 frame checksum
+        let mut flipped = good_wal.clone();
+        let flip_idx = flipped.len() - 25;
+        flipped[flip_idx] ^= 0x01;
+        std::fs::write(&wal_path, &flipped).unwrap();
+        assert_eq!(
+            GuardedKeyState::reload(guard.clone(), key_id, 0).err(),
+            Some(Abort("rollback authority corrupt"))
+        );
+
+        // 4. Restoring intact WAL succeeds at revision 2
+        std::fs::write(&wal_path, &good_wal).unwrap();
+        let ok = GuardedKeyState::reload(guard, key_id, 2).unwrap();
+        assert_eq!(ok.revision(), 2);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

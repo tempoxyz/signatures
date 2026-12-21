@@ -8,7 +8,7 @@ use crate::driver::net::Abort;
 use crate::driver::prg::Prg;
 use shake::digest::{ExtendableOutput, Update};
 use shake::Shake256;
-use slh_dsa_aker_core::mpc_keccak::Triples;
+use slh_dsa_aker_core::mpc_keccak::{KState, Triples};
 use slh_dsa_aker_core::prep::{input_from_words, triples_from_words, TRIPLE_WORDS};
 use slh_dsa_aker_core::share::Lanes;
 use std::collections::HashMap;
@@ -53,16 +53,16 @@ pub struct PartyDealer {
     core: Arc<DealerCore>,
 }
 
+pub(crate) fn zeroize_kstate(s: &mut KState) {
+    s.bits.zeroize();
+    s.mac.zeroize();
+    s.key.zeroize();
+}
+
 pub(crate) fn zeroize_triples(t: &mut Triples) {
-    t.a.bits.zeroize();
-    t.a.mac.zeroize();
-    t.a.key.zeroize();
-    t.b.bits.zeroize();
-    t.b.mac.zeroize();
-    t.b.key.zeroize();
-    t.c.bits.zeroize();
-    t.c.mac.zeroize();
-    t.c.key.zeroize();
+    zeroize_kstate(&mut t.a);
+    zeroize_kstate(&mut t.b);
+    zeroize_kstate(&mut t.c);
 }
 
 /// One session's preprocessing streams (opaque outside `dealer.rs`, zeroized on drop).
@@ -135,10 +135,13 @@ impl DealerCore {
         let mut w = Zeroizing::new(vec![0u64; TRIPLE_WORDS]);
         s.triples.fill_at(idx, &mut w);
         let (t0, t1) = triples_from_words(self.delta[0], self.delta[1], &w);
-        let (mine, theirs) = if party == 0 { (t0, t1) } else { (t1, t0) };
+        let (mine, mut theirs) = if party == 0 { (t0, t1) } else { (t1, t0) };
         let mut g = slot.lock().unwrap();
-        if g.remove(&(*s.sid, party, idx)).is_none() {
-            g.insert((*s.sid, 1 - party, idx), theirs);
+        if let Some(mut dup) = g.remove(&(*s.sid, party, idx)) {
+            zeroize_triples(&mut dup);
+            zeroize_triples(&mut theirs);
+        } else if let Some(mut old) = g.insert((*s.sid, 1 - party, idx), theirs) {
+            zeroize_triples(&mut old);
         }
         mine
     }
@@ -150,14 +153,14 @@ impl DealerCore {
         owner: u8,
         idx: u64,
         lanes: usize,
-    ) -> (Lanes, Vec<u64>) {
+    ) -> (Lanes, Zeroizing<Vec<u64>>) {
         let per = 64 * 64 * 2 + 64;
         assert!(lanes <= 64);
         let mut w = Zeroizing::new(vec![0u64; per]);
         s.bits.fill_at(2 * idx + owner as u64, &mut w);
         let r = Zeroizing::new(w[..lanes].to_vec());
         let (s0, s1) = input_from_words(owner, self.delta[0], self.delta[1], &r, &w[64..]);
-        let v = if party == owner { r.to_vec() } else { vec![] };
+        let v = Zeroizing::new(if party == owner { r.to_vec() } else { vec![] });
         if party == 0 {
             (s0, v)
         } else {
@@ -187,8 +190,11 @@ impl Dealer {
                 break d;
             }
         };
-        let (d0, d1) = (nonzero(), nonzero());
-        Dealer::new(&s, d0, d1)
+        let (mut d0, mut d1) = (nonzero(), nonzero());
+        let dealer = Dealer::new(&s, d0, d1);
+        d0.zeroize();
+        d1.zeroize();
+        dealer
     }
 
     /// Consume the dealer and split it into isolated per-party views `(party0, party1)`.
@@ -248,7 +254,7 @@ impl PartyDealer {
         owner: u8,
         idx: u64,
         lanes: usize,
-    ) -> (Lanes, Vec<u64>) {
+    ) -> (Lanes, Zeroizing<Vec<u64>>) {
         self.core.rand_auth(s, self.party_id, owner, idx, lanes)
     }
 }

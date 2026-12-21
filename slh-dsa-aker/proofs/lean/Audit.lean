@@ -39,3 +39,6 @@ import AkerExtracted.Proofs
 #print axioms AkerExtracted.Proofs.recover_state_validates_invariants
 #print axioms AkerExtracted.Proofs.wots_grafting_impossible_across_crash_and_restart
 #print axioms AkerExtracted.Proofs.retirement_persists_across_crash_and_restart
+#print axioms AkerExtracted.Proofs.wal_record_codec_roundtrip
+#print axioms AkerExtracted.Proofs.wal_replay_preserves_wots_uniqueness
+#print axioms AkerExtracted.Proofs.wal_replay_preserves_retirement

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace slh_dsa_aker_core
 
 /-- [slh_dsa_aker_core::durability::CommitOutcome]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 23:0-30:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 24:0-31:1
     Visibility: public -/
 @[discriminant isize]
 inductive durability.CommitOutcome where
@@ -30,7 +30,7 @@ inductive durability.CommitOutcome where
 | Durable : durability.CommitOutcome
 
 /-- [slh_dsa_aker_core::durability::DurabilityError]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 44:0-56:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 45:0-60:1
     Visibility: public -/
 @[discriminant isize]
 inductive durability.DurabilityError where
@@ -45,15 +45,18 @@ inductive durability.DurabilityError where
 | BudgetOutOfBounds : durability.DurabilityError
 | CountOverflow : durability.DurabilityError
 | RootTooLong : durability.DurabilityError
+| InvalidWalRecord : durability.DurabilityError
+| TruncatedWal : durability.DurabilityError
+| CorruptWal : durability.DurabilityError
 
 /-- [slh_dsa_aker_core::durability::DurabilityFsm]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 91:0-93:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 98:0-100:1
     Visibility: public -/
 structure durability.DurabilityFsm where
   revision : Std.U64
 
 /-- [slh_dsa_aker_core::durability::HeaderLayout]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 119:0-122:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 126:0-129:1
     Visibility: public -/
 structure durability.HeaderLayout where
   l : Std.U32
@@ -70,7 +73,7 @@ inductive key_state.SigningMode where
 | PrefixOts : key_state.SigningMode
 
 /-- [slh_dsa_aker_core::durability::SnapshotHeader]
-    Source: 'slh-dsa-aker/core/src/durability.rs', lines 132:0-142:1
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 139:0-149:1
     Visibility: public -/
 structure durability.SnapshotHeader where
   revision : Std.U64
@@ -117,17 +120,26 @@ structure key_state.KeyState where
   mac_aborts : Std.U64
   wots : alloc.vec.Vec key_state.WotsClaim
 
-/-- [slh_dsa_aker_core::params::Params]
-    Source: 'slh-dsa-aker/core/src/params.rs', lines 4:0-12:1
+/-- [slh_dsa_aker_core::durability::WalRecord]
+    Source: 'slh-dsa-aker/core/src/durability.rs', lines 744:0-764:1
     Visibility: public -/
-structure params.Params where
-  n : Std.Usize
-  h : Std.Usize
-  d : Std.Usize
-  hp : Std.Usize
-  a : Std.Usize
-  k : Std.Usize
-  m : Std.Usize
+@[discriminant isize]
+inductive durability.WalRecord where
+| Begin :
+  Std.U64 →
+  Std.U64 →
+  Std.U8 →
+  Std.U8 →
+  Std.U8 →
+  durability.WalRecord
+| Prefix : Std.U8 → Std.U64 → Std.U64 → durability.WalRecord
+| WotsClaim :
+  Std.U8 →
+  Std.U64 →
+  Std.U32 →
+  Array Std.U8 32#usize →
+  durability.WalRecord
+| MacAbort : durability.WalRecord
 
 /-- [slh_dsa_aker_core::key_state::KeyStateError]
     Source: 'slh-dsa-aker/core/src/key_state.rs', lines 52:0-60:1
@@ -141,6 +153,25 @@ inductive key_state.KeyStateError where
 | BudgetExhausted : key_state.KeyStateError
 | PrefixAlreadyUsed : key_state.KeyStateError
 | WotsRootConflict : key_state.KeyStateError
+
+/-- [slh_dsa_aker_core::shake::Sponge]
+    Source: 'slh-dsa-aker/core/src/shake.rs', lines 7:0-10:1
+    Visibility: public -/
+structure shake.Sponge where
+  lanes : Array Std.U64 25#usize
+  pos : Std.Usize
+
+/-- [slh_dsa_aker_core::params::Params]
+    Source: 'slh-dsa-aker/core/src/params.rs', lines 4:0-12:1
+    Visibility: public -/
+structure params.Params where
+  n : Std.Usize
+  h : Std.Usize
+  d : Std.Usize
+  hp : Std.Usize
+  a : Std.Usize
+  k : Std.Usize
+  m : Std.Usize
 
 /-- [slh_dsa_aker_core::mpc_keccak::KState]
     Source: 'slh-dsa-aker/core/src/mpc_keccak.rs', lines 8:0-12:1
@@ -157,13 +188,6 @@ structure mpc_keccak.Triples where
   a : mpc_keccak.KState
   b : mpc_keccak.KState
   c : mpc_keccak.KState
-
-/-- [slh_dsa_aker_core::shake::Sponge]
-    Source: 'slh-dsa-aker/core/src/shake.rs', lines 7:0-10:1
-    Visibility: public -/
-structure shake.Sponge where
-  lanes : Array Std.U64 25#usize
-  pos : Std.Usize
 
 /-- [slh_dsa_aker_core::party_fsm::FsmError]
     Source: 'slh-dsa-aker/core/src/party_fsm.rs', lines 10:0-15:1
