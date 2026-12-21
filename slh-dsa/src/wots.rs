@@ -175,6 +175,72 @@ pub(crate) trait WotsParams: HashSuite {
         );
     }
 
+    /// Precompute all 16 WOTS+ chain steps for every chain `0..WotsSigLen`,
+    /// together with the resulting WOTS+ public key. Independent of the message signed.
+    #[cfg(feature = "parallel")]
+    #[allow(clippy::type_complexity)]
+    fn wots_chain_table(
+        &self,
+        sk_seed: &SkSeed<Self::N>,
+        adrs: &address::WotsHash,
+    ) -> (
+        Array<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>,
+        Array<u8, Self::N>,
+    ) {
+        let mut cur = Array::<Array<u8, Self::N>, Self::WotsSigLen>::default();
+        self.prf_sk_many(
+            sk_seed,
+            &adrs.prf_adrs(),
+            |adrs, i| adrs.chain_adrs.set(chain(i)),
+            &mut cur,
+        );
+
+        let mut table = Array::<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>::from_fn(|_| {
+            core::array::from_fn(|_| Array::default())
+        });
+        for i in 0..Self::WotsSigLen::USIZE {
+            table[i][0] = cur[i].clone();
+        }
+
+        let ones = Array::<u32, Self::WotsSigLen>::from_fn(|_| 1u32);
+        for step in 0..(W - 1) {
+            let start = Array::<u32, Self::WotsSigLen>::from_fn(|_| step);
+            self.f_chains(
+                adrs,
+                |adrs, i| adrs.chain_adrs.set(chain(i)),
+                &mut cur,
+                &start,
+                &ones,
+            );
+            let next_step = (step + 1) as usize;
+            for i in 0..Self::WotsSigLen::USIZE {
+                table[i][next_step] = cur[i].clone();
+            }
+        }
+
+        let pk = self.t(&adrs.pk_adrs(), &cur);
+        (table, pk)
+    }
+
+    /// Select a WOTS+ signature for `m` directly from a precomputed chain table.
+    #[cfg(feature = "parallel")]
+    fn wots_sign_from_table(
+        m: &Array<u8, Self::N>,
+        table: &Array<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>,
+    ) -> WotsSig<Self> {
+        let msg = base_2b::<Self::WotsMsgLen, U<LOG_W>>(m.as_slice());
+        let csum = msg.iter().map(|&x| (1 << LOG_W) - 1 - x).sum::<u16>() << 4;
+        let csum_bytes = csum.to_be_bytes();
+        let csum_chunks = base_2b::<U<CK_LEN>, U<LOG_W>>(&csum_bytes);
+        let mut msg_csum = msg.iter().chain(csum_chunks.iter());
+
+        let sig = Array::<Array<u8, Self::N>, Self::WotsSigLen>::from_fn(|i| {
+            let s = usize::from(*msg_csum.next().expect("one chunk per chain"));
+            table[i][s].clone()
+        });
+        WotsSig(sig)
+    }
+
     // Algorithm 6
     fn wots_sign(
         &self,
