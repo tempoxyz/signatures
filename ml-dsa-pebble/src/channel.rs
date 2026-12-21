@@ -1,0 +1,578 @@
+//! Authenticated encrypted peer transport backed by the Noise Protocol Framework (`snow`).
+//!
+//! Each pair of parties runs a full 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake
+//! (ephemeral X25519 forward secrecy + mutual static key authentication) and communicates over
+//! `snow::TransportState` with Noise's strictly monotonic 64-bit ChaCha20-Poly1305 nonces.
+//!
+//! Messages larger than Noise's 65,535-byte packet cap (e.g., Pebble-ADA `K = 150` vectors)
+//! are transparently split across ordered, authenticated Noise transport packets.
+
+use ctutils::CtEq;
+use shake::{
+    Shake256,
+    digest::{ExtendableOutput, Update, XofReader},
+};
+use snow::{Builder, TransportState, params::NoiseParams};
+use std::collections::BTreeMap;
+use std::io::{Read as IoRead, Write as IoWrite};
+use std::net::TcpStream;
+use zeroize::{Zeroize, Zeroizing};
+
+/// Noise protocol pattern: mutually authenticated XX handshake with X25519, ChaChaPoly, BLAKE2s.
+pub const NOISE_PATTERN: &str = "Noise_XX_25519_ChaChaPoly_BLAKE2s";
+
+const MAX_NOISE_PACKET: usize = 65_535;
+const NOISE_TAG_LEN: usize = 16;
+const CHUNK_HEADER_LEN: usize = 8; // num_chunks (4 B) || chunk_idx (4 B)
+const MAX_CHUNK_PAYLOAD: usize = 60_000;
+const MAX_META_BYTES: usize = 1024;
+const MIN_CHUNK_FRAME_BYTES: usize = 4 + CHUNK_HEADER_LEN + NOISE_TAG_LEN;
+
+/// Maximum plaintext message size accepted over a single `EncryptedChannel` frame (16 MiB).
+pub const MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
+
+/// Strict upper bound on chunks per frame, derived from `MAX_MESSAGE_BYTES`.
+pub const MAX_CHUNKS: usize = (4 + MAX_META_BYTES + MAX_MESSAGE_BYTES).div_ceil(MAX_CHUNK_PAYLOAD);
+
+/// Maximum framed Noise wire payload accepted over a `TcpNoiseChannel` stream.
+pub const MAX_TCP_FRAME_BYTES: usize = 4
+    + MAX_MESSAGE_BYTES
+    + MAX_META_BYTES
+    + MAX_CHUNKS * (4 + CHUNK_HEADER_LEN + NOISE_TAG_LEN)
+    + 64;
+
+/// Metadata authenticated alongside every payload to prevent cross-phase/cross-party swaps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChannelMeta<'a> {
+    pub phase: &'a str,
+    pub round: usize,
+    pub from: usize,
+    pub to: usize,
+    pub tag: &'a str,
+}
+
+impl ChannelMeta<'_> {
+    fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(64);
+        out.extend_from_slice(b"pebble/noise-meta/v1");
+        out.extend_from_slice(&(self.phase.len() as u64).to_le_bytes());
+        out.extend_from_slice(self.phase.as_bytes());
+        out.extend_from_slice(&(self.round as u64).to_le_bytes());
+        out.extend_from_slice(&(self.from as u64).to_le_bytes());
+        out.extend_from_slice(&(self.to as u64).to_le_bytes());
+        out.extend_from_slice(&(self.tag.len() as u64).to_le_bytes());
+        out.extend_from_slice(self.tag.as_bytes());
+        out
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChannelError {
+    HandshakeFailed,
+    AuthenticationFailed,
+    MalformedFrame,
+    PayloadTooLarge,
+    Io,
+}
+
+/// One endpoint of a mutually authenticated `Noise_XX_25519_ChaChaPoly_BLAKE2s` transport session.
+pub struct EncryptedChannel {
+    state: TransportState,
+    remote_static: [u8; 32],
+}
+
+impl EncryptedChannel {
+    fn noise_params() -> Result<NoiseParams, ChannelError> {
+        NOISE_PATTERN
+            .parse()
+            .map_err(|_| ChannelError::HandshakeFailed)
+    }
+
+    /// Perform a full 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake using fresh
+    /// OS-random static and ephemeral X25519 keypairs, returning `(initiator, responder)`.
+    pub fn handshake_pair() -> Result<(Self, Self), ChannelError> {
+        let params = Self::noise_params()?;
+        let mut init_kp = Builder::new(params.clone())
+            .generate_keypair()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let mut resp_kp = Builder::new(params)
+            .generate_keypair()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let init_priv = Zeroizing::new(
+            <[u8; 32]>::try_from(init_kp.private.as_slice())
+                .map_err(|_| ChannelError::HandshakeFailed)?,
+        );
+        let resp_priv = Zeroizing::new(
+            <[u8; 32]>::try_from(resp_kp.private.as_slice())
+                .map_err(|_| ChannelError::HandshakeFailed)?,
+        );
+        init_kp.private.zeroize();
+        resp_kp.private.zeroize();
+        let (init, resp) = Self::handshake_pair_with_keys(&init_priv, &resp_priv)?;
+        if !init
+            .remote_static
+            .as_slice()
+            .ct_eq(resp_kp.public.as_slice())
+            .to_bool()
+            || !resp
+                .remote_static
+                .as_slice()
+                .ct_eq(init_kp.public.as_slice())
+                .to_bool()
+        {
+            return Err(ChannelError::HandshakeFailed);
+        }
+        Ok((init, resp))
+    }
+
+    /// Perform a full 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` handshake with caller-supplied
+    /// static X25519 private keys (ephemeral keys are freshly generated by `snow` for forward secrecy).
+    pub fn handshake_pair_with_keys(
+        init_priv: &[u8; 32],
+        resp_priv: &[u8; 32],
+    ) -> Result<(Self, Self), ChannelError> {
+        let params = Self::noise_params()?;
+        let mut init = Builder::new(params.clone())
+            .local_private_key(init_priv)
+            .map_err(|_| ChannelError::HandshakeFailed)?
+            .build_initiator()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let mut resp = Builder::new(params)
+            .local_private_key(resp_priv)
+            .map_err(|_| ChannelError::HandshakeFailed)?
+            .build_responder()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+
+        let mut msg = [0u8; 256];
+        let mut scratch = [0u8; 256];
+
+        // -> e
+        let n = init
+            .write_message(&[], &mut msg)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        resp.read_message(&msg[..n], &mut scratch)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+
+        // <- e, ee, s, es
+        let n = resp
+            .write_message(&[], &mut msg)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        init.read_message(&msg[..n], &mut scratch)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+
+        // -> s, se
+        let n = init
+            .write_message(&[], &mut msg)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        resp.read_message(&msg[..n], &mut scratch)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+
+        let init_transport = init
+            .into_transport_mode()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let resp_transport = resp
+            .into_transport_mode()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+
+        let init_remote: [u8; 32] = init_transport
+            .get_remote_static()
+            .ok_or(ChannelError::HandshakeFailed)?
+            .try_into()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let resp_remote: [u8; 32] = resp_transport
+            .get_remote_static()
+            .ok_or(ChannelError::HandshakeFailed)?
+            .try_into()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+
+        Ok((
+            Self {
+                state: init_transport,
+                remote_static: init_remote,
+            },
+            Self {
+                state: resp_transport,
+                remote_static: resp_remote,
+            },
+        ))
+    }
+
+    /// Authenticated static X25519 public key of the remote peer established during Noise XX.
+    pub fn remote_static(&self) -> &[u8; 32] {
+        &self.remote_static
+    }
+
+    /// Encrypt and authenticate `plaintext` bound to `meta` using Noise transport mode.
+    pub fn seal(
+        &mut self,
+        meta: &ChannelMeta<'_>,
+        plaintext: &[u8],
+    ) -> Result<Vec<u8>, ChannelError> {
+        if plaintext.len() > MAX_MESSAGE_BYTES {
+            return Err(ChannelError::PayloadTooLarge);
+        }
+        let meta_bytes = meta.encode();
+        if meta_bytes.len() > MAX_META_BYTES {
+            return Err(ChannelError::PayloadTooLarge);
+        }
+        let meta_len =
+            u32::try_from(meta_bytes.len()).map_err(|_| ChannelError::PayloadTooLarge)?;
+
+        let mut inner = Zeroizing::new(Vec::with_capacity(4 + meta_bytes.len() + plaintext.len()));
+        inner.extend_from_slice(&meta_len.to_le_bytes());
+        inner.extend_from_slice(&meta_bytes);
+        inner.extend_from_slice(plaintext);
+
+        let chunks: Vec<&[u8]> = inner.chunks(MAX_CHUNK_PAYLOAD).collect();
+        if chunks.is_empty() || chunks.len() > MAX_CHUNKS {
+            return Err(ChannelError::PayloadTooLarge);
+        }
+        let num_chunks = u32::try_from(chunks.len()).map_err(|_| ChannelError::PayloadTooLarge)?;
+
+        let mut frame = Vec::with_capacity(
+            4 + inner.len() + chunks.len() * (4 + CHUNK_HEADER_LEN + NOISE_TAG_LEN),
+        );
+        frame.extend_from_slice(&num_chunks.to_le_bytes());
+
+        let mut pt_buf = Zeroizing::new(Vec::with_capacity(CHUNK_HEADER_LEN + MAX_CHUNK_PAYLOAD));
+        let mut ct_buf = vec![0u8; MAX_NOISE_PACKET];
+
+        for (idx, chunk) in chunks.iter().enumerate() {
+            pt_buf.clear();
+            pt_buf.extend_from_slice(&num_chunks.to_le_bytes());
+            pt_buf.extend_from_slice(&(idx as u32).to_le_bytes());
+            pt_buf.extend_from_slice(chunk);
+
+            let ct_len = self
+                .state
+                .write_message(&pt_buf, &mut ct_buf)
+                .map_err(|_| ChannelError::AuthenticationFailed)?;
+            frame.extend_from_slice(&(ct_len as u32).to_le_bytes());
+            frame.extend_from_slice(&ct_buf[..ct_len]);
+        }
+
+        Ok(frame)
+    }
+
+    /// Authenticate and decrypt `frame`, verifying Noise ChaCha20-Poly1305 AEAD, monotonic
+    /// nonce ordering, chunk integrity, and exact `ChannelMeta` binding.
+    pub fn open(&mut self, meta: &ChannelMeta<'_>, frame: &[u8]) -> Result<Vec<u8>, ChannelError> {
+        if frame.len() < 4 {
+            return Err(ChannelError::MalformedFrame);
+        }
+        let num_chunks = u32::from_le_bytes(
+            frame[..4]
+                .try_into()
+                .map_err(|_| ChannelError::MalformedFrame)?,
+        );
+        let num_chunks_usize = num_chunks as usize;
+        if num_chunks == 0 || num_chunks_usize > MAX_CHUNKS {
+            return Err(ChannelError::MalformedFrame);
+        }
+        // Reject frames too short to hold the claimed chunks before any allocation.
+        let min_frame_len = num_chunks_usize
+            .checked_mul(MIN_CHUNK_FRAME_BYTES)
+            .and_then(|n| n.checked_add(4))
+            .ok_or(ChannelError::MalformedFrame)?;
+        if frame.len() < min_frame_len {
+            return Err(ChannelError::MalformedFrame);
+        }
+
+        // Pre-validate exact frame boundaries before advancing Noise transport state.
+        // Allocate incrementally rather than trusting the unauthenticated header.
+        let mut ct_slices = Vec::new();
+        let mut off = 4usize;
+        for _ in 0..num_chunks_usize {
+            let len_end = off.checked_add(4).ok_or(ChannelError::MalformedFrame)?;
+            if len_end > frame.len() {
+                return Err(ChannelError::MalformedFrame);
+            }
+            let ct_len = u32::from_le_bytes(
+                frame[off..len_end]
+                    .try_into()
+                    .map_err(|_| ChannelError::MalformedFrame)?,
+            ) as usize;
+            off = len_end;
+            let chunk_end = off
+                .checked_add(ct_len)
+                .ok_or(ChannelError::MalformedFrame)?;
+            if !(CHUNK_HEADER_LEN + NOISE_TAG_LEN..=MAX_NOISE_PACKET).contains(&ct_len)
+                || chunk_end > frame.len()
+            {
+                return Err(ChannelError::MalformedFrame);
+            }
+            ct_slices.push(&frame[off..chunk_end]);
+            off = chunk_end;
+        }
+        if off != frame.len() {
+            return Err(ChannelError::MalformedFrame);
+        }
+
+        let max_assembled = 4 + MAX_META_BYTES + MAX_MESSAGE_BYTES;
+        let mut pt_buf = Zeroizing::new(vec![0u8; MAX_NOISE_PACKET]);
+        let mut assembled = Zeroizing::new(Vec::new());
+        for (idx, ct) in ct_slices.iter().enumerate() {
+            let n = self
+                .state
+                .read_message(ct, &mut pt_buf)
+                .map_err(|_| ChannelError::AuthenticationFailed)?;
+            if n < CHUNK_HEADER_LEN {
+                return Err(ChannelError::AuthenticationFailed);
+            }
+            let hdr_total = u32::from_le_bytes(pt_buf[0..4].try_into().unwrap());
+            let hdr_idx = u32::from_le_bytes(pt_buf[4..8].try_into().unwrap());
+            if hdr_total != num_chunks || hdr_idx != idx as u32 {
+                return Err(ChannelError::AuthenticationFailed);
+            }
+            let payload_len = n - CHUNK_HEADER_LEN;
+            if assembled
+                .len()
+                .checked_add(payload_len)
+                .is_none_or(|total| total > max_assembled)
+            {
+                return Err(ChannelError::PayloadTooLarge);
+            }
+            assembled.extend_from_slice(&pt_buf[CHUNK_HEADER_LEN..n]);
+        }
+
+        if assembled.len() < 4 {
+            return Err(ChannelError::AuthenticationFailed);
+        }
+        let meta_len = u32::from_le_bytes(assembled[..4].try_into().unwrap()) as usize;
+        if 4 + meta_len > assembled.len() {
+            return Err(ChannelError::AuthenticationFailed);
+        }
+        let expected_meta = meta.encode();
+        if !assembled[4..4 + meta_len].ct_eq(&expected_meta).to_bool() {
+            return Err(ChannelError::AuthenticationFailed);
+        }
+
+        Ok(assembled[4 + meta_len..].to_vec())
+    }
+}
+
+/// Complete pairwise `Noise_XX_25519_ChaChaPoly_BLAKE2s` mesh across `N` parties.
+///
+/// For every unordered pair `(a, b)` (`a < b`), stores party `a`'s initiator endpoint under
+/// `(a, b)` and party `b`'s responder endpoint under `(b, a)`.
+pub struct ChannelMesh {
+    endpoints: BTreeMap<(usize, usize), EncryptedChannel>,
+}
+
+impl ChannelMesh {
+    /// Provision a fresh pairwise Noise XX mesh using OS-generated X25519 static & ephemeral keys.
+    pub fn new_os(n: usize) -> Result<Self, ChannelError> {
+        let mut endpoints = BTreeMap::new();
+        for a in 0..n {
+            for b in (a + 1)..n {
+                let (init, resp) = EncryptedChannel::handshake_pair()?;
+                endpoints.insert((a, b), init);
+                endpoints.insert((b, a), resp);
+            }
+        }
+        Ok(Self { endpoints })
+    }
+
+    /// Provision a pairwise Noise XX mesh with deterministic static keys derived from `master_seed`
+    /// (ephemeral DH keys remain freshly generated by `snow`).
+    pub fn from_seed(n: usize, master_seed: &[u8; 32]) -> Result<Self, ChannelError> {
+        let derive_static = |party: usize| -> Zeroizing<[u8; 32]> {
+            let mut shake = Shake256::default();
+            shake.update(b"pebble/noise-static-key/v1");
+            shake.update(master_seed);
+            shake.update(&(party as u64).to_le_bytes());
+            let mut key = Zeroizing::new([0u8; 32]);
+            shake.finalize_xof().read(&mut *key);
+            key
+        };
+        let keys: Vec<Zeroizing<[u8; 32]>> = (0..n).map(derive_static).collect();
+        let mut endpoints = BTreeMap::new();
+        for a in 0..n {
+            for b in (a + 1)..n {
+                let (init, resp) = EncryptedChannel::handshake_pair_with_keys(&keys[a], &keys[b])?;
+                endpoints.insert((a, b), init);
+                endpoints.insert((b, a), resp);
+            }
+        }
+        Ok(Self { endpoints })
+    }
+
+    /// Mutable reference to `owner`'s Noise transport endpoint for communicating with `peer`.
+    pub fn endpoint_mut(&mut self, owner: usize, peer: usize) -> Option<&mut EncryptedChannel> {
+        self.endpoints.get_mut(&(owner, peer))
+    }
+}
+
+/// Mutually authenticated, encrypted TCP peer transport wrapping `EncryptedChannel`
+/// (`Noise_XX_25519_ChaChaPoly_BLAKE2s`) with bounded length-prefixed framing over `TcpStream`.
+pub struct TcpNoiseChannel {
+    stream: TcpStream,
+    channel: EncryptedChannel,
+}
+
+impl TcpNoiseChannel {
+    /// Generate a fresh OS-random static X25519 keypair `(private, public)` for Noise XX.
+    pub fn generate_static_keypair() -> Result<(Zeroizing<[u8; 32]>, [u8; 32]), ChannelError> {
+        let params = EncryptedChannel::noise_params()?;
+        let mut kp = Builder::new(params)
+            .generate_keypair()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let priv_key = Zeroizing::new(
+            <[u8; 32]>::try_from(kp.private.as_slice())
+                .map_err(|_| ChannelError::HandshakeFailed)?,
+        );
+        let pub_key: [u8; 32] = kp
+            .public
+            .as_slice()
+            .try_into()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        kp.private.zeroize();
+        Ok((priv_key, pub_key))
+    }
+
+    fn write_hs_msg(stream: &mut TcpStream, msg: &[u8]) -> Result<(), ChannelError> {
+        let len = u16::try_from(msg.len()).map_err(|_| ChannelError::HandshakeFailed)?;
+        stream
+            .write_all(&len.to_le_bytes())
+            .map_err(|_| ChannelError::Io)?;
+        stream.write_all(msg).map_err(|_| ChannelError::Io)?;
+        stream.flush().map_err(|_| ChannelError::Io)
+    }
+
+    fn read_hs_msg(stream: &mut TcpStream, buf: &mut [u8]) -> Result<usize, ChannelError> {
+        let mut len_buf = [0u8; 2];
+        stream
+            .read_exact(&mut len_buf)
+            .map_err(|_| ChannelError::Io)?;
+        let len = u16::from_le_bytes(len_buf) as usize;
+        if len == 0 || len > buf.len() {
+            return Err(ChannelError::MalformedFrame);
+        }
+        stream
+            .read_exact(&mut buf[..len])
+            .map_err(|_| ChannelError::Io)?;
+        Ok(len)
+    }
+
+    fn finish_handshake(
+        stream: TcpStream,
+        hs: snow::HandshakeState,
+        expected_remote_static: Option<&[u8; 32]>,
+    ) -> Result<Self, ChannelError> {
+        let transport = hs
+            .into_transport_mode()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let remote_static: [u8; 32] = transport
+            .get_remote_static()
+            .ok_or(ChannelError::HandshakeFailed)?
+            .try_into()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        if let Some(expected) = expected_remote_static
+            && !remote_static.ct_eq(expected).to_bool()
+        {
+            return Err(ChannelError::AuthenticationFailed);
+        }
+        Ok(Self {
+            stream,
+            channel: EncryptedChannel {
+                state: transport,
+                remote_static,
+            },
+        })
+    }
+
+    /// Run a 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` initiator handshake over `stream`.
+    pub fn handshake_initiator(
+        mut stream: TcpStream,
+        local_static_priv: &[u8; 32],
+        expected_remote_static: Option<&[u8; 32]>,
+    ) -> Result<Self, ChannelError> {
+        let params = EncryptedChannel::noise_params()?;
+        let mut hs = Builder::new(params)
+            .local_private_key(local_static_priv)
+            .map_err(|_| ChannelError::HandshakeFailed)?
+            .build_initiator()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let mut msg = Zeroizing::new([0u8; 512]);
+        let mut scratch = Zeroizing::new([0u8; 512]);
+
+        let n = hs
+            .write_message(&[], &mut *msg)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        Self::write_hs_msg(&mut stream, &msg[..n])?;
+        let n = Self::read_hs_msg(&mut stream, &mut *msg)?;
+        hs.read_message(&msg[..n], &mut *scratch)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let n = hs
+            .write_message(&[], &mut *msg)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        Self::write_hs_msg(&mut stream, &msg[..n])?;
+        Self::finish_handshake(stream, hs, expected_remote_static)
+    }
+
+    /// Run a 3-message `Noise_XX_25519_ChaChaPoly_BLAKE2s` responder handshake over `stream`.
+    pub fn handshake_responder(
+        mut stream: TcpStream,
+        local_static_priv: &[u8; 32],
+        expected_remote_static: Option<&[u8; 32]>,
+    ) -> Result<Self, ChannelError> {
+        let params = EncryptedChannel::noise_params()?;
+        let mut hs = Builder::new(params)
+            .local_private_key(local_static_priv)
+            .map_err(|_| ChannelError::HandshakeFailed)?
+            .build_responder()
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let mut msg = Zeroizing::new([0u8; 512]);
+        let mut scratch = Zeroizing::new([0u8; 512]);
+
+        let n = Self::read_hs_msg(&mut stream, &mut *msg)?;
+        hs.read_message(&msg[..n], &mut *scratch)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        let n = hs
+            .write_message(&[], &mut *msg)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        Self::write_hs_msg(&mut stream, &msg[..n])?;
+        let n = Self::read_hs_msg(&mut stream, &mut *msg)?;
+        hs.read_message(&msg[..n], &mut *scratch)
+            .map_err(|_| ChannelError::HandshakeFailed)?;
+        Self::finish_handshake(stream, hs, expected_remote_static)
+    }
+
+    /// Authenticated static X25519 public key of the remote peer established during Noise XX.
+    pub fn remote_static(&self) -> &[u8; 32] {
+        self.channel.remote_static()
+    }
+
+    /// Encrypt, authenticate, and send `plaintext` bound to `meta` over the TCP stream.
+    pub fn send(&mut self, meta: &ChannelMeta<'_>, plaintext: &[u8]) -> Result<(), ChannelError> {
+        let frame = self.channel.seal(meta, plaintext)?;
+        let len = u32::try_from(frame.len()).map_err(|_| ChannelError::PayloadTooLarge)?;
+        if frame.len() > MAX_TCP_FRAME_BYTES {
+            return Err(ChannelError::PayloadTooLarge);
+        }
+        self.stream
+            .write_all(&len.to_le_bytes())
+            .map_err(|_| ChannelError::Io)?;
+        self.stream
+            .write_all(&frame)
+            .map_err(|_| ChannelError::Io)?;
+        self.stream.flush().map_err(|_| ChannelError::Io)
+    }
+
+    /// Receive, authenticate, and decrypt one Noise-framed message bound to `meta`.
+    pub fn recv(&mut self, meta: &ChannelMeta<'_>) -> Result<Vec<u8>, ChannelError> {
+        let mut len_buf = [0u8; 4];
+        self.stream
+            .read_exact(&mut len_buf)
+            .map_err(|_| ChannelError::Io)?;
+        let len = u32::from_le_bytes(len_buf) as usize;
+        if len == 0 || len > MAX_TCP_FRAME_BYTES {
+            return Err(ChannelError::MalformedFrame);
+        }
+        let mut frame = vec![0u8; len];
+        self.stream
+            .read_exact(&mut frame)
+            .map_err(|_| ChannelError::Io)?;
+        self.channel.open(meta, &frame)
+    }
+}
