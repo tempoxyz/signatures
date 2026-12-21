@@ -53,6 +53,7 @@ extern crate alloc;
 pub use signature;
 
 mod address;
+mod batch_verify;
 mod fors;
 mod hashes;
 mod hypertree;

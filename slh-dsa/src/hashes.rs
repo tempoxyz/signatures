@@ -88,6 +88,11 @@ pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
         false
     }
 
+    /// Whether this hash suite supports the SHAKE lane-sliced multi-signature batch verifier.
+    fn supports_shake_batch_verify() -> bool {
+        false
+    }
+
     /// `prf_sk` for many addresses: `out[i]` is computed under `adrs` after `at(&mut adrs, i)`.
     /// May be reimplemented to compute several values in parallel.
     fn prf_sk_many<A: Address + Clone>(
