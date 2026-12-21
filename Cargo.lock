@@ -691,8 +691,8 @@ dependencies = [
 
 [[package]]
 name = "keccak"
-version = "0.2.3"
-source = "git+https://github.com/tempoxyz/sponges.git?branch=upstream%2Fkeccak%2Ftwo-rounds-unroll#b7c1a70e823e11281cc2ff6fe340a73e6cbd4894"
+version = "0.2.4"
+source = "git+https://github.com/tempoxyz/sponges.git?branch=upstream%2Fkeccak%2Ftwo-rounds-unroll#b3feb59fcc82fb6e1ae0a40de07114df260d930a"
 dependencies = [
  "cfg-if",
  "cpufeatures",
