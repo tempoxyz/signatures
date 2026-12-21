@@ -382,7 +382,7 @@ dependencies = [
 [[package]]
 name = "keccak"
 version = "0.2.4"
-source = "git+https://github.com/tempoxyz/sponges.git?branch=upstream%2Fkeccak%2Ftwo-rounds-unroll#b3feb59fcc82fb6e1ae0a40de07114df260d930a"
+source = "git+https://github.com/tempoxyz/sponges.git?rev=b3feb59fcc82fb6e1ae0a40de07114df260d930a#b3feb59fcc82fb6e1ae0a40de07114df260d930a"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -415,6 +415,7 @@ dependencies = [
 name = "ml-dsa-pebble"
 version = "0.1.0"
 dependencies = [
+ "chacha20poly1305",
  "ctutils",
  "libc",
  "ml-dsa",

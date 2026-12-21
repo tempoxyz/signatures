@@ -3436,4 +3436,741 @@ theorem approved_pebble_ada_implies_ada_binding_kl (level t n : U32) :
     apply ada_binding_kl_of_equal_dim 4 256 128 (by norm_num) (by norm_num) 9798 3 105424 (by norm_num)
     nlinarith [sqrt_three_lt]
 
+/-! ## 10. Extended-Precision `exp(-x)`, 256-Bit Trials, ADA Release Gate, RetryGuard, & DKG Complaints -/
+
+theorem XCAP_EXT_val : fixed.X_CAP_EXT.val = XCAP_EXT := by simp [fixed.X_CAP_EXT]
+
+@[step]
+theorem fixed_mask64_spec (b : Bool) :
+    fixed.mask64 b ⦃ m => m.val = if b then 2 ^ 64 - 1 else 0 ⦄ := by
+  unfold fixed.mask64
+  have : fixed.ALL_ONES_64.val = 2 ^ 64 - 1 := by simp [fixed.ALL_ONES_64]
+  cases b <;> step* <;> simp_all
+
+private theorem reduce_k0_bounds_ext (x : ℕ) (hx : x < 2 ^ 72) :
+    (x / 2 ^ 32 * LOG2E / 2 ^ 64) * LN2 ≤ x ∧ x < (x / 2 ^ 32 * LOG2E / 2 ^ 64 + 3) * LN2 := by
+  set a := x / 2 ^ 32 with ha_def
+  set k0 := a * LOG2E / 2 ^ 64 with hk0
+  have hxa : x = 2 ^ 32 * a + x % 2 ^ 32 := (Nat.div_add_mod x _).symm
+  have hxm : x % 2 ^ 32 < 2 ^ 32 := Nat.mod_lt _ (by norm_num)
+  have hxm0 : 0 ≤ x % 2 ^ 32 := Nat.zero_le _
+  have ha : a < 2 ^ 40 := by
+    rw [ha_def]; exact (Nat.div_lt_iff_lt_mul (by norm_num)).2 (by simpa using hx)
+  have hP := log2e_ln2
+  have h0 : k0 * 2 ^ 64 ≤ a * LOG2E := Nat.div_mul_le_self _ _
+  have h1 : a * LOG2E < (k0 + 1) * 2 ^ 64 := by
+    have := Nat.div_add_mod (a * LOG2E) (2 ^ 64)
+    have := Nat.mod_lt (a * LOG2E) (show 2 ^ 64 > 0 by norm_num)
+    rw [hk0]; linarith
+  constructor
+  · have e1 : k0 * 2 ^ 64 * LN2 ≤ a * LOG2E * LN2 := Nat.mul_le_mul_right _ h0
+    have e2 : k0 * LN2 * 2 ^ 64 ≤ a * 2 ^ 32 * 2 ^ 64 := by nlinarith
+    have e3 : k0 * LN2 ≤ a * 2 ^ 32 := Nat.le_of_mul_le_mul_right e2 (by norm_num)
+    linarith
+  · have e1 : a * LOG2E * LN2 < (k0 + 1) * 2 ^ 64 * LN2 :=
+      Nat.mul_lt_mul_of_pos_right h1 (by norm_num)
+    have e2 : a * 9199501045675996474 ≤ 2 ^ 40 * 9199501045675996474 :=
+      Nat.mul_le_mul_right _ ha.le
+    have e3 : a * 2 ^ 32 * 2 ^ 64 < (k0 + 2) * LN2 * 2 ^ 64 := by nlinarith
+    have e4 : a * 2 ^ 32 < (k0 + 2) * LN2 := Nat.lt_of_mul_lt_mul_right e3
+    have hL : (2 : ℕ) ^ 32 < LN2 := by norm_num
+    linarith
+
+@[step]
+theorem fixed_reduce_extended_spec (x : U128) (hx : x.val < fixed.X_CAP_EXT.val) :
+    fixed.reduce_extended x ⦃ p => p.1.val = (Spec.reduce x.val).1 ∧ p.2.val = (Spec.reduce x.val).2 ⦄ := by
+  unfold fixed.reduce_extended
+  have hL := LN2_val
+  have hE := LOG2E_val
+  have hx' : x.val < XCAP_EXT := by rw [← XCAP_EXT_val]; exact hx
+  have hb := reduce_k0_bounds_ext x.val (by simpa using hx')
+  have hdiv : x.val >>> 32 = x.val / 2 ^ 32 := Nat.shiftRight_eq_div_pow _ _
+  have hX : XCAP_EXT = 4722366482869645213696 := rfl
+  have ha : x.val / 2 ^ 32 < 2 ^ 40 :=
+    (Nat.div_lt_iff_lt_mul (by norm_num)).2 (by rw [hX] at hx'; omega)
+  have hk : x.val / 2 ^ 32 * LOG2E / 2 ^ 64 < 512 := by
+    apply (Nat.div_lt_iff_lt_mul (by norm_num)).2
+    have : x.val / 2 ^ 32 * LOG2E ≤ 2 ^ 40 * LOG2E := Nat.mul_le_mul_right _ ha.le
+    have hE' : LOG2E = 6196328018 := rfl
+    rw [hE'] at this ⊢; omega
+  step; step; step
+  have hk0 : k0.val = x.val / 2 ^ 32 * LOG2E / 2 ^ 64 := by
+    rw [k0_post, i_post, hi_post, hdiv, hE, Nat.shiftRight_eq_div_pow]
+  obtain ⟨hb1, hb2⟩ := hb
+  rw [← hk0] at hb1 hb2 hk
+  clear hdiv ha hk0 i_post hi_post hi_post1 k0_post
+  have hL' : LN2 = 12786308645202655659 := rfl
+  rw [hL'] at hb1 hb2 hL
+  rw [hX] at hx'
+  have hbase : k0.val * fixed.LN2_Q64.val ≤ U128.max := by rw [hL]; scalar_tac
+  step
+  have hb0 : base.val = k0.val * 12786308645202655659 := by rw [base_post, hL]
+  have hbx : base.val ≤ x.val := by rw [hb0]; exact hb1
+  step; step; step
+  obtain ⟨hi2, hi2r⟩ := corr_val r0 i1 i2 i1_post i2_post
+  step; step; step
+  obtain ⟨hi4, hi4r⟩ := corr_val r1 i3 i4 i3_post i4_post
+  step; step; step
+  obtain ⟨hi6, hi6r⟩ := corr_val r2 i5 i6 i5_post i6_post
+  step
+  clear i1_post i2_post i2_post1 i3_post i4_post i4_post1 i5_post i6_post i6_post1 hbase base_post
+  have e0 : (decide (r0 ≥ fixed.LN2_Q64)) = decide (LN2 ≤ r0.val) := by
+    rw [decide_eq_decide]; exact ge_LN2_iff _
+  have e1 : (decide (r1 ≥ fixed.LN2_Q64)) = decide (LN2 ≤ r1.val) := by
+    rw [decide_eq_decide]; exact ge_LN2_iff _
+  have e2 : (decide (r2 ≥ fixed.LN2_Q64)) = decide (LN2 ≤ r2.val) := by
+    rw [decide_eq_decide]; exact ge_LN2_iff _
+  simp only [e0, e1, e2]
+  step*
+  have h7 : i7.val = k0.val := by
+    rw [i7_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; omega
+  simp only [Spec.reduce]
+  rw [hL'] at hi2 hi4 hi6 i8_post i10_post i12_post ⊢
+  have tn : ∀ (p : Prop) [Decidable p], (decide p).toNat = if p then 1 else 0 := by
+    intro p _; by_cases hp : p <;> simp [hp]
+  simp only [tn] at i8_post i10_post i12_post
+  split_ifs at hi2 hi4 hi6 i8_post i10_post i12_post <;> omega
+
+/-- Extracted `fixed.exp_neg_extended` refines `Spec.expNegExtended` for all Q64 inputs `x`. -/
+@[step]
+theorem exp_neg_extended_spec (x : U128) :
+    fixed.exp_neg_extended x ⦃ p =>
+      p.1.val = (expNegExtended x.val).1 ∧ p.2.val = (expNegExtended x.val).2 ⦄ := by
+  unfold fixed.exp_neg_extended
+  have hX := XCAP_EXT_val
+  step*
+  · rw [k_post1]; simp only [Spec.reduce]
+    have := Nat.mod_lt xc.val (show LN2 > 0 by norm_num)
+    have : LN2 < 2 ^ 64 := by norm_num
+    omega
+  · have hxc : xc.val = min x.val (XCAP_EXT - 1) := by rw [xc_post, i_post, hX]
+    have hm : mant.val = i1.val := by
+      rw [mant_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]
+      exact Nat.mod_eq_of_lt (by omega)
+    rw [hm, i1_post, e_post, k_post, k_post1, hxc]
+    exact ⟨rfl, rfl⟩
+
+private theorem hornerAux_last_step (r : ℕ) :
+    ∀ n p, p ≤ 2 ^ 64 → ∃ p1 ≤ 2 ^ 64, hornerAux r (n + 1) p = hornerStep r 0 p1
+  | 0, p, hp => ⟨p, hp, rfl⟩
+  | n + 1, p, _ =>
+    hornerAux_last_step r n (hornerStep r (n + 1) p)
+      (le_trans (Nat.sub_le _ _) (invFact_le (n + 1)))
+
+private theorem expNegSmall_lower_bound (r : ℕ) (hr : r < LN2) :
+    2 ^ 64 - LN2 < expNegSmall r := by
+  obtain ⟨p1, hp1, heq⟩ := hornerAux_last_step r 23 (invFact 24) (invFact_le 24)
+  unfold expNegSmall
+  rw [heq, hornerStep]
+  have hinv0 : invFact 0 = 2 ^ 64 := by unfold invFact; simp
+  rw [hinv0]
+  have hmul : r * p1 / 2 ^ 64 ≤ r := by
+    calc r * p1 / 2 ^ 64 ≤ r * 2 ^ 64 / 2 ^ 64 := Nat.div_le_div_right (Nat.mul_le_mul_left _ hp1)
+      _ = r := Nat.mul_div_cancel _ (by norm_num)
+  have hLN2 : LN2 < 2 ^ 64 := by norm_num
+  omega
+
+private theorem u64_and_mask (v m : U64) (p : Prop) [Decidable p]
+    (hm : m.val = if p then 2 ^ 64 - 1 else 0) :
+    (v &&& m).val = if p then v.val else 0 := by
+  rw [UScalar.val_and, hm]
+  have hv : v.val < 2 ^ 64 := by scalar_tac
+  by_cases hp : p
+  · simp [hp, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_eq_of_lt hv]
+  · simp [hp]
+
+private theorem hi_lo_combine (mant rem : ℕ) (hm : mant < 2 ^ 64) (hrem : rem < 64) :
+    (mant / 2 ^ rem) * 2 ^ 64 + (mant * 2 ^ (64 - rem)) % 2 ^ 64 = mant * 2 ^ (64 - rem) := by
+  have hpow : 2 ^ rem * 2 ^ (64 - rem) = 2 ^ 64 := by rw [← pow_add]; congr 1; omega
+  have hdecomp : mant = (mant / 2 ^ rem) * 2 ^ rem + mant % 2 ^ rem := by
+    have := Nat.div_add_mod mant (2 ^ rem)
+    rw [Nat.mul_comm] at this
+    exact this.symm
+  have hprod : mant * 2 ^ (64 - rem) =
+      (mant / 2 ^ rem) * 2 ^ 64 + (mant % 2 ^ rem) * 2 ^ (64 - rem) := by
+    conv_lhs => rw [hdecomp]
+    rw [Nat.add_mul, Nat.mul_assoc, hpow]
+  have hrem_lt : (mant % 2 ^ rem) * 2 ^ (64 - rem) < 2 ^ 64 := by
+    calc (mant % 2 ^ rem) * 2 ^ (64 - rem)
+        < 2 ^ rem * 2 ^ (64 - rem) :=
+          Nat.mul_lt_mul_of_pos_right (Nat.mod_lt _ (Nat.pow_pos (by norm_num)))
+            (Nat.pow_pos (by norm_num))
+      _ = 2 ^ 64 := hpow
+  have hmod : (mant * 2 ^ (64 - rem)) % 2 ^ 64 = (mant % 2 ^ rem) * 2 ^ (64 - rem) := by
+    rw [hprod, Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hrem_lt]
+  omega
+
+/-- Extracted `fixed.exp_neg_u256_threshold` computes the exact 256-bit threshold
+`floor(mantissa_q64 * 2^192 / 2^shift)` across all Q64 inputs `x`. -/
+@[step]
+theorem fixed_exp_neg_u256_threshold_spec (x : U128) :
+    fixed.exp_neg_u256_threshold x ⦃ t =>
+      u256Val t.1.val t.2.1.val t.2.2.1.val t.2.2.2.val = expNegU256Threshold x.val ⦄ := by
+  unfold fixed.exp_neg_u256_threshold
+  step
+  step
+  have hq : q.val = shift.val / 64 := by rw [q_post, Nat.shiftRight_eq_div_pow]
+  step
+  have hrem : rem.val = shift.val % 64 := by
+    rw [rem_post, UScalar.val_and]
+    change shift.val &&& (2 ^ 6 - 1) = shift.val % 2 ^ 6
+    exact Nat.and_two_pow_sub_one_eq_mod _ 6
+  have hremlt : rem.val < 64 := by rw [hrem]; exact Nat.mod_lt _ (by norm_num)
+  step
+  have hm128 : m128.val = mant.val := by
+    rw [m128_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
+  step
+  have hhi_i : i.val = mant.val / 2 ^ rem.val := by
+    rw [i_post, hm128, Nat.shiftRight_eq_div_pow]
+  step
+  have hhi : hi.val = mant.val / 2 ^ rem.val := by
+    rw [hi_post, UScalar.cast_val_eq, hhi_i]; simp only [UScalarTy.numBits]
+    have : mant.val / 2 ^ rem.val ≤ mant.val := Nat.div_le_self _ _
+    exact Nat.mod_eq_of_lt (by scalar_tac)
+  step
+  step
+  have hi2 : i2.val = (mant.val * 2 ^ (64 - rem.val)) % 2 ^ 128 := by
+    rw [i2_post, hm128, i1_post, Nat.shiftLeft_eq]
+    have : U128.size = 2 ^ 128 := by simp [U128.size, U128.numBits]
+    rw [this]
+  have hprod_lt : mant.val * 2 ^ (64 - rem.val) < 2 ^ 128 := by
+    have h1 : mant.val < 2 ^ 64 := by scalar_tac
+    have h2 : 2 ^ (64 - rem.val) ≤ 2 ^ 64 := Nat.pow_le_pow_right (by norm_num) (by omega)
+    calc mant.val * 2 ^ (64 - rem.val) ≤ mant.val * 2 ^ 64 := Nat.mul_le_mul_left _ h2
+      _ < 2 ^ 64 * 2 ^ 64 := Nat.mul_lt_mul_of_pos_right h1 (by norm_num)
+      _ = 2 ^ 128 := by norm_num
+  have hi2' : i2.val = mant.val * 2 ^ (64 - rem.val) := by
+    rw [hi2, Nat.mod_eq_of_lt hprod_lt]
+  step
+  have hlo : lo.val = (mant.val * 2 ^ (64 - rem.val)) % 2 ^ 64 := by
+    rw [lo_post, UScalar.cast_val_eq, hi2']; simp only [UScalarTy.numBits]
+  step; step; step; step
+  have hm0 : m0.val = if q.val = 0 then 2 ^ 64 - 1 else 0 := by
+    rw [m0_post]; congr 1; simp [UScalar.eq_equiv]
+  have hm1 : m1.val = if q.val = 1 then 2 ^ 64 - 1 else 0 := by
+    rw [m1_post]; congr 1; simp [UScalar.eq_equiv]
+  have hm2 : m2.val = if q.val = 2 then 2 ^ 64 - 1 else 0 := by
+    rw [m2_post]; congr 1; simp [UScalar.eq_equiv]
+  have hm3 : m3.val = if q.val = 3 then 2 ^ 64 - 1 else 0 := by
+    rw [m3_post]; congr 1; simp [UScalar.eq_equiv]
+  step; step; step; step; step; step; step; step; step; step
+  have ht0 : t0.val = if q.val = 0 then hi.val else 0 := by
+    rw [t0_post]; exact u64_and_mask hi m0 (q.val = 0) hm0
+  have hi3 : i3.val = if q.val = 0 then lo.val else 0 := by
+    rw [i3_post]; exact u64_and_mask lo m0 (q.val = 0) hm0
+  have hi4 : i4.val = if q.val = 1 then hi.val else 0 := by
+    rw [i4_post]; exact u64_and_mask hi m1 (q.val = 1) hm1
+  have hi5 : i5.val = if q.val = 1 then lo.val else 0 := by
+    rw [i5_post]; exact u64_and_mask lo m1 (q.val = 1) hm1
+  have hi6 : i6.val = if q.val = 2 then hi.val else 0 := by
+    rw [i6_post]; exact u64_and_mask hi m2 (q.val = 2) hm2
+  have hi7 : i7.val = if q.val = 2 then lo.val else 0 := by
+    rw [i7_post]; exact u64_and_mask lo m2 (q.val = 2) hm2
+  have hi8 : i8.val = if q.val = 3 then hi.val else 0 := by
+    rw [i8_post]; exact u64_and_mask hi m3 (q.val = 3) hm3
+  have ht1 : t1.val = (if q.val = 0 then lo.val else 0) ||| (if q.val = 1 then hi.val else 0) := by
+    rw [t1_post, UScalar.val_or, hi3, hi4]
+  have ht2 : t2.val = (if q.val = 1 then lo.val else 0) ||| (if q.val = 2 then hi.val else 0) := by
+    rw [t2_post, UScalar.val_or, hi5, hi6]
+  have ht3 : t3.val = (if q.val = 2 then lo.val else 0) ||| (if q.val = 3 then hi.val else 0) := by
+    rw [t3_post, UScalar.val_or, hi7, hi8]
+  simp only [WP.spec_ok, expNegU256Threshold, ← mant_post, ← mant_post1, u256Val]
+  have hm64 : mant.val < 2 ^ 64 := mant.bv.isLt
+  have hcomb : hi.val * 2 ^ 64 + lo.val = mant.val * 2 ^ (64 - rem.val) := by
+    rw [hhi, hlo]; exact hi_lo_combine mant.val rem.val hm64 hremlt
+  have hsh_eq : shift.val = 64 * q.val + rem.val := by
+    rw [hq, hrem]; exact (Nat.div_add_mod shift.val 64).symm
+  by_cases hq0 : q.val = 0
+  · have ht0' : t0.val = hi.val := by rw [ht0]; simp [hq0]
+    have ht1' : t1.val = lo.val := by rw [ht1]; simp [hq0]
+    have ht2' : t2.val = 0 := by rw [ht2]; simp [hq0]
+    have ht3' : t3.val = 0 := by rw [ht3]; simp [hq0]
+    rw [ht0', ht1', ht2', ht3']
+    have hsh : shift.val = rem.val := by omega
+    rw [hsh]
+    have hpow : 2 ^ 192 = 2 ^ rem.val * (2 ^ (64 - rem.val) * 2 ^ 128) := by
+      rw [← pow_add, ← pow_add]; congr 1; omega
+    have hrhs : mant.val * 2 ^ 192 / 2 ^ rem.val = mant.val * 2 ^ (64 - rem.val) * 2 ^ 128 := by
+      rw [hpow, ← Nat.mul_assoc, Nat.mul_comm mant.val (2 ^ rem.val), Nat.mul_assoc,
+        Nat.mul_div_cancel_left _ (Nat.pow_pos (by norm_num))]
+      ring
+    rw [hrhs, ← hcomb]; ring
+  · by_cases hq1 : q.val = 1
+    · have ht0' : t0.val = 0 := by rw [ht0]; simp [hq1]
+      have ht1' : t1.val = hi.val := by rw [ht1]; simp [hq1]
+      have ht2' : t2.val = lo.val := by rw [ht2]; simp [hq1]
+      have ht3' : t3.val = 0 := by rw [ht3]; simp [hq1]
+      rw [ht0', ht1', ht2', ht3']
+      have hsh : shift.val = 64 + rem.val := by omega
+      rw [hsh]
+      have hpow : 2 ^ 192 = 2 ^ (64 + rem.val) * (2 ^ (64 - rem.val) * 2 ^ 64) := by
+        rw [← pow_add, ← pow_add]; congr 1; omega
+      have hrhs : mant.val * 2 ^ 192 / 2 ^ (64 + rem.val) = mant.val * 2 ^ (64 - rem.val) * 2 ^ 64 := by
+        rw [hpow, ← Nat.mul_assoc, Nat.mul_comm mant.val (2 ^ (64 + rem.val)), Nat.mul_assoc,
+          Nat.mul_div_cancel_left _ (Nat.pow_pos (by norm_num))]
+        ring
+      rw [hrhs, ← hcomb]; ring
+    · by_cases hq2 : q.val = 2
+      · have ht0' : t0.val = 0 := by rw [ht0]; simp [hq2]
+        have ht1' : t1.val = 0 := by rw [ht1]; simp [hq2]
+        have ht2' : t2.val = hi.val := by rw [ht2]; simp [hq2]
+        have ht3' : t3.val = lo.val := by rw [ht3]; simp [hq2]
+        rw [ht0', ht1', ht2', ht3']
+        have hsh : shift.val = 128 + rem.val := by omega
+        rw [hsh]
+        have hpow : 2 ^ 192 = 2 ^ (128 + rem.val) * 2 ^ (64 - rem.val) := by
+          rw [← pow_add]; congr 1; omega
+        have hrhs : mant.val * 2 ^ 192 / 2 ^ (128 + rem.val) = mant.val * 2 ^ (64 - rem.val) := by
+          rw [hpow, ← Nat.mul_assoc, Nat.mul_comm mant.val (2 ^ (128 + rem.val)), Nat.mul_assoc,
+            Nat.mul_div_cancel_left _ (Nat.pow_pos (by norm_num))]
+        rw [hrhs, ← hcomb]; ring
+      · by_cases hq3 : q.val = 3
+        · have ht0' : t0.val = 0 := by rw [ht0]; simp [hq3]
+          have ht1' : t1.val = 0 := by rw [ht1]; simp [hq3]
+          have ht2' : t2.val = 0 := by rw [ht2]; simp [hq3]
+          have ht3' : t3.val = hi.val := by rw [ht3]; simp [hq3]
+          rw [ht0', ht1', ht2', ht3']
+          have hsh : shift.val = 192 + rem.val := by omega
+          rw [hsh, pow_add, ← Nat.div_div_eq_div_mul,
+            Nat.mul_div_cancel _ (Nat.pow_pos (by norm_num)), hhi]
+          ring
+        · have ht0' : t0.val = 0 := by rw [ht0]; simp [hq0]
+          have ht1' : t1.val = 0 := by rw [ht1]; simp [hq0, hq1]
+          have ht2' : t2.val = 0 := by rw [ht2]; simp [hq1, hq2]
+          have ht3' : t3.val = 0 := by rw [ht3]; simp [hq2, hq3]
+          rw [ht0', ht1', ht2', ht3']
+          have hq4 : 4 ≤ q.val := by omega
+          have hsh256 : 256 ≤ shift.val := by omega
+          have hlt : mant.val * 2 ^ 192 < 2 ^ shift.val := by
+            calc mant.val * 2 ^ 192 < 2 ^ 64 * 2 ^ 192 := Nat.mul_lt_mul_of_pos_right hm64 (by norm_num)
+              _ = 2 ^ 256 := by norm_num
+              _ ≤ 2 ^ shift.val := Nat.pow_le_pow_right (by norm_num) hsh256
+          have hz : 0 * 2 ^ 192 + 0 * 2 ^ 128 + 0 * 2 ^ 64 + 0 = 0 := by norm_num
+          rw [hz]
+          exact (Nat.div_eq_of_lt hlt).symm
+
+/-- Extracted branchless `fixed.lt_u256` refines exact 256-bit unsigned strict inequality. -/
+@[step]
+theorem fixed_lt_u256_spec (u0 u1 u2 u3 t0 t1 t2 t3 : U64) :
+    fixed.lt_u256 u0 u1 u2 u3 t0 t1 t2 t3 ⦃ b =>
+      b = decide (u256Val u0.val u1.val u2.val u3.val < u256Val t0.val t1.val t2.val t3.val) ⦄ := by
+  unfold fixed.lt_u256
+  simp only [WP.spec_ok]
+  rw [Bool.eq_iff_iff]
+  have hu0 : u0.val < 2 ^ 64 := u0.bv.isLt
+  have hu1 : u1.val < 2 ^ 64 := u1.bv.isLt
+  have hu2 : u2.val < 2 ^ 64 := u2.bv.isLt
+  have hu3 : u3.val < 2 ^ 64 := u3.bv.isLt
+  have ht0 : t0.val < 2 ^ 64 := t0.bv.isLt
+  have ht1 : t1.val < 2 ^ 64 := t1.bv.isLt
+  have ht2 : t2.val < 2 ^ 64 := t2.bv.isLt
+  have ht3 : t3.val < 2 ^ 64 := t3.bv.isLt
+  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq,
+    UScalar.eq_equiv, UScalar.lt_equiv]
+  dsimp only [u256Val]
+  constructor
+  · rintro (h | ⟨h0, h | ⟨h1, h | ⟨h2, h3⟩⟩⟩) <;> omega
+  · intro h
+    by_cases c0 : u0.val < t0.val
+    · exact Or.inl c0
+    · have q0 : u0.val = t0.val := by omega
+      right; refine ⟨q0, ?_⟩
+      by_cases c1 : u1.val < t1.val
+      · exact Or.inl c1
+      · have q1 : u1.val = t1.val := by omega
+        right; refine ⟨q1, ?_⟩
+        by_cases c2 : u2.val < t2.val
+        · exact Or.inl c2
+        · have q2 : u2.val = t2.val := by omega
+          right; exact ⟨q2, by omega⟩
+
+@[step]
+theorem fixed_lt_exp_neg_u256_spec (x : U128) (u0 u1 u2 u3 : U64) :
+    fixed.lt_exp_neg_u256 x u0 u1 u2 u3 ⦃ b =>
+      b = decide (u256Val u0.val u1.val u2.val u3.val < expNegU256Threshold x.val) ⦄ := by
+  unfold fixed.lt_exp_neg_u256
+  step*
+
+/-- **Tail non-zero theorem**: Across the entire `5.585 * sigma` Gaussian tail (`2^-141`, `k <= 203`,
+i.e. every `x < 204 * LN2`), extracted `fixed.exp_neg_extended` has strictly positive mantissa
+`>= 2^64 - LN2 > 2^62`, extracted `fixed.exp_neg_u256_threshold` produces a strictly positive
+256-bit threshold, and `fixed.lt_exp_neg_u256 x 0 0 0 0` evaluates to `true`. -/
+theorem exp_neg_nonzero_through_tail (x : U128) (hx : x.val < 204 * LN2) :
+    (fixed.exp_neg_extended x ⦃ p => 2 ^ 64 - LN2 ≤ p.1.val ∧ 0 < p.1.val ∧ p.2.val ≤ 203 ⦄) ∧
+    (fixed.exp_neg_u256_threshold x ⦃ t => 0 < u256Val t.1.val t.2.1.val t.2.2.1.val t.2.2.2.val ⦄) ∧
+    (fixed.lt_exp_neg_u256 x 0#u64 0#u64 0#u64 0#u64 ⦃ b => b = true ⦄) := by
+  have hx_cap : x.val ≤ XCAP_EXT - 1 := by
+    have : 204 * LN2 ≤ XCAP_EXT - 1 := by norm_num [LN2, XCAP_EXT]
+    omega
+  have hmin : min x.val (XCAP_EXT - 1) = x.val := Nat.min_eq_left hx_cap
+  have hr : (Spec.reduce x.val).2 < LN2 := Nat.mod_lt _ (by norm_num [LN2])
+  have hsm : 2 ^ 64 - LN2 < expNegSmall (Spec.reduce x.val).2 := expNegSmall_lower_bound _ hr
+  have hmant_lb : 2 ^ 64 - LN2 ≤ (expNegExtended x.val).1 := by
+    unfold expNegExtended
+    rw [hmin]
+    have : 2 ^ 64 - LN2 ≤ 2 ^ 64 - 1 := by norm_num [LN2]
+    omega
+  have hshift_ub : (expNegExtended x.val).2 ≤ 203 := by
+    unfold expNegExtended Spec.reduce
+    rw [hmin]
+    have : x.val / LN2 < 204 := (Nat.div_lt_iff_lt_mul (by norm_num [LN2])).2 (by linarith)
+    omega
+  have hthr_pos : 0 < expNegU256Threshold x.val := by
+    unfold expNegU256Threshold
+    have hpow : 2 ^ (expNegExtended x.val).2 ≤ 2 ^ 203 :=
+      Nat.pow_le_pow_right (by norm_num) hshift_ub
+    have hge : 2 ^ 203 ≤ (expNegExtended x.val).1 * 2 ^ 192 := by
+      have hm2 : 2 ^ 62 ≤ (expNegExtended x.val).1 := by
+        have : 2 ^ 62 ≤ 2 ^ 64 - LN2 := by norm_num [LN2]
+        omega
+      calc 2 ^ 203 ≤ 2 ^ 62 * 2 ^ 192 := by norm_num
+        _ ≤ (expNegExtended x.val).1 * 2 ^ 192 := Nat.mul_le_mul_right _ hm2
+    exact Nat.div_pos (le_trans hpow hge) (Nat.pow_pos (by norm_num))
+  refine ⟨?_, ?_, ?_⟩
+  · refine WP.spec_mono (exp_neg_extended_spec x) fun p hp => ?_
+    have hpos : 0 < 2 ^ 64 - LN2 := by norm_num [LN2]
+    exact ⟨by rw [hp.1]; exact hmant_lb, by rw [hp.1]; omega, by rw [hp.2]; exact hshift_ub⟩
+  · refine WP.spec_mono (fixed_exp_neg_u256_threshold_spec x) fun t ht => ?_
+    rw [ht]; exact hthr_pos
+  · refine WP.spec_mono (fixed_lt_exp_neg_u256_spec x 0#u64 0#u64 0#u64 0#u64) fun b hb => ?_
+    rw [hb]
+    have hz : u256Val (0#u64).val (0#u64).val (0#u64).val (0#u64).val = 0 := by simp [u256Val]
+    rw [hz]
+    exact decide_eq_true hthr_pos
+
+/-- Extracted `gauss.trial_extended` refines `Spec.trialExtended` and ALWAYS outputs `|x| < 2^bits`. -/
+@[step]
+theorem gauss_trial_extended_spec (coef : U128) (bits : U32) (cand u0 u1 u2 u3 : U64)
+    (hbits : bits.val ≤ 40) (hcoef : 2 ^ (2 * bits.val) * coef.val ≤ 2 ^ 128) :
+    gauss.trial_extended coef bits cand u0 u1 u2 u3 ⦃ r =>
+      r.1 = (Spec.trialExtended coef.val bits.val cand.val u0.val u1.val u2.val u3.val).1 ∧
+      r.2.val = (Spec.trialExtended coef.val bits.val cand.val u0.val u1.val u2.val u3.val).2 ∧
+      |r.2.val| < (2 : ℤ) ^ bits.val ⦄ := by
+  unfold gauss.trial_extended
+  have hpow : 2 ^ bits.val < 2 ^ 64 := Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hpow40 : 2 ^ bits.val ≤ 2 ^ 40 := Nat.pow_le_pow_right (by norm_num) hbits
+  have hpos : 0 < 2 ^ bits.val := Nat.pow_pos (by norm_num)
+  step
+  have hi : i.val = 2 ^ bits.val := by
+    rw [i_post, Nat.one_shiftLeft]; exact Nat.mod_eq_of_lt (by scalar_tac)
+  clear i_post i_post1
+  step; step
+  have hm : m.val = cand.val % 2 ^ bits.val := by
+    rw [m_post, UScalar.val_and, i1_post, hi, Nat.and_two_pow_sub_one_eq_mod]
+  clear m_post m_post1
+  have hmlt : m.val < 2 ^ bits.val := by rw [hm]; exact Nat.mod_lt _ hpos
+  step
+  have hi2 : i2.val = cand.val / 2 ^ bits.val := by rw [i2_post, Nat.shiftRight_eq_div_pow]
+  clear i2_post i2_post1
+  step
+  have hsg : sign.val = cand.val / 2 ^ bits.val % 2 := by
+    rw [sign_post, UScalar.val_and, hi2]; exact Nat.and_one_is_mod _
+  clear sign_post sign_post1
+  have hsg2 : sign.val < 2 := by rw [hsg]; exact Nat.mod_lt _ (by norm_num)
+  step
+  have h3 : i3.val = m.val := by
+    rw [i3_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
+  step
+  have h4 : i4.val = m.val := by
+    rw [i4_post, UScalar.cast_val_eq]; simp only [UScalarTy.numBits]; scalar_tac
+  clear i3_post i4_post
+  have hmm' : m.val * m.val ≤ 2 ^ 80 := by
+    calc m.val * m.val ≤ 2 ^ 40 * 2 ^ 40 := Nat.mul_le_mul (by omega) (by omega)
+      _ = 2 ^ 80 := by norm_num
+  step
+  have hm2 : m2.val = m.val * m.val := by rw [m2_post, h3, h4]
+  step
+  · rw [hm2]
+    have : 2 ^ (2 * bits.val) * coef.val ≤ U128.max + 1 := by scalar_tac
+    rcases Nat.eq_zero_or_pos coef.val with hc | hc
+    · rw [hc]; simp
+    · have : m.val * m.val < 2 ^ (2 * bits.val) := by
+        rw [two_mul, pow_add]; exact Nat.mul_lt_mul'' hmlt hmlt
+      have := Nat.mul_lt_mul_of_pos_right this hc
+      omega
+  step
+  have ha : a.val = m.val * m.val * coef.val / 2 ^ 32 := by
+    rw [a_post, Nat.shiftRight_eq_div_pow, i5_post, hm2]
+  clear a_post a_post1
+  step
+  have hmi_le : (m.val : ℤ) ≤ I64.max := by
+    have : (2:ℤ) ^ 40 ≤ I64.max := by simp [I64.max, I64.numBits]
+    have : (m.val : ℤ) < 2 ^ 40 := by exact_mod_cast (lt_of_lt_of_le hmlt hpow40)
+    omega
+  step with UScalar.hcast_inBounds_spec
+  step with UScalar.hcast_inBounds_spec
+  step; step
+  have hs01 : (si.val = 0 ∨ si.val = 1) := by
+    rw [si_post]; have : (sign.val : ℤ) < 2 := by exact_mod_cast hsg2
+    omega
+  have h7 := xor_neg_sign mi i6 i7 i7_post1 si.val hs01 (by rw [i6_post]; ring)
+  have hmi0 : (0:ℤ) ≤ mi.val := by rw [mi_post]; positivity
+  step
+  · have hmx : (0:ℤ) ≤ I64.max := by simp [I64.max, I64.numBits]
+    rcases hs01 with h | h <;> rw [h7, h] <;> simp <;> omega
+  simp only [Spec.trialExtended, trialMag, trialSign, trialX, ← hm, ← hsg, ← ha, acc_post]
+  have hxv : x.val = if sign.val = 1 then -(m.val : ℤ) else (m.val : ℤ) := by
+    rw [x_post, h7]
+    have hsi : si.val = (sign.val : ℤ) := si_post
+    have hmv : mi.val = (m.val : ℤ) := mi_post
+    rcases hs01 with h | h
+    · have hs0 : sign.val = 0 := by omega
+      simp [h, hs0, hmv]
+    · have hs1 : sign.val = 1 := by omega
+      simp [h, hs1, hmv]
+  refine ⟨?_, hxv, ?_⟩
+  · have e1 : (m = 0#u64) ↔ m.val = 0 := ⟨fun h => by rw [h]; rfl, fun h => UScalar.eq_of_val_eq h⟩
+    have e2 : (sign = 1#u64) ↔ sign.val = 1 := ⟨fun h => by rw [h]; rfl, fun h => UScalar.eq_of_val_eq h⟩
+    simp only [decide_eq_decide.mpr e1, decide_eq_decide.mpr e2]
+    cases decide (u256Val u0.val u1.val u2.val u3.val < expNegU256Threshold a.val) <;>
+    cases decide (m.val = 0) <;> cases decide (sign.val = 1) <;> rfl
+  · rw [hxv]
+    have hmltZ : (m.val : ℤ) < (2 : ℤ) ^ bits.val := by exact_mod_cast hmlt
+    have hm0Z : (0 : ℤ) ≤ (m.val : ℤ) := Nat.cast_nonneg _
+    split_ifs <;> rw [abs_lt] <;> constructor <;> linarith
+
+/-- Extracted `reject.accept_extended` refines `Spec.acceptExtended`. -/
+@[step]
+theorem reject_accept_extended_spec (a : I128) (u0 u1 u2 u3 : U64) :
+    reject.accept_extended a u0 u1 u2 u3 ⦃ b =>
+      b = Spec.acceptExtended a.val u0.val u1.val u2.val u3.val ⦄ := by
+  unfold reject.accept_extended
+  have hmin : I128.min = -2 ^ 127 := by simp [I128.min, I128.numBits]
+  have hmax : I128.max = 2 ^ 127 - 1 := by simp [I128.max, I128.numBits]
+  have hle : (a ≤ 0#i128) ↔ a.val ≤ 0 := IScalar.le_equiv a 0#i128
+  have ha := a.hBounds
+  step
+  have hi : i.val = if a.val ≤ 0 then 1 else 0 := by
+    rw [i_post]; by_cases h : a.val ≤ 0 <;> simp [h, hle]
+  step
+  all_goals try (have h0 : (0#i128).val = 0 := (by simp); rw [hi, h0]; split <;> omega)
+  step; step
+  have hap0 : i2.val = if a.val ≤ 0 then 0 else a.val := by
+    have ea : a.val = a.bv.toInt := rfl
+    have em : m.val = m.bv.toInt := rfl
+    by_cases h : a.val ≤ 0
+    · have hm1 : m.bv = BitVec.allOnes 128 := by
+        apply BitVec.eq_of_toInt_eq; rw [← em, m_post, hi]; simp [h]
+      have : i1.bv = 0#128 := by rw [i1_post, show (~~~m).bv = ~~~m.bv from rfl, hm1]; simp
+      rw [i2_post]; show (a.bv &&& i1.bv).toInt = _; rw [this]; simp [h]
+    · have hm1 : m.bv = 0#128 := by
+        apply BitVec.eq_of_toInt_eq; rw [← em, m_post, hi]; simp [h]
+      have : i1.bv = BitVec.allOnes 128 := by rw [i1_post, show (~~~m).bv = ~~~m.bv from rfl, hm1]; simp
+      rw [i2_post]; show (a.bv &&& i1.bv).toInt = _; rw [this, BitVec.and_allOnes, ← ea]; simp [h]
+  step
+  have hap : ap.val = a.val.toNat := by
+    rw [ap_post, IScalar.hcast_val_eq, hap0]
+    by_cases h : a.val ≤ 0
+    · simp [h]
+    · have hb : (2 : ℤ) ^ (IScalarTy.I128.numBits - 1) = 2 ^ 127 := by simp [IScalarTy.numBits]
+      simp only [h, ite_false]
+      rw [Int.emod_eq_of_lt (by omega) (by simp [UScalarTy.numBits]; omega)]
+  step
+  simp only [Spec.acceptExtended, ← hap, acc_post]
+  rw [decide_eq_decide.mpr hle]
+
+/-- Extracted `checks.release_ada_proof_ok` holds iff BOTH `sig_ok` and `proof_ok` are true. -/
+@[step]
+theorem release_ada_proof_ok_iff (sig_ok proof_ok : Bool) :
+    checks.release_ada_proof_ok sig_ok proof_ok ⦃ b =>
+      b = true ↔ (sig_ok = true ∧ proof_ok = true) ⦄ := by
+  unfold checks.release_ada_proof_ok
+  cases sig_ok <;> cases proof_ok <;> simp
+
+/-! ## 11. Bounded Round-3 Combine-Failure `RetryGuard` (`core/src/retry_fsm.rs`) -/
+
+def RetryGuardInv (g : retry_fsm.RetryGuard) : Prop :=
+  g.aborted = false ∧
+  1 ≤ g.max_consecutive.val ∧
+  g.max_consecutive.val ≤ MAX_CONSECUTIVE_COMBINE_FAILS ∧
+  g.consecutive_combine_fails.val < g.max_consecutive.val
+
+theorem MAX_CONSECUTIVE_COMBINE_FAILS_val :
+    retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS.val = MAX_CONSECUTIVE_COMBINE_FAILS := by
+  simp [retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS, MAX_CONSECUTIVE_COMBINE_FAILS]
+
+@[step]
+theorem retry_guard_new_valid :
+    retry_fsm.retry_guard_new ⦃ g =>
+      RetryGuardInv g ∧ g.consecutive_combine_fails.val = 0 ∧
+      g.max_consecutive.val = MAX_CONSECUTIVE_COMBINE_FAILS ⦄ := by
+  unfold retry_fsm.retry_guard_new
+  simp only [WP.spec_ok, RetryGuardInv, MAX_CONSECUTIVE_COMBINE_FAILS_val,
+    MAX_CONSECUTIVE_COMBINE_FAILS]
+  decide
+
+@[step]
+theorem retry_record_combine_fail_spec (g : retry_fsm.RetryGuard) :
+    retry_fsm.retry_record_combine_fail g ⦃ res =>
+      (∀ g', res = some g' →
+        RetryGuardInv g ∧ RetryGuardInv g' ∧
+        g'.consecutive_combine_fails.val = g.consecutive_combine_fails.val + 1 ∧
+        g'.max_consecutive = g.max_consecutive) ∧
+      (res = none ↔
+        ¬ RetryGuardInv g ∨ g.consecutive_combine_fails.val + 1 ≥ g.max_consecutive.val) ⦄ := by
+  unfold retry_fsm.retry_record_combine_fail
+  have hmax := MAX_CONSECUTIVE_COMBINE_FAILS_val
+  cases hab : g.aborted
+  · simp only [Bool.false_eq_true, ite_false]
+    by_cases hz : g.max_consecutive = 0#u32
+    · have hz' : g.max_consecutive.val = 0 := (UScalar.eq_equiv g.max_consecutive 0#u32).mp hz
+      simp [hz, RetryGuardInv, hz']
+    · have hz' : g.max_consecutive.val ≠ 0 :=
+        fun h => hz ((UScalar.eq_equiv g.max_consecutive 0#u32).mpr h)
+      simp only [hz, ite_false]
+      by_cases hgt : g.max_consecutive > retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS
+      · have hgt' : g.max_consecutive.val > MAX_CONSECUTIVE_COMBINE_FAILS := by
+          rw [← hmax]; exact (UScalar.lt_equiv retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS g.max_consecutive).mp hgt
+        simp [hgt, RetryGuardInv]; omega
+      · have hle' : g.max_consecutive.val ≤ MAX_CONSECUTIVE_COMBINE_FAILS := by
+          have : ¬ (retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS.val < g.max_consecutive.val) := hgt
+          rw [hmax] at this; omega
+        simp only [hgt, ite_false]
+        step
+        by_cases hge : g.consecutive_combine_fails ≥ i
+        · have hge' : g.consecutive_combine_fails.val ≥ g.max_consecutive.val - 1 := by
+            have : i.val ≤ g.consecutive_combine_fails.val := hge
+            omega
+          simp [hge, RetryGuardInv]; omega
+        · have hlt' : g.consecutive_combine_fails.val < g.max_consecutive.val - 1 := by
+            have : ¬ (i.val ≤ g.consecutive_combine_fails.val) := hge
+            omega
+          simp only [hge, ite_false]
+          step
+          simp only [WP.spec_ok, RetryGuardInv, Option.some.injEq, reduceCtorEq, false_iff,
+            not_or, not_not]
+          refine ⟨fun g' hg' => ?_, ?_, ?_⟩
+          · subst hg'
+            dsimp only
+            refine ⟨⟨hab, by omega, hle', by omega⟩, ⟨rfl, by omega, hle', by omega⟩, by omega, rfl⟩
+          · exact ⟨hab, by omega, hle', by omega⟩
+          · omega
+  · simp [RetryGuardInv, hab]
+
+@[step]
+theorem retry_record_combine_ok_spec (g : retry_fsm.RetryGuard) :
+    retry_fsm.retry_record_combine_ok g ⦃ res =>
+      (∀ g', res = some g' →
+        RetryGuardInv g' ∧ g'.consecutive_combine_fails.val = 0 ∧
+        g'.max_consecutive = g.max_consecutive) ∧
+      (res = none ↔
+        g.aborted = true ∨ g.max_consecutive.val = 0 ∨
+        g.max_consecutive.val > MAX_CONSECUTIVE_COMBINE_FAILS) ⦄ := by
+  unfold retry_fsm.retry_record_combine_ok
+  have hmax := MAX_CONSECUTIVE_COMBINE_FAILS_val
+  cases hab : g.aborted
+  · simp only [Bool.false_eq_true, ite_false]
+    by_cases hz : g.max_consecutive = 0#u32
+    · have hz' : g.max_consecutive.val = 0 := (UScalar.eq_equiv g.max_consecutive 0#u32).mp hz
+      simp [hz, hz']
+    · have hz' : g.max_consecutive.val ≠ 0 :=
+        fun h => hz ((UScalar.eq_equiv g.max_consecutive 0#u32).mpr h)
+      simp only [hz, ite_false]
+      by_cases hgt : g.max_consecutive > retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS
+      · have hgt' : g.max_consecutive.val > MAX_CONSECUTIVE_COMBINE_FAILS := by
+          rw [← hmax]; exact (UScalar.lt_equiv retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS g.max_consecutive).mp hgt
+        simp [hgt]; omega
+      · have hle' : g.max_consecutive.val ≤ MAX_CONSECUTIVE_COMBINE_FAILS := by
+          have : ¬ (retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS.val < g.max_consecutive.val) := hgt
+          rw [hmax] at this; omega
+        simp only [hgt, ite_false, WP.spec_ok, RetryGuardInv, Option.some.injEq, reduceCtorEq]
+        refine ⟨fun g' hg' => ?_, ?_⟩
+        · subst hg'
+          dsimp only
+          exact ⟨⟨rfl, by omega, hle', by simp; omega⟩, rfl, rfl⟩
+        · simp [hab]; omega
+  · simp [hab]
+
+/-- Iterated execution of `k` consecutive `retry_record_combine_fail` steps. -/
+def retryFailSteps : ℕ → retry_fsm.RetryGuard → Result (Option retry_fsm.RetryGuard)
+  | 0, g => ok (some g)
+  | k + 1, g => do
+      let r ← retry_fsm.retry_record_combine_fail g
+      match r with
+      | none => ok none
+      | some g' => retryFailSteps k g'
+
+private theorem retry_fail_steps_general :
+    ∀ k g, RetryGuardInv g →
+      retryFailSteps k g ⦃ res =>
+        (k ≥ g.max_consecutive.val - g.consecutive_combine_fails.val → res = none) ∧
+        (k < g.max_consecutive.val - g.consecutive_combine_fails.val →
+          ∃ g', res = some g' ∧ RetryGuardInv g' ∧
+            g'.consecutive_combine_fails.val = g.consecutive_combine_fails.val + k ∧
+            g'.max_consecutive = g.max_consecutive) ⦄
+  | 0, g, hinv => by
+      simp only [retryFailSteps, WP.spec_ok]
+      refine ⟨fun h => by exfalso; exact absurd h (by unfold RetryGuardInv at hinv; omega),
+              fun _ => ⟨g, rfl, hinv, by omega, rfl⟩⟩
+  | k + 1, g, hinv => by
+      simp only [retryFailSteps]
+      step with retry_record_combine_fail_spec g
+      cases r with
+      | none =>
+        simp only [WP.spec_ok]
+        have hge : g.consecutive_combine_fails.val + 1 ≥ g.max_consecutive.val := by
+          rcases r_post1.mp rfl with hbad | hge
+          · exact absurd hinv hbad
+          · exact hge
+        exact ⟨fun _ => trivial, fun hlt => by omega⟩
+      | some g' =>
+        obtain ⟨_, hinv', hinc, hmax⟩ := r_post g' rfl
+        have hih := retry_fail_steps_general k g' hinv'
+        refine WP.spec_mono hih fun res hres => ?_
+        rw [hinc, hmax] at hres
+        refine ⟨fun hge => hres.1 (by omega), fun hlt => ?_⟩
+        obtain ⟨g'', h1, h2, h3, h4⟩ := hres.2 (by omega)
+        exact ⟨g'', h1, h2, by omega, h4⟩
+
+/-- **Bounded Combine-Failure Retry Theorem**: Starting from `retry_fsm.retry_guard_new`,
+at most 15 consecutive Round-3 combine failures can succeed, and the 16th consecutive
+failure (any `k >= MAX_CONSECUTIVE_COMBINE_FAILS = 16`) MUST return `none` (abort). -/
+theorem retry_guard_bounds_combine_failures (k : ℕ) :
+    (do let g0 ← retry_fsm.retry_guard_new; retryFailSteps k g0) ⦃ res =>
+      (k ≥ MAX_CONSECUTIVE_COMBINE_FAILS → res = none) ∧
+      (k < MAX_CONSECUTIVE_COMBINE_FAILS →
+        ∃ g', res = some g' ∧ RetryGuardInv g' ∧
+          g'.consecutive_combine_fails.val = k ∧
+          g'.max_consecutive.val = MAX_CONSECUTIVE_COMBINE_FAILS) ⦄ := by
+  step with retry_guard_new_valid
+  have hgen := retry_fail_steps_general k g0 g0_post
+  refine WP.spec_mono hgen fun res hres => ?_
+  rw [g0_post1, ‹g0.max_consecutive.val = MAX_CONSECUTIVE_COMBINE_FAILS›, Nat.sub_zero] at hres
+  refine ⟨hres.1, fun hlt => ?_⟩
+  obtain ⟨g', h1, h2, h3, h4⟩ := hres.2 hlt
+  exact ⟨g', h1, h2, by omega, by rw [h4, ‹g0.max_consecutive.val = MAX_CONSECUTIVE_COMBINE_FAILS›]⟩
+
+/-! ## 12. DKG Subset Echo & Verifiable Complaint Framing Prevention (`core/src/dkg_fsm.rs`) -/
+
+/-- Extracted `dkg_fsm.dkg_subset_echo_ok` holds iff all three subset invariants hold. -/
+@[step]
+theorem dkg_subset_echo_ok_iff (seed_ok opens_ok agree_ok : Bool) :
+    dkg_fsm.dkg_subset_echo_ok seed_ok opens_ok agree_ok ⦃ b =>
+      b = true ↔ (seed_ok = true ∧ opens_ok = true ∧ agree_ok = true) ⦄ := by
+  unfold dkg_fsm.dkg_subset_echo_ok
+  cases seed_ok <;> cases opens_ok <;> cases agree_ok <;> simp
+
+/-- **2-of-3 DKG Leader-Framing Impossibility**: Whenever the Round-3 seed openings verify
+(`seeds_open_cmts = true`) and the non-leader subset member's `t_I` matches `A * s_I`
+(`member_t_ok = true`), extracted `dkg_fsm.dkg_resolve_subset_complaint` NEVER blames
+the honest member, and attributes `BlameLeader` whenever the leader's `t_I` diverges. -/
+theorem dkg_complaint_prevents_leader_framing (leader_t_ok : Bool) :
+    (do
+      let v ← dkg_fsm.dkg_resolve_subset_complaint true leader_t_ok true
+      let blamed ← dkg_fsm.dkg_member_blamed v
+      ok (v, blamed)) ⦃ p =>
+      p.2 = false ∧
+      (leader_t_ok = false → p.1 = dkg_fsm.ComplaintVerdict.BlameLeader) ∧
+      (leader_t_ok = true → p.1 = dkg_fsm.ComplaintVerdict.Consistent) ⦄ := by
+  unfold dkg_fsm.dkg_resolve_subset_complaint dkg_fsm.dkg_member_blamed
+  cases leader_t_ok <;> simp
+
+/-- Extracted `dkg_fsm.dkg_resolve_subset_complaint` rejects any complaint whose seed openings
+fail to open the committed Round-3 subset seed commitments. -/
+theorem dkg_complaint_requires_valid_seed_openings (leader_t_ok member_t_ok : Bool) :
+    dkg_fsm.dkg_resolve_subset_complaint false leader_t_ok member_t_ok ⦃ v =>
+      v = dkg_fsm.ComplaintVerdict.InvalidComplaint ⦄ := by
+  unfold dkg_fsm.dkg_resolve_subset_complaint
+  simp
+
 end PebbleExtracted.Proofs

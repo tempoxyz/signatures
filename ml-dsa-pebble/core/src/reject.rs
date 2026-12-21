@@ -1,6 +1,6 @@
 //! Per-party rejection test of Pebble.Sign2 (Alg. 13 lines 8-10).
 
-use crate::fixed::exp_neg_q64;
+use crate::fixed::{exp_neg_q64, lt_exp_neg_u256};
 
 /// `X = 2 <z, v> - <v, v>` over centred coefficients.
 ///
@@ -34,4 +34,13 @@ pub fn accept(a: i128, u: u64) -> bool {
     let ap = (a & !m) as u128;
     let e = exp_neg_q64(ap);
     nonpos | (u < e)
+}
+
+/// Extended-precision branchless acceptance using a 256-bit uniform `(u0, u1, u2, u3)`.
+pub fn accept_extended(a: i128, u0: u64, u1: u64, u2: u64, u3: u64) -> bool {
+    let nonpos = a <= 0;
+    let m = 0i128 - (nonpos as i128);
+    let ap = (a & !m) as u128;
+    let acc = lt_exp_neg_u256(ap, u0, u1, u2, u3);
+    nonpos | acc
 }

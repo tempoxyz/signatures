@@ -2,14 +2,14 @@
 
 use crate::fips204::IPoly;
 use crate::rng::ZeroizingRng;
-use ml_dsa_pebble_core::gauss::{bits_for, coef_q96, trial};
+use ml_dsa_pebble_core::gauss::{bits_for, coef_q96, trial_extended};
 use ml_dsa_pebble_core::params::valid_sigma;
 use rand::RngCore;
 use shake::{
     Shake256,
     digest::{ExtendableOutput, Update, XofReader},
 };
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 /// Constant-time discrete Gaussian sampler for a validated width `sigma in [2, 2^20)`.
 #[derive(Clone, Copy, Debug)]
@@ -36,12 +36,23 @@ impl Gauss {
         let mut n = 0u32;
         loop {
             n += 1;
-            let cand = rng.next_u64();
-            let u = rng.next_u64();
-            let (ok, x) = trial(self.coef, self.bits, cand, u);
+            let mut cand = rng.next_u64();
+            let mut u0 = rng.next_u64();
+            let mut u1 = rng.next_u64();
+            let mut u2 = rng.next_u64();
+            let mut u3 = rng.next_u64();
+            let (ok, mut x) = trial_extended(self.coef, self.bits, cand, u0, u1, u2, u3);
+            cand.zeroize();
+            u0.zeroize();
+            u1.zeroize();
+            u2.zeroize();
+            u3.zeroize();
             if ok {
-                return (x as i32, n);
+                let val = x as i32;
+                x.zeroize();
+                return (val, n);
             }
+            x.zeroize();
         }
     }
 

@@ -12,19 +12,33 @@ use crate::fips204::{
 };
 use crate::gauss::seeded_shake_rng;
 use crate::hash::{H, h_dkg_bound};
-use crate::msg::{dec_vec, enc_t0, enc_vec};
+use crate::msg::{dec_vec, enc_t0, enc_vec, vec_bytes};
 use crate::net::Net;
 use crate::params::ApprovedParams;
-use crate::poly::{add_i, vec_to_mod, zeroize_ipoly_slice};
+use crate::poly::{add_i_assign, vec_to_mod, zeroize_ipoly_slice, zeroize_poly_slice};
 use crate::{Abort, Res, abort};
+use chacha20poly1305::{
+    ChaCha20Poly1305, KeyInit,
+    aead::{Aead, Payload},
+};
+use ctutils::CtEq;
 use ml_dsa_pebble_core::checks::ct_eq_32;
 use ml_dsa_pebble_core::dkg_fsm::{
-    dkg_advance_echo_verify, dkg_advance_rho_cmt, dkg_advance_rho_reveal,
+    ComplaintVerdict, dkg_advance_echo_verify, dkg_advance_rho_cmt, dkg_advance_rho_reveal,
     dkg_advance_subset_seed_cmt, dkg_advance_subset_seed_reveal, dkg_advance_t_reveal, dkg_new,
+    dkg_resolve_subset_complaint, dkg_subset_echo_ok,
 };
 use ml_dsa_pebble_core::rss::share_subsets;
-use rand::RngCore;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use rand::{RngCore, TryRngCore};
+use shake::{
+    Shake256,
+    digest::{ExtendableOutput, Update, XofReader},
+};
+use std::fs::{File, OpenOptions};
+use std::io::{self, Read as IoRead, Write as IoWrite};
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::Path;
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// One party's long-term key share; secret shares are zeroized on drop.
 #[derive(Clone)]
@@ -60,10 +74,221 @@ impl Drop for KeyShare {
 
 impl ZeroizeOnDrop for KeyShare {}
 
+const KEYSHARE_MAGIC: &[u8; 8] = b"PEBKS001";
+const KEYSHARE_VERSION: u32 = 1;
+const KEYSHARE_HEADER_LEN: usize = 8 + 4 + 12; // magic || version || nonce
+const KEYSHARE_MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
+
+fn derive_keyshare_aead_key(
+    wrapping_key: &[u8; 32],
+    header: &[u8; KEYSHARE_HEADER_LEN],
+) -> Zeroizing<[u8; 32]> {
+    let mut shake = Shake256::default();
+    shake.update(b"pebble/keyshare-aead-key/v1");
+    shake.update(wrapping_key);
+    shake.update(header);
+    let mut subkey = Zeroizing::new([0u8; 32]);
+    shake.finalize_xof().read(&mut *subkey);
+    subkey
+}
+
+fn invalid_keyshare(msg: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, msg)
+}
+
 impl KeyShare {
     #[cfg(feature = "test-utils")]
     pub fn shares(&self) -> &[(u32, Vec<IPoly>)] {
         &self.shares
+    }
+
+    fn encode_plaintext(&self) -> io::Result<Zeroizing<Vec<u8>>> {
+        let mut pt = Zeroizing::new(Vec::new());
+        pt.extend_from_slice(&(self.i as u64).to_le_bytes());
+        pt.extend_from_slice(&self.rho);
+        let pk_len = u32::try_from(self.pk.len()).map_err(|_| invalid_keyshare("pk too large"))?;
+        pt.extend_from_slice(&pk_len.to_le_bytes());
+        pt.extend_from_slice(&self.pk);
+        pt.extend_from_slice(&self.tr);
+        let t0_k = u32::try_from(self.t0.len()).map_err(|_| invalid_keyshare("t0 too large"))?;
+        pt.extend_from_slice(&t0_k.to_le_bytes());
+        let t0_enc = Zeroizing::new(enc_vec(&self.t0));
+        pt.extend_from_slice(&t0_enc);
+        let num_shares =
+            u32::try_from(self.shares.len()).map_err(|_| invalid_keyshare("too many shares"))?;
+        pt.extend_from_slice(&num_shares.to_le_bytes());
+        for (mask, polys) in &self.shares {
+            pt.extend_from_slice(&mask.to_le_bytes());
+            let num_polys =
+                u32::try_from(polys.len()).map_err(|_| invalid_keyshare("share too large"))?;
+            pt.extend_from_slice(&num_polys.to_le_bytes());
+            for poly in polys {
+                for &coeff in poly {
+                    pt.extend_from_slice(&coeff.to_le_bytes());
+                }
+            }
+        }
+        Ok(pt)
+    }
+
+    fn decode_plaintext(pt: &[u8]) -> io::Result<Self> {
+        let mut off = 0usize;
+        let take = |off: &mut usize, n: usize| -> io::Result<&[u8]> {
+            let end = off
+                .checked_add(n)
+                .ok_or_else(|| invalid_keyshare("length overflow"))?;
+            if end > pt.len() {
+                return Err(invalid_keyshare("truncated keyshare plaintext"));
+            }
+            let slice = &pt[*off..end];
+            *off = end;
+            Ok(slice)
+        };
+        let i = u64::from_le_bytes(take(&mut off, 8)?.try_into().unwrap()) as usize;
+        let rho: [u8; 32] = take(&mut off, 32)?.try_into().unwrap();
+        let pk_len = u32::from_le_bytes(take(&mut off, 4)?.try_into().unwrap()) as usize;
+        let pk = take(&mut off, pk_len)?.to_vec();
+        let tr: [u8; 64] = take(&mut off, 64)?.try_into().unwrap();
+        let t0_k = u32::from_le_bytes(take(&mut off, 4)?.try_into().unwrap()) as usize;
+        let t0_len = vec_bytes(t0_k);
+        let t0_raw = take(&mut off, t0_len)?;
+        let t0 = dec_vec(t0_raw, t0_k).ok_or_else(|| invalid_keyshare("invalid t0 encoding"))?;
+        let num_shares = u32::from_le_bytes(take(&mut off, 4)?.try_into().unwrap()) as usize;
+        if num_shares > 1024 {
+            return Err(invalid_keyshare("excessive share count"));
+        }
+        let mut shares = Vec::with_capacity(num_shares);
+        for _ in 0..num_shares {
+            let mask = u32::from_le_bytes(take(&mut off, 4)?.try_into().unwrap());
+            let num_polys = u32::from_le_bytes(take(&mut off, 4)?.try_into().unwrap()) as usize;
+            if num_polys > 64 {
+                return Err(invalid_keyshare("excessive polynomial count"));
+            }
+            let mut polys = Vec::with_capacity(num_polys);
+            for _ in 0..num_polys {
+                let mut poly = [0i32; 256];
+                for c in poly.iter_mut() {
+                    *c = i32::from_le_bytes(take(&mut off, 4)?.try_into().unwrap());
+                }
+                polys.push(poly);
+            }
+            shares.push((mask, polys));
+        }
+        if off != pt.len() {
+            return Err(invalid_keyshare("trailing bytes in keyshare plaintext"));
+        }
+        if pk.get(..32) != Some(&rho[..]) || !hash_tr(&pk).ct_eq(&tr).to_bool() {
+            return Err(invalid_keyshare(
+                "keyshare pk/rho/tr consistency check failed",
+            ));
+        }
+        Ok(Self {
+            i,
+            rho,
+            pk,
+            tr,
+            t0,
+            shares,
+        })
+    }
+
+    /// Persist this `KeyShare` using ChaCha20-Poly1305 AEAD (SHAKE256 subkey KDF + OS 96-bit
+    /// nonce + authenticated header), written atomically via sibling temp file with `0o600` mode.
+    pub fn save_encrypted(&self, path: impl AsRef<Path>, key: &[u8; 32]) -> io::Result<()> {
+        let path = path.as_ref();
+        let mut nonce = [0u8; 12];
+        rand::rngs::OsRng
+            .try_fill_bytes(&mut nonce)
+            .map_err(io::Error::other)?;
+        let mut header = [0u8; KEYSHARE_HEADER_LEN];
+        header[0..8].copy_from_slice(KEYSHARE_MAGIC);
+        header[8..12].copy_from_slice(&KEYSHARE_VERSION.to_le_bytes());
+        header[12..24].copy_from_slice(&nonce);
+
+        let subkey = derive_keyshare_aead_key(key, &header);
+        let pt = self.encode_plaintext()?;
+        let cipher = ChaCha20Poly1305::new((&*subkey).into());
+        let ct = cipher
+            .encrypt(
+                (&nonce).into(),
+                Payload {
+                    msg: &pt,
+                    aad: &header,
+                },
+            )
+            .map_err(|_| invalid_keyshare("keyshare encryption failed"))?;
+
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        let mut rand_suffix = [0u8; 8];
+        rand::rngs::OsRng
+            .try_fill_bytes(&mut rand_suffix)
+            .map_err(io::Error::other)?;
+        let suffix_u64 = u64::from_le_bytes(rand_suffix);
+        let file_name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("keyshare");
+        let tmp_path = parent.join(format!(".{file_name}.tmp-{suffix_u64:016x}"));
+
+        let write_res = (|| -> io::Result<()> {
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .custom_flags(libc::O_NOFOLLOW)
+                .open(&tmp_path)?;
+            file.write_all(&header)?;
+            file.write_all(&ct)?;
+            file.sync_all()?;
+            drop(file);
+            std::fs::rename(&tmp_path, path)?;
+            File::open(parent)?.sync_all()?;
+            Ok(())
+        })();
+        if write_res.is_err() {
+            let _ = std::fs::remove_file(&tmp_path);
+        }
+        write_res
+    }
+
+    /// Load and authenticate an encrypted `KeyShare` written by `KeyShare::save_encrypted`.
+    pub fn load_encrypted(path: impl AsRef<Path>, key: &[u8; 32]) -> io::Result<Self> {
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path.as_ref())?;
+        let mut raw = Vec::new();
+        file.take((KEYSHARE_MAX_FILE_BYTES + 1) as u64)
+            .read_to_end(&mut raw)?;
+        if raw.len() > KEYSHARE_MAX_FILE_BYTES || raw.len() < KEYSHARE_HEADER_LEN + 16 {
+            return Err(invalid_keyshare("invalid encrypted keyshare file size"));
+        }
+        let header: [u8; KEYSHARE_HEADER_LEN] = raw[..KEYSHARE_HEADER_LEN].try_into().unwrap();
+        if &header[0..8] != KEYSHARE_MAGIC {
+            return Err(invalid_keyshare("invalid keyshare magic"));
+        }
+        let version = u32::from_le_bytes(header[8..12].try_into().unwrap());
+        if version != KEYSHARE_VERSION {
+            return Err(invalid_keyshare("unsupported keyshare version"));
+        }
+        let nonce: [u8; 12] = header[12..24].try_into().unwrap();
+        let subkey = derive_keyshare_aead_key(key, &header);
+        let cipher = ChaCha20Poly1305::new((&*subkey).into());
+        let pt = Zeroizing::new(
+            cipher
+                .decrypt(
+                    (&nonce).into(),
+                    Payload {
+                        msg: &raw[KEYSHARE_HEADER_LEN..],
+                        aad: &header,
+                    },
+                )
+                .map_err(|_| invalid_keyshare("keyshare authentication failed"))?,
+        );
+        Self::decode_plaintext(&pt)
     }
 }
 
@@ -91,7 +316,7 @@ pub fn sample_eta<R: RngCore + ?Sized>(rng: &mut R, eta: u32, len: usize) -> Vec
 /// `A s_1 + s_2 mod q`.
 pub fn t_of(p: &ApprovedParams, a_hat: &[Poly], s: &[IPoly]) -> Vec<Poly> {
     let (k, l) = (p.k(), p.l());
-    let sm = vec_to_mod(s);
+    let sm = Zeroizing::new(vec_to_mod(s));
     vec_add(&mat_vec(a_hat, &sm[..l], k, l), &sm[l..])
 }
 
@@ -121,20 +346,21 @@ pub fn dealer<R: RngCore + ?Sized>(p: &ApprovedParams, rng: &mut R) -> (Vec<u8>,
         .iter()
         .map(|&m| (m, sample_eta(rng, p.eta(), l + k)))
         .collect();
-    let mut s = vec![[0i32; 256]; l + k];
+    let mut s = Zeroizing::new(vec![[0i32; 256]; l + k]);
     for (_, si) in &all {
-        s = add_i(&s, si);
+        add_i_assign(&mut s, si);
     }
-    let t = t_of(p, &a_hat, &s);
-    zeroize_ipoly_slice(&mut s);
-    let (pk, tr, t0) = finish(p, rho, &t);
+    let t = Zeroizing::new(t_of(p, &a_hat, &s));
+    drop(s);
+    let (pk, tr, t0_raw) = finish(p, rho, &t);
+    let t0 = Zeroizing::new(t0_raw);
     let keys = (0..p.n())
         .map(|i| KeyShare {
             i,
             rho,
             pk: pk.clone(),
             tr,
-            t0: t0.clone(),
+            t0: (*t0).clone(),
             shares: shares_of(i, &all),
         })
         .collect();
@@ -172,16 +398,30 @@ pub fn dkg<R: RngCore>(
     let zero_rho = [0u8; 32];
     net.set_phase("dkg");
 
+    // RAII scrubber ensuring all intermediate DKG secret shares are zeroized on any early abort.
+    struct ZeroizingMine(Vec<Vec<(u32, Vec<IPoly>)>>);
+    impl Drop for ZeroizingMine {
+        fn drop(&mut self) {
+            for party_shares in self.0.iter_mut() {
+                for (mask, polys) in party_shares.iter_mut() {
+                    mask.zeroize();
+                    zeroize_ipoly_slice(polys);
+                }
+            }
+        }
+    }
+
     // Round 1: every party commits to its rho seed share.
     net.set_round(1);
-    let mut rho_seeds: Vec<[u8; 32]> = rngs
-        .iter_mut()
-        .map(|r| {
-            let mut s = [0u8; 32];
-            r.fill_bytes(&mut s);
-            s
-        })
-        .collect();
+    let rho_seeds = Zeroizing::new(
+        rngs.iter_mut()
+            .map(|r| {
+                let mut s = [0u8; 32];
+                r.fill_bytes(&mut s);
+                s
+            })
+            .collect::<Vec<[u8; 32]>>(),
+    );
     let rho_cmts: Vec<[u8; 32]> = (0..n)
         .map(|i| {
             h_dkg_bound(
@@ -222,17 +462,16 @@ pub fn dkg<R: RngCore>(
     net.set_round(2);
     let mut rhos = vec![[0u8; 32]; n];
     for i in 0..n {
-        let mut seen = vec![[0u8; 32]; n];
+        let mut seen = Zeroizing::new(vec![[0u8; 32]; n]);
         for j in 0..n {
             seen[j] = if i == j {
                 rho_seeds[j]
             } else {
-                net.send(j, i, "dkg-rho-rev", rho_seeds[j].to_vec())?
-                    .try_into()
-                    .map_err(|_| Abort {
-                        by: j,
-                        what: "bad DKG rho seed",
-                    })?
+                let raw = Zeroizing::new(net.send(j, i, "dkg-rho-rev", rho_seeds[j].to_vec())?);
+                raw.as_slice().try_into().map_err(|_| Abort {
+                    by: j,
+                    what: "bad DKG rho seed",
+                })?
             };
             let expect = h_dkg_bound(
                 b"rho-cmt",
@@ -256,35 +495,35 @@ pub fn dkg<R: RngCore>(
             .u64(n as u64)
             .u64(t_thr as u64)
             .u64(participants as u64);
-        for s in &seen {
+        for s in seen.iter() {
             h = h.field(s);
         }
         rhos[i] = h.out();
     }
-    for s in rho_seeds.iter_mut() {
-        s.zeroize();
-    }
+    drop(rho_seeds);
     fsm = dkg_advance_rho_reveal(fsm, true).ok_or(Abort {
         by: usize::MAX,
         what: "DKG FSM rho-reveal transition failed",
     })?;
 
-    // Round 3: joint commit-reveal seed among ALL members of every subset I (|I| >= 2), eliminating leader bias.
+    // Round 3: joint commit-reveal seed among ALL members of every subset I (|I| >= 2).
+    // Broadcast every member's seed commitment to ALL N parties and echo the per-subset
+    // commitment digest so every party shares an identical, authenticated commitment view.
     let subsets = share_subsets(n as u32, t_thr as u32);
     let num_sub = subsets.len();
     net.set_round(3);
     // sub_seeds[si][member_pos] = 32-byte secret contribution from that member of subset I.
-    let mut sub_seeds: Vec<Vec<[u8; 32]>> = Vec::with_capacity(num_sub);
+    let mut sub_seeds: Vec<Zeroizing<Vec<[u8; 32]>>> = Vec::with_capacity(num_sub);
     // seen_sub_cmt[receiver][si][member_pos]
     let mut seen_sub_cmt: Vec<Vec<Vec<[u8; 32]>>> = vec![vec![Vec::new(); num_sub]; n];
     for (si, &mask) in subsets.iter().enumerate() {
         let mems = subset_members(mask, n);
         debug_assert!(mems.len() >= 2);
-        let mut s_vec = Vec::with_capacity(mems.len());
+        let mut s_vec = Zeroizing::new(Vec::with_capacity(mems.len()));
         let mut c_vec = Vec::with_capacity(mems.len());
         for &m_id in &mems {
-            let mut seed = [0u8; 32];
-            rngs[m_id].fill_bytes(&mut seed);
+            let mut seed = Zeroizing::new([0u8; 32]);
+            rngs[m_id].fill_bytes(&mut *seed);
             let cmt = h_dkg_bound(
                 b"subset-seed-cmt",
                 dkg_sid,
@@ -295,12 +534,12 @@ pub fn dkg<R: RngCore>(
                 &rhos[m_id],
                 mask,
                 m_id,
-                &seed,
+                &*seed,
             );
-            s_vec.push(seed);
+            s_vec.push(*seed);
             c_vec.push(cmt);
         }
-        for &recv in &mems {
+        for (recv, seen_recv) in seen_sub_cmt.iter_mut().enumerate().take(n) {
             let mut rec_cmts = Vec::with_capacity(mems.len());
             for (pos, &sender) in mems.iter().enumerate() {
                 let c = if sender == recv {
@@ -315,7 +554,45 @@ pub fn dkg<R: RngCore>(
                 };
                 rec_cmts.push(c);
             }
-            seen_sub_cmt[recv][si] = rec_cmts;
+            seen_recv[si] = rec_cmts;
+        }
+        // Per-subset commitment echo across all N parties to detect commitment equivocation.
+        let sub_echo: Vec<[u8; 32]> = (0..n)
+            .map(|j| {
+                let mut flat = Vec::with_capacity(seen_sub_cmt[j][si].len() * 32);
+                for c in &seen_sub_cmt[j][si] {
+                    flat.extend_from_slice(c);
+                }
+                h_dkg_bound(
+                    b"subset-seed-echo",
+                    dkg_sid,
+                    level,
+                    n as u32,
+                    t_thr as u32,
+                    participants,
+                    &rhos[j],
+                    mask,
+                    0,
+                    &flat,
+                )
+            })
+            .collect();
+        for (sender, &echo_s) in sub_echo.iter().enumerate().take(n) {
+            for (recv, &echo_r) in sub_echo.iter().enumerate().take(n) {
+                let got: [u8; 32] = if sender == recv {
+                    echo_s
+                } else {
+                    net.send(sender, recv, "dkg-sub-seed-echo", echo_s.to_vec())?
+                        .try_into()
+                        .map_err(|_| Abort {
+                            by: sender,
+                            what: "bad subset seed echo digest",
+                        })?
+                };
+                if !dkg_subset_echo_ok(ct_eq_32(&got, &echo_r), true, true) {
+                    return abort(usize::MAX, "DKG subset seed commitment echo mismatch");
+                }
+            }
         }
         sub_seeds.push(s_vec);
     }
@@ -327,7 +604,11 @@ pub fn dkg<R: RngCore>(
     // Round 4: members of I reveal their seed shares privately over EncryptedChannel,
     // verify ALL member commitments, derive unbiased joint s_I, and broadcast commitment to t_I.
     net.set_round(4);
-    let mut mine: Vec<Vec<(u32, Vec<IPoly>)>> = vec![Vec::new(); n];
+    let mut mine = ZeroizingMine(vec![Vec::new(); n]);
+    // verified_seeds[member][si] holds the verified seed tuple for verifiable complaint resolution
+    // if Round 5 reveals conflicting t_I values; scrubbed immediately after Round 5.
+    type SubsetSeeds = Zeroizing<Vec<[u8; 32]>>;
+    let mut verified_seeds: Vec<Vec<Option<SubsetSeeds>>> = vec![vec![None; num_sub]; n];
     // computed_t[si][member_pos] = t_I computed by that member of I
     let mut computed_t: Vec<Vec<Vec<Poly>>> = Vec::with_capacity(num_sub);
     // seen_t_cmt[receiver][si][member_pos]
@@ -339,19 +620,18 @@ pub fn dkg<R: RngCore>(
         let mut t_cmts_by_member = Vec::with_capacity(mems.len());
 
         for &recv in &mems {
-            let mut revealed = Vec::with_capacity(mems.len());
+            let mut revealed = Zeroizing::new(Vec::with_capacity(mems.len()));
             for (pos, &sender) in mems.iter().enumerate() {
                 let seed: [u8; 32] = if sender == recv {
                     sub_seeds[si][pos]
                 } else {
-                    net.send(
+                    let raw = Zeroizing::new(net.send(
                         sender,
                         recv,
                         "dkg-sub-seed-rev",
                         sub_seeds[si][pos].to_vec(),
-                    )?
-                    .try_into()
-                    .map_err(|_| Abort {
+                    )?);
+                    raw.as_slice().try_into().map_err(|_| Abort {
                         by: sender,
                         what: "bad subset seed reveal",
                     })?
@@ -381,15 +661,11 @@ pub fn dkg<R: RngCore>(
                 .u64(participants as u64)
                 .field(&rhos[recv])
                 .u64(mask as u64);
-            for s in &revealed {
+            for s in revealed.iter() {
                 h = h.field(s);
             }
-            let mut joint_seed: [u8; 32] = h.out();
-            for s in revealed.iter_mut() {
-                s.zeroize();
-            }
-            let mut sub_rng = seeded_shake_rng(b"pebble/dkg-share-eta/v2", &joint_seed);
-            joint_seed.zeroize();
+            let joint_seed = Zeroizing::new(h.out::<32>());
+            let mut sub_rng = seeded_shake_rng(b"pebble/dkg-share-eta/v2", &*joint_seed);
             let s_i = sample_eta(&mut sub_rng, p.eta(), l + k);
             let a_hat = expand_a(&rhos[recv], k, l);
             let t_i = t_of(p, &a_hat, &s_i);
@@ -405,7 +681,8 @@ pub fn dkg<R: RngCore>(
                 recv,
                 &enc_vec(&t_i),
             );
-            mine[recv].push((mask, s_i));
+            verified_seeds[recv][si] = Some(revealed);
+            mine.0[recv].push((mask, s_i));
             t_by_member.push(t_i);
             t_cmts_by_member.push(t_cmt);
         }
@@ -430,36 +707,37 @@ pub fn dkg<R: RngCore>(
         }
         computed_t.push(t_by_member);
     }
-    for v in sub_seeds.iter_mut() {
-        for s in v.iter_mut() {
-            s.zeroize();
-        }
-    }
+    drop(sub_seeds);
     fsm = dkg_advance_subset_seed_reveal(fsm, true).ok_or(Abort {
         by: usize::MAX,
         what: "DKG FSM subset-seed-reveal transition failed",
     })?;
 
-    // Round 5: reveal t_I; every party verifies ALL members of I committed to the SAME t_I,
-    // and every member of I verifies t_I == A s_I.
+    // Round 5: EVERY member of subset I broadcasts its own t_I reveal.
+    // Every party verifies each member's reveal against that member's OWN Round-4 commitment,
+    // checks subset agreement, and resolves any disagreement via verifiable seed complaint
+    // attribution so a subset leader cannot frame an honest member.
     net.set_round(5);
     let mut t_rev: Vec<Vec<Vec<Poly>>> = vec![Vec::with_capacity(num_sub); n];
     for (si, &mask) in subsets.iter().enumerate() {
         let mems = subset_members(mask, n);
         let lead = mems[0];
-        let lead_bytes = enc_vec(&computed_t[si][0]);
+        let mem_bytes: Vec<Vec<u8>> = computed_t[si].iter().map(|tv| enc_vec(tv)).collect();
         for j in 0..n {
-            let tj = if j == lead {
-                computed_t[si][0].clone()
-            } else {
-                match dec_vec(&net.send(lead, j, "dkg-t-rev", lead_bytes.clone())?, k) {
-                    Some(x) => x,
-                    None => return abort(lead, "malformed t_I reveal"),
-                }
-            };
-            let tj_bytes = enc_vec(&tj);
-            // Every member of I (|I| >= 2) MUST have committed to this exact t_I!
+            let mut t_by_mem: Vec<Vec<Poly>> = Vec::with_capacity(mems.len());
             for (pos, &member) in mems.iter().enumerate() {
+                let tm = if j == member {
+                    computed_t[si][pos].clone()
+                } else {
+                    match dec_vec(
+                        &net.send(member, j, "dkg-t-rev", mem_bytes[pos].clone())?,
+                        k,
+                    ) {
+                        Some(x) => x,
+                        None => return abort(member, "malformed t_I reveal"),
+                    }
+                };
+                let tm_bytes = enc_vec(&tm);
                 let expect = h_dkg_bound(
                     b"t-cmt",
                     dkg_sid,
@@ -470,16 +748,95 @@ pub fn dkg<R: RngCore>(
                     &rhos[j],
                     mask,
                     member,
-                    &tj_bytes,
+                    &tm_bytes,
                 );
                 if !ct_eq_32(&expect, &seen_t_cmt[j][si][pos]) {
-                    return abort(member, "t_I does not open member commitment");
+                    return abort(member, "t_I does not open own commitment");
+                }
+                t_by_mem.push(tm);
+            }
+
+            // Check that every member of I revealed the exact same t_I; on disagreement,
+            // resolve fault verifiably from the committed Round-3 seeds.
+            for (pos, &member) in mems.iter().enumerate().skip(1) {
+                let agree = t_by_mem[pos] == t_by_mem[0];
+                if !dkg_subset_echo_ok(true, true, agree) {
+                    let candidate_seeds = verified_seeds[member][si]
+                        .as_deref()
+                        .or_else(|| verified_seeds[lead][si].as_deref());
+                    let mut seeds_open = false;
+                    let mut t_expected: Option<Vec<Poly>> = None;
+                    if let Some(seeds) = candidate_seeds
+                        && seeds.len() == mems.len()
+                    {
+                        seeds_open = mems.iter().enumerate().all(|(p_idx, &m_id)| {
+                            let exp_c = h_dkg_bound(
+                                b"subset-seed-cmt",
+                                dkg_sid,
+                                level,
+                                n as u32,
+                                t_thr as u32,
+                                participants,
+                                &rhos[j],
+                                mask,
+                                m_id,
+                                &seeds[p_idx],
+                            );
+                            ct_eq_32(&exp_c, &seen_sub_cmt[j][si][p_idx])
+                        });
+                        if seeds_open {
+                            let mut h = H::new(b"pebble/dkg-subset-seed/v2")
+                                .field(dkg_sid)
+                                .u64(level as u64)
+                                .u64(n as u64)
+                                .u64(t_thr as u32 as u64)
+                                .u64(participants as u64)
+                                .field(&rhos[j])
+                                .u64(mask as u64);
+                            for s in seeds {
+                                h = h.field(s);
+                            }
+                            let joint_seed = Zeroizing::new(h.out::<32>());
+                            let mut sub_rng =
+                                seeded_shake_rng(b"pebble/dkg-share-eta/v2", &*joint_seed);
+                            let s_exp = Zeroizing::new(sample_eta(&mut sub_rng, p.eta(), l + k));
+                            let a_hat = expand_a(&rhos[j], k, l);
+                            t_expected = Some(t_of(p, &a_hat, &s_exp));
+                        }
+                    }
+                    let leader_ok = t_expected.as_ref().is_some_and(|te| *te == t_by_mem[0]);
+                    let member_ok = t_expected.as_ref().is_some_and(|te| *te == t_by_mem[pos]);
+                    match dkg_resolve_subset_complaint(seeds_open, leader_ok, member_ok) {
+                        ComplaintVerdict::BlameLeader => {
+                            return abort(
+                                lead,
+                                "subset leader t_I inconsistent with committed seeds",
+                            );
+                        }
+                        ComplaintVerdict::BlameMember => {
+                            return abort(
+                                member,
+                                "subset member t_I inconsistent with committed seeds",
+                            );
+                        }
+                        ComplaintVerdict::BlameBoth => {
+                            return abort(lead, "subset members inconsistent with committed seeds");
+                        }
+                        ComplaintVerdict::InvalidComplaint => {
+                            return abort(usize::MAX, "unverified subset complaint");
+                        }
+                        ComplaintVerdict::Consistent => {
+                            return abort(usize::MAX, "subset t_I disagreement");
+                        }
+                    }
                 }
             }
+
             // Members of I also verify t_I == A s_I locally.
+            let tj = t_by_mem.swap_remove(0);
             if (mask >> j) & 1 == 1 {
                 let a_hat = expand_a(&rhos[j], k, l);
-                let s_local = &mine[j].iter().find(|(mm, _)| *mm == mask).unwrap().1;
+                let s_local = &mine.0[j].iter().find(|(mm, _)| *mm == mask).unwrap().1;
                 if t_of(p, &a_hat, s_local) != tj {
                     return abort(lead, "share inconsistent with t_I");
                 }
@@ -487,6 +844,7 @@ pub fn dkg<R: RngCore>(
             t_rev[j].push(tj);
         }
     }
+    drop(verified_seeds);
     fsm = dkg_advance_t_reveal(fsm, true).ok_or(Abort {
         by: usize::MAX,
         what: "DKG FSM t-reveal transition failed",
@@ -527,6 +885,7 @@ pub fn dkg<R: RngCore>(
         .collect();
     let t0_echo_local: Vec<[u8; 32]> = (0..n)
         .map(|i| {
+            let t0_enc = Zeroizing::new(enc_t0(&party_t0s[i]));
             h_dkg_bound(
                 b"echo-t0",
                 dkg_sid,
@@ -537,7 +896,7 @@ pub fn dkg<R: RngCore>(
                 &rhos[i],
                 0,
                 0,
-                &enc_t0(&party_t0s[i]),
+                &t0_enc,
             )
         })
         .collect();
@@ -585,8 +944,11 @@ pub fn dkg<R: RngCore>(
             pk: std::mem::take(&mut party_pks[j]),
             tr: party_trs[j],
             t0: std::mem::take(&mut party_t0s[j]),
-            shares: std::mem::take(&mut mine[j]),
+            shares: std::mem::take(&mut mine.0[j]),
         });
+    }
+    for t0_rem in party_t0s.iter_mut() {
+        zeroize_poly_slice(t0_rem);
     }
     Ok((pk0, keys))
 }

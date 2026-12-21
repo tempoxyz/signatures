@@ -56,13 +56,24 @@ pub fn add_i(a: &[IPoly], b: &[IPoly]) -> Vec<IPoly> {
         .collect()
 }
 
+/// In-place polynomial vector addition `dst += rhs` without allocating or dropping intermediates.
+pub fn add_i_assign(dst: &mut [IPoly], rhs: &[IPoly]) {
+    for (x, y) in dst.iter_mut().zip(rhs) {
+        for j in 0..256 {
+            x[j] += y[j];
+        }
+    }
+}
+
 pub fn mul_small(c_hat: &Poly, v_hat: &[Poly]) -> Vec<IPoly> {
     v_hat
         .iter()
         .map(|x| {
             let mut p = pointwise(c_hat, x);
             inv_ntt(&mut p);
-            to_centered(&p)
+            let out = to_centered(&p);
+            p.zeroize();
+            out
         })
         .collect()
 }

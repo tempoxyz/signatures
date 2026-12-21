@@ -84,3 +84,28 @@ import PebbleExtracted.Proofs
 #print axioms PebbleExtracted.Proofs.ada_binding_kl_fails_87_T2
 #print axioms PebbleExtracted.Proofs.ada_binding_kl_fails_87_T3
 #print axioms PebbleExtracted.Proofs.approved_pebble_ada_implies_ada_binding_kl
+
+-- Extended-precision exp(-x) & 256-bit Gaussian/rejection trials (no 3.76-sigma zero-clipping)
+#print axioms PebbleExtracted.Proofs.fixed_mask64_spec
+#print axioms PebbleExtracted.Proofs.fixed_reduce_extended_spec
+#print axioms PebbleExtracted.Proofs.exp_neg_extended_spec
+#print axioms PebbleExtracted.Proofs.exp_neg_nonzero_through_tail
+#print axioms PebbleExtracted.Proofs.fixed_exp_neg_u256_threshold_spec
+#print axioms PebbleExtracted.Proofs.fixed_lt_u256_spec
+#print axioms PebbleExtracted.Proofs.fixed_lt_exp_neg_u256_spec
+#print axioms PebbleExtracted.Proofs.gauss_trial_extended_spec
+#print axioms PebbleExtracted.Proofs.reject_accept_extended_spec
+
+-- Unconditional ADA release gate
+#print axioms PebbleExtracted.Proofs.release_ada_proof_ok_iff
+
+-- Bounded Round-3 combine-failure RetryGuard FSM
+#print axioms PebbleExtracted.Proofs.retry_guard_new_valid
+#print axioms PebbleExtracted.Proofs.retry_record_combine_fail_spec
+#print axioms PebbleExtracted.Proofs.retry_record_combine_ok_spec
+#print axioms PebbleExtracted.Proofs.retry_guard_bounds_combine_failures
+
+-- DKG subset echo & leader-framing prevention
+#print axioms PebbleExtracted.Proofs.dkg_subset_echo_ok_iff
+#print axioms PebbleExtracted.Proofs.dkg_complaint_prevents_leader_framing
+#print axioms PebbleExtracted.Proofs.dkg_complaint_requires_valid_seed_openings

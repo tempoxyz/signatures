@@ -92,3 +92,9 @@ pub fn ct_eq_32(a: &[u8; 32], b: &[u8; 32]) -> bool {
     }
     diff == 0
 }
+
+/// Release gate for a Pebble-ADA `(sig, proof)` package: requires BOTH a valid FIPS 204
+/// signature (`sig_ok`) AND a passing `Verify-AD` check (`proof_ok`).
+pub fn release_ada_proof_ok(sig_ok: bool, proof_ok: bool) -> bool {
+    sig_ok && proof_ok
+}

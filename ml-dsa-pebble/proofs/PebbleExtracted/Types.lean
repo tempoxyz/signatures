@@ -42,6 +42,17 @@ structure dkg_fsm.DkgState where
   t : Std.U32
   phase : dkg_fsm.DkgPhase
 
+/-- [ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict]
+    Source: 'core/src/dkg_fsm.rs', lines 181:0-187:1
+    Visibility: public -/
+@[discriminant isize]
+inductive dkg_fsm.ComplaintVerdict where
+| Consistent : dkg_fsm.ComplaintVerdict
+| BlameLeader : dkg_fsm.ComplaintVerdict
+| BlameMember : dkg_fsm.ComplaintVerdict
+| BlameBoth : dkg_fsm.ComplaintVerdict
+| InvalidComplaint : dkg_fsm.ComplaintVerdict
+
 /-- [ml_dsa_pebble_core::epoch_fsm::EpochState]
     Source: 'core/src/epoch_fsm.rs', lines 10:0-16:1
     Visibility: public -/
@@ -73,5 +84,13 @@ structure params.CoreParams where
   sigma1 : Std.U64
   ln_m_q64 : Std.U128
   sigma_ad : Std.U64
+
+/-- [ml_dsa_pebble_core::retry_fsm::RetryGuard]
+    Source: 'core/src/retry_fsm.rs', lines 8:0-12:1
+    Visibility: public -/
+structure retry_fsm.RetryGuard where
+  consecutive_combine_fails : Std.U32
+  max_consecutive : Std.U32
+  aborted : Bool
 
 end ml_dsa_pebble_core

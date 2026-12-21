@@ -23,6 +23,7 @@ shake = { version = "0.1", default-features = false }
 ctutils = { version = "0.4", default-features = false }
 zeroize = { version = "1.8", features = ["derive"] }
 snow = { version = "0.10", default-features = false, features = ["std", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 rand = "0.9"
 rand_chacha = "0.9"
 libc = "0.2"
@@ -33,4 +34,4 @@ overflow-checks = true
 debug-assertions = true
 
 [patch.crates-io]
-keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "upstream/keccak/two-rounds-unroll" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "b3feb59fcc82fb6e1ae0a40de07114df260d930a" }

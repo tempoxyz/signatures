@@ -10,10 +10,14 @@ use crate::params::ApprovedParams;
 use crate::party::{Party, SignRequest, members};
 use crate::rng::ZeroizingRng;
 use crate::{Abort, Res, abort};
+use ml_dsa_pebble_core::checks::release_ada_proof_ok;
+use ml_dsa_pebble_core::retry_fsm::{
+    retry_guard_new, retry_record_combine_fail, retry_record_combine_ok,
+};
 use ml_dsa_pebble_core::rss::valid_act;
 use rand::{RngCore, TryRngCore};
 use std::sync::Arc;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 #[derive(Clone, Debug, Default)]
 pub struct SignStats {
@@ -214,8 +218,8 @@ impl Session {
             by: usize::MAX,
             what: "missing ADA proof",
         })?;
-        // Mandatory self-verification before releasing (sig, proof).
-        if !verify_ad(
+        // Defense-in-depth verification gate before releasing (sig, proof).
+        let proof_ok = verify_ad(
             &self.configured,
             &self.pk,
             msg,
@@ -223,7 +227,8 @@ impl Session {
             ad,
             pkg.signature(),
             proof,
-        ) {
+        );
+        if !release_ada_proof_ok(true, proof_ok) {
             return abort(usize::MAX, "verify_ad self-check failed before release");
         }
         Ok(pkg)
@@ -245,10 +250,19 @@ impl Session {
             None => return abort(usize::MAX, "context longer than 255 bytes"),
         };
         self.last = SignStats::default();
+        let mut retry_guard = retry_guard_new();
         for _ in 0..self.max_attempts {
             self.last.attempts += 1;
+            let prev_all_accepted = self.last.all_accepted;
             if let Some(out) = self.attempt(act, msg, ctx, &mu, ad)? {
+                let _ = retry_record_combine_ok(retry_guard);
                 return Ok(out);
+            }
+            if self.last.all_accepted > prev_all_accepted {
+                retry_guard = retry_record_combine_fail(retry_guard).ok_or(Abort {
+                    by: usize::MAX,
+                    what: "consecutive round-3 combine failures exceeded limit",
+                })?;
             }
         }
         abort(usize::MAX, "no signature within max_attempts")
@@ -283,12 +297,12 @@ impl Session {
             self.configured.l(),
             self.configured.k_sessions(),
         );
-        let mut attempt_nonce = [0u8; 32];
-        self.coord.fill_bytes(&mut attempt_nonce);
+        let mut attempt_nonce = Zeroizing::new([0u8; 32]);
+        self.coord.fill_bytes(&mut *attempt_nonce);
         let req = SignRequest {
             act,
             mu: *mu,
-            attempt: attempt_nonce,
+            attempt: *attempt_nonce,
             ad: ad.map(|x| x.to_vec()),
         };
         self.net.set_phase("sign");
@@ -348,7 +362,7 @@ impl Session {
             }
             out3.push(partial.to_bytes());
         }
-        let views3 = self.deliver(&mem, &out3, "z")?;
+        let mut views3 = self.deliver(&mem, &out3, "z")?;
         let sess = sess.unwrap();
 
         // Decode Round-3 partial signatures and immediately enforce per-party ||z_j||_inf norm check.
@@ -358,14 +372,21 @@ impl Session {
                 Some(z) => z,
                 None => return abort(j, "malformed round-3 message"),
             };
-            // Abort immediately if ANY party's accepted share exceeds the per-party norm bound
-            // (eliminating the 256x silent retry DoS!).
+            // Abort immediately if ANY party's accepted share exceeds the per-party norm bound.
             for zj in partial.shares.iter().flatten() {
                 if !check_party_share_norm(&self.configured, zj, pos == 0) {
                     return abort(j, "round-3 share norm bound exceeded");
                 }
             }
             partials.push(partial);
+        }
+        for b in out3.iter_mut() {
+            b.zeroize();
+        }
+        for row in views3.iter_mut() {
+            for b in row.iter_mut() {
+                b.zeroize();
+            }
         }
 
         let st = std::time::Instant::now();
@@ -378,10 +399,12 @@ impl Session {
             if found.is_some() {
                 continue;
             }
-            let zk: Vec<_> = partials
-                .iter()
-                .map(|p| p.shares[kappa].clone().unwrap())
-                .collect();
+            let zk = Zeroizing::new(
+                partials
+                    .iter()
+                    .map(|p| p.shares[kappa].clone().unwrap())
+                    .collect::<Vec<_>>(),
+            );
             if let Some(sig) = combine(
                 &self.configured,
                 &self.pk,
@@ -392,14 +415,34 @@ impl Session {
                 &zk,
             ) {
                 self.last.combined += 1;
-                let ad_proof = sess[kappa]
-                    .w_pr
-                    .as_ref()
-                    .map(|w_pr| enc_proof(w_pr, &self.parties[mem[0]].key.t0));
-                found = Some(SignaturePackage {
-                    signature: sig,
-                    ad_proof,
-                });
+                if let Some(ad_bytes) = ad {
+                    let ad_proof = sess[kappa]
+                        .w_pr
+                        .as_ref()
+                        .map(|w_pr| enc_proof(w_pr, &self.parties[mem[0]].key.t0));
+                    let proof_ok = ad_proof.as_deref().is_some_and(|proof| {
+                        verify_ad(&self.configured, &self.pk, msg, ctx, ad_bytes, &sig, proof)
+                    });
+                    if !release_ada_proof_ok(true, proof_ok) {
+                        return abort(usize::MAX, "verify_ad self-check failed before release");
+                    }
+                    found = Some(SignaturePackage {
+                        signature: sig,
+                        ad_proof,
+                    });
+                } else {
+                    found = Some(SignaturePackage {
+                        signature: sig,
+                        ad_proof: None,
+                    });
+                }
+            }
+        }
+        for p_sig in partials.iter_mut() {
+            for slot in p_sig.shares.iter_mut().flatten() {
+                for poly in slot.iter_mut() {
+                    poly.zeroize();
+                }
             }
         }
         self.net.add_time(mem[0], st);

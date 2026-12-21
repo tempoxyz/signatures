@@ -174,3 +174,56 @@ pub fn dkg_advance_echo_verify(st: DkgState, pk_ok: bool, t0_ok: bool) -> Option
         _ => None,
     }
 }
+
+/// Outcome of resolving a verifiable DKG subset `t_I` disagreement between the subset leader
+/// and another member of subset `I`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ComplaintVerdict {
+    Consistent,
+    BlameLeader,
+    BlameMember,
+    BlameBoth,
+    InvalidComplaint,
+}
+
+/// Subset-level DKG echo gate: requires agreement on Round-3 subset seed commitments,
+/// valid own-commitment openings for every member's revealed `t_I`, and agreement on `t_I`.
+pub fn dkg_subset_echo_ok(
+    all_seed_cmts_agree: bool,
+    all_t_opens_own: bool,
+    all_t_agree: bool,
+) -> bool {
+    all_seed_cmts_agree && all_t_opens_own && all_t_agree
+}
+
+/// Resolve a verifiable subset complaint from the committed Round-3 seeds and recomputed
+/// `t_expected = A * s_I`.
+///
+/// An honest member whose revealed `t_I` matches `t_expected` cannot be blamed when a
+/// subset leader submits a conflicting `t_I`.
+pub fn dkg_resolve_subset_complaint(
+    seeds_open_cmts: bool,
+    leader_t_matches_expected: bool,
+    member_t_matches_expected: bool,
+) -> ComplaintVerdict {
+    if !seeds_open_cmts {
+        ComplaintVerdict::InvalidComplaint
+    } else if leader_t_matches_expected && member_t_matches_expected {
+        ComplaintVerdict::Consistent
+    } else if !leader_t_matches_expected && member_t_matches_expected {
+        ComplaintVerdict::BlameLeader
+    } else if leader_t_matches_expected && !member_t_matches_expected {
+        ComplaintVerdict::BlameMember
+    } else {
+        ComplaintVerdict::BlameBoth
+    }
+}
+
+/// True iff the complaint verdict attributes fault to the non-leader subset member.
+pub fn dkg_member_blamed(v: ComplaintVerdict) -> bool {
+    match v {
+        ComplaintVerdict::BlameMember => true,
+        ComplaintVerdict::BlameBoth => true,
+        _ => false,
+    }
+}

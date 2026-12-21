@@ -790,3 +790,615 @@ fn sign2_owner_check_failure_burns_epoch_instead_of_lockout() {
     s0_next.abandon();
     cleanup_dirs(&paths);
 }
+
+// =========================================================================
+// 8. Extended-precision exp_neg tail, attempt ADA enforcement, RetryGuard,
+//    2-of-3 DKG leader framing, constant-time rounding, TCP Noise, & KeyShare AEAD
+// =========================================================================
+
+#[test]
+fn exp_neg_extended_nonzero_through_5585_sigma_tail_and_trial_extended() {
+    use ml_dsa_pebble::core::fixed::{
+        LN2_Q64, exp_neg_extended, exp_neg_u256_threshold, lt_exp_neg_u256,
+    };
+    use ml_dsa_pebble::core::gauss::{bits_for, coef_q96, trial, trial_extended};
+
+    // Old Q64 exp_neg_q64 clips to 0 for k >= 65.
+    assert_eq!(exp_neg_q64(65 * LN2_Q64), 0);
+
+    // Extended exp_neg remains strictly positive across the entire 5.585*sigma / 2^-141 / k <= 203 window.
+    for k in [0u128, 1, 64, 65, 100, 141, 203] {
+        let x = k * LN2_Q64;
+        let (mant, shift) = exp_neg_extended(x);
+        assert!(mant >= (1u128 << 64).saturating_sub(LN2_Q64) as u64);
+        assert_eq!(shift, k as u32);
+        let (t0, t1, t2, t3) = exp_neg_u256_threshold(x);
+        assert!(
+            (t0 | t1 | t2 | t3) != 0,
+            "threshold must be non-zero at k={k}"
+        );
+        assert!(
+            lt_exp_neg_u256(x, 0, 0, 0, 0),
+            "u=0 must be accepted at k={k}"
+        );
+    }
+
+    // At m = floor(5.585 * sigma), old trial clips to 0 while trial_extended accepts u = 0!
+    for sigma in [12_000u64, 50_000u64] {
+        let coef = coef_q96(sigma);
+        let bits = bits_for(sigma);
+        let m = (sigma * 5585) / 1000;
+        assert!(
+            !trial(coef, bits, m, 0).0,
+            "legacy Q64 trial clips at 5.585*sigma"
+        );
+        let (ok, x) = trial_extended(coef, bits, m, 0, 0, 0, 0);
+        assert!(ok, "trial_extended must accept u=0 at 5.585*sigma");
+        assert_eq!(x, m as i64);
+    }
+}
+
+#[cfg(feature = "test-utils")]
+#[test]
+fn session_attempt_enforces_verify_ad_unconditionally() {
+    use ml_dsa_pebble::core::checks::release_ada_proof_ok;
+
+    assert!(!release_ada_proof_ok(false, false));
+    assert!(!release_ada_proof_ok(false, true));
+    assert!(!release_ada_proof_ok(true, false));
+    assert!(release_ada_proof_ok(true, true));
+
+    let p = ApprovedParams::pebble_ada(44, 2, 2).unwrap();
+    let mut sess = Session::test_seeded(p, 321);
+    for i in 0..2 {
+        for j in 0..256 {
+            sess.party_mut(i).key_mut_for_test().t0[0][j] = 4095;
+        }
+    }
+    let msg = b"direct-attempt-ada";
+    let ctx = b"";
+    let ad = b"bound-ad";
+    let mu = mu_of(44, sess.public_key(), msg, ctx).unwrap();
+
+    // Calling Session::attempt directly must NEVER return an unverified ADA SignaturePackage.
+    let mut caught = false;
+    for _ in 0..16 {
+        match sess.attempt(0b11, msg, ctx, &mu, Some(ad)) {
+            Ok(Some(_)) => panic!("Session::attempt must never return an unverified ADA proof"),
+            Ok(None) => continue,
+            Err(e) => {
+                assert_eq!(e.what, "verify_ad self-check failed before release");
+                caught = true;
+                break;
+            }
+        }
+    }
+    assert!(
+        caught,
+        "expected Session::attempt to reject corrupted ADA proof"
+    );
+}
+
+#[cfg(feature = "test-utils")]
+#[test]
+fn retry_guard_caps_consecutive_round3_combine_failures_at_16() {
+    use ml_dsa_pebble::core::retry_fsm::{
+        MAX_CONSECUTIVE_COMBINE_FAILS, retry_guard_new, retry_record_combine_fail,
+        retry_record_combine_ok,
+    };
+
+    // Pure FSM check: 15 failures succeed, 16th returns None, ok resets counter.
+    let mut g = retry_guard_new();
+    for step in 1..MAX_CONSECUTIVE_COMBINE_FAILS {
+        g = retry_record_combine_fail(g).expect("below cap must succeed");
+        assert_eq!(g.consecutive_combine_fails, step);
+    }
+    assert!(
+        retry_record_combine_fail(g).is_none(),
+        "16th failure must abort"
+    );
+    let reset = retry_record_combine_ok(g).expect("ok resets counter");
+    assert_eq!(reset.consecutive_combine_fails, 0);
+
+    // End-to-end check: party 1 sends small-norm (all-zero) Round-3 shares that pass
+    // per-party norm checks yet always fail combine -> Session::sign aborts at 16, NOT 256!
+    let p = ApprovedParams::pebble(44, 2, 2)
+        .unwrap()
+        .with_sessions(16)
+        .unwrap();
+    let mut sess = Session::test_seeded(p, 777);
+    let kk = p.k_sessions();
+    let l = p.l();
+    sess.net.tamper_plaintext = Some(Box::new(move |info, data| {
+        if info.phase == "sign"
+            && info.round == 3
+            && info.tag == "z"
+            && info.from == 1
+            && let Some(mut zs) = dec_z(data, kk, l)
+        {
+            for vec_p in zs.iter_mut().flatten() {
+                for poly in vec_p.iter_mut() {
+                    *poly = [0u32; 256];
+                }
+            }
+            *data = enc_z(&zs);
+        }
+    }));
+
+    let err = sess.sign(0b11, b"retry-cap-test", b"").unwrap_err();
+    assert_eq!(
+        err.what,
+        "consecutive round-3 combine failures exceeded limit"
+    );
+    assert!(
+        sess.last.attempts <= 24,
+        "expected abort around 16 attempts, got {}",
+        sess.last.attempts
+    );
+}
+
+#[cfg(feature = "test-utils")]
+#[test]
+fn dkg_2_of_3_prevents_malicious_leader_framing_honest_member() {
+    use ml_dsa_pebble::core::dkg_fsm::{
+        ComplaintVerdict, dkg_member_blamed, dkg_resolve_subset_complaint,
+    };
+    use ml_dsa_pebble::hash::H;
+    use ml_dsa_pebble::keygen::dkg;
+    use ml_dsa_pebble::msg::enc_vec;
+    use ml_dsa_pebble::net::Net;
+    use ml_dsa_pebble::rng::ZeroizingRng;
+    use std::cell::RefCell;
+
+    // Pure complaint resolution invariant: honest member is never blamed.
+    let v = dkg_resolve_subset_complaint(true, false, true);
+    assert!(v == ComplaintVerdict::BlameLeader);
+    assert!(!dkg_member_blamed(v));
+    assert!(dkg_resolve_subset_complaint(false, false, true) == ComplaintVerdict::InvalidComplaint);
+
+    let p = ApprovedParams::pebble(44, 2, 3).unwrap();
+    let dkg_sid = [42u8; 32];
+    let k = p.k();
+
+    // Case A: Malicious leader 0 of subset I = {0, 1} (mask 0b011) commits to a forged t_I'
+    // in Round 4 AND reveals that exact forged t_I' in Round 5, attempting to frame honest member 1.
+    let rho_seeds = RefCell::new([[0u8; 32]; 3]);
+    let t_cmt_count = RefCell::new(0usize);
+    let t_rev_count = RefCell::new(0usize);
+    let mut net = Net::from_seed(3, &[21u8; 32]);
+    net.tamper_plaintext = Some(Box::new(move |info, data| {
+        if info.tag == "dkg-rho-rev" && data.len() == 32 {
+            rho_seeds.borrow_mut()[info.from].copy_from_slice(data);
+        } else if info.tag == "dkg-t-cmt" && info.from == 0 {
+            // Party 0 sends t_cmt for subset 0b011 first (2 receivers: 1 and 2).
+            let mut cnt = t_cmt_count.borrow_mut();
+            let idx = *cnt;
+            *cnt += 1;
+            if idx < 2 {
+                let seeds = rho_seeds.borrow();
+                let mut h = H::new(b"pebble/dkg-rho/v2")
+                    .field(&dkg_sid)
+                    .u64(44)
+                    .u64(3)
+                    .u64(2)
+                    .u64(0b111);
+                for s in seeds.iter() {
+                    h = h.field(s);
+                }
+                let rho: [u8; 32] = h.out();
+                let fake_t = vec![[0u32; 256]; k];
+                let fake_cmt = h_dkg_bound(
+                    b"t-cmt",
+                    &dkg_sid,
+                    44,
+                    3,
+                    2,
+                    0b111,
+                    &rho,
+                    0b011,
+                    0,
+                    &enc_vec(&fake_t),
+                );
+                *data = fake_cmt.to_vec();
+            }
+        } else if info.tag == "dkg-t-rev" && info.from == 0 {
+            let mut cnt = t_rev_count.borrow_mut();
+            let idx = *cnt;
+            *cnt += 1;
+            if idx < 2 {
+                let fake_t = vec![[0u32; 256]; k];
+                *data = enc_vec(&fake_t);
+            }
+        }
+    }));
+    let mut rngs = vec![
+        ZeroizingRng::from_u64(11),
+        ZeroizingRng::from_u64(22),
+        ZeroizingRng::from_u64(33),
+    ];
+    let err = match dkg(&p, &dkg_sid, &mut net, &mut rngs) {
+        Ok(_) => panic!("malicious leader forged t_I must abort"),
+        Err(e) => e,
+    };
+    assert_eq!(
+        err.by, 0,
+        "must blame malicious leader 0, never honest member 1"
+    );
+    assert_eq!(
+        err.what,
+        "subset leader t_I inconsistent with committed seeds"
+    );
+
+    // Case B: Malicious leader 0 tampers Round-5 reveal without matching own commitment.
+    let mut net2 = Net::from_seed(3, &[22u8; 32]);
+    net2.tamper_plaintext = Some(Box::new(|info, data| {
+        if info.tag == "dkg-t-rev" && info.from == 0 && info.to == 2 {
+            data[0] ^= 0x01;
+        }
+    }));
+    let mut rngs2 = vec![
+        ZeroizingRng::from_u64(44),
+        ZeroizingRng::from_u64(55),
+        ZeroizingRng::from_u64(66),
+    ];
+    let err2 = match dkg(&p, &dkg_sid, &mut net2, &mut rngs2) {
+        Ok(_) => panic!("tampered t_I reveal must abort"),
+        Err(e) => e,
+    };
+    assert_eq!(
+        err2.by, 0,
+        "must blame leader 0 for bad own opening, never member 1"
+    );
+    assert_eq!(err2.what, "t_I does not open own commitment");
+
+    // Case C: Round-3 subset seed commitment equivocation caught by subset echo.
+    let mut net3 = Net::from_seed(3, &[23u8; 32]);
+    net3.tamper_plaintext = Some(Box::new(|info, data| {
+        if info.tag == "dkg-sub-seed-cmt" && info.from == 0 && info.to == 2 {
+            data[0] ^= 0x01;
+        }
+    }));
+    let mut rngs3 = vec![
+        ZeroizingRng::from_u64(77),
+        ZeroizingRng::from_u64(88),
+        ZeroizingRng::from_u64(99),
+    ];
+    let err3 = match dkg(&p, &dkg_sid, &mut net3, &mut rngs3) {
+        Ok(_) => panic!("subset seed commitment equivocation must abort"),
+        Err(e) => e,
+    };
+    assert_eq!(err3.what, "DKG subset seed commitment echo mismatch");
+}
+
+#[test]
+fn constant_time_power2round_and_decompose_exact_over_full_zq() {
+    use ml_dsa_pebble::fips204::{decompose, power2round};
+
+    let ref_power2round = |r: u32| -> (u32, u32) {
+        let r_mod = r % Q;
+        let r0_raw = (r_mod & 8191) as i32;
+        let r0 = if r0_raw > 4096 { r0_raw - 8192 } else { r0_raw };
+        let r1 = ((r_mod as i32 - r0) >> 13) as u32;
+        (r1, r0.rem_euclid(Q as i32) as u32)
+    };
+    let ref_decompose = |r: u32, two_gamma2: u32| -> (u32, i32) {
+        let r_plus = (r % Q) as i64;
+        let a = two_gamma2 as i64;
+        let half_a = a / 2;
+        let mut r0 = r_plus % a;
+        if r0 > half_a {
+            r0 -= a;
+        }
+        if r_plus - r0 == (Q - 1) as i64 {
+            (0, (r0 - 1) as i32)
+        } else {
+            (((r_plus - r0) / a) as u32, r0 as i32)
+        }
+    };
+
+    for r in 0..Q {
+        assert_eq!(power2round(r), ref_power2round(r), "power2round({r})");
+        assert_eq!(
+            decompose(r, 190_464),
+            ref_decompose(r, 190_464),
+            "decompose({r}, 190464)"
+        );
+        assert_eq!(
+            decompose(r, 523_776),
+            ref_decompose(r, 523_776),
+            "decompose({r}, 523776)"
+        );
+    }
+    // Also spot-check the generic constant-time Barrett fallback for non-standard public two_gamma2.
+    for r in [0u32, 1, 47_616, 47_617, 95_232, Q / 2, Q - 2, Q - 1, Q + 17] {
+        assert_eq!(decompose(r, 95_232), ref_decompose(r, 95_232));
+    }
+}
+
+#[test]
+fn tcp_noise_channel_loopback_multi_party_signing_and_pinning() {
+    use ml_dsa_pebble::channel::TcpNoiseChannel;
+    use ml_dsa_pebble::combine::combine;
+    use ml_dsa_pebble::keygen::dealer;
+    use ml_dsa_pebble::msg::{PartialSignature, Round1Commitment, Round2Opening};
+    use ml_dsa_pebble::party::{Party, SignRequest};
+    use ml_dsa_pebble::rng::ZeroizingRng;
+    use std::net::{TcpListener, TcpStream};
+
+    let p = ApprovedParams::pebble(44, 2, 2).unwrap();
+    let mut dealer_rng = ZeroizingRng::from_os_rng().unwrap();
+    let (pk, mut keys) = dealer(&p, &mut dealer_rng);
+    let k1 = keys.pop().unwrap();
+    let k0 = keys.pop().unwrap();
+
+    let (priv0, pub0) = TcpNoiseChannel::generate_static_keypair().unwrap();
+    let (priv1, pub1) = TcpNoiseChannel::generate_static_keypair().unwrap();
+
+    // 1. Wrong expected remote static key must be rejected during TCP Noise handshake.
+    let listener_bad = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr_bad = listener_bad.local_addr().unwrap();
+    let priv1_bad = priv1.clone();
+    let h_bad = std::thread::spawn(move || {
+        let (stream, _) = listener_bad.accept().unwrap();
+        let wrong_key = [0xEEu8; 32];
+        TcpNoiseChannel::handshake_responder(stream, &priv1_bad, Some(&wrong_key))
+    });
+    let stream_bad = TcpStream::connect(addr_bad).unwrap();
+    let init_bad = TcpNoiseChannel::handshake_initiator(stream_bad, &priv0, Some(&pub1));
+    assert!(init_bad.is_ok());
+    assert!(matches!(
+        h_bad.join().unwrap(),
+        Err(ChannelError::AuthenticationFailed)
+    ));
+
+    // 2. Full 2-of-2 multi-party signing across separate OS threads over loopback TcpNoiseChannel.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let msg = b"multi-host loopback tcp noise signing";
+    let ctx = b"tcp-ctx";
+    let mu = ml_dsa_pebble::combine::mu_of(44, &pk, msg, ctx).unwrap();
+    let (paths, guards) = make_guards(2, 128, "tcp-noise");
+    let g0 = Arc::clone(&guards[0]);
+    let g1 = Arc::clone(&guards[1]);
+
+    let responder_thread = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut chan = TcpNoiseChannel::handshake_responder(stream, &priv1, Some(&pub0)).unwrap();
+        assert_eq!(chan.remote_static(), &pub0);
+        let mut party1 = Party::new(p, k1, ZeroizingRng::from_os_rng().unwrap(), Some(g1), true);
+        let (k, l, kk) = (p.k(), p.l(), p.k_sessions());
+
+        for attempt_idx in 0u64..64 {
+            let mut attempt = [0u8; 32];
+            attempt[..8].copy_from_slice(&attempt_idx.to_le_bytes());
+            let req = SignRequest {
+                act: 0b11,
+                mu,
+                attempt,
+                ad: None,
+            };
+            let (s1, c1) = party1.start_signing(req).unwrap();
+            let m_r1_rx = ChannelMeta {
+                phase: "sign",
+                round: 1,
+                from: 0,
+                to: 1,
+                tag: "cmt",
+            };
+            let m_r1_tx = ChannelMeta {
+                phase: "sign",
+                round: 1,
+                from: 1,
+                to: 0,
+                tag: "cmt",
+            };
+            let c0_bytes = chan.recv(&m_r1_rx).unwrap();
+            chan.send(&m_r1_tx, &c1.to_bytes()).unwrap();
+            let c0 = Round1Commitment::from_bytes(&c0_bytes, kk).unwrap();
+
+            let (s2, w1) = s1.open_round2(&[c0, c1]).unwrap();
+            let m_r2_rx = ChannelMeta {
+                phase: "sign",
+                round: 2,
+                from: 0,
+                to: 1,
+                tag: "w",
+            };
+            let m_r2_tx = ChannelMeta {
+                phase: "sign",
+                round: 2,
+                from: 1,
+                to: 0,
+                tag: "w",
+            };
+            let w0_bytes = chan.recv(&m_r2_rx).unwrap();
+            chan.send(&m_r2_tx, &w1.to_bytes()).unwrap();
+            let w0 = Round2Opening::from_bytes(&w0_bytes, kk, k).unwrap();
+
+            let (z1, _) = s2.sign_round3(&mut party1, &[w0, w1]).unwrap();
+            let m_r3_tx = ChannelMeta {
+                phase: "sign",
+                round: 3,
+                from: 1,
+                to: 0,
+                tag: "z",
+            };
+            chan.send(&m_r3_tx, &z1.to_bytes()).unwrap();
+
+            let m_done = ChannelMeta {
+                phase: "sign",
+                round: 4,
+                from: 0,
+                to: 1,
+                tag: "done",
+            };
+            let done_flag = chan.recv(&m_done).unwrap();
+            let _ = l;
+            if done_flag == [1u8] {
+                return;
+            }
+        }
+        panic!("responder did not complete signing within 64 attempts");
+    });
+
+    let stream = TcpStream::connect(addr).unwrap();
+    let mut chan = TcpNoiseChannel::handshake_initiator(stream, &priv0, Some(&pub1)).unwrap();
+    assert_eq!(chan.remote_static(), &pub1);
+    let mut party0 = Party::new(p, k0, ZeroizingRng::from_os_rng().unwrap(), Some(g0), true);
+    let (k, l, kk) = (p.k(), p.l(), p.k_sessions());
+    let mut final_sig = None;
+
+    for attempt_idx in 0u64..64 {
+        let mut attempt = [0u8; 32];
+        attempt[..8].copy_from_slice(&attempt_idx.to_le_bytes());
+        let req = SignRequest {
+            act: 0b11,
+            mu,
+            attempt,
+            ad: None,
+        };
+        let (s1, c0) = party0.start_signing(req).unwrap();
+        let m_r1_tx = ChannelMeta {
+            phase: "sign",
+            round: 1,
+            from: 0,
+            to: 1,
+            tag: "cmt",
+        };
+        let m_r1_rx = ChannelMeta {
+            phase: "sign",
+            round: 1,
+            from: 1,
+            to: 0,
+            tag: "cmt",
+        };
+        chan.send(&m_r1_tx, &c0.to_bytes()).unwrap();
+        let c1_bytes = chan.recv(&m_r1_rx).unwrap();
+        let c1 = Round1Commitment::from_bytes(&c1_bytes, kk).unwrap();
+
+        let (s2, w0) = s1.open_round2(&[c0, c1]).unwrap();
+        let m_r2_tx = ChannelMeta {
+            phase: "sign",
+            round: 2,
+            from: 0,
+            to: 1,
+            tag: "w",
+        };
+        let m_r2_rx = ChannelMeta {
+            phase: "sign",
+            round: 2,
+            from: 1,
+            to: 0,
+            tag: "w",
+        };
+        chan.send(&m_r2_tx, &w0.to_bytes()).unwrap();
+        let w1_bytes = chan.recv(&m_r2_rx).unwrap();
+        let w1 = Round2Opening::from_bytes(&w1_bytes, kk, k).unwrap();
+
+        let (z0, views) = s2.sign_round3(&mut party0, &[w0, w1]).unwrap();
+        let m_r3_rx = ChannelMeta {
+            phase: "sign",
+            round: 3,
+            from: 1,
+            to: 0,
+            tag: "z",
+        };
+        let z1_bytes = chan.recv(&m_r3_rx).unwrap();
+        let z1 = PartialSignature::from_bytes(&z1_bytes, kk, l).unwrap();
+
+        for kappa in 0..kk {
+            if let (Some(a), Some(b)) = (&z0.shares[kappa], &z1.shares[kappa])
+                && let Some(sig) = combine(
+                    &p,
+                    &pk,
+                    msg,
+                    ctx,
+                    &views[kappa].ctilde,
+                    &views[kappa].w,
+                    &[a.clone(), b.clone()],
+                )
+            {
+                final_sig = Some(sig);
+                break;
+            }
+        }
+        let m_done = ChannelMeta {
+            phase: "sign",
+            round: 4,
+            from: 0,
+            to: 1,
+            tag: "done",
+        };
+        if final_sig.is_some() {
+            chan.send(&m_done, &[1u8]).unwrap();
+            break;
+        } else {
+            chan.send(&m_done, &[0u8]).unwrap();
+        }
+    }
+
+    responder_thread.join().unwrap();
+    let sig = final_sig.expect("TCP Noise 2-of-2 signing must produce a signature");
+    assert!(verify_fips204(44, &pk, msg, ctx, &sig));
+    cleanup_dirs(&paths);
+}
+
+#[test]
+fn keyshare_save_and_load_encrypted_roundtrip_and_tamper_rejection() {
+    use ml_dsa_pebble::keygen::{KeyShare, dealer};
+    use ml_dsa_pebble::rng::ZeroizingRng;
+
+    let p = ApprovedParams::pebble(44, 2, 3).unwrap();
+    let mut rng = ZeroizingRng::from_os_rng().unwrap();
+    let (_pk, keys) = dealer(&p, &mut rng);
+
+    let dir = fresh_temp_dir("keyshare-aead");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("party0.ks");
+    let key = [0x42u8; 32];
+    let wrong_key = [0x43u8; 32];
+
+    keys[0].save_encrypted(&path, &key).unwrap();
+
+    // Verify file mode is strictly 0o600.
+    let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+    assert_eq!(
+        mode, 0o600,
+        "encrypted keyshare must have 0o600 permissions"
+    );
+
+    // Roundtrip succeeds and matches every field.
+    let loaded = KeyShare::load_encrypted(&path, &key).unwrap();
+    assert_eq!(loaded.i, keys[0].i);
+    assert_eq!(loaded.rho, keys[0].rho);
+    assert_eq!(loaded.pk, keys[0].pk);
+    assert_eq!(loaded.tr, keys[0].tr);
+    assert_eq!(loaded.t0, keys[0].t0);
+    #[cfg(feature = "test-utils")]
+    assert_eq!(loaded.shares(), keys[0].shares());
+
+    // Wrong wrapping key rejected.
+    assert!(KeyShare::load_encrypted(&path, &wrong_key).is_err());
+
+    // Tampered ciphertext byte rejected.
+    let mut bytes = std::fs::read(&path).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 0x01;
+    let bad_ct = dir.join("bad_ct.ks");
+    std::fs::write(&bad_ct, &bytes).unwrap();
+    assert!(KeyShare::load_encrypted(&bad_ct, &key).is_err());
+
+    // Tampered header/nonce byte rejected (AAD + KDF binding).
+    bytes[last] ^= 0x01;
+    bytes[15] ^= 0x80;
+    let bad_hdr = dir.join("bad_hdr.ks");
+    std::fs::write(&bad_hdr, &bytes).unwrap();
+    assert!(KeyShare::load_encrypted(&bad_hdr, &key).is_err());
+
+    // Truncated file rejected.
+    let trunc = dir.join("trunc.ks");
+    std::fs::write(&trunc, &bytes[..16]).unwrap();
+    assert!(KeyShare::load_encrypted(&trunc, &key).is_err());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

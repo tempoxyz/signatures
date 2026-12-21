@@ -4,6 +4,7 @@ use crate::channel::{ChannelMesh, ChannelMeta};
 use crate::{Abort, Res, abort};
 use std::collections::BTreeMap;
 use std::time::Instant;
+use zeroize::Zeroize;
 
 #[derive(Clone, Debug)]
 pub struct MsgInfo {
@@ -141,7 +142,9 @@ impl Net {
             by: from,
             what: "invalid channel endpoints",
         })?;
-        let mut frame = tx.seal(&meta, &data).map_err(|_| Abort {
+        let seal_res = tx.seal(&meta, &data);
+        data.zeroize();
+        let mut frame = seal_res.map_err(|_| Abort {
             by: from,
             what: "encrypted channel seal failed",
         })?;

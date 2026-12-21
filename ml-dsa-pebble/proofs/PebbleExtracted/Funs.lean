@@ -219,6 +219,15 @@ def checks.ct_eq_32
   let diff ← checks.ct_eq_32_loop a b 0#u8 0#usize
   ok (diff = 0#u8)
 
+/-- [ml_dsa_pebble_core::checks::release_ada_proof_ok]:
+    Source: 'core/src/checks.rs', lines 98:0-100:1
+    Visibility: public -/
+def checks.release_ada_proof_ok
+  (sig_ok : Bool) (proof_ok : Bool) : Result Bool := do
+  if sig_ok
+  then ok proof_ok
+  else ok false
+
 /-- [ml_dsa_pebble_core::dkg_fsm::{impl core::clone::Clone for ml_dsa_pebble_core::dkg_fsm::DkgPhase}::clone]:
     Source: 'core/src/dkg_fsm.rs', lines 8:9-8:14
     Visibility: public -/
@@ -504,6 +513,145 @@ def dkg_fsm.dkg_advance_echo_verify
     else ok none
   | dkg_fsm.DkgPhase.Completed => ok none
 
+/-- [ml_dsa_pebble_core::dkg_fsm::{impl core::clone::Clone for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}::clone]:
+    Source: 'core/src/dkg_fsm.rs', lines 180:9-180:14
+    Visibility: public -/
+def dkg_fsm.ComplaintVerdict.Insts.CoreCloneClone.clone
+  (self : dkg_fsm.ComplaintVerdict) : Result dkg_fsm.ComplaintVerdict := do
+  ok self
+
+/-- Trait implementation: [ml_dsa_pebble_core::dkg_fsm::{impl core::clone::Clone for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}]
+    Source: 'core/src/dkg_fsm.rs', lines 180:9-180:14 -/
+@[reducible]
+def dkg_fsm.ComplaintVerdict.Insts.CoreCloneClone : core.clone.Clone
+  dkg_fsm.ComplaintVerdict := {
+  clone := dkg_fsm.ComplaintVerdict.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [ml_dsa_pebble_core::dkg_fsm::{impl core::marker::Copy for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}]
+    Source: 'core/src/dkg_fsm.rs', lines 180:16-180:20 -/
+@[reducible]
+def dkg_fsm.ComplaintVerdict.Insts.CoreMarkerCopy : core.marker.Copy
+  dkg_fsm.ComplaintVerdict := {
+  cloneInst := dkg_fsm.ComplaintVerdict.Insts.CoreCloneClone
+}
+
+/-- [ml_dsa_pebble_core::dkg_fsm::{impl core::cmp::PartialEq<ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict> for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}::eq]:
+    Source: 'core/src/dkg_fsm.rs', lines 180:22-180:31
+    Visibility: public -/
+def dkg_fsm.ComplaintVerdict.Insts.CoreCmpPartialEqComplaintVerdict.eq
+  (self : dkg_fsm.ComplaintVerdict) (other : dkg_fsm.ComplaintVerdict) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [ml_dsa_pebble_core::dkg_fsm::{impl core::cmp::PartialEq<ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict> for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}]
+    Source: 'core/src/dkg_fsm.rs', lines 180:22-180:31 -/
+@[reducible]
+def dkg_fsm.ComplaintVerdict.Insts.CoreCmpPartialEqComplaintVerdict :
+  core.cmp.PartialEq dkg_fsm.ComplaintVerdict dkg_fsm.ComplaintVerdict := {
+  eq := dkg_fsm.ComplaintVerdict.Insts.CoreCmpPartialEqComplaintVerdict.eq
+}
+
+/-- Trait implementation: [ml_dsa_pebble_core::dkg_fsm::{impl core::marker::StructuralPartialEq for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}]
+    Source: 'core/src/dkg_fsm.rs', lines 180:22-180:31 -/
+@[reducible]
+def dkg_fsm.ComplaintVerdict.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq dkg_fsm.ComplaintVerdict := {
+}
+
+/-- Trait implementation: [ml_dsa_pebble_core::dkg_fsm::{impl core::cmp::Eq for ml_dsa_pebble_core::dkg_fsm::ComplaintVerdict}]
+    Source: 'core/src/dkg_fsm.rs', lines 180:33-180:35 -/
+@[reducible]
+impl_def dkg_fsm.ComplaintVerdict.Insts.CoreCmpEq : core.cmp.Eq
+  dkg_fsm.ComplaintVerdict := {
+  partialEqInst :=
+    dkg_fsm.ComplaintVerdict.Insts.CoreCmpPartialEqComplaintVerdict
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    dkg_fsm.ComplaintVerdict.Insts.CoreCmpEq
+}
+
+/-- [ml_dsa_pebble_core::dkg_fsm::dkg_subset_echo_ok]:
+    Source: 'core/src/dkg_fsm.rs', lines 191:0-197:1
+    Visibility: public -/
+def dkg_fsm.dkg_subset_echo_ok
+  (all_seed_cmts_agree : Bool) (all_t_opens_own : Bool) (all_t_agree : Bool) :
+  Result Bool
+  := do
+  if all_seed_cmts_agree
+  then if all_t_opens_own
+       then ok all_t_agree
+       else ok false
+  else ok false
+
+/-- [ml_dsa_pebble_core::dkg_fsm::dkg_resolve_subset_complaint]:
+    Source: 'core/src/dkg_fsm.rs', lines 204:0-220:1
+    Visibility: public -/
+def dkg_fsm.dkg_resolve_subset_complaint
+  (seeds_open_cmts : Bool) (leader_t_matches_expected : Bool)
+  (member_t_matches_expected : Bool) :
+  Result dkg_fsm.ComplaintVerdict
+  := do
+  if seeds_open_cmts
+  then
+    if leader_t_matches_expected
+    then
+      if member_t_matches_expected
+      then ok dkg_fsm.ComplaintVerdict.Consistent
+      else
+        if leader_t_matches_expected
+        then
+          if leader_t_matches_expected
+          then
+            if member_t_matches_expected
+            then ok dkg_fsm.ComplaintVerdict.BlameBoth
+            else ok dkg_fsm.ComplaintVerdict.BlameMember
+          else ok dkg_fsm.ComplaintVerdict.BlameBoth
+        else
+          if member_t_matches_expected
+          then ok dkg_fsm.ComplaintVerdict.BlameLeader
+          else
+            if leader_t_matches_expected
+            then
+              if member_t_matches_expected
+              then ok dkg_fsm.ComplaintVerdict.BlameBoth
+              else ok dkg_fsm.ComplaintVerdict.BlameMember
+            else ok dkg_fsm.ComplaintVerdict.BlameBoth
+    else
+      if leader_t_matches_expected
+      then
+        if leader_t_matches_expected
+        then
+          if member_t_matches_expected
+          then ok dkg_fsm.ComplaintVerdict.BlameBoth
+          else ok dkg_fsm.ComplaintVerdict.BlameMember
+        else ok dkg_fsm.ComplaintVerdict.BlameBoth
+      else
+        if member_t_matches_expected
+        then ok dkg_fsm.ComplaintVerdict.BlameLeader
+        else
+          if leader_t_matches_expected
+          then
+            if member_t_matches_expected
+            then ok dkg_fsm.ComplaintVerdict.BlameBoth
+            else ok dkg_fsm.ComplaintVerdict.BlameMember
+          else ok dkg_fsm.ComplaintVerdict.BlameBoth
+  else ok dkg_fsm.ComplaintVerdict.InvalidComplaint
+
+/-- [ml_dsa_pebble_core::dkg_fsm::dkg_member_blamed]:
+    Source: 'core/src/dkg_fsm.rs', lines 223:0-229:1
+    Visibility: public -/
+def dkg_fsm.dkg_member_blamed
+  (v : dkg_fsm.ComplaintVerdict) : Result Bool := do
+  match v with
+  | dkg_fsm.ComplaintVerdict.Consistent => ok false
+  | dkg_fsm.ComplaintVerdict.BlameLeader => ok false
+  | dkg_fsm.ComplaintVerdict.BlameMember => ok true
+  | dkg_fsm.ComplaintVerdict.BlameBoth => ok true
+  | dkg_fsm.ComplaintVerdict.InvalidComplaint => ok false
+
 /-- [ml_dsa_pebble_core::epoch_fsm::MAX_Q_SIGN]
     Source: 'core/src/epoch_fsm.rs', lines 7:0-7:39
     Visibility: public -/
@@ -699,21 +847,33 @@ def fixed.LN2_Q64 : Std.U128 := 12786308645202655659#u128
 @[global_simps, irreducible]
 def fixed.X_CAP : Std.U128 := 2361183241434822606848#u128
 
+/-- [ml_dsa_pebble_core::fixed::X_CAP_EXT]
+    Source: 'core/src/fixed.rs', lines 12:0-12:51
+    Visibility: public -/
+@[global_simps, irreducible]
+def fixed.X_CAP_EXT : Std.U128 := 4722366482869645213696#u128
+
 /-- [ml_dsa_pebble_core::fixed::ALL_ONES]
-    Source: 'core/src/fixed.rs', lines 12:0-12:67
+    Source: 'core/src/fixed.rs', lines 14:0-14:67
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.ALL_ONES : Std.U128 := 340282366920938463463374607431768211455#u128
 
+/-- [ml_dsa_pebble_core::fixed::ALL_ONES_64]
+    Source: 'core/src/fixed.rs', lines 16:0-16:50
+    Visibility: public -/
+@[global_simps, irreducible]
+def fixed.ALL_ONES_64 : Std.U64 := 18446744073709551615#u64
+
 /-- [ml_dsa_pebble_core::fixed::mask128]:
-    Source: 'core/src/fixed.rs', lines 15:0-17:1
+    Source: 'core/src/fixed.rs', lines 19:0-21:1
     Visibility: public -/
 def fixed.mask128 (b : Bool) : Result Std.U128 := do
   let i ← lift (UScalar.cast_fromBool .U128 b)
   fixed.ALL_ONES * i
 
 /-- [ml_dsa_pebble_core::fixed::min128]:
-    Source: 'core/src/fixed.rs', lines 20:0-23:1
+    Source: 'core/src/fixed.rs', lines 24:0-27:1
     Visibility: public -/
 def fixed.min128 (a : Std.U128) (b : Std.U128) : Result Std.U128 := do
   let m ← fixed.mask128 (a < b)
@@ -723,7 +883,7 @@ def fixed.min128 (a : Std.U128) (b : Std.U128) : Result Std.U128 := do
   ok (i ||| i2)
 
 /-- [ml_dsa_pebble_core::fixed::reduce]:
-    Source: 'core/src/fixed.rs', lines 26:0-39:1
+    Source: 'core/src/fixed.rs', lines 30:0-43:1
     Visibility: public -/
 def fixed.reduce (x : Std.U128) : Result (Std.U32 × Std.U128) := do
   let hi ← x >>> 32#i32
@@ -750,7 +910,7 @@ def fixed.reduce (x : Std.U128) : Result (Std.U32 × Std.U128) := do
   ok (k, r3)
 
 /-- [ml_dsa_pebble_core::fixed::INV_FACT]
-    Source: 'core/src/fixed.rs', lines 42:0-68:2
+    Source: 'core/src/fixed.rs', lines 46:0-72:2
     Visibility: public -/
 @[global_simps, irreducible]
 def fixed.INV_FACT : Array Std.U128 25#usize :=
@@ -765,7 +925,7 @@ def fixed.INV_FACT : Array Std.U128 25#usize :=
     ]
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_small]: loop body 0:
-    Source: 'core/src/fixed.rs', lines 74:4-78:5
+    Source: 'core/src/fixed.rs', lines 78:4-82:5
     Visibility: public -/
 @[rust_loop_body]
 def fixed.exp_neg_small_loop.body
@@ -784,7 +944,7 @@ def fixed.exp_neg_small_loop.body
   else ok (done p)
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_small]: loop 0:
-    Source: 'core/src/fixed.rs', lines 74:4-78:5
+    Source: 'core/src/fixed.rs', lines 78:4-82:5
     Visibility: public -/
 @[rust_loop]
 def fixed.exp_neg_small_loop
@@ -794,14 +954,14 @@ def fixed.exp_neg_small_loop
     (p, i)
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_small]:
-    Source: 'core/src/fixed.rs', lines 71:0-80:1
+    Source: 'core/src/fixed.rs', lines 75:0-84:1
     Visibility: public -/
 def fixed.exp_neg_small (r : Std.U128) : Result Std.U128 := do
   let p ← Array.index_usize fixed.INV_FACT 24#usize
   fixed.exp_neg_small_loop r p 24#usize
 
 /-- [ml_dsa_pebble_core::fixed::exp_neg_q64]:
-    Source: 'core/src/fixed.rs', lines 83:0-90:1
+    Source: 'core/src/fixed.rs', lines 87:0-94:1
     Visibility: public -/
 def fixed.exp_neg_q64 (x : Std.U128) : Result Std.U64 := do
   let i ← fixed.X_CAP - 1#u128
@@ -814,6 +974,103 @@ def fixed.exp_neg_q64 (x : Std.U128) : Result Std.U64 := do
   let v ← e >>> sh
   let i3 ← fixed.min128 v 18446744073709551615#u128
   ok (UScalar.cast .U64 i3)
+
+/-- [ml_dsa_pebble_core::fixed::mask64]:
+    Source: 'core/src/fixed.rs', lines 97:0-99:1
+    Visibility: public -/
+def fixed.mask64 (b : Bool) : Result Std.U64 := do
+  let i ← lift (UScalar.cast_fromBool .U64 b)
+  fixed.ALL_ONES_64 * i
+
+/-- [ml_dsa_pebble_core::fixed::reduce_extended]:
+    Source: 'core/src/fixed.rs', lines 102:0-115:1
+    Visibility: public -/
+def fixed.reduce_extended (x : Std.U128) : Result (Std.U32 × Std.U128) := do
+  let hi ← x >>> 32#i32
+  let i ← hi * fixed.LOG2E_Q32
+  let k0 ← i >>> 64#i32
+  let base ← k0 * fixed.LN2_Q64
+  let r0 ← x - base
+  let i1 ← fixed.mask128 (r0 >= fixed.LN2_Q64)
+  let i2 ← lift (fixed.LN2_Q64 &&& i1)
+  let r1 ← r0 - i2
+  let i3 ← fixed.mask128 (r1 >= fixed.LN2_Q64)
+  let i4 ← lift (fixed.LN2_Q64 &&& i3)
+  let r2 ← r1 - i4
+  let i5 ← fixed.mask128 (r2 >= fixed.LN2_Q64)
+  let i6 ← lift (fixed.LN2_Q64 &&& i5)
+  let r3 ← r2 - i6
+  let i7 ← lift (UScalar.cast .U32 k0)
+  let i8 ← lift (UScalar.cast_fromBool .U32 (r0 >= fixed.LN2_Q64))
+  let i9 ← i7 + i8
+  let i10 ← lift (UScalar.cast_fromBool .U32 (r1 >= fixed.LN2_Q64))
+  let i11 ← i9 + i10
+  let i12 ← lift (UScalar.cast_fromBool .U32 (r2 >= fixed.LN2_Q64))
+  let k ← i11 + i12
+  ok (k, r3)
+
+/-- [ml_dsa_pebble_core::fixed::exp_neg_extended]:
+    Source: 'core/src/fixed.rs', lines 122:0-128:1
+    Visibility: public -/
+def fixed.exp_neg_extended (x : Std.U128) : Result (Std.U64 × Std.U32) := do
+  let i ← fixed.X_CAP_EXT - 1#u128
+  let xc ← fixed.min128 x i
+  let (k, r) ← fixed.reduce_extended xc
+  let e ← fixed.exp_neg_small r
+  let i1 ← fixed.min128 e 18446744073709551615#u128
+  let mant ← lift (UScalar.cast .U64 i1)
+  ok (mant, k)
+
+/-- [ml_dsa_pebble_core::fixed::exp_neg_u256_threshold]:
+    Source: 'core/src/fixed.rs', lines 132:0-148:1
+    Visibility: public -/
+def fixed.exp_neg_u256_threshold
+  (x : Std.U128) : Result (Std.U64 × Std.U64 × Std.U64 × Std.U64) := do
+  let (mant, shift) ← fixed.exp_neg_extended x
+  let q ← shift >>> 6#i32
+  let rem ← lift (shift &&& 63#u32)
+  let m128 ← lift (UScalar.cast .U128 mant)
+  let i ← m128 >>> rem
+  let hi ← lift (UScalar.cast .U64 i)
+  let i1 ← 64#u32 - rem
+  let i2 ← m128 <<< i1
+  let lo ← lift (UScalar.cast .U64 i2)
+  let m0 ← fixed.mask64 (q = 0#u32)
+  let m1 ← fixed.mask64 (q = 1#u32)
+  let m2 ← fixed.mask64 (q = 2#u32)
+  let m3 ← fixed.mask64 (q = 3#u32)
+  let t0 ← lift (hi &&& m0)
+  let i3 ← lift (lo &&& m0)
+  let i4 ← lift (hi &&& m1)
+  let t1 ← lift (i3 ||| i4)
+  let i5 ← lift (lo &&& m1)
+  let i6 ← lift (hi &&& m2)
+  let t2 ← lift (i5 ||| i6)
+  let i7 ← lift (lo &&& m2)
+  let i8 ← lift (hi &&& m3)
+  let t3 ← lift (i7 ||| i8)
+  ok (t0, t1, t2, t3)
+
+/-- [ml_dsa_pebble_core::fixed::lt_u256]:
+    Source: 'core/src/fixed.rs', lines 152:0-161:1
+    Visibility: public -/
+def fixed.lt_u256
+  (u0 : Std.U64) (u1 : Std.U64) (u2 : Std.U64) (u3 : Std.U64) (t0 : Std.U64)
+  (t1 : Std.U64) (t2 : Std.U64) (t3 : Std.U64) :
+  Result Bool
+  := do
+  ok ((u0 < t0) || ((u0 = t0) && ((u1 < t1) || ((u1 = t1) && ((u2 < t2) || ((u2
+    = t2) && (u3 < t3)))))))
+
+/-- [ml_dsa_pebble_core::fixed::lt_exp_neg_u256]:
+    Source: 'core/src/fixed.rs', lines 164:0-167:1
+    Visibility: public -/
+def fixed.lt_exp_neg_u256
+  (x : Std.U128) (u0 : Std.U64) (u1 : Std.U64) (u2 : Std.U64) (u3 : Std.U64) :
+  Result Bool
+  := do
+  let (t0, t1, t2, t3) ← fixed.exp_neg_u256_threshold x
+  fixed.lt_u256 u0 u1 u2 u3 t0 t1 t2 t3
 
 /-- [ml_dsa_pebble_core::gauss::coef_q96]:
     Source: 'core/src/gauss.rs', lines 6:0-9:1
@@ -879,6 +1136,32 @@ def gauss.trial
   let i7 ← lift (mi ^^^ i6)
   let x ← i7 + si
   ok ((u < e) && (¬ ((m = 0#u64) && (sign = 1#u64))), x)
+
+/-- [ml_dsa_pebble_core::gauss::trial_extended]:
+    Source: 'core/src/gauss.rs', lines 38:0-58:1
+    Visibility: public -/
+def gauss.trial_extended
+  (coef : Std.U128) (bits : Std.U32) (cand : Std.U64) (u0 : Std.U64)
+  (u1 : Std.U64) (u2 : Std.U64) (u3 : Std.U64) :
+  Result (Bool × Std.I64)
+  := do
+  let i ← 1#u64 <<< bits
+  let i1 ← i - 1#u64
+  let m ← lift (cand &&& i1)
+  let i2 ← cand >>> bits
+  let sign ← lift (i2 &&& 1#u64)
+  let i3 ← lift (UScalar.cast .U128 m)
+  let i4 ← lift (UScalar.cast .U128 m)
+  let m2 ← i3 * i4
+  let i5 ← m2 * coef
+  let a ← i5 >>> 32#i32
+  let acc ← fixed.lt_exp_neg_u256 a u0 u1 u2 u3
+  let mi ← lift (UScalar.hcast .I64 m)
+  let si ← lift (UScalar.hcast .I64 sign)
+  let i6 ← 0#i64 - si
+  let i7 ← lift (mi ^^^ i6)
+  let x ← i7 + si
+  ok (acc && (¬ ((m = 0#u64) && (sign = 1#u64))), x)
 
 /-- [ml_dsa_pebble_core::params::LN_M_44_2_2]
     Source: 'core/src/params.rs', lines 12:0-12:51
@@ -2067,6 +2350,172 @@ def reject.accept (a : Std.I128) (u : Std.U64) : Result Bool := do
   let ap ← lift (IScalar.hcast .U128 i2)
   let e ← fixed.exp_neg_q64 ap
   ok ((a <= 0#i128) || (u < e))
+
+/-- [ml_dsa_pebble_core::reject::accept_extended]:
+    Source: 'core/src/reject.rs', lines 40:0-46:1
+    Visibility: public -/
+def reject.accept_extended
+  (a : Std.I128) (u0 : Std.U64) (u1 : Std.U64) (u2 : Std.U64) (u3 : Std.U64) :
+  Result Bool
+  := do
+  let i ← lift (IScalar.cast_fromBool .I128 (a <= 0#i128))
+  let m ← 0#i128 - i
+  let i1 ← lift (~~~ m)
+  let i2 ← lift (a &&& i1)
+  let ap ← lift (IScalar.hcast .U128 i2)
+  let acc ← fixed.lt_exp_neg_u256 ap u0 u1 u2 u3
+  ok ((a <= 0#i128) || acc)
+
+/-- [ml_dsa_pebble_core::retry_fsm::MAX_CONSECUTIVE_COMBINE_FAILS]
+    Source: 'core/src/retry_fsm.rs', lines 4:0-4:50
+    Visibility: public -/
+@[global_simps, irreducible]
+def retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS : Std.U32 := 16#u32
+
+/-- [ml_dsa_pebble_core::retry_fsm::{impl core::clone::Clone for ml_dsa_pebble_core::retry_fsm::RetryGuard}::clone]:
+    Source: 'core/src/retry_fsm.rs', lines 7:9-7:14
+    Visibility: public -/
+def retry_fsm.RetryGuard.Insts.CoreCloneClone.clone
+  (self : retry_fsm.RetryGuard) : Result retry_fsm.RetryGuard := do
+  ok self
+
+/-- Trait implementation: [ml_dsa_pebble_core::retry_fsm::{impl core::clone::Clone for ml_dsa_pebble_core::retry_fsm::RetryGuard}]
+    Source: 'core/src/retry_fsm.rs', lines 7:9-7:14 -/
+@[reducible]
+def retry_fsm.RetryGuard.Insts.CoreCloneClone : core.clone.Clone
+  retry_fsm.RetryGuard := {
+  clone := retry_fsm.RetryGuard.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [ml_dsa_pebble_core::retry_fsm::{impl core::marker::Copy for ml_dsa_pebble_core::retry_fsm::RetryGuard}]
+    Source: 'core/src/retry_fsm.rs', lines 7:16-7:20 -/
+@[reducible]
+def retry_fsm.RetryGuard.Insts.CoreMarkerCopy : core.marker.Copy
+  retry_fsm.RetryGuard := {
+  cloneInst := retry_fsm.RetryGuard.Insts.CoreCloneClone
+}
+
+/-- [ml_dsa_pebble_core::retry_fsm::{impl core::cmp::PartialEq<ml_dsa_pebble_core::retry_fsm::RetryGuard> for ml_dsa_pebble_core::retry_fsm::RetryGuard}::eq]:
+    Source: 'core/src/retry_fsm.rs', lines 7:22-7:31
+    Visibility: public -/
+def retry_fsm.RetryGuard.Insts.CoreCmpPartialEqRetryGuard.eq
+  (self : retry_fsm.RetryGuard) (other : retry_fsm.RetryGuard) :
+  Result Bool
+  := do
+  if self.consecutive_combine_fails = other.consecutive_combine_fails
+  then
+    if self.max_consecutive = other.max_consecutive
+    then ok (self.aborted = other.aborted)
+    else ok false
+  else ok false
+
+/-- Trait implementation: [ml_dsa_pebble_core::retry_fsm::{impl core::cmp::PartialEq<ml_dsa_pebble_core::retry_fsm::RetryGuard> for ml_dsa_pebble_core::retry_fsm::RetryGuard}]
+    Source: 'core/src/retry_fsm.rs', lines 7:22-7:31 -/
+@[reducible]
+def retry_fsm.RetryGuard.Insts.CoreCmpPartialEqRetryGuard : core.cmp.PartialEq
+  retry_fsm.RetryGuard retry_fsm.RetryGuard := {
+  eq := retry_fsm.RetryGuard.Insts.CoreCmpPartialEqRetryGuard.eq
+}
+
+/-- Trait implementation: [ml_dsa_pebble_core::retry_fsm::{impl core::marker::StructuralPartialEq for ml_dsa_pebble_core::retry_fsm::RetryGuard}]
+    Source: 'core/src/retry_fsm.rs', lines 7:22-7:31 -/
+@[reducible]
+def retry_fsm.RetryGuard.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq retry_fsm.RetryGuard := {
+}
+
+/-- [ml_dsa_pebble_core::retry_fsm::{impl core::cmp::Eq for ml_dsa_pebble_core::retry_fsm::RetryGuard}::assert_fields_are_eq]:
+    Source: 'core/src/retry_fsm.rs', lines 7:33-7:35
+    Visibility: public -/
+def retry_fsm.RetryGuard.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : retry_fsm.RetryGuard) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [ml_dsa_pebble_core::retry_fsm::{impl core::cmp::Eq for ml_dsa_pebble_core::retry_fsm::RetryGuard}]
+    Source: 'core/src/retry_fsm.rs', lines 7:33-7:35 -/
+@[reducible]
+def retry_fsm.RetryGuard.Insts.CoreCmpEq : core.cmp.Eq retry_fsm.RetryGuard
+  := {
+  partialEqInst := retry_fsm.RetryGuard.Insts.CoreCmpPartialEqRetryGuard
+  assert_fields_are_eq :=
+    retry_fsm.RetryGuard.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [ml_dsa_pebble_core::retry_fsm::retry_guard_new]:
+    Source: 'core/src/retry_fsm.rs', lines 15:0-21:1
+    Visibility: public -/
+def retry_fsm.retry_guard_new : Result retry_fsm.RetryGuard := do
+  ok
+    {
+      consecutive_combine_fails := 0#u32,
+      max_consecutive := retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS,
+      aborted := false
+    }
+
+/-- [ml_dsa_pebble_core::retry_fsm::retry_guard_with_max]:
+    Source: 'core/src/retry_fsm.rs', lines 24:0-33:1
+    Visibility: public -/
+def retry_fsm.retry_guard_with_max
+  (max_consecutive : Std.U32) : Result (Option retry_fsm.RetryGuard) := do
+  if max_consecutive = 0#u32
+  then ok none
+  else
+    if max_consecutive > retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS
+    then ok none
+    else
+      ok (some
+        { consecutive_combine_fails := 0#u32, max_consecutive, aborted := false
+        })
+
+/-- [ml_dsa_pebble_core::retry_fsm::retry_guard_valid]:
+    Source: 'core/src/retry_fsm.rs', lines 36:0-41:1
+    Visibility: public -/
+def retry_fsm.retry_guard_valid (g : retry_fsm.RetryGuard) : Result Bool := do
+  if g.aborted
+  then ok false
+  else
+    if g.max_consecutive >= 1#u32
+    then
+      if g.max_consecutive <= retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS
+      then ok (g.consecutive_combine_fails < g.max_consecutive)
+      else ok false
+    else ok false
+
+/-- [ml_dsa_pebble_core::retry_fsm::retry_record_combine_fail]:
+    Source: 'core/src/retry_fsm.rs', lines 47:0-59:1
+    Visibility: public -/
+def retry_fsm.retry_record_combine_fail
+  (g : retry_fsm.RetryGuard) : Result (Option retry_fsm.RetryGuard) := do
+  if g.aborted
+  then ok none
+  else
+    if g.max_consecutive = 0#u32
+    then ok none
+    else
+      if g.max_consecutive > retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS
+      then ok none
+      else
+        let i ← g.max_consecutive - 1#u32
+        if g.consecutive_combine_fails >= i
+        then ok none
+        else
+          let i1 ← g.consecutive_combine_fails + 1#u32
+          ok (some { g with consecutive_combine_fails := i1 })
+
+/-- [ml_dsa_pebble_core::retry_fsm::retry_record_combine_ok]:
+    Source: 'core/src/retry_fsm.rs', lines 62:0-71:1
+    Visibility: public -/
+def retry_fsm.retry_record_combine_ok
+  (g : retry_fsm.RetryGuard) : Result (Option retry_fsm.RetryGuard) := do
+  if g.aborted
+  then ok none
+  else
+    if g.max_consecutive = 0#u32
+    then ok none
+    else
+      if g.max_consecutive > retry_fsm.MAX_CONSECUTIVE_COMBINE_FAILS
+      then ok none
+      else ok (some { g with consecutive_combine_fails := 0#u32 })
 
 /-- [ml_dsa_pebble_core::rss::popcount]: loop body 0:
     Source: 'core/src/rss.rs', lines 7:4-10:5

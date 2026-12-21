@@ -1,6 +1,6 @@
 //! Constant-time discrete Gaussian trial `D_sigma`, `rho_sigma(x) = exp(-pi x^2 / sigma^2)`.
 
-use crate::fixed::{exp_neg_q64, PI_Q96};
+use crate::fixed::{exp_neg_q64, lt_exp_neg_u256, PI_Q96};
 
 /// `floor(pi * 2^96 / sigma^2)` for `sigma >= 1`.
 pub fn coef_q96(sigma: u64) -> u128 {
@@ -27,6 +27,30 @@ pub fn trial(coef: u128, bits: u32, cand: u64, u: u64) -> (bool, i64) {
     let e = exp_neg_q64(a);
     let neg_zero = (m == 0) & (sign == 1);
     let ok = (u < e) & !neg_zero;
+    let mi = m as i64;
+    let si = sign as i64;
+    let x = (mi ^ (0i64 - si)) + si;
+    (ok, x)
+}
+
+/// Extended-precision constant-time sampler trial comparing a 256-bit uniform
+/// `(u0, u1, u2, u3)` against `exp(-pi * m^2 / sigma^2)` without 3.76-sigma zero-clipping.
+pub fn trial_extended(
+    coef: u128,
+    bits: u32,
+    cand: u64,
+    u0: u64,
+    u1: u64,
+    u2: u64,
+    u3: u64,
+) -> (bool, i64) {
+    let m = cand & ((1u64 << bits) - 1);
+    let sign = (cand >> bits) & 1;
+    let m2 = (m as u128) * (m as u128);
+    let a = (m2 * coef) >> 32;
+    let acc = lt_exp_neg_u256(a, u0, u1, u2, u3);
+    let neg_zero = (m == 0) & (sign == 1);
+    let ok = acc & !neg_zero;
     let mi = m as i64;
     let si = sign as i64;
     let x = (mi ^ (0i64 - si)) + si;

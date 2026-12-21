@@ -4,16 +4,18 @@
 //! `ml-dsa` crate (`MlDsa44`, `MlDsa65`, `MlDsa87`). Coefficient centering, modular
 //! reduction, and hint weight use the formally verified `ml-dsa-pebble-core::checks` functions.
 
+use ctutils::CtEq;
 use ml_dsa::{
     EncodedSignature, EncodedVerifyingKey, MlDsa44, MlDsa65, MlDsa87, MlDsaParams, Signature,
     VerifyingKey,
 };
-use ml_dsa_pebble_core::checks::{Q, center, hint_weight, reduce_signed};
+use ml_dsa_pebble_core::checks::{Q, Q_HALF, center, hint_weight, reduce_signed};
 use ml_dsa_pebble_core::params::CoreParams;
 use shake::{
     Shake128, Shake256,
     digest::{ExtendableOutput, Update, XofReader},
 };
+use zeroize::{Zeroize, Zeroizing};
 
 /// A polynomial in `Z_q[X]/(X^256 + 1)` with canonical coefficients in `[0, Q)`.
 pub type Poly = [u32; 256];
@@ -193,15 +195,16 @@ pub fn scalar_vec_ntt(c_hat: &Poly, v_hat: &[Poly]) -> Vec<Poly> {
 
 /// Matrix-vector product `A * v` where `a_hat` is row-major `k x l` in NTT domain and `v` is in standard domain.
 pub fn mat_vec(a_hat: &[Poly], v: &[Poly], k: usize, l: usize) -> Vec<Poly> {
-    let v_hat = vec_ntt(v);
+    let v_hat = Zeroizing::new(vec_ntt(v));
     let mut out = Vec::with_capacity(k);
     for r in 0..k {
         let mut acc = [0u32; 256];
         for c in 0..l {
-            let prod = pointwise(&a_hat[r * l + c], &v_hat[c]);
+            let mut prod = pointwise(&a_hat[r * l + c], &v_hat[c]);
             for j in 0..256 {
                 acc[j] = add_mod(acc[j], prod[j]);
             }
+            prod.zeroize();
         }
         inv_ntt(&mut acc);
         out.push(acc);
@@ -261,12 +264,13 @@ pub fn sample_in_ball(ctilde: &[u8], tau: usize) -> Poly {
     c
 }
 
-/// FIPS 204 Algorithm 35: `Power2Round(r)` -> `(r1, r0_mod_q)` with `r = r1 * 2^13 + r0`.
+/// FIPS 204 Algorithm 35: branchless `Power2Round(r)` -> `(r1, r0_mod_q)` with `r = r1 * 2^13 + r0`.
 pub fn power2round(r: u32) -> (u32, u32) {
-    let r_mod = r % Q;
-    let r0_raw = (r_mod & 8191) as i32;
-    let r0 = if r0_raw > 4096 { r0_raw - 8192 } else { r0_raw };
-    let r1 = ((r_mod as i32 - r0) >> 13) as u32;
+    let r_mod = reduce_signed(r as i64) as i32;
+    let r0_raw = r_mod & 8191;
+    let mask = (4096 - r0_raw) >> 31;
+    let r0 = r0_raw - (8192 & mask);
+    let r1 = ((r_mod - r0) >> 13) as u32;
     (r1, reduce_signed(r0 as i64))
 }
 
@@ -287,20 +291,47 @@ pub fn vec_power2round(v: &[Poly]) -> (Vec<Poly>, Vec<Poly>) {
     (t1, t0)
 }
 
-/// FIPS 204 Algorithm 36: `Decompose(r, 2*gamma2)` -> `(r1, r0_centered)`.
+/// FIPS 204 Algorithm 36: branchless `Decompose(r, 2*gamma2)` -> `(r1, r0_centered)`.
+///
+/// Uses zero `% Q` divisions and zero secret-dependent branches on `r`.
 pub fn decompose(r: u32, two_gamma2: u32) -> (u32, i32) {
-    let r_plus = (r % Q) as i64;
+    let r_plus = reduce_signed(r as i64) as i32;
+    if two_gamma2 == 190_464 {
+        // ML-DSA-44: gamma2 = (q - 1) / 88 = 95232, 2*gamma2 = 190464.
+        let mut a1 = (r_plus + 127) >> 7;
+        a1 = (a1 * 11_275 + (1 << 23)) >> 24;
+        a1 ^= ((43 - a1) >> 31) & a1;
+        let mut a0 = r_plus - a1 * 190_464;
+        a0 -= ((Q_HALF - a0) >> 31) & (Q as i32);
+        return (a1 as u32, a0);
+    }
+    if two_gamma2 == 523_776 {
+        // ML-DSA-65 / ML-DSA-87: gamma2 = (q - 1) / 32 = 261888, 2*gamma2 = 523776.
+        let mut a1 = (r_plus + 127) >> 7;
+        a1 = (a1 * 1_025 + (1 << 21)) >> 22;
+        a1 &= 15;
+        let mut a0 = r_plus - a1 * 523_776;
+        a0 -= ((Q_HALF - a0) >> 31) & (Q as i32);
+        return (a1 as u32, a0);
+    }
+    // Generic constant-time Barrett fallback for arbitrary public `two_gamma2`.
+    let r_i64 = r_plus as i64;
     let a = two_gamma2 as i64;
-    let half_a = a / 2;
-    let mut r0 = r_plus % a;
-    if r0 > half_a {
-        r0 -= a;
-    }
-    if r_plus - r0 == (Q - 1) as i64 {
-        (0, (r0 - 1) as i32)
-    } else {
-        (((r_plus - r0) / a) as u32, r0 as i32)
-    }
+    let half_a = a >> 1;
+    let mu = (1u128 << 64) / (two_gamma2 as u128);
+    let mut q_est = (((r_plus as u128) * mu) >> 64) as i64;
+    let mut r0 = r_i64 - q_est * a;
+    let m_ge = (a - 1 - r0) >> 63;
+    r0 -= a & m_ge;
+    q_est += 1 & m_ge;
+    let m_gt = (half_a - r0) >> 63;
+    r0 -= a & m_gt;
+    q_est += 1 & m_gt;
+    let diff_qm1 = (r_i64 - r0) - ((Q - 1) as i64);
+    let eq_qm1 = (((diff_qm1 | diff_qm1.wrapping_neg()) >> 63) ^ -1) as i64;
+    let r1_out = (q_est & !eq_qm1) as u32;
+    let r0_out = (r0 - (1 & eq_qm1)) as i32;
+    (r1_out, r0_out)
 }
 
 /// FIPS 204 Algorithm 37: `HighBits(r, 2*gamma2)`.
@@ -330,7 +361,7 @@ pub fn vec_make_hint(z: &[Poly], r: &[Poly], two_gamma2: u32) -> (Vec<Poly>, Vec
         for j in 0..256 {
             let r1 = high_bits(rp[j], two_gamma2);
             let v1 = high_bits(add_mod(rp[j], zp[j]), two_gamma2);
-            let bit = u32::from(r1 != v1);
+            let bit = u32::from(r1.ct_ne(&v1).to_u8());
             hp[j] = bit;
             flat.push(bit);
         }

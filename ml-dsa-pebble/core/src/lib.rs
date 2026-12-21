@@ -16,8 +16,9 @@
 //! - `params`: approved Table 3 & ML-DSA-44-only Table 4b parameters with exact integer
 //!   fixed-point `ln_m_q64` constants.
 //! - `dkg_fsm`: DKG state machine enforcing `|I| >= 2` (rejecting singleton/N-of-N DKG without
-//!   trusted dealer or ZKPoK) and `(pk, t0)` echo agreement.
+//!   trusted dealer or ZKPoK), subset echo/complaint attribution, and `(pk, t0)` echo agreement.
 //! - `epoch_fsm`: O(1) monotonic epoch counter + `Q_Sign` lifetime cap FSM.
+//! - `retry_fsm`: bounded consecutive Round-3 combine-failure retry guard.
 
 // These lints flag explicit forms intentionally retained for Charon/Aeneas extraction.
 #![allow(
@@ -26,7 +27,9 @@
     clippy::if_same_then_else,
     clippy::manual_is_multiple_of,
     clippy::manual_range_contains,
-    clippy::needless_bool
+    clippy::match_like_matches_macro,
+    clippy::needless_bool,
+    clippy::too_many_arguments
 )]
 
 pub mod checks;
@@ -36,5 +39,6 @@ pub mod fixed;
 pub mod gauss;
 pub mod params;
 pub mod reject;
+pub mod retry_fsm;
 pub mod rss;
 pub mod wire;

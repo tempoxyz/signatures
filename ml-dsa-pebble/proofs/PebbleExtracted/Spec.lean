@@ -17,7 +17,9 @@ abbrev LN2 : ℕ := 12786308645202655659
 abbrev LOG2E : ℕ := 6196328018
 abbrev PI96 : ℕ := 248902613312231085230521944622
 abbrev XCAP : ℕ := 2361183241434822606848
+abbrev XCAP_EXT : ℕ := 4722366482869645213696
 abbrev MAX_Q_SIGN : ℕ := 1073741824
+abbrev MAX_CONSECUTIVE_COMBINE_FAILS : ℕ := 16
 
 /-! ## Combine checks -/
 
@@ -50,6 +52,16 @@ def expNegQ64 (x : ℕ) : ℕ :=
   min (expNegSmall (reduce (min x (XCAP - 1))).2 / 2 ^ (min (reduce (min x (XCAP - 1))).1 127))
     (2 ^ 64 - 1)
 
+def u256Val (l0 l1 l2 l3 : ℕ) : ℕ :=
+  l0 * 2 ^ 192 + l1 * 2 ^ 128 + l2 * 2 ^ 64 + l3
+
+def expNegExtended (x : ℕ) : ℕ × ℕ :=
+  (min (expNegSmall (reduce (min x (XCAP_EXT - 1))).2) (2 ^ 64 - 1),
+    (reduce (min x (XCAP_EXT - 1))).1)
+
+def expNegU256Threshold (x : ℕ) : ℕ :=
+  (expNegExtended x).1 * 2 ^ 192 / 2 ^ (expNegExtended x).2
+
 /-! ## Discrete Gaussian trial -/
 
 def coefQ96 (σ : ℕ) : ℕ := PI96 / (σ * σ)
@@ -67,6 +79,12 @@ def trial (coef bits cand u : ℕ) : Bool × ℤ :=
       !(decide (trialMag bits cand = 0) && decide (trialSign bits cand = 1)),
     trialX bits cand)
 
+def trialExtended (coef bits cand u0 u1 u2 u3 : ℕ) : Bool × ℤ :=
+  (decide (u256Val u0 u1 u2 u3 <
+        expNegU256Threshold (trialMag bits cand * trialMag bits cand * coef / 2 ^ 32)) &&
+      !(decide (trialMag bits cand = 0) && decide (trialSign bits cand = 1)),
+    trialX bits cand)
+
 /-! ## Sign2 rejection test -/
 
 def stat (z v : List ℤ) : ℤ := ((z.zip v).map (fun p => (2 * p.1 - p.2) * p.2)).sum
@@ -75,6 +93,9 @@ def exponent (coef0 : ℕ) (x0 : ℤ) (coef1 : ℕ) (x1 : ℤ) (lnM : ℕ) : ℤ
   ((coef0 : ℤ) * x0 + (coef1 : ℤ) * x1) / 2 ^ 32 + lnM
 
 def accept (a : ℤ) (u : ℕ) : Bool := decide (a ≤ 0) || decide (u < expNegQ64 a.toNat)
+
+def acceptExtended (a : ℤ) (u0 u1 u2 u3 : ℕ) : Bool :=
+  decide (a ≤ 0) || decide (u256Val u0 u1 u2 u3 < expNegU256Threshold a.toNat)
 
 /-! ## RSS -/
 

@@ -20,14 +20,15 @@ use crate::keygen::KeyShare;
 use crate::msg::{PartialSignature, Round1Commitment, Round2Opening, enc_t0, enc_vec};
 use crate::params::ApprovedParams;
 use crate::poly::{
-    add_i, flatten_i, mul_small, ntt_of, vec_to_mod, zeroize_ipoly_slice, zeroize_poly_slice,
+    add_i, add_i_assign, flatten_i, mul_small, ntt_of, vec_to_mod, zeroize_ipoly_slice,
+    zeroize_poly_slice,
 };
 use crate::rng::ZeroizingRng;
 use crate::{Abort, Res, abort};
 use ctutils::CtEq;
 use ml_dsa_pebble_core::checks::ct_eq_32;
 use ml_dsa_pebble_core::gauss::coef_q96;
-use ml_dsa_pebble_core::reject::{accept, exponent_q64, stat};
+use ml_dsa_pebble_core::reject::{accept_extended, exponent_q64, stat};
 use ml_dsa_pebble_core::rss::{recover, valid_act};
 use rand::{RngCore, TryRngCore};
 use std::sync::Arc;
@@ -335,22 +336,24 @@ impl SigningSession<Round2> {
 
         // Challenges & ADA tweaks.
         let alpha = 2 * p.gamma2();
-        let t0b = enc_t0(&party.key.t0);
+        let t0b = Zeroizing::new(enc_t0(&party.key.t0));
         let designated = mem[0];
         let mut views = Vec::with_capacity(kk);
-        let mut tweaks: Vec<Option<Vec<IPoly>>> = Vec::with_capacity(kk);
+        let mut tweaks: Vec<Option<Zeroizing<Vec<IPoly>>>> = Vec::with_capacity(kk);
         for w_k in w_sum.iter().take(kk) {
             let (w, w_pr, tw) = match (&self.req.ad, p.sigma_ad()) {
                 (Some(ad), Some(sad)) => {
                     let w_pr = w_k.clone();
                     let coins = h_ad(&enc_vec(&w_pr), &t0b, ad, &party.key.pk);
-                    let yp = match sample_ad(sad, &coins, l) {
+                    let yp_raw = match sample_ad(sad, &coins, l) {
                         Some(v) => v,
                         None => {
                             return abort(usize::MAX, "invalid sigma_ad");
                         }
                     };
-                    let w = vec_add(&w_pr, &mat_vec(&party.a_hat, &vec_to_mod(&yp), k, l));
+                    let yp = Zeroizing::new(yp_raw);
+                    let yp_mod = Zeroizing::new(vec_to_mod(&yp));
+                    let w = vec_add(&w_pr, &mat_vec(&party.a_hat, &yp_mod, k, l));
                     (w, Some(w_pr), Some(yp))
                 }
                 _ => (w_k.clone(), None, None),
@@ -369,8 +372,8 @@ impl SigningSession<Round2> {
         }
         self.lease.consume()?;
 
-        // s_i = RSSRecover(act)_i.
-        let mut s_i = vec![[0i32; 256]; l + k];
+        // s_i = RSSRecover(act)_i (accumulated in place inside Zeroizing).
+        let mut s_i = Zeroizing::new(vec![[0i32; 256]; l + k]);
         for m in recover(p.n() as u32, p.t() as u32, self.req.act, i as u32) {
             let sh = &party
                 .key
@@ -379,9 +382,11 @@ impl SigningSession<Round2> {
                 .find(|(mm, _)| *mm == m)
                 .expect("share for assigned subset")
                 .1;
-            s_i = add_i(&s_i, sh);
+            add_i_assign(&mut s_i, sh);
         }
-        let mut s_hat = vec_ntt(&vec_to_mod(&s_i));
+        let s_i_mod = Zeroizing::new(vec_to_mod(&s_i));
+        let s_hat = Zeroizing::new(vec_ntt(&s_i_mod));
+        drop(s_i_mod);
         let coef0 = coef_q96(p.sigma0());
         let coef1 = coef_q96(p.sigma1());
         let ln_m = p.ln_m_q64();
@@ -389,12 +394,12 @@ impl SigningSession<Round2> {
         let mut shares: Vec<Option<Vec<Poly>>> = Vec::with_capacity(kk);
         for kappa in 0..kk {
             let c_hat = ntt_of(&sample_in_ball(&views[kappa].ctilde, p.tau()));
-            let mut v = mul_small(&c_hat, &s_hat);
-            let mut z = add_i(&self.nonces.y[kappa], &v);
-            let mut z0_flat = flatten_i(&z[..l]);
-            let mut v0_flat = flatten_i(&v[..l]);
-            let mut z1_flat = flatten_i(&z[l..]);
-            let mut v1_flat = flatten_i(&v[l..]);
+            let v = Zeroizing::new(mul_small(&c_hat, &s_hat));
+            let z = Zeroizing::new(add_i(&self.nonces.y[kappa], &v));
+            let z0_flat = Zeroizing::new(flatten_i(&z[..l]));
+            let v0_flat = Zeroizing::new(flatten_i(&v[..l]));
+            let z1_flat = Zeroizing::new(flatten_i(&z[l..]));
+            let v1_flat = Zeroizing::new(flatten_i(&v[l..]));
 
             // Extracted reject::stat returns Option<i64> and rejects mismatched lengths.
             let x0 = stat(&z0_flat, &v0_flat).ok_or(Abort {
@@ -405,29 +410,27 @@ impl SigningSession<Round2> {
                 by: usize::MAX,
                 what: "reject::stat k-part length mismatch",
             })?;
-            z0_flat.zeroize();
-            v0_flat.zeroize();
-            z1_flat.zeroize();
-            v1_flat.zeroize();
 
             let a = exponent_q64(coef0, x0, coef1, x1, ln_m);
-            let ok = accept(a, party.rng.next_u64());
+            let ok = accept_extended(
+                a,
+                party.rng.next_u64(),
+                party.rng.next_u64(),
+                party.rng.next_u64(),
+                party.rng.next_u64(),
+            );
             shares.push(if ok {
-                let mut z0 = z[..l].to_vec();
+                let mut z0 = Zeroizing::new(z[..l].to_vec());
                 if let (Some(yp), true) = (&tweaks[kappa], designated == i) {
-                    z0 = add_i(&z0, yp);
+                    add_i_assign(&mut z0, yp);
                 }
-                let encoded = vec_to_mod(&z0);
-                zeroize_ipoly_slice(&mut z0);
-                Some(encoded)
+                Some(vec_to_mod(&z0))
             } else {
                 None
             });
-            zeroize_ipoly_slice(&mut v);
-            zeroize_ipoly_slice(&mut z);
         }
-        zeroize_ipoly_slice(&mut s_i);
-        zeroize_poly_slice(&mut s_hat);
+        drop(s_hat);
+        drop(s_i);
         drop(self);
 
         Ok((PartialSignature { shares }, views))
@@ -449,7 +452,16 @@ pub struct Party {
 }
 
 impl Party {
-    pub(crate) fn new(
+    /// Construct a standalone threshold signer party for multi-host or local deployment.
+    ///
+    /// # Invariants
+    /// - `key` must match the parameter set `p` with `key.i < p.n()` and all RSS shares
+    ///   assigned to party `key.i`.
+    /// - `rng` should be seeded from OS randomness (`ZeroizingRng::from_os_rng()`) in production.
+    /// - `guard` should be `Some(Arc<MonotonicEpochGuard>)` in production to enforce O(1)
+    ///   durable monotonic epoch progression and crash/rollback protection.
+    /// - `reseed` should be `true` in production so OS entropy is mixed into every attempt.
+    pub fn new(
         p: ApprovedParams,
         key: KeyShare,
         rng: ZeroizingRng,
@@ -572,7 +584,7 @@ impl Party {
         for kappa in 0..p.k_sessions() {
             let mut yk = g0.vec(&mut self.rng, l);
             yk.extend(g1.vec(&mut self.rng, k));
-            let ym = vec_to_mod(&yk);
+            let ym = Zeroizing::new(vec_to_mod(&yk));
             let wk = vec_add(&mat_vec(&self.a_hat, &ym[..l], k, l), &ym[l..]);
             own.push(h_cmt(&self.key.pk, &sid, i, kappa, &enc_vec(&wk)));
             y.push(yk);
