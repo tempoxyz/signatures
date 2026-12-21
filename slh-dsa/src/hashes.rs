@@ -125,6 +125,22 @@ pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
         }
     }
 
+    /// `t` for many independent inputs: `out[i]` is computed under `adrs` after `at(&mut adrs, i)`.
+    /// May be reimplemented to absorb several inputs in parallel.
+    fn t_many<A: Address + Clone, L: ArraySize>(
+        &self,
+        adrs: &A,
+        at: impl Fn(&mut A, usize),
+        m: &[Array<Array<u8, Self::N>, L>],
+        out: &mut [Array<u8, Self::N>],
+    ) {
+        let mut adrs = adrs.clone();
+        for (i, (m, out)) in m.iter().zip(out.iter_mut()).enumerate() {
+            at(&mut adrs, i);
+            *out = self.t(&adrs, m);
+        }
+    }
+
     /// Hash independent pairs. For each output slot, `at` sets the parent
     /// address and supplies both children or the sibling of the current node.
     fn h_many<'a, A: Address + Clone>(

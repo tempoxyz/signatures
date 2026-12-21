@@ -120,11 +120,59 @@ pub(crate) trait WotsParams: HashSuite {
             &steps.as_flattened()[..count],
         );
 
-        let mut adrs = adrs.pk_adrs();
-        for ((pk, key), key_pair) in pk.iter_mut().zip(keys.iter()).zip(first..) {
-            adrs.key_pair_adrs.set(key_pair);
-            *pk = self.t(&adrs, key);
-        }
+        self.t_many(
+            &adrs.pk_adrs(),
+            |adrs, i| adrs.key_pair_adrs.set(first + chain(i)),
+            &keys[..pk.len()],
+            pk,
+        );
+    }
+
+    /// Algorithm 5 for arbitrary key-pair indices `key_indices` (at most [`KEYS`] of them),
+    /// generating all WOTS+ public keys in one parallel batch.
+    fn wots_pk_gen_indexed(
+        &self,
+        sk_seed: &SkSeed<Self::N>,
+        adrs: &address::WotsHash,
+        key_indices: &[u32],
+        pk: &mut [Array<u8, Self::N>],
+    ) {
+        debug_assert_eq!(key_indices.len(), pk.len());
+        debug_assert!(pk.len() <= KEYS);
+        let len = Self::WotsSigLen::USIZE;
+        let count = pk.len() * len;
+        let mut keys = Array::<Array<Array<u8, Self::N>, Self::WotsSigLen>, U<KEYS>>::default();
+
+        self.prf_sk_many(
+            sk_seed,
+            &adrs.prf_adrs(),
+            |adrs, i| {
+                adrs.key_pair_adrs.set(key_indices[i / len]);
+                adrs.chain_adrs.set(chain(i % len));
+            },
+            &mut keys.as_flattened_mut()[..count],
+        );
+
+        let start = Array::<Array<u32, Self::WotsSigLen>, U<KEYS>>::default();
+        let steps =
+            Array::<Array<u32, Self::WotsSigLen>, U<KEYS>>::from_fn(|_| Array::from_fn(|_| W - 1));
+        self.f_chains(
+            adrs,
+            |adrs, i| {
+                adrs.key_pair_adrs.set(key_indices[i / len]);
+                adrs.chain_adrs.set(chain(i % len));
+            },
+            &mut keys.as_flattened_mut()[..count],
+            &start.as_flattened()[..count],
+            &steps.as_flattened()[..count],
+        );
+
+        self.t_many(
+            &adrs.pk_adrs(),
+            |adrs, i| adrs.key_pair_adrs.set(key_indices[i]),
+            &keys[..pk.len()],
+            pk,
+        );
     }
 
     // Algorithm 6
