@@ -720,6 +720,116 @@ where
         });
     }
 
+    fn t_many<A: Address + Clone, L: ArraySize>(
+        &self,
+        adrs: &A,
+        at: impl Fn(&mut A, usize),
+        m: &[Array<Array<u8, Self::N>, L>],
+        out: &mut [Array<u8, Self::N>],
+    ) {
+        struct TMany<'a, N: ArraySize, L: ArraySize, A, F> {
+            pk_seed: &'a [u64; 4],
+            adrs: &'a A,
+            at: F,
+            m: &'a [Array<Array<u8, N>, L>],
+            out: &'a mut [Array<u8, N>],
+        }
+
+        impl<N: ArraySize, L: ArraySize, A: Address + Clone, F: Fn(&mut A, usize)>
+            TMany<'_, N, L, A, F>
+        {
+            fn run<B: Backend, const W: usize>(self) {
+                let lanes_w = B::ParLanesSize1600::USIZE;
+                let permute = B::get_par_f1600_lanes();
+                let count = self.out.len().min(self.m.len());
+                let mut base = 0;
+                while base < count {
+                    let n = (count - base).min(lanes_w);
+                    let mut lanes: keccak::ParLanes1600<B> =
+                        core::array::from_fn(|_| Array::default());
+                    let mut pos = 0usize;
+
+                    // PK.seed (W words)
+                    for k in 0..W {
+                        for l in 0..n {
+                            lanes[pos][l] ^= self.pk_seed[k];
+                        }
+                        pos += 1;
+                    }
+
+                    // ADRS (4 words)
+                    let mut adrs_words = [[0u64; ADRS]; 8];
+                    let mut a = self.adrs.clone();
+                    for l in 0..n {
+                        (self.at)(&mut a, base + l);
+                        load(a.as_ref(), &mut adrs_words[l]);
+                    }
+                    for k in 0..ADRS {
+                        for l in 0..n {
+                            lanes[pos][l] ^= adrs_words[l][k];
+                        }
+                        pos += 1;
+                    }
+
+                    // Message chunks (L * W words)
+                    for c in 0..L::USIZE {
+                        let mut mw = [[0u64; 4]; 8];
+                        for l in 0..n {
+                            load(&self.m[base + l][c], &mut mw[l][..W]);
+                        }
+                        for k in 0..W {
+                            for l in 0..n {
+                                lanes[pos][l] ^= mw[l][k];
+                            }
+                            pos += 1;
+                            if pos == RATE {
+                                permute(&mut lanes);
+                                pos = 0;
+                            }
+                        }
+                    }
+
+                    // SHAKE256 padding
+                    for l in 0..n {
+                        lanes[pos][l] ^= 0x1f;
+                        lanes[RATE - 1][l] ^= 0x80u64 << 56;
+                    }
+                    permute(&mut lanes);
+
+                    for l in 0..n {
+                        let mut w = [0u64; 4];
+                        for k in 0..W {
+                            w[k] = lanes[k][l];
+                        }
+                        store(&w[..W], &mut self.out[base + l]);
+                    }
+                    base += n;
+                }
+            }
+        }
+
+        impl<N: ArraySize, L: ArraySize, A: Address + Clone, F: Fn(&mut A, usize)> BackendClosure
+            for TMany<'_, N, L, A, F>
+        {
+            fn call_once<B: Backend>(self) {
+                match N::USIZE {
+                    16 => self.run::<B, 2>(),
+                    24 => self.run::<B, 3>(),
+                    32 => self.run::<B, 4>(),
+                    _ => unreachable!("N is 16, 24, or 32"),
+                }
+            }
+        }
+
+        self.keccak.with_backend(TMany {
+            pk_seed: &self.pk_seed,
+            adrs,
+            at,
+            m,
+            out,
+        });
+    }
+
     fn f_chains(
         &self,
         adrs: &WotsHash,

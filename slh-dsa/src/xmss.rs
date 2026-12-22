@@ -127,14 +127,56 @@ pub(crate) trait XmssParams: WotsParams + Sized {
     fn xmss_auth_path(
         &self,
         sk_seed: &SkSeed<Self::N>,
-        mut idx: u32,
+        idx: u32,
         adrs: &address::WotsHash,
     ) -> Array<Array<u8, Self::N>, Self::HPrime> {
         let mut auth = Array::<Array<u8, Self::N>, Self::HPrime>::default();
-        for j in 0..Self::HPrime::U32 {
-            let node = self.xmss_node(sk_seed, idx ^ 1, j, adrs);
-            idx >>= 1;
-            auth[j as usize] = node;
+        let start_j = if Self::HPrime::U32 >= 3 {
+            // Generate all 1 + 2 + 4 = 7 sibling leaves at heights 0..=2 in one 7-key batch.
+            let sib0 = idx ^ 1;
+            let sib1_node = (idx >> 1) ^ 1;
+            let sib1_base = sib1_node << 1;
+            let sib2_node = (idx >> 2) ^ 1;
+            let sib2_base = sib2_node << 2;
+            let indices = [
+                sib0,
+                sib1_base,
+                sib1_base + 1,
+                sib2_base,
+                sib2_base + 1,
+                sib2_base + 2,
+                sib2_base + 3,
+            ];
+            let mut leaves: [Array<u8, Self::N>; 7] = core::array::from_fn(|_| Array::default());
+            self.wots_pk_gen_indexed(sk_seed, adrs, &indices, &mut leaves);
+
+            auth[0] = leaves[0].clone();
+
+            // Batch the 3 height-1 parent hashes (auth[1] + the two level-1 nodes of sib2).
+            let mut lvl1: [Array<u8, Self::N>; 3] = core::array::from_fn(|_| Array::default());
+            let mut tree_adrs = adrs.tree_adrs();
+            tree_adrs.tree_height.set(1);
+            let lvl1_indices = [sib1_node, sib2_node << 1, (sib2_node << 1) + 1];
+            self.h_many(
+                &tree_adrs,
+                |a, i| {
+                    a.tree_index.set(lvl1_indices[i]);
+                    crate::hashes::HInput::Pair(&leaves[1 + 2 * i], &leaves[2 + 2 * i])
+                },
+                &mut lvl1,
+            );
+            auth[1] = lvl1[0].clone();
+
+            tree_adrs.tree_height.set(2);
+            tree_adrs.tree_index.set(sib2_node);
+            auth[2] = self.h(&tree_adrs, &lvl1[1], &lvl1[2]);
+            3
+        } else {
+            0
+        };
+
+        for j in start_j..Self::HPrime::U32 {
+            auth[j as usize] = self.xmss_node(sk_seed, (idx >> j) ^ 1, j, adrs);
         }
         auth
     }
