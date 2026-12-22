@@ -181,7 +181,6 @@ pub(crate) trait XmssParams: WotsParams + Sized {
         auth
     }
 
-    #[cfg(any(not(feature = "parallel"), test))]
     fn xmss_sign(
         &self,
         m: &Array<u8, Self::N>,

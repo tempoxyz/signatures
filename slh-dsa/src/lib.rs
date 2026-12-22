@@ -1,4 +1,4 @@
-#![cfg_attr(not(feature = "parallel"), no_std)]
+#![no_std]
 #![doc = include_str!("../README.md")]
 #![warn(clippy::pedantic)] // Be pedantic by default
 //#![allow(non_snake_case)] // Allow notation matching the spec
@@ -59,6 +59,8 @@ mod cache;
 mod fors;
 mod hashes;
 mod hypertree;
+#[cfg(feature = "parallel")]
+mod parallel_sign;
 mod signature_encoding;
 mod signing_key;
 mod util;
