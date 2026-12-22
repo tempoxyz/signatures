@@ -136,11 +136,90 @@ impl<P: ParameterSet + VerifyingKeyLen> VerifyingKey<P> {
     pub fn to_vec(&self) -> alloc::vec::Vec<u8> {
         self.to_bytes().to_vec()
     }
-}
 
-impl<P: ParameterSet> core::hash::Hash for VerifyingKey<P> {
-    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
-        self.to_bytes().hash(state);
+    /// Verify a batch of `(verifying_key, message, signature)` tuples with empty context,
+    /// writing each item's validity into `ok`. No heap allocation is performed.
+    ///
+    /// # Panics
+    /// Panics if `ok.len() != items.len()`.
+    pub fn verify_batch_each(items: &[(&Self, &[u8], &Signature<P>)], ok: &mut [bool]) {
+        assert_eq!(items.len(), ok.len(), "ok length must match items length");
+        if items.is_empty() {
+            return;
+        }
+        if !P::supports_shake_batch_verify() || items.len() == 1 {
+            for (&(vk, msg, sig), slot) in items.iter().zip(ok.iter_mut()) {
+                *slot = vk.try_verify_with_context(msg, &[], sig).is_ok();
+            }
+            return;
+        }
+        let mut buf: [(&Self, &[u8], &[u8], &Signature<P>); 16] =
+            [(items[0].0, items[0].1, &[], items[0].2); 16];
+        for (chunk, out) in items.chunks(16).zip(ok.chunks_mut(16)) {
+            for (slot, &(vk, msg, sig)) in buf[..chunk.len()].iter_mut().zip(chunk) {
+                *slot = (vk, msg, &[], sig);
+            }
+            crate::batch_verify::verify_shake_batch_each(&buf[..chunk.len()], out);
+        }
+    }
+
+    /// Verify a batch of `(verifying_key, message, context, signature)` tuples, writing each
+    /// item's validity into `ok`. Context strings longer than 255 bytes mark that item `false`.
+    /// No heap allocation is performed.
+    ///
+    /// # Panics
+    /// Panics if `ok.len() != items.len()`.
+    #[allow(clippy::type_complexity)]
+    pub fn verify_batch_each_with_context(
+        items: &[(&Self, &[u8], &[u8], &Signature<P>)],
+        ok: &mut [bool],
+    ) {
+        assert_eq!(items.len(), ok.len(), "ok length must match items length");
+        if items.is_empty() {
+            return;
+        }
+        if !P::supports_shake_batch_verify() || items.len() == 1 {
+            for (&(vk, msg, ctx, sig), slot) in items.iter().zip(ok.iter_mut()) {
+                *slot = vk.try_verify_with_context(msg, ctx, sig).is_ok();
+            }
+            return;
+        }
+        crate::batch_verify::verify_shake_batch_each(items, ok);
+    }
+
+    /// Verify a batch of `(verifying_key, message, signature)` tuples with empty context.
+    ///
+    /// # Errors
+    /// Returns an error if any signature in the batch is invalid.
+    pub fn verify_batch(items: &[(&Self, &[u8], &Signature<P>)]) -> Result<(), Error> {
+        let mut ok = [false; 16];
+        for chunk in items.chunks(16) {
+            Self::verify_batch_each(chunk, &mut ok[..chunk.len()]);
+            if !ok[..chunk.len()].iter().all(|&b| b) {
+                return Err(Error::new());
+            }
+        }
+        Ok(())
+    }
+
+    /// Verify a batch of `(verifying_key, message, context, signature)` tuples.
+    ///
+    /// Context strings must each be 255 bytes or less.
+    ///
+    /// # Errors
+    /// Returns an error if any context is too long or any signature in the batch is invalid.
+    #[allow(clippy::type_complexity)]
+    pub fn verify_batch_with_context(
+        items: &[(&Self, &[u8], &[u8], &Signature<P>)],
+    ) -> Result<(), Error> {
+        let mut ok = [false; 16];
+        for chunk in items.chunks(16) {
+            Self::verify_batch_each_with_context(chunk, &mut ok[..chunk.len()]);
+            if !ok[..chunk.len()].iter().all(|&b| b) {
+                return Err(Error::new());
+            }
+        }
+        Ok(())
     }
 }
 
@@ -259,6 +338,45 @@ impl<M> VerifyingKeyLen for Shake<U32, M> {
 mod tests {
     use crate::*;
     use hybrid_array::Array;
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_each_per_item_and_oversized_ctx() {
+        fn check_each<P: ParameterSet + VerifyingKeyLen>() {
+            let mut rng = rand::rng();
+            let n = 18;
+            let sks: alloc::vec::Vec<_> = (0..n).map(|_| SigningKey::<P>::new(&mut rng)).collect();
+            let vks: alloc::vec::Vec<_> = sks.iter().map(SigningKey::verifying_key).collect();
+            let msgs: alloc::vec::Vec<_> = (0..n).map(|i| [i as u8; 19]).collect();
+            let sigs: alloc::vec::Vec<_> = sks
+                .iter()
+                .zip(&msgs)
+                .map(|(sk, m)| sk.try_sign_with_context(m, b"ctx", None).unwrap())
+                .collect();
+
+            let over_ctx = [0u8; 256];
+            let mut items: alloc::vec::Vec<(&VerifyingKey<P>, &[u8], &[u8], &Signature<P>)> = (0..n)
+                .map(|i| (&vks[i], msgs[i].as_slice(), &b"ctx"[..], &sigs[i]))
+                .collect();
+            items[1].0 = &vks[0]; // wrong vk
+            items[3].1 = &msgs[0]; // wrong msg
+            items[5].2 = &over_ctx; // oversized ctx -> only item 5 false
+            items[7].2 = b"bad"; // wrong ctx
+            items[16].3 = &sigs[0]; // wrong sig in second group of 16
+
+            let mut ok = alloc::vec![false; n];
+            VerifyingKey::<P>::verify_batch_each_with_context(&items, &mut ok);
+            for (i, &(vk, msg, ctx, sig)) in items.iter().enumerate() {
+                let expected = vk.try_verify_with_context(msg, ctx, sig).is_ok();
+                assert_eq!(ok[i], expected, "mismatch at i={i}");
+            }
+            assert!(!ok[1] && !ok[3] && !ok[5] && !ok[7] && !ok[16]);
+            assert!(ok[0] && ok[2] && ok[4] && ok[6] && ok[8] && ok[17]);
+        }
+        check_each::<Shake128s>();
+        check_each::<Shake128f>();
+        check_each::<Sha2_128f>();
+    }
     use signature::*;
 
     #[test]
@@ -269,5 +387,108 @@ mod tests {
         let vk_bytes: Array<u8, _> = (&vk).into();
         let vk2 = VerifyingKey::<Shake128f>::try_from(vk_bytes.as_slice()).unwrap();
         assert_eq!(vk, vk2);
+    }
+
+    #[cfg(feature = "alloc")]
+    fn test_verify_batch_param<P: ParameterSet>() {
+        use alloc::vec::Vec;
+
+        let mut rng = rand::rng();
+        let keys: Vec<_> = (0..4).map(|_| SigningKey::<P>::new(&mut rng)).collect();
+        let vks: Vec<_> = keys.iter().map(Keypair::verifying_key).collect();
+        let msgs: [&[u8]; 4] = [b"msg 0", b"msg 1", b"msg 2", b"msg 3"];
+        let sigs: Vec<_> = keys
+            .iter()
+            .zip(msgs)
+            .map(|(sk, m)| sk.try_sign(m).unwrap())
+            .collect();
+
+        // Empty and single-item batches
+        assert!(VerifyingKey::<P>::verify_batch(&[]).is_ok());
+        assert!(VerifyingKey::<P>::verify_batch(&[(&vks[0], msgs[0], &sigs[0])]).is_ok());
+
+        // Valid mixed-key batch
+        let batch: Vec<_> = (0..4).map(|i| (&vks[i], msgs[i], &sigs[i])).collect();
+        assert!(VerifyingKey::<P>::verify_batch(&batch).is_ok());
+
+        // Wrong message in one slot must fail
+        let mut bad_msg = batch.clone();
+        bad_msg[2].1 = b"tampered";
+        assert!(VerifyingKey::<P>::verify_batch(&bad_msg).is_err());
+
+        // Wrong verifying key in one slot must fail
+        let mut bad_vk = batch.clone();
+        bad_vk[1].0 = &vks[0];
+        assert!(VerifyingKey::<P>::verify_batch(&bad_vk).is_err());
+
+        // Swapped signature in one slot must fail
+        let mut bad_sig = batch;
+        bad_sig[3].2 = &sigs[0];
+        assert!(VerifyingKey::<P>::verify_batch(&bad_sig).is_err());
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_shake128f() {
+        test_verify_batch_param::<Shake128f>();
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_shake128s() {
+        test_verify_batch_param::<Shake128s>();
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_shake192f() {
+        test_verify_batch_param::<Shake192f>();
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_shake256f() {
+        test_verify_batch_param::<Shake256f>();
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_sha2_128f() {
+        test_verify_batch_param::<Sha2_128f>();
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn test_verify_batch_with_context() {
+        let mut rng = rand::rng();
+        let sk1 = SigningKey::<Shake128f>::new(&mut rng);
+        let sk2 = SigningKey::<Shake128f>::new(&mut rng);
+        let vk1 = sk1.verifying_key();
+        let vk2 = sk2.verifying_key();
+        let sig1 = sk1.try_sign_with_context(b"a", b"ctx1", None).unwrap();
+        let sig2 = sk2.try_sign_with_context(b"b", b"ctx2", None).unwrap();
+
+        assert!(
+            VerifyingKey::<Shake128f>::verify_batch_with_context(&[
+                (&vk1, b"a", b"ctx1", &sig1),
+                (&vk2, b"b", b"ctx2", &sig2),
+            ])
+            .is_ok()
+        );
+        assert!(
+            VerifyingKey::<Shake128f>::verify_batch_with_context(&[
+                (&vk1, b"a", b"ctx1", &sig1),
+                (&vk2, b"b", b"wrong", &sig2),
+            ])
+            .is_err()
+        );
+        let too_long = [0u8; 256];
+        assert!(
+            VerifyingKey::<Shake128f>::verify_batch_with_context(&[
+                (&vk1, b"a", &too_long, &sig1),
+                (&vk2, b"b", b"ctx2", &sig2),
+            ])
+            .is_err()
+        );
     }
 }
