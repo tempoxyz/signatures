@@ -14,7 +14,7 @@ pub use shake::*;
 
 use crate::{
     PkSeed, SkPrf, SkSeed,
-    address::{Address, WotsHash, WotsPrf},
+    address::{Address, WotsHash},
 };
 
 /// Children of a node in a batch of `H` calls. When climbing an authentication
@@ -37,9 +37,9 @@ impl<'a, N: ArraySize> HInput<'a, N> {
 }
 
 /// A trait specifying the hash functions described in FIPS-205 section 10
-pub(crate) trait HashSuite: Sized + Clone + Debug {
-    type N: ArraySize + Debug + Clone + PartialEq + Eq;
-    type M: ArraySize + Debug + Clone + PartialEq + Eq;
+pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
+    type N: ArraySize + Debug + Clone + PartialEq + Eq + Send + Sync;
+    type M: ArraySize + Debug + Clone + PartialEq + Eq + Send + Sync;
 
     /// Instantiates the hash suite.
     fn new_from_pk_seed(pk_seed: &PkSeed<Self::N>) -> Self;
@@ -82,23 +82,6 @@ pub(crate) trait HashSuite: Sized + Clone + Debug {
     /// Hash function that takes an N-byte input to an N-byte output
     /// Used for the WOTS+ chain function
     fn f(&self, adrs: &impl Address, m: &Array<u8, Self::N>) -> Array<u8, Self::N>;
-
-    /// Computes the secret values of a WOTS+ key: `out[i]` is `prf_sk` under `adrs` with its
-    /// chain address set to `i`.
-    /// May be reimplemented to compute several values in parallel.
-    fn prf_sk_chains(
-        &self,
-        sk_seed: &SkSeed<Self::N>,
-        adrs: &WotsPrf,
-        out: &mut [Array<u8, Self::N>],
-    ) {
-        let mut adrs = adrs.clone();
-        for (i, out) in out.iter_mut().enumerate() {
-            adrs.chain_adrs
-                .set(i.try_into().expect("i is less than 2^32"));
-            *out = self.prf_sk(sk_seed, &adrs);
-        }
-    }
 
     /// Whether to buffer small FORS subtrees for parallel hashing during signing.
     fn batch_fors_subtrees(&self) -> bool {
@@ -154,22 +137,87 @@ pub(crate) trait HashSuite: Sized + Clone + Debug {
 
     /// The WOTS+ chaining function (FIPS-205 Algorithm 4) applied to many chains: `vals[i]` is
     /// replaced by the result of applying `f` to it `steps[i]` times, starting at hash address
-    /// `start[i]`, under `adrs` with its chain address set to `i`.
+    /// `start[i]`, under `adrs` after `at(&mut adrs, i)`.
     /// May be reimplemented to advance several chains in parallel.
     fn f_chains(
         &self,
         adrs: &WotsHash,
+        at: impl Fn(&mut WotsHash, usize),
         vals: &mut [Array<u8, Self::N>],
         start: &[u32],
         steps: &[u32],
     ) {
-        let mut adrs = adrs.clone();
         for (i, val) in vals.iter_mut().enumerate() {
-            adrs.chain_adrs
-                .set(i.try_into().expect("i is less than 2^32"));
+            let mut adrs = adrs.clone();
+            at(&mut adrs, i);
             for j in start[i]..start[i] + steps[i] {
                 adrs.hash_adrs.set(j);
                 *val = self.f(&adrs, val);
+            }
+        }
+    }
+
+    /// Batched `f` across independent `PK.seed`s and addresses, in place.
+    #[cfg(feature = "alloc")]
+    fn batch_f<A: Address>(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[A],
+        vals: &mut [Array<u8, Self::N>],
+    ) {
+        for ((pk_seed, adrs), val) in pk_seeds.iter().zip(adrs).zip(vals) {
+            let suite = Self::new_from_pk_seed(pk_seed);
+            *val = suite.f(adrs, val);
+        }
+    }
+
+    /// Batched `h` across independent `PK.seed`s and addresses.
+    #[cfg(feature = "alloc")]
+    fn batch_h<A: Address>(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[A],
+        pairs: &[Array<u8, Self::N>],
+        out: &mut [Array<u8, Self::N>],
+    ) {
+        for (((pk_seed, adrs), pair), out) in pk_seeds
+            .iter()
+            .zip(adrs)
+            .zip(pairs.chunks_exact(2))
+            .zip(out)
+        {
+            let suite = Self::new_from_pk_seed(pk_seed);
+            *out = suite.h(adrs, &pair[0], &pair[1]);
+        }
+    }
+
+    /// Batched `t` across independent `PK.seed`s and addresses.
+    #[cfg(feature = "alloc")]
+    fn batch_t<A: Address, L: ArraySize>(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[A],
+        vals: &[Array<Array<u8, Self::N>, L>],
+        out: &mut [Array<u8, Self::N>],
+    ) {
+        for (((pk_seed, adrs), val), out) in pk_seeds.iter().zip(adrs).zip(vals).zip(out) {
+            let suite = Self::new_from_pk_seed(pk_seed);
+            *out = suite.t(adrs, val);
+        }
+    }
+
+    /// Batched WOTS+ chaining across independent `PK.seed`s and addresses.
+    #[cfg(feature = "alloc")]
+    fn batch_f_chains(
+        pk_seeds: &[&PkSeed<Self::N>],
+        adrs: &[WotsHash],
+        vals: &mut [Array<u8, Self::N>],
+        start: &[u32],
+        steps: &[u32],
+    ) {
+        for i in 0..vals.len() {
+            let suite = Self::new_from_pk_seed(pk_seeds[i]);
+            let mut a = adrs[i].clone();
+            for j in start[i]..start[i] + steps[i] {
+                a.hash_adrs.set(j);
+                vals[i] = suite.f(&a, &vals[i]);
             }
         }
     }

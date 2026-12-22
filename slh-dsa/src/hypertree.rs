@@ -8,7 +8,7 @@ use hybrid_array::{Array, ArraySize};
 use typenum::Unsigned;
 
 #[derive(Clone, Debug)]
-pub(crate) struct HypertreeSig<P: HypertreeParams>(Array<XmssSig<P>, P::D>);
+pub(crate) struct HypertreeSig<P: HypertreeParams>(pub(crate) Array<XmssSig<P>, P::D>);
 
 impl<P: HypertreeParams> PartialEq for HypertreeSig<P> {
     fn eq(&self, other: &Self) -> bool {
@@ -61,6 +61,7 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
     type D: ArraySize + Debug + Eq;
     type H: ArraySize; // HPrime * D
 
+    #[cfg(any(not(feature = "parallel"), test))]
     fn ht_sign(
         &self,
         m: &Array<u8, Self::N>,
@@ -101,6 +102,40 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
         }
         // TODO: Validate that these clones get optimized away
         HypertreeSig(sig.iter().cloned().map(Option::unwrap).collect())
+    }
+
+    /// Computes a hypertree signature using precomputed per-layer XMSS authentication paths.
+    #[cfg(feature = "parallel")]
+    #[allow(clippy::type_complexity)]
+    fn ht_sign_with_auth(
+        &self,
+        m: &Array<u8, Self::N>,
+        sk_seed: &SkSeed<Self::N>,
+        layer_coords: &[(u64, u32)],
+        auths: Array<Array<Array<u8, Self::N>, Self::HPrime>, Self::D>,
+    ) -> HypertreeSig<Self> {
+        let mut sig = Array::<Option<XmssSig<Self>>, Self::D>::default();
+        let mut root = m.clone();
+
+        for (j, (&(idx_tree, idx_leaf), auth)) in layer_coords.iter().zip(auths).enumerate() {
+            let mut adrs = WotsHash::default();
+            adrs.layer_adrs
+                .set(u32::try_from(j).expect("layer fits in u32"));
+            adrs.tree_adrs_low.set(idx_tree);
+            adrs.key_pair_adrs.set(idx_leaf);
+
+            let wots_sig = self.wots_sign(&root, sk_seed, &adrs);
+            let xmss_sig = XmssSig {
+                sig: wots_sig,
+                auth,
+            };
+            if j + 1 < Self::D::USIZE {
+                root = self.xmss_pk_from_sig(idx_leaf, &xmss_sig, &root, &adrs);
+            }
+            sig[j] = Some(xmss_sig);
+        }
+
+        HypertreeSig(sig.into_iter().map(Option::unwrap).collect())
     }
 
     fn ht_verify(
