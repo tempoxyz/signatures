@@ -51,18 +51,17 @@ fn use_hint<TwoGamma2: Unsigned>(h: bool, r: Elem) -> Elem {
     ))
 }
 
-/// Returns whether `w0 - cs2 + ct0` leaves `(-gamma2, gamma2]`, or equals `-gamma2` with a
-/// nonzero `w1`, per coefficient. Out of line to keep its arrays off the signer's stack.
-#[inline(never)]
-fn hint_from_low_bits<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
+#[inline(always)]
+fn hint_from_low_bits_inline<TwoGamma2: Unsigned>(
+    low: &Polynomial,
+    w1: &Polynomial,
+) -> Array<bool, U256> {
     let gamma2 = TwoGamma2::U32 >> 1;
     let minus_gamma2 = BaseField::Q - gamma2;
-    // 1 where `low` stands for a value above `gamma2` or below `-gamma2`.
     let mut outside: [u32; 256] = core::array::from_fn(|j| {
         let x = low.0[j].0;
         (gamma2.wrapping_sub(x) & x.wrapping_sub(minus_gamma2)) >> 31
     });
-    // 1 where `low` is `-gamma2` and `w1` is not zero.
     let mut edge: [u32; 256] = core::array::from_fn(|j| {
         let is_edge = (low.0[j].0 ^ minus_gamma2).wrapping_sub(1);
         (is_edge & w1.0[j].0.wrapping_neg()) >> 31
@@ -70,6 +69,23 @@ fn hint_from_low_bits<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) ->
     core::hint::black_box(&mut outside);
     core::hint::black_box(&mut edge);
     Array::from_fn(|j| outside[j] | edge[j] == 1)
+}
+
+/// Returns whether `w0 - cs2 + ct0` leaves `(-gamma2, gamma2]`, or equals `-gamma2` with a
+/// nonzero `w1`, per coefficient. Out of line to keep its arrays off the signer's stack.
+#[inline(never)]
+fn hint_from_low_bits<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
+            hint_from_low_bits_inline::<TwoGamma2>(low, w1)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        return unsafe { avx2::<TwoGamma2>(low, w1) };
+    }
+    hint_from_low_bits_inline::<TwoGamma2>(low, w1)
 }
 
 /// Algorithm 39 `MakeHint` per coefficient. Test reference for [`hint_from_low_bits`].
