@@ -226,6 +226,212 @@ fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize, const 
     }
 }
 
+/// Co-schedules `tr = SHAKE256(enc, 64)` in lane 0 alongside `ExpandA` (`RejNtt`) entries in
+/// lanes `1..W` whenever the Keccak backend permutes at least 2 states at once.
+pub(super) fn expand_a_and_hash_tr<'a>(
+    rho: &'a [u8],
+    enc: &'a [u8],
+    entries: impl Iterator<Item = Entry<'a>>,
+) -> [u8; 64] {
+    struct CoSched<'r, 'a, I> {
+        rho: &'a [u8],
+        enc: &'a [u8],
+        entries: I,
+        tr: &'r mut [u8; 64],
+    }
+
+    /// Absorbs one 136-byte SHAKE256 block of `enc` into lane 0 of `lanes`, returning `true`
+    /// if that block was the final padded block.
+    #[inline]
+    fn absorb_tr_block<B: Backend>(
+        lanes: &mut ParLanes1600<B>,
+        enc: &[u8],
+        offset: &mut usize,
+    ) -> bool {
+        let rem = enc.len() - *offset;
+        if rem >= SHAKE256_RATE {
+            let chunk = &enc[*offset..*offset + SHAKE256_RATE];
+            for (word_slot, bytes) in lanes.iter_mut().zip(chunk.as_chunks::<8>().0) {
+                word_slot[0] ^= u64::from_le_bytes(*bytes);
+            }
+            *offset += SHAKE256_RATE;
+            false
+        } else {
+            let mut block = [0u8; SHAKE256_RATE];
+            block[..rem].copy_from_slice(&enc[*offset..]);
+            block[rem] = 0x1f;
+            block[SHAKE256_RATE - 1] ^= 0x80;
+            for (word_slot, bytes) in lanes.iter_mut().zip(block.as_chunks::<8>().0) {
+                word_slot[0] ^= u64::from_le_bytes(*bytes);
+            }
+            *offset = enc.len();
+            true
+        }
+    }
+
+    impl<'a, I: Iterator<Item = Entry<'a>>> BackendClosure for CoSched<'_, 'a, I> {
+        fn call_once<B: Backend>(mut self) {
+            let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
+            if width < 2 || self.rho.len() + 2 >= SHAKE128_RATE {
+                let mut h = crate::crypto::H::default().absorb(self.enc);
+                let tr: crate::B64 = h.squeeze_new();
+                *self.tr = tr.into();
+                for entry in self.entries {
+                    RejNtt::sample(self.rho, entry);
+                }
+                return;
+            }
+
+            let permute = B::get_par_f1600_lanes();
+            let mut tr_state = [0u64; 25];
+            let mut tr_offset = 0usize;
+            let mut tr_done = false;
+
+            // Precompute shared SHAKE128 seed+padding words for ExpandA lanes.
+            let mut seed_block = [0u8; 200];
+            seed_block[..self.rho.len()].copy_from_slice(self.rho);
+            seed_block[self.rho.len() + 2] = 0x1f;
+            seed_block[SHAKE128_RATE - 1] ^= 0x80;
+            let shared_words: [u64; 21] = core::array::from_fn(|i| {
+                u64::from_le_bytes(core::array::from_fn(|j| seed_block[8 * i + j]))
+            });
+
+            // Phase 1: co-schedule lane 0 (tr) with lanes 1..width (ExpandA).
+            while !tr_done {
+                let mut batch: Batch<'_, B> = Array::from_fn(|lane| {
+                    if lane == 0 {
+                        None
+                    } else {
+                        self.entries.next()
+                    }
+                });
+                let any_a = batch.iter().skip(1).any(Option::is_some);
+                if !any_a {
+                    break;
+                }
+
+                let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
+                // Load running tr state into lane 0.
+                for (w, &val) in tr_state.iter().enumerate() {
+                    lanes[w][0] = val;
+                }
+                // Load ExpandA seed + nonce into lanes 1..width.
+                for (w, &val) in shared_words.iter().enumerate() {
+                    for slot in lanes[w].iter_mut().skip(1) {
+                        *slot = val;
+                    }
+                }
+                for (lane, entry) in batch.iter().enumerate().skip(1) {
+                    let nonce = entry.as_ref().map_or([0; 2], |(_, nonce)| *nonce);
+                    for (i, byte) in (self.rho.len()..).zip(nonce) {
+                        lanes[i >> 3][lane] ^= u64::from(byte) << ((i & 7) << 3);
+                    }
+                }
+
+                let mut counts: Array<usize, B::ParLanesSize1600> =
+                    Array::from_fn(|lane| if batch[lane].is_some() { 0 } else { 256 });
+                let mut buf = [0u8; SHAKE128_RATE + 8];
+                let words_per_block = SHAKE128_RATE >> 3;
+
+                loop {
+                    let mut active_mask = 0u64;
+                    for (lane, &n) in counts.iter().enumerate().skip(1) {
+                        if n < 256 {
+                            active_mask |= 1u64 << lane;
+                        }
+                    }
+                    if active_mask == 0 {
+                        break;
+                    }
+
+                    let tr_finishing = if !tr_done {
+                        absorb_tr_block::<B>(&mut lanes, self.enc, &mut tr_offset)
+                    } else {
+                        false
+                    };
+
+                    permute(&mut lanes);
+
+                    if tr_finishing {
+                        for (dst, word_lane) in
+                            self.tr.as_chunks_mut::<8>().0.iter_mut().zip(&lanes[..8])
+                        {
+                            *dst = word_lane[0].to_le_bytes();
+                        }
+                        tr_done = true;
+                    }
+
+                    for lane in 1..width {
+                        if (active_mask >> lane) & 1 == 0 {
+                            continue;
+                        }
+                        for (dst, word_lane) in buf[..SHAKE128_RATE]
+                            .as_chunks_mut::<8>()
+                            .0
+                            .iter_mut()
+                            .zip(&lanes[..words_per_block])
+                        {
+                            *dst = word_lane[lane].to_le_bytes();
+                        }
+                        if let Some((coeffs, _)) = &mut batch[lane] {
+                            counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
+                        }
+                    }
+                }
+
+                if !tr_done {
+                    for (w, slot) in tr_state.iter_mut().enumerate() {
+                        *slot = lanes[w][0];
+                    }
+                }
+            }
+
+            // Finish any remaining tr blocks if ExpandA ran out first.
+            if !tr_done {
+                let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
+                for (w, &val) in tr_state.iter().enumerate() {
+                    lanes[w][0] = val;
+                }
+                loop {
+                    let finishing = absorb_tr_block::<B>(&mut lanes, self.enc, &mut tr_offset);
+                    permute(&mut lanes);
+                    if finishing {
+                        for (dst, word_lane) in
+                            self.tr.as_chunks_mut::<8>().0.iter_mut().zip(&lanes[..8])
+                        {
+                            *dst = word_lane[0].to_le_bytes();
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // Phase 2: drain remaining ExpandA entries using all W lanes.
+            loop {
+                let mut batch: Batch<'_, B> = Array::from_fn(|_| self.entries.next());
+                match batch.as_mut_slice() {
+                    [] | [None, ..] => break,
+                    [Some(_), Some(_), ..] => RejNtt::sample_batch::<B>(self.rho, &mut batch),
+                    _ => {
+                        for entry in batch.iter_mut().filter_map(Option::take) {
+                            RejNtt::sample(self.rho, entry);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut tr = [0u8; 64];
+    Keccak::new().with_backend(CoSched {
+        rho,
+        enc,
+        entries: entries.fuse(),
+        tr: &mut tr,
+    });
+    tr
+}
+
 /// Algorithm 30 `RejNTTPoly`, with the nonce `[s, r]`.
 pub(super) struct RejNtt;
 
