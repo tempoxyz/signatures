@@ -34,6 +34,14 @@ cpufeatures::new!(avx2_cpuid, "avx2");
 /// Whether the CPU supports AVX2.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 pub(crate) fn has_avx2() -> bool {
+    #[cfg(feature = "cpu-features-env")]
+    if let Ok(v) = std::env::var("MLDSA_CPU_FEATURES") {
+        match v.trim().to_ascii_lowercase().as_str() {
+            "scalar" | "soft" | "none" => return false,
+            "avx2" => return avx2_cpuid::get(),
+            _ => {}
+        }
+    }
     avx2_cpuid::get()
 }
 

@@ -42,6 +42,8 @@
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
+#[cfg(feature = "cpu-features-env")]
+extern crate std;
 
 #[cfg(feature = "pkcs8")]
 pub mod pkcs8;
