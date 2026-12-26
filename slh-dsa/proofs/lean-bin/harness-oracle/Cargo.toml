@@ -1,0 +1,11 @@
+[package]
+name = "harness-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Host-side test oracle: the harness's stdin protocol over the same `slhdsa` crate, with std I/O.
+[dependencies]
+slhdsa = { path = "../../rust", default-features = false }
+
+[workspace]

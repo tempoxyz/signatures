@@ -1,0 +1,46 @@
+{
+  "elf_sha256": "8433233d8b192209fd73adc87e938a1df391f4dca3d3c196a46d28e1db32cc7c",
+  "load_sha256": "f7d67a0c4fd21fd3c5e79c9cc5962698687ef85d42c615c7016b7b8a2fe397bd",
+  "symbols": {
+    "mldsa_butterfly": {
+      "symbol_addr": "0x2012c0",
+      "code_bytes": 73,
+      "code_sha256": "5aa75b2cd93cf92cb8b206a7bbdc9b1bef57a08208fe5b0ce4c70778cd6f8c6f"
+    },
+    "mldsa_high_bits_44": {
+      "symbol_addr": "0x201310",
+      "code_bytes": 35,
+      "code_sha256": "ac83725e7e3271cdf653c3798e3078910ba3dbdd8382b698c3e1542254f8d48a"
+    },
+    "mldsa_high_bits_6587": {
+      "symbol_addr": "0x201340",
+      "code_bytes": 25,
+      "code_sha256": "faf420c1473c59c0ed3c87f171ee94358b3c3c40ae594d0b5081ec86919c0c47"
+    },
+    "mldsa_use_hint_44": {
+      "symbol_addr": "0x201490",
+      "code_bytes": 90,
+      "code_sha256": "d42d78c152ea90d254fea49863e5b43e5701d334ec49d20667659db4c8d20b74"
+    },
+    "mldsa_use_hint_6587": {
+      "symbol_addr": "0x2014f0",
+      "code_bytes": 82,
+      "code_sha256": "3d8d2b3b9cf04bdcdbda767c04eedd23a969d9fdf3aa86208f3005add2c85536"
+    },
+    "mldsa_mod_plus_minus": {
+      "symbol_addr": "0x201360",
+      "code_bytes": 69,
+      "code_sha256": "62d4a26f4050a20012be7e07da602e2ceb6d193b5a6d245a318af0cbbaf1e1de"
+    },
+    "mldsa_power2round": {
+      "symbol_addr": "0x201460",
+      "code_bytes": 40,
+      "code_sha256": "82c3bd7e87a052eed2fdce4815cbe215ca2ecb68b06d6bb75affa42a264d7b3c"
+    },
+    "mldsa_norm_reaches": {
+      "symbol_addr": "0x2013b0",
+      "code_bytes": 17,
+      "code_sha256": "dcd26b64a499fc705682a34be1b4d0a0973065bb38cbdfc1845cf156d3636dfc"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "elf": "fixture/target/x86_64-unknown-linux-gnu/release/slhdsa-harness",
+  "load_sha256": "28c8f617ebac568aa9efa4ab201d49077952801d2eeff28323c04befad97032a",
+  "functions": [
+    {
+      "lean": "permute",
+      "symbol": "_RNvNtCs_6slhdsa8shake2567permute",
+      "addr": "0x21a3c0",
+      "bytes": 1382,
+      "sha256": "1df04473fb7be9f02434604aee815ec70771e7c344b8453d3b8d91fd74a3a215",
+      "instructions": 348
+    },
+    {
+      "lean": "finish",
+      "symbol": "_RNvMNtCs_6slhdsa8shake256NtB2_6Sponge6finish",
+      "addr": "0x21a930",
+      "bytes": 162,
+      "sha256": "450f3b72b74d463c975051797e95e50232cdfcbfeafc05cc99c2215c606d7a62",
+      "instructions": 50
+    },
+    {
+      "lean": "bcmp",
+      "symbol": "bcmp",
+      "addr": "0x205960",
+      "bytes": 45,
+      "sha256": "646eb1d702193202946033d255387f72756c690b3c47e20bb1373672a92dca1b",
+      "instructions": 16
+    },
+    {
+      "lean": "memcmp",
+      "symbol": "memcmp",
+      "addr": "0x226d98",
+      "bytes": 5,
+      "sha256": "fd44c92c2d7b4ab335e2179308c197b01ac1d1e6f34a16aa3dad99b29297cd8e",
+      "instructions": 1
+    },
+    {
+      "lean": "memcpy",
+      "symbol": "memcpy",
+      "addr": "0x205990",
+      "bytes": 114,
+      "sha256": "0fe045729fa8021291d51549171482a3cf69542e70338bdcbaee7850e8ad821f",
+      "instructions": 34
+    },
+    {
+      "lean": "memset",
+      "symbol": "memset",
+      "addr": "0x205a10",
+      "bytes": 109,
+      "sha256": "a3fc17b3fe9eeff4713c8b483e35d3749e20fadd8156a75fd050a87b2984e87f",
+      "instructions": 33
+    }
+  ],
+  "rc_addr": "0x200b20",
+  "rc_bytes": 192,
+  "rc_sha256": "f8e6964adffc257265537256d21e93496a17b9271dc5d64f40869eeeaaff6fbb",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "janus_rev": "119fcccaf1e89c5599a0507948c2ff8a45bd4e47"
+}

@@ -1,0 +1,10 @@
+name = "awslc_slhdsa_x86"
+version = "0.1.0"
+defaultTargets = ["AwslcSlhDsaX86"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "AwslcSlhDsaX86"

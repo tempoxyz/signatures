@@ -1,0 +1,34 @@
+name = "slhdsa"
+defaultTargets = ["Slhdsa"]
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "Slhdsa"
+
+[[lean_lib]]
+name = "Spec"
+
+[[lean_lib]]
+name = "ProofCommon"
+
+[[lean_lib]]
+name = "Ct"
+
+[[lean_exe]]
+name = "spectest"
+root = "SpecTest"
+
+[[lean_lib]]
+name = "Facade"
+
+[[lean_lib]]
+name = "Platform"
+
+[[lean_lib]]
+name = "Avx2"
+
+[[lean_lib]]
+name = "Shani"

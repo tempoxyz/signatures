@@ -1,0 +1,201 @@
+From 3cc8e10966b29c4a99714e3ff7a84cd78c3b13d9 Mon Sep 17 00:00:00 2001
+From: alpharush <87383155+0xalpharush@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 20:02:47 +0000
+Subject: [PATCH] feat(mono): add array_from_fn, array Clone, iter adapters,
+ and const-generic AVX2 shift builtins
+
+---
+ backends/lean/Aeneas/Std/Mono.lean | 57 +++++++++++++++++++++++
+ src/PrePasses.ml                   | 75 ++++++++++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml  |  8 ++++
+ 3 files changed, 140 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index 4806b22c..3f571a30 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -7,7 +7,9 @@ public import Aeneas.Std.RangeIter
+ public import Aeneas.Std.Ctutils
+ public import Aeneas.Std.Scalar
+ public import Aeneas.Std.Core
++public import Aeneas.Std.CoreArch.Simd
+ 
++set_option linter.internalConstructors false
+ @[expose] public section
+ 
+ namespace Aeneas.Std.Mono
+@@ -386,4 +388,59 @@ def ha_index_mut_usize {T : Type u} {N : Usize} (a : Array T N) (i : Usize) :
+     Result (T × (T → Array T N)) :=
+   Array.index_mut_usize a i
+ 
++class MonoFromFn (F : Type u) (T : outParam (Type v)) (N : outParam Usize) where
++  from_fn : F → Result (Array T N)
++
++def array_from_fn {F : Type u} {T : Type v} {N : Usize} [MonoFromFn F T N] (f : F) :
++    Result (Array T N) :=
++  MonoFromFn.from_fn f
++
++def iter_zip_mut {A B : Type _} (a : A) (b : B) :
++    Result ((core.iter.adapters.zip.Zip A B) ×
++      (core.iter.adapters.zip.Zip A B → A × B) ×
++      (core.iter.adapters.zip.Zip A B → A × B)) :=
++  ok ({ fst := a, snd := b }, fun z => (z.fst, b), fun z => (a, z.snd))
++
++def iter_take_mut {I : Type _} (self : I) (n : Usize) :
++    Result ((core.iter.adapters.take.Take I) × (core.iter.adapters.take.Take I → I)) :=
++  ok ({ iter := self, n := n }, fun t => t.iter)
++
++def iter_enumerate_mut {I : Type _} (self : I) :
++    Result ((core.iter.adapters.enumerate.Enumerate I) ×
++      (core.iter.adapters.enumerate.Enumerate I → I)) :=
++  ok ({ iter := self, count := 0#usize }, fun e => e.iter)
++
++def iter_enumerate {I : Type _} (self : I) :
++    Result (core.iter.adapters.enumerate.Enumerate I) :=
++  ok { iter := self, count := 0#usize }
++
++def lane32 (v : BitVec 256) (i : Nat) : BitVec 32 := (v >>> (i * 32)).truncate 32
++def lane64 (v : BitVec 256) (i : Nat) : BitVec 64 := (v >>> (i * 64)).truncate 64
++def pack32 (l0 l1 l2 l3 l4 l5 l6 l7 : BitVec 32) : BitVec 256 :=
++  (((((((l7 ++ l6) ++ l5) ++ l4) ++ l3) ++ l2) ++ l1) ++ l0)
++def pack64 (l0 l1 l2 l3 : BitVec 64) : BitVec 256 :=
++  (((l3 ++ l2) ++ l1) ++ l0)
++
++def mm256_slli_epi32_23 (a : CoreArch.core.core_arch.x86.__m256i) :
++    Result CoreArch.core.core_arch.x86.__m256i :=
++  ok ⟨pack32
++    (lane32 a.bits 0 <<< 23) (lane32 a.bits 1 <<< 23)
++    (lane32 a.bits 2 <<< 23) (lane32 a.bits 3 <<< 23)
++    (lane32 a.bits 4 <<< 23) (lane32 a.bits 5 <<< 23)
++    (lane32 a.bits 6 <<< 23) (lane32 a.bits 7 <<< 23)⟩
++
++def mm256_slli_epi32_13 (a : CoreArch.core.core_arch.x86.__m256i) :
++    Result CoreArch.core.core_arch.x86.__m256i :=
++  ok ⟨pack32
++    (lane32 a.bits 0 <<< 13) (lane32 a.bits 1 <<< 13)
++    (lane32 a.bits 2 <<< 13) (lane32 a.bits 3 <<< 13)
++    (lane32 a.bits 4 <<< 13) (lane32 a.bits 5 <<< 13)
++    (lane32 a.bits 6 <<< 13) (lane32 a.bits 7 <<< 13)⟩
++
++def mm256_srli_epi64_32 (a : CoreArch.core.core_arch.x86.__m256i) :
++    Result CoreArch.core.core_arch.x86.__m256i :=
++  ok ⟨pack64
++    (lane64 a.bits 0 >>> 32) (lane64 a.bits 1 >>> 32)
++    (lane64 a.bits 2 >>> 32) (lane64 a.bits 3 >>> 32)⟩
++
+ end Aeneas.Std.Mono
+diff --git a/src/PrePasses.ml b/src/PrePasses.ml
+index 9a173429..a8fa877a 100644
+--- a/src/PrePasses.ml
++++ b/src/PrePasses.ml
+@@ -4669,6 +4669,22 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+         :: PeImpl _
+         :: PeIdent ("last_chunk", _)
+         :: _ -> Some "slice_last_chunk"
++      (* core::array::{core::clone::Clone}::clone *)
++      | PeIdent ("core", _)
++        :: PeIdent ("array", _)
++        :: PeImpl (ImplElemTrait tid)
++        :: PeIdent ("clone", _)
++        :: _
++        when trait_decl_path tid = Some [ "core"; "clone"; "Clone" ] ->
++          Some "ha_clone"
++      | PeIdent ("core", _)
++        :: PeIdent ("array", _)
++        :: PeIdent (_, _)
++        :: PeImpl (ImplElemTrait tid)
++        :: PeIdent ("clone", _)
++        :: _
++        when trait_decl_path tid = Some [ "core"; "clone"; "Clone" ] ->
++          Some "ha_clone"
+       (* core::array::{core::default::Default}::default *)
+       | PeIdent ("core", _)
+         :: PeIdent ("array", _)
+@@ -4696,6 +4712,65 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+         :: PeIdent ("panicking", _)
+         :: PeIdent ("assert_failed", _)
+         :: _ -> Some "assert_failed"
++      (* core::array::from_fn *)
++      | PeIdent ("core", _)
++        :: PeIdent ("array", _)
++        :: PeIdent ("from_fn", _)
++        :: _ -> Some "array_from_fn"
++      (* core::iter::traits::iterator::Iterator::{zip, take, enumerate} *)
++      | PeIdent ("core", _)
++        :: PeIdent ("iter", _)
++        :: PeIdent ("traits", _)
++        :: PeIdent ("iterator", _)
++        :: PeIdent ("Iterator", _)
++        :: PeIdent ("zip", _)
++        :: _ -> Some "iter_zip_mut"
++      | PeIdent ("core", _)
++        :: PeIdent ("iter", _)
++        :: PeIdent ("traits", _)
++        :: PeIdent ("iterator", _)
++        :: PeIdent ("Iterator", _)
++        :: PeIdent ("take", _)
++        :: _ -> Some "iter_take_mut"
++      | PeIdent ("core", _)
++        :: PeIdent ("iter", _)
++        :: PeIdent ("traits", _)
++        :: PeIdent ("iterator", _)
++        :: PeIdent ("Iterator", _)
++        :: PeIdent ("enumerate", _)
++        :: _ -> (
++          match f.signature.inputs with
++          | [ TAdt { id = tid; _ } ] ->
++              let is_mut_iter =
++                match TypeDeclId.Map.find_opt tid crate.type_decls with
++                | Some td -> (
++                    match td.item_meta.name with
++                    | PeIdent ("core", _) :: PeIdent ("slice", _) :: PeIdent ("iter", _) :: PeIdent (n, _) :: _
++                      when n = "IterMut" || n = "ChunksExactMut" || n = "ChunksMut" -> true
++                    | _ -> false)
++                | None -> false
++              in
++              if is_mut_iter then Some "iter_enumerate_mut" else Some "iter_enumerate"
++          | _ -> Some "iter_enumerate")
++      (* core::core_arch::x86::avx2 const-generic shifts *)
++      | PeIdent ("core", _)
++        :: PeIdent ("core_arch", _)
++        :: PeIdent ("x86", _)
++        :: PeIdent ("avx2", _)
++        :: PeIdent ("_mm256_slli_epi32", _)
++        :: PeInstantiated { binder_value = { const_generics = [ { kind = CInteger (SignedInteger (_, z)); _ } ]; _ }; _ }
++        :: _ ->
++          if Z.to_int z = 23 then Some "mm256_slli_epi32_23"
++          else if Z.to_int z = 13 then Some "mm256_slli_epi32_13"
++          else None
++      | PeIdent ("core", _)
++        :: PeIdent ("core_arch", _)
++        :: PeIdent ("x86", _)
++        :: PeIdent ("avx2", _)
++        :: PeIdent ("_mm256_srli_epi64", _)
++        :: PeInstantiated { binder_value = { const_generics = [ { kind = CInteger (SignedInteger (_, z)); _ } ]; _ }; _ }
++        :: _ ->
++          if Z.to_int z = 32 then Some "mm256_srli_epi64_32" else None
+       (* hybrid_array::flatten::{Flatten}::flatten *)
+       | PeIdent ("hybrid_array", _)
+         :: PeIdent ("flatten", _)
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index ba52d44f..0daa9918 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -457,6 +457,14 @@ let lean_builtin_funs =
+     mk_fun "aeneas_mono::slice_last_chunk" "Aeneas.Std.Mono.slice_last_chunk";
+     mk_fun "aeneas_mono::result_expect" "Aeneas.Std.Mono.result_expect";
+     mk_fun "aeneas_mono::assert_failed" "Aeneas.Std.Mono.assert_failed";
++    mk_fun "aeneas_mono::array_from_fn" "Aeneas.Std.Mono.array_from_fn";
++    mk_fun "aeneas_mono::iter_zip_mut" "Aeneas.Std.Mono.iter_zip_mut";
++    mk_fun "aeneas_mono::iter_take_mut" "Aeneas.Std.Mono.iter_take_mut";
++    mk_fun "aeneas_mono::iter_enumerate_mut" "Aeneas.Std.Mono.iter_enumerate_mut";
++    mk_fun "aeneas_mono::iter_enumerate" "Aeneas.Std.Mono.iter_enumerate";
++    mk_fun "aeneas_mono::mm256_slli_epi32_23" "Aeneas.Std.Mono.mm256_slli_epi32_23";
++    mk_fun "aeneas_mono::mm256_slli_epi32_13" "Aeneas.Std.Mono.mm256_slli_epi32_13";
++    mk_fun "aeneas_mono::mm256_srli_epi64_32" "Aeneas.Std.Mono.mm256_srli_epi64_32";
+     mk_fun "aeneas_mono::ha_clone_from_slice"
+       "Aeneas.Std.Mono.ha_clone_from_slice";
+     mk_fun "aeneas_mono::ha_concat" "Aeneas.Std.Mono.ha_concat";
+-- 
+2.53.0
+

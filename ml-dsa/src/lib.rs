@@ -259,6 +259,58 @@ impl ParameterSet for MlDsa87 {
     const TAU: usize = 60;
 }
 
+/// Internal entrypoints exposed solely for Aeneas MIR-to-Lean formal verification.
+#[doc(hidden)]
+#[cfg(feature = "proof-harness")]
+#[allow(missing_docs)]
+pub mod proof_harness {
+    use crate::algebra::{AlgebraExt, Decompose, Elem};
+    use crate::{MlDsa44, MlDsa65, ParameterSet};
+
+    pub fn elem_infinity_norm(x: u32) -> u32 {
+        Elem::new(x).infinity_norm()
+    }
+
+    pub fn elem_power2round(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).power2round();
+        (r1.0, r0.0)
+    }
+
+    pub fn elem_decompose_44(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).decompose::<<MlDsa44 as ParameterSet>::TwoGamma2>();
+        (r1.0, r0.0)
+    }
+
+    pub fn elem_decompose_65_87(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).decompose::<<MlDsa65 as ParameterSet>::TwoGamma2>();
+        (r1.0, r0.0)
+    }
+
+    pub fn elem_high_bits_44(x: u32) -> u32 {
+        Elem::new(x)
+            .high_bits::<<MlDsa44 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    pub fn elem_high_bits_65_87(x: u32) -> u32 {
+        Elem::new(x)
+            .high_bits::<<MlDsa65 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    pub fn elem_low_bits_44(x: u32) -> u32 {
+        Elem::new(x)
+            .low_bits::<<MlDsa44 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    pub fn elem_low_bits_65_87(x: u32) -> u32 {
+        Elem::new(x)
+            .low_bits::<<MlDsa65 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;

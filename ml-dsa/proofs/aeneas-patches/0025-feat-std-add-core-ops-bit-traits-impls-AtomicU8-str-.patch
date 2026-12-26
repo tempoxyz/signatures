@@ -1,0 +1,1187 @@
+From 47db55e3443a9435904c97e018246dd828db2857 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Tue, 15 Dec 2026 14:47:26 +0000
+Subject: [PATCH 25/27] feat(std): add core::ops::bit traits/impls, AtomicU8,
+ str/tuple PartialEq, and pair Debug
+
+---
+ backends/lean/Aeneas/Std.lean                |   2 +
+ backends/lean/Aeneas/Std/Core/Atomic.lean    |  23 +-
+ backends/lean/Aeneas/Std/Core/AtomicOps.lean |  28 +
+ backends/lean/Aeneas/Std/Core/BitOps.lean    | 683 +++++++++++++++++++
+ backends/lean/Aeneas/Std/Core/Cmp.lean       |  47 ++
+ backends/lean/Aeneas/Std/Core/Fmt.lean       |  14 +
+ backends/lean/Aeneas/Std/Core/Ops.lean       |  24 +
+ backends/lean/Aeneas/Std/String.lean         |  12 +
+ src/extract/ExtractBuiltinLean.ml            | 214 +++++-
+ 9 files changed, 1041 insertions(+), 6 deletions(-)
+ create mode 100644 backends/lean/Aeneas/Std/Core/AtomicOps.lean
+ create mode 100644 backends/lean/Aeneas/Std/Core/BitOps.lean
+
+diff --git a/backends/lean/Aeneas/Std.lean b/backends/lean/Aeneas/Std.lean
+index 741d952b..2028682c 100644
+--- a/backends/lean/Aeneas/Std.lean
++++ b/backends/lean/Aeneas/Std.lean
+@@ -20,3 +20,5 @@ public import Aeneas.Data.Tuples
+ public import Aeneas.Std.RangeIter
+ public import Aeneas.Std.Zeroize
+ public import Aeneas.Std.Ctutils
++public import Aeneas.Std.Core.AtomicOps
++public import Aeneas.Std.Core.BitOps
+diff --git a/backends/lean/Aeneas/Std/Core/Atomic.lean b/backends/lean/Aeneas/Std/Core/Atomic.lean
+index e2f87434..871d65c3 100644
+--- a/backends/lean/Aeneas/Std/Core/Atomic.lean
++++ b/backends/lean/Aeneas/Std/Core/Atomic.lean
+@@ -1,14 +1,31 @@
+ module
+ public meta import Aeneas.Extract.Extract
+-public section
++public import Aeneas.Std.Primitives
++
++@[expose] public section
+ 
+ namespace Aeneas.Std
+ 
+--- TODO
++@[rust_type "core::sync::atomic::Ordering"]
++inductive core.sync.atomic.Ordering where
++  | Relaxed : core.sync.atomic.Ordering
++  | Release : core.sync.atomic.Ordering
++  | Acquire : core.sync.atomic.Ordering
++  | AcqRel : core.sync.atomic.Ordering
++  | SeqCst : core.sync.atomic.Ordering
++  deriving DecidableEq, Repr
++
++@[rust_type "core::sync::atomic::private::Align1"]
++structure core.sync.atomic.private.Align1 (T : Type _) where
++  val : T
++
++@[rust_type "core::sync::atomic::Atomic"]
++structure core.sync.atomic.Atomic (T : Type _) (_Storage : Type _) where
++  val : T
++
+ @[rust_type "core::sync::atomic::AtomicBool"]
+ axiom core.sync.atomic.AtomicBool : Type
+ 
+--- TODO
+ @[rust_type "core::sync::atomic::AtomicU32"]
+ axiom core.sync.atomic.AtomicU32 : Type
+ 
+diff --git a/backends/lean/Aeneas/Std/Core/AtomicOps.lean b/backends/lean/Aeneas/Std/Core/AtomicOps.lean
+new file mode 100644
+index 00000000..72765cb4
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Core/AtomicOps.lean
+@@ -0,0 +1,28 @@
++module
++public import Aeneas.Std.Core.Atomic
++public import Aeneas.Std.Scalar.Core
++
++@[expose] public section
++
++namespace Aeneas.Std
++
++open Result
++
++@[simp, rust_fun "core::sync::atomic::{core::sync::atomic::Atomic<u8, core::sync::atomic::private::Align1<u8>>}::new"]
++def core.sync.atomic.AtomicU8Align1U8.new (v : Std.U8) :
++    Result (core.sync.atomic.Atomic Std.U8 (core.sync.atomic.private.Align1 Std.U8)) :=
++  ok ⟨v⟩
++
++@[simp, rust_fun "core::sync::atomic::{core::sync::atomic::Atomic<u8, core::sync::atomic::private::Align1<u8>>}::load"]
++def core.sync.atomic.AtomicU8Align1U8.load
++    (a : core.sync.atomic.Atomic Std.U8 (core.sync.atomic.private.Align1 Std.U8))
++    (_ord : core.sync.atomic.Ordering) : Result Std.U8 :=
++  ok a.val
++
++@[simp, rust_fun "core::sync::atomic::{core::sync::atomic::Atomic<u8, core::sync::atomic::private::Align1<u8>>}::store"]
++def core.sync.atomic.AtomicU8Align1U8.store
++    (_a : core.sync.atomic.Atomic Std.U8 (core.sync.atomic.private.Align1 Std.U8))
++    (_v : Std.U8) (_ord : core.sync.atomic.Ordering) : Result Unit :=
++  ok ()
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Core/BitOps.lean b/backends/lean/Aeneas/Std/Core/BitOps.lean
+new file mode 100644
+index 00000000..68051d5e
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Core/BitOps.lean
+@@ -0,0 +1,683 @@
++module
++public import Aeneas.Std.Core.Ops
++public import Aeneas.Std.Scalar.Bitwise
++
++@[expose] public section
++
++namespace Aeneas.Std
++
++open Result
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<u8, u8>}::not"]
++def U8.Insts.CoreOpsBitNotU8.not (x : Std.U8) : Result Std.U8 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<u8, u8>"]
++def U8.Insts.CoreOpsBitNotU8 : core.ops.bit.Not Std.U8 Std.U8 := {
++  not := U8.Insts.CoreOpsBitNotU8.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<u8, u8, u8>}::bitand"]
++def U8.Insts.CoreOpsBitBitAndU8U8.bitand (a b : Std.U8) : Result Std.U8 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<u8, u8, u8>"]
++def U8.Insts.CoreOpsBitBitAndU8U8 : core.ops.bit.BitAnd Std.U8 Std.U8 Std.U8 := {
++  bitand := U8.Insts.CoreOpsBitBitAndU8U8.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<u8, u8, u8>}::bitor"]
++def U8.Insts.CoreOpsBitBitOrU8U8.bitor (a b : Std.U8) : Result Std.U8 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<u8, u8, u8>"]
++def U8.Insts.CoreOpsBitBitOrU8U8 : core.ops.bit.BitOr Std.U8 Std.U8 Std.U8 := {
++  bitor := U8.Insts.CoreOpsBitBitOrU8U8.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<u8, u8, u8>}::bitxor"]
++def U8.Insts.CoreOpsBitBitXorU8U8.bitxor (a b : Std.U8) : Result Std.U8 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<u8, u8, u8>"]
++def U8.Insts.CoreOpsBitBitXorU8U8 : core.ops.bit.BitXor Std.U8 Std.U8 Std.U8 := {
++  bitxor := U8.Insts.CoreOpsBitBitXorU8U8.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u8, u8>}::bitand_assign"]
++def U8.Insts.CoreOpsBitBitAndAssignU8.bitand_assign (a b : Std.U8) : Result Std.U8 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<u8, u8>"]
++def U8.Insts.CoreOpsBitBitAndAssignU8 : core.ops.bit.BitAndAssign Std.U8 Std.U8 := {
++  bitand_assign := U8.Insts.CoreOpsBitBitAndAssignU8.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u8, u8>}::bitor_assign"]
++def U8.Insts.CoreOpsBitBitOrAssignU8.bitor_assign (a b : Std.U8) : Result Std.U8 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<u8, u8>"]
++def U8.Insts.CoreOpsBitBitOrAssignU8 : core.ops.bit.BitOrAssign Std.U8 Std.U8 := {
++  bitor_assign := U8.Insts.CoreOpsBitBitOrAssignU8.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u8, u8>}::bitxor_assign"]
++def U8.Insts.CoreOpsBitBitXorAssignU8.bitxor_assign (a b : Std.U8) : Result Std.U8 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<u8, u8>"]
++def U8.Insts.CoreOpsBitBitXorAssignU8 : core.ops.bit.BitXorAssign Std.U8 Std.U8 := {
++  bitxor_assign := U8.Insts.CoreOpsBitBitXorAssignU8.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<u16, u16>}::not"]
++def U16.Insts.CoreOpsBitNotU16.not (x : Std.U16) : Result Std.U16 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<u16, u16>"]
++def U16.Insts.CoreOpsBitNotU16 : core.ops.bit.Not Std.U16 Std.U16 := {
++  not := U16.Insts.CoreOpsBitNotU16.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<u16, u16, u16>}::bitand"]
++def U16.Insts.CoreOpsBitBitAndU16U16.bitand (a b : Std.U16) : Result Std.U16 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<u16, u16, u16>"]
++def U16.Insts.CoreOpsBitBitAndU16U16 : core.ops.bit.BitAnd Std.U16 Std.U16 Std.U16 := {
++  bitand := U16.Insts.CoreOpsBitBitAndU16U16.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<u16, u16, u16>}::bitor"]
++def U16.Insts.CoreOpsBitBitOrU16U16.bitor (a b : Std.U16) : Result Std.U16 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<u16, u16, u16>"]
++def U16.Insts.CoreOpsBitBitOrU16U16 : core.ops.bit.BitOr Std.U16 Std.U16 Std.U16 := {
++  bitor := U16.Insts.CoreOpsBitBitOrU16U16.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<u16, u16, u16>}::bitxor"]
++def U16.Insts.CoreOpsBitBitXorU16U16.bitxor (a b : Std.U16) : Result Std.U16 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<u16, u16, u16>"]
++def U16.Insts.CoreOpsBitBitXorU16U16 : core.ops.bit.BitXor Std.U16 Std.U16 Std.U16 := {
++  bitxor := U16.Insts.CoreOpsBitBitXorU16U16.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u16, u16>}::bitand_assign"]
++def U16.Insts.CoreOpsBitBitAndAssignU16.bitand_assign (a b : Std.U16) : Result Std.U16 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<u16, u16>"]
++def U16.Insts.CoreOpsBitBitAndAssignU16 : core.ops.bit.BitAndAssign Std.U16 Std.U16 := {
++  bitand_assign := U16.Insts.CoreOpsBitBitAndAssignU16.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u16, u16>}::bitor_assign"]
++def U16.Insts.CoreOpsBitBitOrAssignU16.bitor_assign (a b : Std.U16) : Result Std.U16 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<u16, u16>"]
++def U16.Insts.CoreOpsBitBitOrAssignU16 : core.ops.bit.BitOrAssign Std.U16 Std.U16 := {
++  bitor_assign := U16.Insts.CoreOpsBitBitOrAssignU16.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u16, u16>}::bitxor_assign"]
++def U16.Insts.CoreOpsBitBitXorAssignU16.bitxor_assign (a b : Std.U16) : Result Std.U16 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<u16, u16>"]
++def U16.Insts.CoreOpsBitBitXorAssignU16 : core.ops.bit.BitXorAssign Std.U16 Std.U16 := {
++  bitxor_assign := U16.Insts.CoreOpsBitBitXorAssignU16.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<u32, u32>}::not"]
++def U32.Insts.CoreOpsBitNotU32.not (x : Std.U32) : Result Std.U32 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<u32, u32>"]
++def U32.Insts.CoreOpsBitNotU32 : core.ops.bit.Not Std.U32 Std.U32 := {
++  not := U32.Insts.CoreOpsBitNotU32.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<u32, u32, u32>}::bitand"]
++def U32.Insts.CoreOpsBitBitAndU32U32.bitand (a b : Std.U32) : Result Std.U32 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<u32, u32, u32>"]
++def U32.Insts.CoreOpsBitBitAndU32U32 : core.ops.bit.BitAnd Std.U32 Std.U32 Std.U32 := {
++  bitand := U32.Insts.CoreOpsBitBitAndU32U32.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<u32, u32, u32>}::bitor"]
++def U32.Insts.CoreOpsBitBitOrU32U32.bitor (a b : Std.U32) : Result Std.U32 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<u32, u32, u32>"]
++def U32.Insts.CoreOpsBitBitOrU32U32 : core.ops.bit.BitOr Std.U32 Std.U32 Std.U32 := {
++  bitor := U32.Insts.CoreOpsBitBitOrU32U32.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<u32, u32, u32>}::bitxor"]
++def U32.Insts.CoreOpsBitBitXorU32U32.bitxor (a b : Std.U32) : Result Std.U32 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<u32, u32, u32>"]
++def U32.Insts.CoreOpsBitBitXorU32U32 : core.ops.bit.BitXor Std.U32 Std.U32 Std.U32 := {
++  bitxor := U32.Insts.CoreOpsBitBitXorU32U32.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u32, u32>}::bitand_assign"]
++def U32.Insts.CoreOpsBitBitAndAssignU32.bitand_assign (a b : Std.U32) : Result Std.U32 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<u32, u32>"]
++def U32.Insts.CoreOpsBitBitAndAssignU32 : core.ops.bit.BitAndAssign Std.U32 Std.U32 := {
++  bitand_assign := U32.Insts.CoreOpsBitBitAndAssignU32.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u32, u32>}::bitor_assign"]
++def U32.Insts.CoreOpsBitBitOrAssignU32.bitor_assign (a b : Std.U32) : Result Std.U32 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<u32, u32>"]
++def U32.Insts.CoreOpsBitBitOrAssignU32 : core.ops.bit.BitOrAssign Std.U32 Std.U32 := {
++  bitor_assign := U32.Insts.CoreOpsBitBitOrAssignU32.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u32, u32>}::bitxor_assign"]
++def U32.Insts.CoreOpsBitBitXorAssignU32.bitxor_assign (a b : Std.U32) : Result Std.U32 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<u32, u32>"]
++def U32.Insts.CoreOpsBitBitXorAssignU32 : core.ops.bit.BitXorAssign Std.U32 Std.U32 := {
++  bitxor_assign := U32.Insts.CoreOpsBitBitXorAssignU32.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<u64, u64>}::not"]
++def U64.Insts.CoreOpsBitNotU64.not (x : Std.U64) : Result Std.U64 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<u64, u64>"]
++def U64.Insts.CoreOpsBitNotU64 : core.ops.bit.Not Std.U64 Std.U64 := {
++  not := U64.Insts.CoreOpsBitNotU64.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<u64, u64, u64>}::bitand"]
++def U64.Insts.CoreOpsBitBitAndU64U64.bitand (a b : Std.U64) : Result Std.U64 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<u64, u64, u64>"]
++def U64.Insts.CoreOpsBitBitAndU64U64 : core.ops.bit.BitAnd Std.U64 Std.U64 Std.U64 := {
++  bitand := U64.Insts.CoreOpsBitBitAndU64U64.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<u64, u64, u64>}::bitor"]
++def U64.Insts.CoreOpsBitBitOrU64U64.bitor (a b : Std.U64) : Result Std.U64 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<u64, u64, u64>"]
++def U64.Insts.CoreOpsBitBitOrU64U64 : core.ops.bit.BitOr Std.U64 Std.U64 Std.U64 := {
++  bitor := U64.Insts.CoreOpsBitBitOrU64U64.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<u64, u64, u64>}::bitxor"]
++def U64.Insts.CoreOpsBitBitXorU64U64.bitxor (a b : Std.U64) : Result Std.U64 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<u64, u64, u64>"]
++def U64.Insts.CoreOpsBitBitXorU64U64 : core.ops.bit.BitXor Std.U64 Std.U64 Std.U64 := {
++  bitxor := U64.Insts.CoreOpsBitBitXorU64U64.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u64, u64>}::bitand_assign"]
++def U64.Insts.CoreOpsBitBitAndAssignU64.bitand_assign (a b : Std.U64) : Result Std.U64 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<u64, u64>"]
++def U64.Insts.CoreOpsBitBitAndAssignU64 : core.ops.bit.BitAndAssign Std.U64 Std.U64 := {
++  bitand_assign := U64.Insts.CoreOpsBitBitAndAssignU64.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u64, u64>}::bitor_assign"]
++def U64.Insts.CoreOpsBitBitOrAssignU64.bitor_assign (a b : Std.U64) : Result Std.U64 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<u64, u64>"]
++def U64.Insts.CoreOpsBitBitOrAssignU64 : core.ops.bit.BitOrAssign Std.U64 Std.U64 := {
++  bitor_assign := U64.Insts.CoreOpsBitBitOrAssignU64.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u64, u64>}::bitxor_assign"]
++def U64.Insts.CoreOpsBitBitXorAssignU64.bitxor_assign (a b : Std.U64) : Result Std.U64 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<u64, u64>"]
++def U64.Insts.CoreOpsBitBitXorAssignU64 : core.ops.bit.BitXorAssign Std.U64 Std.U64 := {
++  bitxor_assign := U64.Insts.CoreOpsBitBitXorAssignU64.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<u128, u128>}::not"]
++def U128.Insts.CoreOpsBitNotU128.not (x : Std.U128) : Result Std.U128 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<u128, u128>"]
++def U128.Insts.CoreOpsBitNotU128 : core.ops.bit.Not Std.U128 Std.U128 := {
++  not := U128.Insts.CoreOpsBitNotU128.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<u128, u128, u128>}::bitand"]
++def U128.Insts.CoreOpsBitBitAndU128U128.bitand (a b : Std.U128) : Result Std.U128 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<u128, u128, u128>"]
++def U128.Insts.CoreOpsBitBitAndU128U128 : core.ops.bit.BitAnd Std.U128 Std.U128 Std.U128 := {
++  bitand := U128.Insts.CoreOpsBitBitAndU128U128.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<u128, u128, u128>}::bitor"]
++def U128.Insts.CoreOpsBitBitOrU128U128.bitor (a b : Std.U128) : Result Std.U128 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<u128, u128, u128>"]
++def U128.Insts.CoreOpsBitBitOrU128U128 : core.ops.bit.BitOr Std.U128 Std.U128 Std.U128 := {
++  bitor := U128.Insts.CoreOpsBitBitOrU128U128.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<u128, u128, u128>}::bitxor"]
++def U128.Insts.CoreOpsBitBitXorU128U128.bitxor (a b : Std.U128) : Result Std.U128 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<u128, u128, u128>"]
++def U128.Insts.CoreOpsBitBitXorU128U128 : core.ops.bit.BitXor Std.U128 Std.U128 Std.U128 := {
++  bitxor := U128.Insts.CoreOpsBitBitXorU128U128.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u128, u128>}::bitand_assign"]
++def U128.Insts.CoreOpsBitBitAndAssignU128.bitand_assign (a b : Std.U128) : Result Std.U128 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<u128, u128>"]
++def U128.Insts.CoreOpsBitBitAndAssignU128 : core.ops.bit.BitAndAssign Std.U128 Std.U128 := {
++  bitand_assign := U128.Insts.CoreOpsBitBitAndAssignU128.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u128, u128>}::bitor_assign"]
++def U128.Insts.CoreOpsBitBitOrAssignU128.bitor_assign (a b : Std.U128) : Result Std.U128 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<u128, u128>"]
++def U128.Insts.CoreOpsBitBitOrAssignU128 : core.ops.bit.BitOrAssign Std.U128 Std.U128 := {
++  bitor_assign := U128.Insts.CoreOpsBitBitOrAssignU128.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u128, u128>}::bitxor_assign"]
++def U128.Insts.CoreOpsBitBitXorAssignU128.bitxor_assign (a b : Std.U128) : Result Std.U128 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<u128, u128>"]
++def U128.Insts.CoreOpsBitBitXorAssignU128 : core.ops.bit.BitXorAssign Std.U128 Std.U128 := {
++  bitxor_assign := U128.Insts.CoreOpsBitBitXorAssignU128.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<usize, usize>}::not"]
++def Usize.Insts.CoreOpsBitNotUsize.not (x : Std.Usize) : Result Std.Usize := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<usize, usize>"]
++def Usize.Insts.CoreOpsBitNotUsize : core.ops.bit.Not Std.Usize Std.Usize := {
++  not := Usize.Insts.CoreOpsBitNotUsize.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<usize, usize, usize>}::bitand"]
++def Usize.Insts.CoreOpsBitBitAndUsizeUsize.bitand (a b : Std.Usize) : Result Std.Usize := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<usize, usize, usize>"]
++def Usize.Insts.CoreOpsBitBitAndUsizeUsize : core.ops.bit.BitAnd Std.Usize Std.Usize Std.Usize := {
++  bitand := Usize.Insts.CoreOpsBitBitAndUsizeUsize.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<usize, usize, usize>}::bitor"]
++def Usize.Insts.CoreOpsBitBitOrUsizeUsize.bitor (a b : Std.Usize) : Result Std.Usize := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<usize, usize, usize>"]
++def Usize.Insts.CoreOpsBitBitOrUsizeUsize : core.ops.bit.BitOr Std.Usize Std.Usize Std.Usize := {
++  bitor := Usize.Insts.CoreOpsBitBitOrUsizeUsize.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<usize, usize, usize>}::bitxor"]
++def Usize.Insts.CoreOpsBitBitXorUsizeUsize.bitxor (a b : Std.Usize) : Result Std.Usize := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<usize, usize, usize>"]
++def Usize.Insts.CoreOpsBitBitXorUsizeUsize : core.ops.bit.BitXor Std.Usize Std.Usize Std.Usize := {
++  bitxor := Usize.Insts.CoreOpsBitBitXorUsizeUsize.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<usize, usize>}::bitand_assign"]
++def Usize.Insts.CoreOpsBitBitAndAssignUsize.bitand_assign (a b : Std.Usize) : Result Std.Usize := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<usize, usize>"]
++def Usize.Insts.CoreOpsBitBitAndAssignUsize : core.ops.bit.BitAndAssign Std.Usize Std.Usize := {
++  bitand_assign := Usize.Insts.CoreOpsBitBitAndAssignUsize.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<usize, usize>}::bitor_assign"]
++def Usize.Insts.CoreOpsBitBitOrAssignUsize.bitor_assign (a b : Std.Usize) : Result Std.Usize := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<usize, usize>"]
++def Usize.Insts.CoreOpsBitBitOrAssignUsize : core.ops.bit.BitOrAssign Std.Usize Std.Usize := {
++  bitor_assign := Usize.Insts.CoreOpsBitBitOrAssignUsize.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<usize, usize>}::bitxor_assign"]
++def Usize.Insts.CoreOpsBitBitXorAssignUsize.bitxor_assign (a b : Std.Usize) : Result Std.Usize := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<usize, usize>"]
++def Usize.Insts.CoreOpsBitBitXorAssignUsize : core.ops.bit.BitXorAssign Std.Usize Std.Usize := {
++  bitxor_assign := Usize.Insts.CoreOpsBitBitXorAssignUsize.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<i8, i8>}::not"]
++def I8.Insts.CoreOpsBitNotI8.not (x : Std.I8) : Result Std.I8 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<i8, i8>"]
++def I8.Insts.CoreOpsBitNotI8 : core.ops.bit.Not Std.I8 Std.I8 := {
++  not := I8.Insts.CoreOpsBitNotI8.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<i8, i8, i8>}::bitand"]
++def I8.Insts.CoreOpsBitBitAndI8I8.bitand (a b : Std.I8) : Result Std.I8 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<i8, i8, i8>"]
++def I8.Insts.CoreOpsBitBitAndI8I8 : core.ops.bit.BitAnd Std.I8 Std.I8 Std.I8 := {
++  bitand := I8.Insts.CoreOpsBitBitAndI8I8.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<i8, i8, i8>}::bitor"]
++def I8.Insts.CoreOpsBitBitOrI8I8.bitor (a b : Std.I8) : Result Std.I8 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<i8, i8, i8>"]
++def I8.Insts.CoreOpsBitBitOrI8I8 : core.ops.bit.BitOr Std.I8 Std.I8 Std.I8 := {
++  bitor := I8.Insts.CoreOpsBitBitOrI8I8.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<i8, i8, i8>}::bitxor"]
++def I8.Insts.CoreOpsBitBitXorI8I8.bitxor (a b : Std.I8) : Result Std.I8 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<i8, i8, i8>"]
++def I8.Insts.CoreOpsBitBitXorI8I8 : core.ops.bit.BitXor Std.I8 Std.I8 Std.I8 := {
++  bitxor := I8.Insts.CoreOpsBitBitXorI8I8.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i8, i8>}::bitand_assign"]
++def I8.Insts.CoreOpsBitBitAndAssignI8.bitand_assign (a b : Std.I8) : Result Std.I8 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<i8, i8>"]
++def I8.Insts.CoreOpsBitBitAndAssignI8 : core.ops.bit.BitAndAssign Std.I8 Std.I8 := {
++  bitand_assign := I8.Insts.CoreOpsBitBitAndAssignI8.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i8, i8>}::bitor_assign"]
++def I8.Insts.CoreOpsBitBitOrAssignI8.bitor_assign (a b : Std.I8) : Result Std.I8 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<i8, i8>"]
++def I8.Insts.CoreOpsBitBitOrAssignI8 : core.ops.bit.BitOrAssign Std.I8 Std.I8 := {
++  bitor_assign := I8.Insts.CoreOpsBitBitOrAssignI8.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i8, i8>}::bitxor_assign"]
++def I8.Insts.CoreOpsBitBitXorAssignI8.bitxor_assign (a b : Std.I8) : Result Std.I8 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<i8, i8>"]
++def I8.Insts.CoreOpsBitBitXorAssignI8 : core.ops.bit.BitXorAssign Std.I8 Std.I8 := {
++  bitxor_assign := I8.Insts.CoreOpsBitBitXorAssignI8.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<i16, i16>}::not"]
++def I16.Insts.CoreOpsBitNotI16.not (x : Std.I16) : Result Std.I16 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<i16, i16>"]
++def I16.Insts.CoreOpsBitNotI16 : core.ops.bit.Not Std.I16 Std.I16 := {
++  not := I16.Insts.CoreOpsBitNotI16.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<i16, i16, i16>}::bitand"]
++def I16.Insts.CoreOpsBitBitAndI16I16.bitand (a b : Std.I16) : Result Std.I16 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<i16, i16, i16>"]
++def I16.Insts.CoreOpsBitBitAndI16I16 : core.ops.bit.BitAnd Std.I16 Std.I16 Std.I16 := {
++  bitand := I16.Insts.CoreOpsBitBitAndI16I16.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<i16, i16, i16>}::bitor"]
++def I16.Insts.CoreOpsBitBitOrI16I16.bitor (a b : Std.I16) : Result Std.I16 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<i16, i16, i16>"]
++def I16.Insts.CoreOpsBitBitOrI16I16 : core.ops.bit.BitOr Std.I16 Std.I16 Std.I16 := {
++  bitor := I16.Insts.CoreOpsBitBitOrI16I16.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<i16, i16, i16>}::bitxor"]
++def I16.Insts.CoreOpsBitBitXorI16I16.bitxor (a b : Std.I16) : Result Std.I16 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<i16, i16, i16>"]
++def I16.Insts.CoreOpsBitBitXorI16I16 : core.ops.bit.BitXor Std.I16 Std.I16 Std.I16 := {
++  bitxor := I16.Insts.CoreOpsBitBitXorI16I16.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i16, i16>}::bitand_assign"]
++def I16.Insts.CoreOpsBitBitAndAssignI16.bitand_assign (a b : Std.I16) : Result Std.I16 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<i16, i16>"]
++def I16.Insts.CoreOpsBitBitAndAssignI16 : core.ops.bit.BitAndAssign Std.I16 Std.I16 := {
++  bitand_assign := I16.Insts.CoreOpsBitBitAndAssignI16.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i16, i16>}::bitor_assign"]
++def I16.Insts.CoreOpsBitBitOrAssignI16.bitor_assign (a b : Std.I16) : Result Std.I16 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<i16, i16>"]
++def I16.Insts.CoreOpsBitBitOrAssignI16 : core.ops.bit.BitOrAssign Std.I16 Std.I16 := {
++  bitor_assign := I16.Insts.CoreOpsBitBitOrAssignI16.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i16, i16>}::bitxor_assign"]
++def I16.Insts.CoreOpsBitBitXorAssignI16.bitxor_assign (a b : Std.I16) : Result Std.I16 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<i16, i16>"]
++def I16.Insts.CoreOpsBitBitXorAssignI16 : core.ops.bit.BitXorAssign Std.I16 Std.I16 := {
++  bitxor_assign := I16.Insts.CoreOpsBitBitXorAssignI16.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<i32, i32>}::not"]
++def I32.Insts.CoreOpsBitNotI32.not (x : Std.I32) : Result Std.I32 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<i32, i32>"]
++def I32.Insts.CoreOpsBitNotI32 : core.ops.bit.Not Std.I32 Std.I32 := {
++  not := I32.Insts.CoreOpsBitNotI32.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<i32, i32, i32>}::bitand"]
++def I32.Insts.CoreOpsBitBitAndI32I32.bitand (a b : Std.I32) : Result Std.I32 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<i32, i32, i32>"]
++def I32.Insts.CoreOpsBitBitAndI32I32 : core.ops.bit.BitAnd Std.I32 Std.I32 Std.I32 := {
++  bitand := I32.Insts.CoreOpsBitBitAndI32I32.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<i32, i32, i32>}::bitor"]
++def I32.Insts.CoreOpsBitBitOrI32I32.bitor (a b : Std.I32) : Result Std.I32 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<i32, i32, i32>"]
++def I32.Insts.CoreOpsBitBitOrI32I32 : core.ops.bit.BitOr Std.I32 Std.I32 Std.I32 := {
++  bitor := I32.Insts.CoreOpsBitBitOrI32I32.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<i32, i32, i32>}::bitxor"]
++def I32.Insts.CoreOpsBitBitXorI32I32.bitxor (a b : Std.I32) : Result Std.I32 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<i32, i32, i32>"]
++def I32.Insts.CoreOpsBitBitXorI32I32 : core.ops.bit.BitXor Std.I32 Std.I32 Std.I32 := {
++  bitxor := I32.Insts.CoreOpsBitBitXorI32I32.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i32, i32>}::bitand_assign"]
++def I32.Insts.CoreOpsBitBitAndAssignI32.bitand_assign (a b : Std.I32) : Result Std.I32 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<i32, i32>"]
++def I32.Insts.CoreOpsBitBitAndAssignI32 : core.ops.bit.BitAndAssign Std.I32 Std.I32 := {
++  bitand_assign := I32.Insts.CoreOpsBitBitAndAssignI32.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i32, i32>}::bitor_assign"]
++def I32.Insts.CoreOpsBitBitOrAssignI32.bitor_assign (a b : Std.I32) : Result Std.I32 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<i32, i32>"]
++def I32.Insts.CoreOpsBitBitOrAssignI32 : core.ops.bit.BitOrAssign Std.I32 Std.I32 := {
++  bitor_assign := I32.Insts.CoreOpsBitBitOrAssignI32.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i32, i32>}::bitxor_assign"]
++def I32.Insts.CoreOpsBitBitXorAssignI32.bitxor_assign (a b : Std.I32) : Result Std.I32 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<i32, i32>"]
++def I32.Insts.CoreOpsBitBitXorAssignI32 : core.ops.bit.BitXorAssign Std.I32 Std.I32 := {
++  bitxor_assign := I32.Insts.CoreOpsBitBitXorAssignI32.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<i64, i64>}::not"]
++def I64.Insts.CoreOpsBitNotI64.not (x : Std.I64) : Result Std.I64 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<i64, i64>"]
++def I64.Insts.CoreOpsBitNotI64 : core.ops.bit.Not Std.I64 Std.I64 := {
++  not := I64.Insts.CoreOpsBitNotI64.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<i64, i64, i64>}::bitand"]
++def I64.Insts.CoreOpsBitBitAndI64I64.bitand (a b : Std.I64) : Result Std.I64 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<i64, i64, i64>"]
++def I64.Insts.CoreOpsBitBitAndI64I64 : core.ops.bit.BitAnd Std.I64 Std.I64 Std.I64 := {
++  bitand := I64.Insts.CoreOpsBitBitAndI64I64.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<i64, i64, i64>}::bitor"]
++def I64.Insts.CoreOpsBitBitOrI64I64.bitor (a b : Std.I64) : Result Std.I64 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<i64, i64, i64>"]
++def I64.Insts.CoreOpsBitBitOrI64I64 : core.ops.bit.BitOr Std.I64 Std.I64 Std.I64 := {
++  bitor := I64.Insts.CoreOpsBitBitOrI64I64.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<i64, i64, i64>}::bitxor"]
++def I64.Insts.CoreOpsBitBitXorI64I64.bitxor (a b : Std.I64) : Result Std.I64 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<i64, i64, i64>"]
++def I64.Insts.CoreOpsBitBitXorI64I64 : core.ops.bit.BitXor Std.I64 Std.I64 Std.I64 := {
++  bitxor := I64.Insts.CoreOpsBitBitXorI64I64.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i64, i64>}::bitand_assign"]
++def I64.Insts.CoreOpsBitBitAndAssignI64.bitand_assign (a b : Std.I64) : Result Std.I64 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<i64, i64>"]
++def I64.Insts.CoreOpsBitBitAndAssignI64 : core.ops.bit.BitAndAssign Std.I64 Std.I64 := {
++  bitand_assign := I64.Insts.CoreOpsBitBitAndAssignI64.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i64, i64>}::bitor_assign"]
++def I64.Insts.CoreOpsBitBitOrAssignI64.bitor_assign (a b : Std.I64) : Result Std.I64 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<i64, i64>"]
++def I64.Insts.CoreOpsBitBitOrAssignI64 : core.ops.bit.BitOrAssign Std.I64 Std.I64 := {
++  bitor_assign := I64.Insts.CoreOpsBitBitOrAssignI64.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i64, i64>}::bitxor_assign"]
++def I64.Insts.CoreOpsBitBitXorAssignI64.bitxor_assign (a b : Std.I64) : Result Std.I64 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<i64, i64>"]
++def I64.Insts.CoreOpsBitBitXorAssignI64 : core.ops.bit.BitXorAssign Std.I64 Std.I64 := {
++  bitxor_assign := I64.Insts.CoreOpsBitBitXorAssignI64.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<i128, i128>}::not"]
++def I128.Insts.CoreOpsBitNotI128.not (x : Std.I128) : Result Std.I128 := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<i128, i128>"]
++def I128.Insts.CoreOpsBitNotI128 : core.ops.bit.Not Std.I128 Std.I128 := {
++  not := I128.Insts.CoreOpsBitNotI128.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<i128, i128, i128>}::bitand"]
++def I128.Insts.CoreOpsBitBitAndI128I128.bitand (a b : Std.I128) : Result Std.I128 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<i128, i128, i128>"]
++def I128.Insts.CoreOpsBitBitAndI128I128 : core.ops.bit.BitAnd Std.I128 Std.I128 Std.I128 := {
++  bitand := I128.Insts.CoreOpsBitBitAndI128I128.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<i128, i128, i128>}::bitor"]
++def I128.Insts.CoreOpsBitBitOrI128I128.bitor (a b : Std.I128) : Result Std.I128 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<i128, i128, i128>"]
++def I128.Insts.CoreOpsBitBitOrI128I128 : core.ops.bit.BitOr Std.I128 Std.I128 Std.I128 := {
++  bitor := I128.Insts.CoreOpsBitBitOrI128I128.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<i128, i128, i128>}::bitxor"]
++def I128.Insts.CoreOpsBitBitXorI128I128.bitxor (a b : Std.I128) : Result Std.I128 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<i128, i128, i128>"]
++def I128.Insts.CoreOpsBitBitXorI128I128 : core.ops.bit.BitXor Std.I128 Std.I128 Std.I128 := {
++  bitxor := I128.Insts.CoreOpsBitBitXorI128I128.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i128, i128>}::bitand_assign"]
++def I128.Insts.CoreOpsBitBitAndAssignI128.bitand_assign (a b : Std.I128) : Result Std.I128 := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<i128, i128>"]
++def I128.Insts.CoreOpsBitBitAndAssignI128 : core.ops.bit.BitAndAssign Std.I128 Std.I128 := {
++  bitand_assign := I128.Insts.CoreOpsBitBitAndAssignI128.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i128, i128>}::bitor_assign"]
++def I128.Insts.CoreOpsBitBitOrAssignI128.bitor_assign (a b : Std.I128) : Result Std.I128 := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<i128, i128>"]
++def I128.Insts.CoreOpsBitBitOrAssignI128 : core.ops.bit.BitOrAssign Std.I128 Std.I128 := {
++  bitor_assign := I128.Insts.CoreOpsBitBitOrAssignI128.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i128, i128>}::bitxor_assign"]
++def I128.Insts.CoreOpsBitBitXorAssignI128.bitxor_assign (a b : Std.I128) : Result Std.I128 := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<i128, i128>"]
++def I128.Insts.CoreOpsBitBitXorAssignI128 : core.ops.bit.BitXorAssign Std.I128 Std.I128 := {
++  bitxor_assign := I128.Insts.CoreOpsBitBitXorAssignI128.bitxor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::Not<isize, isize>}::not"]
++def Isize.Insts.CoreOpsBitNotIsize.not (x : Std.Isize) : Result Std.Isize := ok (~~~x)
++
++@[reducible, rust_trait_impl "core::ops::bit::Not<isize, isize>"]
++def Isize.Insts.CoreOpsBitNotIsize : core.ops.bit.Not Std.Isize Std.Isize := {
++  not := Isize.Insts.CoreOpsBitNotIsize.not
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAnd<isize, isize, isize>}::bitand"]
++def Isize.Insts.CoreOpsBitBitAndIsizeIsize.bitand (a b : Std.Isize) : Result Std.Isize := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAnd<isize, isize, isize>"]
++def Isize.Insts.CoreOpsBitBitAndIsizeIsize : core.ops.bit.BitAnd Std.Isize Std.Isize Std.Isize := {
++  bitand := Isize.Insts.CoreOpsBitBitAndIsizeIsize.bitand
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOr<isize, isize, isize>}::bitor"]
++def Isize.Insts.CoreOpsBitBitOrIsizeIsize.bitor (a b : Std.Isize) : Result Std.Isize := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOr<isize, isize, isize>"]
++def Isize.Insts.CoreOpsBitBitOrIsizeIsize : core.ops.bit.BitOr Std.Isize Std.Isize Std.Isize := {
++  bitor := Isize.Insts.CoreOpsBitBitOrIsizeIsize.bitor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXor<isize, isize, isize>}::bitxor"]
++def Isize.Insts.CoreOpsBitBitXorIsizeIsize.bitxor (a b : Std.Isize) : Result Std.Isize := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXor<isize, isize, isize>"]
++def Isize.Insts.CoreOpsBitBitXorIsizeIsize : core.ops.bit.BitXor Std.Isize Std.Isize Std.Isize := {
++  bitxor := Isize.Insts.CoreOpsBitBitXorIsizeIsize.bitxor
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitAndAssign<isize, isize>}::bitand_assign"]
++def Isize.Insts.CoreOpsBitBitAndAssignIsize.bitand_assign (a b : Std.Isize) : Result Std.Isize := ok (a &&& b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitAndAssign<isize, isize>"]
++def Isize.Insts.CoreOpsBitBitAndAssignIsize : core.ops.bit.BitAndAssign Std.Isize Std.Isize := {
++  bitand_assign := Isize.Insts.CoreOpsBitBitAndAssignIsize.bitand_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitOrAssign<isize, isize>}::bitor_assign"]
++def Isize.Insts.CoreOpsBitBitOrAssignIsize.bitor_assign (a b : Std.Isize) : Result Std.Isize := ok (a ||| b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitOrAssign<isize, isize>"]
++def Isize.Insts.CoreOpsBitBitOrAssignIsize : core.ops.bit.BitOrAssign Std.Isize Std.Isize := {
++  bitor_assign := Isize.Insts.CoreOpsBitBitOrAssignIsize.bitor_assign
++}
++
++@[simp, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<isize, isize>}::bitxor_assign"]
++def Isize.Insts.CoreOpsBitBitXorAssignIsize.bitxor_assign (a b : Std.Isize) : Result Std.Isize := ok (a ^^^ b)
++
++@[reducible, rust_trait_impl "core::ops::bit::BitXorAssign<isize, isize>"]
++def Isize.Insts.CoreOpsBitBitXorAssignIsize : core.ops.bit.BitXorAssign Std.Isize Std.Isize := {
++  bitxor_assign := Isize.Insts.CoreOpsBitBitXorAssignIsize.bitxor_assign
++}
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Core/Cmp.lean b/backends/lean/Aeneas/Std/Core/Cmp.lean
+index b3cf360e..a7aa5a24 100644
+--- a/backends/lean/Aeneas/Std/Core/Cmp.lean
++++ b/backends/lean/Aeneas/Std/Core/Cmp.lean
+@@ -237,6 +237,53 @@ def core.cmp.impls.OrdUnit.cmp (_ _ : Unit) : Result Ordering :=
+ @[expose, rust_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::eq"]
+ def core.cmp.impls.PartialEqBool.eq (b0 b1 : Bool) : Result Bool := .ok (b0 = b1)
+ 
++@[expose, rust_fun "core::tuple::{core::cmp::PartialEq<(@U, @T), (@U, @T)>}::eq"]
++def Pair.Insts.CoreCmpPartialEqPair.eq {U : Type _} {T : Type _}
++    (eqU : core.cmp.PartialEq U U) (eqT : core.cmp.PartialEq T T)
++    (a b : U × T) : Result Bool := do
++  let b0 ← eqU.eq a.1 b.1
++  if b0 then eqT.eq a.2 b.2 else ok false
++
++@[expose, rust_fun "core::tuple::{core::cmp::PartialEq<(@U, @T), (@U, @T)>}::ne"]
++def Pair.Insts.CoreCmpPartialEqPair.ne {U : Type _} {T : Type _}
++    (eqU : core.cmp.PartialEq U U) (eqT : core.cmp.PartialEq T T)
++    (a b : U × T) : Result Bool := do
++  let b0 ← Pair.Insts.CoreCmpPartialEqPair.eq eqU eqT a b
++  ok (!b0)
++
++@[expose, reducible, rust_trait_impl "core::cmp::PartialEq<(@U, @T), (@U, @T)>"]
++def Pair.Insts.CoreCmpPartialEqPair {U : Type _} {T : Type _}
++    (eqU : core.cmp.PartialEq U U) (eqT : core.cmp.PartialEq T T) :
++    core.cmp.PartialEq (U × T) (U × T) := {
++  eq := Pair.Insts.CoreCmpPartialEqPair.eq eqU eqT
++  ne := Pair.Insts.CoreCmpPartialEqPair.ne eqU eqT
++}
++
++@[expose, rust_fun "core::tuple::{core::cmp::PartialEq<(@V, @U, @T), (@V, @U, @T)>}::eq"]
++def TupleVUT.Insts.CoreCmpPartialEqTupleVUT.eq {V : Type _} {U : Type _} {T : Type _}
++    (eqV : core.cmp.PartialEq V V) (eqU : core.cmp.PartialEq U U) (eqT : core.cmp.PartialEq T T)
++    (a b : V × U × T) : Result Bool := do
++  let b0 ← eqV.eq a.1 b.1
++  if b0 then
++    let b1 ← eqU.eq a.2.1 b.2.1
++    if b1 then eqT.eq a.2.2 b.2.2 else ok false
++  else ok false
++
++@[expose, rust_fun "core::tuple::{core::cmp::PartialEq<(@V, @U, @T), (@V, @U, @T)>}::ne"]
++def TupleVUT.Insts.CoreCmpPartialEqTupleVUT.ne {V : Type _} {U : Type _} {T : Type _}
++    (eqV : core.cmp.PartialEq V V) (eqU : core.cmp.PartialEq U U) (eqT : core.cmp.PartialEq T T)
++    (a b : V × U × T) : Result Bool := do
++  let b0 ← TupleVUT.Insts.CoreCmpPartialEqTupleVUT.eq eqV eqU eqT a b
++  ok (!b0)
++
++@[expose, reducible, rust_trait_impl "core::cmp::PartialEq<(@V, @U, @T), (@V, @U, @T)>"]
++def TupleVUT.Insts.CoreCmpPartialEqTupleVUT {V : Type _} {U : Type _} {T : Type _}
++    (eqV : core.cmp.PartialEq V V) (eqU : core.cmp.PartialEq U U) (eqT : core.cmp.PartialEq T T) :
++    core.cmp.PartialEq (V × U × T) (V × U × T) := {
++  eq := TupleVUT.Insts.CoreCmpPartialEqTupleVUT.eq eqV eqU eqT
++  ne := TupleVUT.Insts.CoreCmpPartialEqTupleVUT.ne eqV eqU eqT
++}
++
+ @[expose, reducible, rust_trait_impl "core::cmp::PartialEq<bool, bool>"]
+ def core.cmp.PartialEqBool : core.cmp.PartialEq Bool Bool := {
+   eq := core.cmp.impls.PartialEqBool.eq
+diff --git a/backends/lean/Aeneas/Std/Core/Fmt.lean b/backends/lean/Aeneas/Std/Core/Fmt.lean
+index 911e8361..aa400291 100644
+--- a/backends/lean/Aeneas/Std/Core/Fmt.lean
++++ b/backends/lean/Aeneas/Std/Core/Fmt.lean
+@@ -192,6 +192,20 @@ def core.fmt.DebugBool : core.fmt.Debug Bool := {
+   fmt := core.fmt.DebugBool.fmt
+ }
+ 
++@[expose, rust_fun "core::fmt::{core::fmt::Debug<(@U, @T)>}::fmt"]
++def Pair.Insts.CoreFmtDebug.fmt {U : Type _} {T : Type _}
++    (_DebugU : core.fmt.Debug U) (_DebugT : core.fmt.Debug T)
++    (_x : U × T) (fmt : core.fmt.Formatter) :
++    Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter) :=
++  .ok (.Ok (), fmt)
++
++@[expose, reducible, rust_trait_impl "core::fmt::Debug<(@U, @T)>"]
++def Pair.Insts.CoreFmtDebug {U : Type _} {T : Type _}
++    (DebugU : core.fmt.Debug U) (DebugT : core.fmt.Debug T) :
++    core.fmt.Debug (U × T) := {
++  fmt := Pair.Insts.CoreFmtDebug.fmt DebugU DebugT
++}
++
+ @[expose, rust_fun "core::fmt::rt::{core::fmt::rt::Argument<'0>}::new_display"]
+ def core.fmt.rt.Argument.new_display
+   {T : Type _} (_DisplayInst : core.fmt.Display T) :
+diff --git a/backends/lean/Aeneas/Std/Core/Ops.lean b/backends/lean/Aeneas/Std/Core/Ops.lean
+index 0c8560e8..8389d79b 100644
+--- a/backends/lean/Aeneas/Std/Core/Ops.lean
++++ b/backends/lean/Aeneas/Std/Core/Ops.lean
+@@ -28,10 +28,34 @@ structure core.ops.deref.DerefMut (Self Target : Type _) where
+   derefInst : Deref Self Target
+   deref_mut : Self → Result (Target × (Target → Self))
+ 
++@[rust_trait "core::ops::bit::Not"]
++structure core.ops.bit.Not (Self : Type _) (Self_Output : Type _) where
++  not : Self → Result Self_Output
++
+ @[rust_trait "core::ops::bit::BitAnd"]
+ structure core.ops.bit.BitAnd (Self : Type _) (Rhs : Type _) (Self_Output : Type _) where
+   bitand : Self → Rhs → Result Self_Output
+ 
++@[rust_trait "core::ops::bit::BitOr"]
++structure core.ops.bit.BitOr (Self : Type _) (Rhs : Type _) (Self_Output : Type _) where
++  bitor : Self → Rhs → Result Self_Output
++
++@[rust_trait "core::ops::bit::BitXor"]
++structure core.ops.bit.BitXor (Self : Type _) (Rhs : Type _) (Self_Output : Type _) where
++  bitxor : Self → Rhs → Result Self_Output
++
++@[rust_trait "core::ops::bit::BitAndAssign"]
++structure core.ops.bit.BitAndAssign (Self : Type _) (Rhs : Type _) where
++  bitand_assign : Self → Rhs → Result Self
++
++@[rust_trait "core::ops::bit::BitOrAssign"]
++structure core.ops.bit.BitOrAssign (Self : Type _) (Rhs : Type _) where
++  bitor_assign : Self → Rhs → Result Self
++
++@[rust_trait "core::ops::bit::BitXorAssign"]
++structure core.ops.bit.BitXorAssign (Self : Type _) (Rhs : Type _) where
++  bitxor_assign : Self → Rhs → Result Self
++
+ @[rust_trait "core::ops::drop::Drop"]
+ structure core.ops.drop.Drop (Self : Type _) where
+   drop : Self → Result Self
+diff --git a/backends/lean/Aeneas/Std/String.lean b/backends/lean/Aeneas/Std/String.lean
+index ca6e67fa..4f2c7d58 100644
+--- a/backends/lean/Aeneas/Std/String.lean
++++ b/backends/lean/Aeneas/Std/String.lean
+@@ -41,4 +41,16 @@ example : Str := toStr "hello"
+ example : Str := toStr "héllo ∀"
+ example : Str := toStr ""
+ 
++@[expose, simp, rust_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::eq"]
++def Str.Insts.CoreCmpPartialEqStr.eq (a b : Str) : Result Bool := Result.ok (decide (a = b))
++
++@[expose, simp, rust_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::ne"]
++def Str.Insts.CoreCmpPartialEqStr.ne (a b : Str) : Result Bool := Result.ok (decide (a ≠ b))
++
++@[expose, reducible, rust_trait_impl "core::cmp::PartialEq<str, str>"]
++def Str.Insts.CoreCmpPartialEqStr : core.cmp.PartialEq Str Str := {
++  eq := Str.Insts.CoreCmpPartialEqStr.eq
++  ne := Str.Insts.CoreCmpPartialEqStr.ne
++}
++
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 2d0df957..c9cc18da 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -189,9 +189,18 @@ let lean_builtin_types =
+       ~mut_regions:[ 0 ];
+     (* file: "Aeneas/Std/StringIter.lean", line: 9 *)
+     mk_type "core::str::iter::Chars" "core.str.iter.Chars";
+-    (* file: "Aeneas/Std/Core/Atomic.lean", line: 8 *)
++    (* file: "Aeneas/Std/Core/Atomic.lean" *)
++    mk_type "core::sync::atomic::Ordering" "core.sync.atomic.Ordering"
++      ~kind:(KEnum [
++        ("Relaxed", Some "Relaxed");
++        ("Release", Some "Release");
++        ("Acquire", Some "Acquire");
++        ("AcqRel", Some "AcqRel");
++        ("SeqCst", Some "SeqCst");
++      ]);
++    mk_type "core::sync::atomic::private::Align1" "core.sync.atomic.private.Align1";
++    mk_type "core::sync::atomic::Atomic" "core.sync.atomic.Atomic";
+     mk_type "core::sync::atomic::AtomicBool" "core.sync.atomic.AtomicBool";
+-    (* file: "Aeneas/Std/Core/Atomic.lean", line: 12 *)
+     mk_type "core::sync::atomic::AtomicU32" "core.sync.atomic.AtomicU32";
+     (* file: "Aeneas/Std/Core/Iter.lean", line: 1104 *)
+     mk_type "core::iter::adapters::chain::Chain" "core.iter.adapters.chain.Chain";
+@@ -1649,6 +1658,104 @@ let lean_builtin_funs =
+     mk_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize" "zeroize.Zeroize.Blanket.zeroize";
+     mk_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize" "Array.Insts.ZeroizeZeroize.zeroize";
+     mk_fun "zeroize::{zeroize::Zeroize<[@Z]>}::zeroize" "Slice.Insts.ZeroizeZeroize.zeroize";
++    (* file: "Aeneas/Std/Core/Atomic.lean" *)
++    mk_fun "core::sync::atomic::{core::sync::atomic::Atomic<u8, core::sync::atomic::private::Align1<u8>>}::new" "core.sync.atomic.AtomicU8Align1U8.new";
++    mk_fun "core::sync::atomic::{core::sync::atomic::Atomic<u8, core::sync::atomic::private::Align1<u8>>}::load" "core.sync.atomic.AtomicU8Align1U8.load";
++    mk_fun "core::sync::atomic::{core::sync::atomic::Atomic<u8, core::sync::atomic::private::Align1<u8>>}::store" "core.sync.atomic.AtomicU8Align1U8.store";
++    (* file: "Aeneas/Std/Core/Cmp.lean" *)
++    mk_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::eq" "Str.Insts.CoreCmpPartialEqStr.eq";
++    mk_fun "core::str::traits::{core::cmp::PartialEq<str, str>}::ne" "Str.Insts.CoreCmpPartialEqStr.ne";
++    mk_fun "core::tuple::{core::cmp::PartialEq<(@U, @T), (@U, @T)>}::eq" "Pair.Insts.CoreCmpPartialEqPair.eq";
++    mk_fun "core::tuple::{core::cmp::PartialEq<(@U, @T), (@U, @T)>}::ne" "Pair.Insts.CoreCmpPartialEqPair.ne";
++    mk_fun "core::tuple::{core::cmp::PartialEq<(@V, @U, @T), (@V, @U, @T)>}::eq" "TupleVUT.Insts.CoreCmpPartialEqTupleVUT.eq";
++    mk_fun "core::tuple::{core::cmp::PartialEq<(@V, @U, @T), (@V, @U, @T)>}::ne" "TupleVUT.Insts.CoreCmpPartialEqTupleVUT.ne";
++    (* file: "Aeneas/Std/Core/Fmt.lean" *)
++    mk_fun "core::fmt::{core::fmt::Debug<(@U, @T)>}::fmt" "Pair.Insts.CoreFmtDebug.fmt";
++    (* file: "Aeneas/Std/Core/BitOps.lean" *)
++    mk_fun "core::ops::bit::{core::ops::bit::Not<u8, u8>}::not" "U8.Insts.CoreOpsBitNotU8.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<u8, u8, u8>}::bitand" "U8.Insts.CoreOpsBitBitAndU8U8.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<u8, u8, u8>}::bitor" "U8.Insts.CoreOpsBitBitOrU8U8.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<u8, u8, u8>}::bitxor" "U8.Insts.CoreOpsBitBitXorU8U8.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u8, u8>}::bitand_assign" "U8.Insts.CoreOpsBitBitAndAssignU8.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u8, u8>}::bitor_assign" "U8.Insts.CoreOpsBitBitOrAssignU8.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u8, u8>}::bitxor_assign" "U8.Insts.CoreOpsBitBitXorAssignU8.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<u16, u16>}::not" "U16.Insts.CoreOpsBitNotU16.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<u16, u16, u16>}::bitand" "U16.Insts.CoreOpsBitBitAndU16U16.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<u16, u16, u16>}::bitor" "U16.Insts.CoreOpsBitBitOrU16U16.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<u16, u16, u16>}::bitxor" "U16.Insts.CoreOpsBitBitXorU16U16.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u16, u16>}::bitand_assign" "U16.Insts.CoreOpsBitBitAndAssignU16.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u16, u16>}::bitor_assign" "U16.Insts.CoreOpsBitBitOrAssignU16.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u16, u16>}::bitxor_assign" "U16.Insts.CoreOpsBitBitXorAssignU16.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<u32, u32>}::not" "U32.Insts.CoreOpsBitNotU32.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<u32, u32, u32>}::bitand" "U32.Insts.CoreOpsBitBitAndU32U32.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<u32, u32, u32>}::bitor" "U32.Insts.CoreOpsBitBitOrU32U32.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<u32, u32, u32>}::bitxor" "U32.Insts.CoreOpsBitBitXorU32U32.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u32, u32>}::bitand_assign" "U32.Insts.CoreOpsBitBitAndAssignU32.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u32, u32>}::bitor_assign" "U32.Insts.CoreOpsBitBitOrAssignU32.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u32, u32>}::bitxor_assign" "U32.Insts.CoreOpsBitBitXorAssignU32.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<u64, u64>}::not" "U64.Insts.CoreOpsBitNotU64.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<u64, u64, u64>}::bitand" "U64.Insts.CoreOpsBitBitAndU64U64.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<u64, u64, u64>}::bitor" "U64.Insts.CoreOpsBitBitOrU64U64.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<u64, u64, u64>}::bitxor" "U64.Insts.CoreOpsBitBitXorU64U64.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u64, u64>}::bitand_assign" "U64.Insts.CoreOpsBitBitAndAssignU64.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u64, u64>}::bitor_assign" "U64.Insts.CoreOpsBitBitOrAssignU64.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u64, u64>}::bitxor_assign" "U64.Insts.CoreOpsBitBitXorAssignU64.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<u128, u128>}::not" "U128.Insts.CoreOpsBitNotU128.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<u128, u128, u128>}::bitand" "U128.Insts.CoreOpsBitBitAndU128U128.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<u128, u128, u128>}::bitor" "U128.Insts.CoreOpsBitBitOrU128U128.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<u128, u128, u128>}::bitxor" "U128.Insts.CoreOpsBitBitXorU128U128.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<u128, u128>}::bitand_assign" "U128.Insts.CoreOpsBitBitAndAssignU128.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u128, u128>}::bitor_assign" "U128.Insts.CoreOpsBitBitOrAssignU128.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u128, u128>}::bitxor_assign" "U128.Insts.CoreOpsBitBitXorAssignU128.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<usize, usize>}::not" "Usize.Insts.CoreOpsBitNotUsize.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<usize, usize, usize>}::bitand" "Usize.Insts.CoreOpsBitBitAndUsizeUsize.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<usize, usize, usize>}::bitor" "Usize.Insts.CoreOpsBitBitOrUsizeUsize.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<usize, usize, usize>}::bitxor" "Usize.Insts.CoreOpsBitBitXorUsizeUsize.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<usize, usize>}::bitand_assign" "Usize.Insts.CoreOpsBitBitAndAssignUsize.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<usize, usize>}::bitor_assign" "Usize.Insts.CoreOpsBitBitOrAssignUsize.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<usize, usize>}::bitxor_assign" "Usize.Insts.CoreOpsBitBitXorAssignUsize.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<i8, i8>}::not" "I8.Insts.CoreOpsBitNotI8.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<i8, i8, i8>}::bitand" "I8.Insts.CoreOpsBitBitAndI8I8.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<i8, i8, i8>}::bitor" "I8.Insts.CoreOpsBitBitOrI8I8.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<i8, i8, i8>}::bitxor" "I8.Insts.CoreOpsBitBitXorI8I8.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i8, i8>}::bitand_assign" "I8.Insts.CoreOpsBitBitAndAssignI8.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i8, i8>}::bitor_assign" "I8.Insts.CoreOpsBitBitOrAssignI8.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i8, i8>}::bitxor_assign" "I8.Insts.CoreOpsBitBitXorAssignI8.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<i16, i16>}::not" "I16.Insts.CoreOpsBitNotI16.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<i16, i16, i16>}::bitand" "I16.Insts.CoreOpsBitBitAndI16I16.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<i16, i16, i16>}::bitor" "I16.Insts.CoreOpsBitBitOrI16I16.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<i16, i16, i16>}::bitxor" "I16.Insts.CoreOpsBitBitXorI16I16.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i16, i16>}::bitand_assign" "I16.Insts.CoreOpsBitBitAndAssignI16.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i16, i16>}::bitor_assign" "I16.Insts.CoreOpsBitBitOrAssignI16.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i16, i16>}::bitxor_assign" "I16.Insts.CoreOpsBitBitXorAssignI16.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<i32, i32>}::not" "I32.Insts.CoreOpsBitNotI32.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<i32, i32, i32>}::bitand" "I32.Insts.CoreOpsBitBitAndI32I32.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<i32, i32, i32>}::bitor" "I32.Insts.CoreOpsBitBitOrI32I32.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<i32, i32, i32>}::bitxor" "I32.Insts.CoreOpsBitBitXorI32I32.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i32, i32>}::bitand_assign" "I32.Insts.CoreOpsBitBitAndAssignI32.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i32, i32>}::bitor_assign" "I32.Insts.CoreOpsBitBitOrAssignI32.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i32, i32>}::bitxor_assign" "I32.Insts.CoreOpsBitBitXorAssignI32.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<i64, i64>}::not" "I64.Insts.CoreOpsBitNotI64.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<i64, i64, i64>}::bitand" "I64.Insts.CoreOpsBitBitAndI64I64.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<i64, i64, i64>}::bitor" "I64.Insts.CoreOpsBitBitOrI64I64.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<i64, i64, i64>}::bitxor" "I64.Insts.CoreOpsBitBitXorI64I64.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i64, i64>}::bitand_assign" "I64.Insts.CoreOpsBitBitAndAssignI64.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i64, i64>}::bitor_assign" "I64.Insts.CoreOpsBitBitOrAssignI64.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i64, i64>}::bitxor_assign" "I64.Insts.CoreOpsBitBitXorAssignI64.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<i128, i128>}::not" "I128.Insts.CoreOpsBitNotI128.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<i128, i128, i128>}::bitand" "I128.Insts.CoreOpsBitBitAndI128I128.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<i128, i128, i128>}::bitor" "I128.Insts.CoreOpsBitBitOrI128I128.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<i128, i128, i128>}::bitxor" "I128.Insts.CoreOpsBitBitXorI128I128.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<i128, i128>}::bitand_assign" "I128.Insts.CoreOpsBitBitAndAssignI128.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i128, i128>}::bitor_assign" "I128.Insts.CoreOpsBitBitOrAssignI128.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<i128, i128>}::bitxor_assign" "I128.Insts.CoreOpsBitBitXorAssignI128.bitxor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::Not<isize, isize>}::not" "Isize.Insts.CoreOpsBitNotIsize.not";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAnd<isize, isize, isize>}::bitand" "Isize.Insts.CoreOpsBitBitAndIsizeIsize.bitand";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOr<isize, isize, isize>}::bitor" "Isize.Insts.CoreOpsBitBitOrIsizeIsize.bitor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXor<isize, isize, isize>}::bitxor" "Isize.Insts.CoreOpsBitBitXorIsizeIsize.bitxor";
++    mk_fun "core::ops::bit::{core::ops::bit::BitAndAssign<isize, isize>}::bitand_assign" "Isize.Insts.CoreOpsBitBitAndAssignIsize.bitand_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<isize, isize>}::bitor_assign" "Isize.Insts.CoreOpsBitBitOrAssignIsize.bitor_assign";
++    mk_fun "core::ops::bit::{core::ops::bit::BitXorAssign<isize, isize>}::bitxor_assign" "Isize.Insts.CoreOpsBitBitXorAssignIsize.bitxor_assign";
+     (* file: "Aeneas/Std/Ctutils.lean" *)
+     mk_fun "ctutils::choice::{ctutils::choice::Choice}::to_bool" "ctutils.choice.Choice.to_bool";
+     mk_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<u8, u8>}::ct_eq" "U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq";
+@@ -1917,9 +2024,21 @@ let lean_builtin_trait_decls =
+     (* file: "Aeneas/Std/Core/Marker.lean", line: 7 *)
+     mk_trait_decl "core::marker::StructuralPartialEq"
+       "core.marker.StructuralPartialEq";
+-    (* file: "Aeneas/Std/Core/Ops.lean", line: 31 *)
++    (* file: "Aeneas/Std/Core/Ops.lean" *)
++    mk_trait_decl "core::ops::bit::Not" "core.ops.bit.Not"
++      ~methods:[ ("not", "not") ];
+     mk_trait_decl "core::ops::bit::BitAnd" "core.ops.bit.BitAnd"
+       ~methods:[ ("bitand", "bitand") ];
++    mk_trait_decl "core::ops::bit::BitOr" "core.ops.bit.BitOr"
++      ~methods:[ ("bitor", "bitor") ];
++    mk_trait_decl "core::ops::bit::BitXor" "core.ops.bit.BitXor"
++      ~methods:[ ("bitxor", "bitxor") ];
++    mk_trait_decl "core::ops::bit::BitAndAssign" "core.ops.bit.BitAndAssign"
++      ~methods:[ ("bitand_assign", "bitand_assign") ];
++    mk_trait_decl "core::ops::bit::BitOrAssign" "core.ops.bit.BitOrAssign"
++      ~methods:[ ("bitor_assign", "bitor_assign") ];
++    mk_trait_decl "core::ops::bit::BitXorAssign" "core.ops.bit.BitXorAssign"
++      ~methods:[ ("bitxor_assign", "bitxor_assign") ];
+     (* file: "Aeneas/Std/Core/Ops.lean", line: 22 *)
+     mk_trait_decl "core::ops::deref::Deref" "core.ops.deref.Deref"
+       ~methods:[ ("deref", "deref") ];
+@@ -2015,6 +2134,95 @@ let lean_builtin_trait_impls =
+       ~keep_params:(Some [ true; true; false; false ]);
+     (* file: "Aeneas/Std/Core/Cmp.lean", line: 240 *)
+     mk_trait_impl "core::cmp::PartialEq<bool, bool>" "core.cmp.PartialEqBool";
++    mk_trait_impl "core::cmp::PartialEq<str, str>" "Str.Insts.CoreCmpPartialEqStr";
++    mk_trait_impl "core::cmp::PartialEq<(@U, @T), (@U, @T)>" "Pair.Insts.CoreCmpPartialEqPair";
++    mk_trait_impl "core::cmp::PartialEq<(@V, @U, @T), (@V, @U, @T)>" "TupleVUT.Insts.CoreCmpPartialEqTupleVUT";
++    mk_trait_impl "core::fmt::Debug<(@U, @T)>" "Pair.Insts.CoreFmtDebug";
++    (* file: "Aeneas/Std/Core/BitOps.lean" *)
++    mk_trait_impl "core::ops::bit::Not<u8, u8>" "U8.Insts.CoreOpsBitNotU8";
++    mk_trait_impl "core::ops::bit::BitAnd<u8, u8, u8>" "U8.Insts.CoreOpsBitBitAndU8U8";
++    mk_trait_impl "core::ops::bit::BitOr<u8, u8, u8>" "U8.Insts.CoreOpsBitBitOrU8U8";
++    mk_trait_impl "core::ops::bit::BitXor<u8, u8, u8>" "U8.Insts.CoreOpsBitBitXorU8U8";
++    mk_trait_impl "core::ops::bit::BitAndAssign<u8, u8>" "U8.Insts.CoreOpsBitBitAndAssignU8";
++    mk_trait_impl "core::ops::bit::BitOrAssign<u8, u8>" "U8.Insts.CoreOpsBitBitOrAssignU8";
++    mk_trait_impl "core::ops::bit::BitXorAssign<u8, u8>" "U8.Insts.CoreOpsBitBitXorAssignU8";
++    mk_trait_impl "core::ops::bit::Not<u16, u16>" "U16.Insts.CoreOpsBitNotU16";
++    mk_trait_impl "core::ops::bit::BitAnd<u16, u16, u16>" "U16.Insts.CoreOpsBitBitAndU16U16";
++    mk_trait_impl "core::ops::bit::BitOr<u16, u16, u16>" "U16.Insts.CoreOpsBitBitOrU16U16";
++    mk_trait_impl "core::ops::bit::BitXor<u16, u16, u16>" "U16.Insts.CoreOpsBitBitXorU16U16";
++    mk_trait_impl "core::ops::bit::BitAndAssign<u16, u16>" "U16.Insts.CoreOpsBitBitAndAssignU16";
++    mk_trait_impl "core::ops::bit::BitOrAssign<u16, u16>" "U16.Insts.CoreOpsBitBitOrAssignU16";
++    mk_trait_impl "core::ops::bit::BitXorAssign<u16, u16>" "U16.Insts.CoreOpsBitBitXorAssignU16";
++    mk_trait_impl "core::ops::bit::Not<u32, u32>" "U32.Insts.CoreOpsBitNotU32";
++    mk_trait_impl "core::ops::bit::BitAnd<u32, u32, u32>" "U32.Insts.CoreOpsBitBitAndU32U32";
++    mk_trait_impl "core::ops::bit::BitOr<u32, u32, u32>" "U32.Insts.CoreOpsBitBitOrU32U32";
++    mk_trait_impl "core::ops::bit::BitXor<u32, u32, u32>" "U32.Insts.CoreOpsBitBitXorU32U32";
++    mk_trait_impl "core::ops::bit::BitAndAssign<u32, u32>" "U32.Insts.CoreOpsBitBitAndAssignU32";
++    mk_trait_impl "core::ops::bit::BitOrAssign<u32, u32>" "U32.Insts.CoreOpsBitBitOrAssignU32";
++    mk_trait_impl "core::ops::bit::BitXorAssign<u32, u32>" "U32.Insts.CoreOpsBitBitXorAssignU32";
++    mk_trait_impl "core::ops::bit::Not<u64, u64>" "U64.Insts.CoreOpsBitNotU64";
++    mk_trait_impl "core::ops::bit::BitAnd<u64, u64, u64>" "U64.Insts.CoreOpsBitBitAndU64U64";
++    mk_trait_impl "core::ops::bit::BitOr<u64, u64, u64>" "U64.Insts.CoreOpsBitBitOrU64U64";
++    mk_trait_impl "core::ops::bit::BitXor<u64, u64, u64>" "U64.Insts.CoreOpsBitBitXorU64U64";
++    mk_trait_impl "core::ops::bit::BitAndAssign<u64, u64>" "U64.Insts.CoreOpsBitBitAndAssignU64";
++    mk_trait_impl "core::ops::bit::BitOrAssign<u64, u64>" "U64.Insts.CoreOpsBitBitOrAssignU64";
++    mk_trait_impl "core::ops::bit::BitXorAssign<u64, u64>" "U64.Insts.CoreOpsBitBitXorAssignU64";
++    mk_trait_impl "core::ops::bit::Not<u128, u128>" "U128.Insts.CoreOpsBitNotU128";
++    mk_trait_impl "core::ops::bit::BitAnd<u128, u128, u128>" "U128.Insts.CoreOpsBitBitAndU128U128";
++    mk_trait_impl "core::ops::bit::BitOr<u128, u128, u128>" "U128.Insts.CoreOpsBitBitOrU128U128";
++    mk_trait_impl "core::ops::bit::BitXor<u128, u128, u128>" "U128.Insts.CoreOpsBitBitXorU128U128";
++    mk_trait_impl "core::ops::bit::BitAndAssign<u128, u128>" "U128.Insts.CoreOpsBitBitAndAssignU128";
++    mk_trait_impl "core::ops::bit::BitOrAssign<u128, u128>" "U128.Insts.CoreOpsBitBitOrAssignU128";
++    mk_trait_impl "core::ops::bit::BitXorAssign<u128, u128>" "U128.Insts.CoreOpsBitBitXorAssignU128";
++    mk_trait_impl "core::ops::bit::Not<usize, usize>" "Usize.Insts.CoreOpsBitNotUsize";
++    mk_trait_impl "core::ops::bit::BitAnd<usize, usize, usize>" "Usize.Insts.CoreOpsBitBitAndUsizeUsize";
++    mk_trait_impl "core::ops::bit::BitOr<usize, usize, usize>" "Usize.Insts.CoreOpsBitBitOrUsizeUsize";
++    mk_trait_impl "core::ops::bit::BitXor<usize, usize, usize>" "Usize.Insts.CoreOpsBitBitXorUsizeUsize";
++    mk_trait_impl "core::ops::bit::BitAndAssign<usize, usize>" "Usize.Insts.CoreOpsBitBitAndAssignUsize";
++    mk_trait_impl "core::ops::bit::BitOrAssign<usize, usize>" "Usize.Insts.CoreOpsBitBitOrAssignUsize";
++    mk_trait_impl "core::ops::bit::BitXorAssign<usize, usize>" "Usize.Insts.CoreOpsBitBitXorAssignUsize";
++    mk_trait_impl "core::ops::bit::Not<i8, i8>" "I8.Insts.CoreOpsBitNotI8";
++    mk_trait_impl "core::ops::bit::BitAnd<i8, i8, i8>" "I8.Insts.CoreOpsBitBitAndI8I8";
++    mk_trait_impl "core::ops::bit::BitOr<i8, i8, i8>" "I8.Insts.CoreOpsBitBitOrI8I8";
++    mk_trait_impl "core::ops::bit::BitXor<i8, i8, i8>" "I8.Insts.CoreOpsBitBitXorI8I8";
++    mk_trait_impl "core::ops::bit::BitAndAssign<i8, i8>" "I8.Insts.CoreOpsBitBitAndAssignI8";
++    mk_trait_impl "core::ops::bit::BitOrAssign<i8, i8>" "I8.Insts.CoreOpsBitBitOrAssignI8";
++    mk_trait_impl "core::ops::bit::BitXorAssign<i8, i8>" "I8.Insts.CoreOpsBitBitXorAssignI8";
++    mk_trait_impl "core::ops::bit::Not<i16, i16>" "I16.Insts.CoreOpsBitNotI16";
++    mk_trait_impl "core::ops::bit::BitAnd<i16, i16, i16>" "I16.Insts.CoreOpsBitBitAndI16I16";
++    mk_trait_impl "core::ops::bit::BitOr<i16, i16, i16>" "I16.Insts.CoreOpsBitBitOrI16I16";
++    mk_trait_impl "core::ops::bit::BitXor<i16, i16, i16>" "I16.Insts.CoreOpsBitBitXorI16I16";
++    mk_trait_impl "core::ops::bit::BitAndAssign<i16, i16>" "I16.Insts.CoreOpsBitBitAndAssignI16";
++    mk_trait_impl "core::ops::bit::BitOrAssign<i16, i16>" "I16.Insts.CoreOpsBitBitOrAssignI16";
++    mk_trait_impl "core::ops::bit::BitXorAssign<i16, i16>" "I16.Insts.CoreOpsBitBitXorAssignI16";
++    mk_trait_impl "core::ops::bit::Not<i32, i32>" "I32.Insts.CoreOpsBitNotI32";
++    mk_trait_impl "core::ops::bit::BitAnd<i32, i32, i32>" "I32.Insts.CoreOpsBitBitAndI32I32";
++    mk_trait_impl "core::ops::bit::BitOr<i32, i32, i32>" "I32.Insts.CoreOpsBitBitOrI32I32";
++    mk_trait_impl "core::ops::bit::BitXor<i32, i32, i32>" "I32.Insts.CoreOpsBitBitXorI32I32";
++    mk_trait_impl "core::ops::bit::BitAndAssign<i32, i32>" "I32.Insts.CoreOpsBitBitAndAssignI32";
++    mk_trait_impl "core::ops::bit::BitOrAssign<i32, i32>" "I32.Insts.CoreOpsBitBitOrAssignI32";
++    mk_trait_impl "core::ops::bit::BitXorAssign<i32, i32>" "I32.Insts.CoreOpsBitBitXorAssignI32";
++    mk_trait_impl "core::ops::bit::Not<i64, i64>" "I64.Insts.CoreOpsBitNotI64";
++    mk_trait_impl "core::ops::bit::BitAnd<i64, i64, i64>" "I64.Insts.CoreOpsBitBitAndI64I64";
++    mk_trait_impl "core::ops::bit::BitOr<i64, i64, i64>" "I64.Insts.CoreOpsBitBitOrI64I64";
++    mk_trait_impl "core::ops::bit::BitXor<i64, i64, i64>" "I64.Insts.CoreOpsBitBitXorI64I64";
++    mk_trait_impl "core::ops::bit::BitAndAssign<i64, i64>" "I64.Insts.CoreOpsBitBitAndAssignI64";
++    mk_trait_impl "core::ops::bit::BitOrAssign<i64, i64>" "I64.Insts.CoreOpsBitBitOrAssignI64";
++    mk_trait_impl "core::ops::bit::BitXorAssign<i64, i64>" "I64.Insts.CoreOpsBitBitXorAssignI64";
++    mk_trait_impl "core::ops::bit::Not<i128, i128>" "I128.Insts.CoreOpsBitNotI128";
++    mk_trait_impl "core::ops::bit::BitAnd<i128, i128, i128>" "I128.Insts.CoreOpsBitBitAndI128I128";
++    mk_trait_impl "core::ops::bit::BitOr<i128, i128, i128>" "I128.Insts.CoreOpsBitBitOrI128I128";
++    mk_trait_impl "core::ops::bit::BitXor<i128, i128, i128>" "I128.Insts.CoreOpsBitBitXorI128I128";
++    mk_trait_impl "core::ops::bit::BitAndAssign<i128, i128>" "I128.Insts.CoreOpsBitBitAndAssignI128";
++    mk_trait_impl "core::ops::bit::BitOrAssign<i128, i128>" "I128.Insts.CoreOpsBitBitOrAssignI128";
++    mk_trait_impl "core::ops::bit::BitXorAssign<i128, i128>" "I128.Insts.CoreOpsBitBitXorAssignI128";
++    mk_trait_impl "core::ops::bit::Not<isize, isize>" "Isize.Insts.CoreOpsBitNotIsize";
++    mk_trait_impl "core::ops::bit::BitAnd<isize, isize, isize>" "Isize.Insts.CoreOpsBitBitAndIsizeIsize";
++    mk_trait_impl "core::ops::bit::BitOr<isize, isize, isize>" "Isize.Insts.CoreOpsBitBitOrIsizeIsize";
++    mk_trait_impl "core::ops::bit::BitXor<isize, isize, isize>" "Isize.Insts.CoreOpsBitBitXorIsizeIsize";
++    mk_trait_impl "core::ops::bit::BitAndAssign<isize, isize>" "Isize.Insts.CoreOpsBitBitAndAssignIsize";
++    mk_trait_impl "core::ops::bit::BitOrAssign<isize, isize>" "Isize.Insts.CoreOpsBitBitOrAssignIsize";
++    mk_trait_impl "core::ops::bit::BitXorAssign<isize, isize>" "Isize.Insts.CoreOpsBitBitXorAssignIsize";
+     (* file: "Aeneas/Std/Core/Cmp.lean", line: 287 *)
+     mk_trait_impl "core::cmp::PartialOrd<&'a @A, &'b @B>"
+       "core.cmp.PartialOrdShared";
+-- 
+2.53.0
+

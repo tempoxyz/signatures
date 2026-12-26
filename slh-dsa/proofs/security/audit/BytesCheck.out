@@ -1,0 +1,20 @@
+Reduction.bytesToTyped: 1079 constants; flagged: []
+Reduction.bytesToTypedS: 1078 constants; flagged: []
+Reduction.pureBytesToTyped: 1097 constants; flagged: []
+Reduction.pureBytesToTypedS: 1097 constants; flagged: []
+Reduction.Coded.reduce: 147 constants; flagged: []
+Reduction.Coded.reduceS: 147 constants; flagged: []
+Reduction.Coded.signingImpl: 118 constants; flagged: []
+Reduction.Coded.readForgery: 90 constants; flagged: []
+Reduction.bytesView: 1049 constants; flagged: []
+Reduction.pureBytesView: 1076 constants; flagged: []
+Reduction.byteKeygen: 538 constants; flagged: []
+Reduction.byteSign: 987 constants; flagged: []
+Reduction.byteVerify: 945 constants; flagged: []
+Reduction.byteSignPure: 1000 constants; flagged: []
+Reduction.byteVerifyPure: 956 constants; flagged: []
+Reduction.codec128s: 866 constants; flagged: []
+Reduction.betaSufFinalSplit: 3415 constants; flagged: [Classical.choice,
+ Classical.indefiniteDescription,
+ Exists.choose,
+ Classical.propDecidable]

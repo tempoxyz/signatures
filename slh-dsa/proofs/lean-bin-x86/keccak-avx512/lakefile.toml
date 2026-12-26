@@ -1,0 +1,10 @@
+name = "keccak_avx512"
+version = "0.1.0"
+defaultTargets = ["KeccakAvx"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "KeccakAvx"

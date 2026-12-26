@@ -1,0 +1,10 @@
+name = "rpqbinary"
+defaultTargets = ["RpqBinary"]
+
+[[lean_lib]]
+name = "RpqBinary"
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "../lean"
+roots = ["Spec.Sha256"]

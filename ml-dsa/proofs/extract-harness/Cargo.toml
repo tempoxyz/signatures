@@ -1,0 +1,14 @@
+[workspace]
+
+[package]
+name = "ml-dsa-extract-harness"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ctutils = { version = "0.4.7", default-features = false }
+ml-dsa = { path = "../..", default-features = false, features = ["proof-harness"] }
+
+[patch.crates-io]
+module-lattice = { git = "https://github.com/RustCrypto/KEMs", rev = "59982ef2cedd0360e577bd4454e1d581e2c83bef" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "b2/first-block-iter" }
