@@ -1,0 +1,8 @@
+.lake/
+**/fixture/target/
+**/artifacts/build/
+**/artifacts/packages/
+**/artifacts/rustc.txt
+**/artifacts/flags.txt
+__pycache__/
+*.pyc

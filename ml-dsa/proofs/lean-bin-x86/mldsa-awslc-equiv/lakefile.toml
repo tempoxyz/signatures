@@ -1,0 +1,14 @@
+name = "awslc_mldsa_x86"
+version = "0.1.0"
+defaultTargets = ["AwslcMldsaX86"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[require]]
+name = "mldsa_x86"
+path = "../mldsa-ntt-x86"
+
+[[lean_lib]]
+name = "AwslcMldsaX86"

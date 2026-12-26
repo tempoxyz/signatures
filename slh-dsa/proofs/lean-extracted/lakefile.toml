@@ -1,0 +1,14 @@
+name = "slh_dsa_extracted"
+defaultTargets = ["SlhDsaExtracted"]
+packagesDir = "../.tools/VCVio-upstream/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[require]]
+name = "VCVio"
+path = "../.tools/VCVio-upstream"
+
+[[lean_lib]]
+name = "SlhDsaExtracted"

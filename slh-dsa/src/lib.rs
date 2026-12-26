@@ -53,9 +53,14 @@ extern crate alloc;
 pub use signature;
 
 mod address;
+mod batch_verify;
+#[cfg(feature = "alloc")]
+mod cache;
 mod fors;
 mod hashes;
 mod hypertree;
+#[cfg(feature = "parallel")]
+mod parallel_sign;
 mod signature_encoding;
 mod signing_key;
 mod util;
@@ -63,6 +68,8 @@ mod verifying_key;
 mod wots;
 mod xmss;
 
+#[cfg(feature = "alloc")]
+pub use cache::HypertreeCache;
 pub use hashes::*;
 pub use signature_encoding::*;
 pub use signing_key::*;

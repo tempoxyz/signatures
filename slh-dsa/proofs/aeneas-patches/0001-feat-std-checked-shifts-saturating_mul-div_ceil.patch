@@ -1,0 +1,440 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:01 +0000
+Subject: [PATCH] feat(std): checked shifts, saturating_mul, div_ceil
+
+Add Lean stdlib models, @[step]/@[simp] specs, and OCaml builtin registrations
+for scalar arithmetic operations:
+- saturating_mul for all integer types (plus unsigned saturating value lemmas)
+- checked_shl and checked_shr for all 12 integer types
+- next_multiple_of for all 6 unsigned integer types
+---
+ .../lean/Aeneas/Std/Scalar/CheckedOps.lean    |   2 +
+ .../Aeneas/Std/Scalar/CheckedOps/Shl.lean     |  67 ++++++++++
+ .../Aeneas/Std/Scalar/CheckedOps/Shr.lean     |  68 ++++++++++
+ backends/lean/Aeneas/Std/Scalar/DivCeil.lean  | 116 ++++++++++++++++++
+ .../lean/Aeneas/Std/Scalar/SaturatingOps.lean |  44 +++++++
+ src/extract/ExtractBuiltin.ml                 |   1 +
+ src/extract/ExtractBuiltinLean.ml             |  60 +++++++++
+ 7 files changed, 358 insertions(+)
+ create mode 100644 backends/lean/Aeneas/Std/Scalar/CheckedOps/Shl.lean
+ create mode 100644 backends/lean/Aeneas/Std/Scalar/CheckedOps/Shr.lean
+
+diff --git a/backends/lean/Aeneas/Std/Scalar/CheckedOps.lean b/backends/lean/Aeneas/Std/Scalar/CheckedOps.lean
+index c7826543..9f1cc7b9 100644
+--- a/backends/lean/Aeneas/Std/Scalar/CheckedOps.lean
++++ b/backends/lean/Aeneas/Std/Scalar/CheckedOps.lean
+@@ -4,3 +4,5 @@ public import Aeneas.Std.Scalar.CheckedOps.Div
+ public import Aeneas.Std.Scalar.CheckedOps.Mul
+ public import Aeneas.Std.Scalar.CheckedOps.Rem
+ public import Aeneas.Std.Scalar.CheckedOps.Sub
++public import Aeneas.Std.Scalar.CheckedOps.Shl
++public import Aeneas.Std.Scalar.CheckedOps.Shr
+diff --git a/backends/lean/Aeneas/Std/Scalar/CheckedOps/Shl.lean b/backends/lean/Aeneas/Std/Scalar/CheckedOps/Shl.lean
+new file mode 100644
+index 00000000..6754ac57
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Scalar/CheckedOps/Shl.lean
+@@ -0,0 +1,67 @@
++module
++public import Aeneas.Std.Scalar.Core
++public import Aeneas.Std.Scalar.Elab
++public section
++
++namespace Aeneas.Std
++
++open Result Error ScalarElab
++
++/-!
++# Checked Shl
++
++Checked shift left: computes `self << rhs`, returning `none` if `rhs >= BITS`.
++-/
++
++@[expose] def UScalar.checked_shl {ty} (x : UScalar ty) (s : U32) : Option (UScalar ty) :=
++  if s.val < ty.numBits then some ⟨x.bv.shiftLeft s.val⟩ else none
++
++@[expose] def IScalar.checked_shl {ty} (x : IScalar ty) (s : U32) : Option (IScalar ty) :=
++  if s.val < ty.numBits then some ⟨x.bv.shiftLeft s.val⟩ else none
++
++uscalar @[expose, step_pure_def]
++def «%S».checked_shl (x : «%S») (s : U32) : Option «%S» := @UScalar.checked_shl UScalarTy.«%S» x s
++
++iscalar @[expose, step_pure_def]
++def «%S».checked_shl (x : «%S») (s : U32) : Option «%S» := @IScalar.checked_shl IScalarTy.«%S» x s
++
++uscalar @[expose, step_pure_def]
++def core.num.«%S».checked_shl : «%S» → U32 → Option «%S» := @UScalar.checked_shl UScalarTy.«%S»
++
++iscalar @[expose, step_pure_def]
++def core.num.«%S».checked_shl : «%S» → U32 → Option «%S» := @IScalar.checked_shl IScalarTy.«%S»
++
++attribute [rust_fun "core::num::{u8}::checked_shl" -canFail] core.num.U8.checked_shl
++attribute [rust_fun "core::num::{u16}::checked_shl" -canFail] core.num.U16.checked_shl
++attribute [rust_fun "core::num::{u32}::checked_shl" -canFail] core.num.U32.checked_shl
++attribute [rust_fun "core::num::{u64}::checked_shl" -canFail] core.num.U64.checked_shl
++attribute [rust_fun "core::num::{u128}::checked_shl" -canFail] core.num.U128.checked_shl
++attribute [rust_fun "core::num::{usize}::checked_shl" -canFail] core.num.Usize.checked_shl
++
++attribute [rust_fun "core::num::{i8}::checked_shl" -canFail] core.num.I8.checked_shl
++attribute [rust_fun "core::num::{i16}::checked_shl" -canFail] core.num.I16.checked_shl
++attribute [rust_fun "core::num::{i32}::checked_shl" -canFail] core.num.I32.checked_shl
++attribute [rust_fun "core::num::{i64}::checked_shl" -canFail] core.num.I64.checked_shl
++attribute [rust_fun "core::num::{i128}::checked_shl" -canFail] core.num.I128.checked_shl
++attribute [rust_fun "core::num::{isize}::checked_shl" -canFail] core.num.Isize.checked_shl
++
++theorem UScalar.checked_shl_spec {ty} (x : UScalar ty) (s : U32) :
++    match UScalar.checked_shl x s with
++    | some z => s.val < ty.numBits ∧ z.bv = x.bv.shiftLeft s.val
++    | none => ty.numBits ≤ s.val := by
++  by_cases h : s.val < ty.numBits
++  · simp [UScalar.checked_shl, h]
++  · simp [UScalar.checked_shl, h]; omega
++
++theorem IScalar.checked_shl_spec {ty} (x : IScalar ty) (s : U32) :
++    match IScalar.checked_shl x s with
++    | some z => s.val < ty.numBits ∧ z.bv = x.bv.shiftLeft s.val
++    | none => ty.numBits ≤ s.val := by
++  by_cases h : s.val < ty.numBits
++  · simp [IScalar.checked_shl, h]
++  · simp [IScalar.checked_shl, h]; omega
++
++example : core.num.U8.checked_shl (U8.ofNat 1) (U32.ofNat 7) = some (U8.ofNat 128) := by decide
++example : core.num.U8.checked_shl (U8.ofNat 1) (U32.ofNat 8) = none := by decide
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Scalar/CheckedOps/Shr.lean b/backends/lean/Aeneas/Std/Scalar/CheckedOps/Shr.lean
+new file mode 100644
+index 00000000..9bcd01f1
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Scalar/CheckedOps/Shr.lean
+@@ -0,0 +1,68 @@
++module
++public import Aeneas.Std.Scalar.Core
++public import Aeneas.Std.Scalar.Elab
++public section
++
++namespace Aeneas.Std
++
++open Result Error ScalarElab
++
++/-!
++# Checked Shr
++
++Checked shift right: computes `self >> rhs`, returning `none` if `rhs >= BITS`.
++For unsigned types this is a logical shift; for signed types an arithmetic shift.
++-/
++
++@[expose] def UScalar.checked_shr {ty} (x : UScalar ty) (s : U32) : Option (UScalar ty) :=
++  if s.val < ty.numBits then some ⟨x.bv.ushiftRight s.val⟩ else none
++
++@[expose] def IScalar.checked_shr {ty} (x : IScalar ty) (s : U32) : Option (IScalar ty) :=
++  if s.val < ty.numBits then some ⟨x.bv.sshiftRight s.val⟩ else none
++
++uscalar @[expose, step_pure_def]
++def «%S».checked_shr (x : «%S») (s : U32) : Option «%S» := @UScalar.checked_shr UScalarTy.«%S» x s
++
++iscalar @[expose, step_pure_def]
++def «%S».checked_shr (x : «%S») (s : U32) : Option «%S» := @IScalar.checked_shr IScalarTy.«%S» x s
++
++uscalar @[expose, step_pure_def]
++def core.num.«%S».checked_shr : «%S» → U32 → Option «%S» := @UScalar.checked_shr UScalarTy.«%S»
++
++iscalar @[expose, step_pure_def]
++def core.num.«%S».checked_shr : «%S» → U32 → Option «%S» := @IScalar.checked_shr IScalarTy.«%S»
++
++attribute [rust_fun "core::num::{u8}::checked_shr" -canFail] core.num.U8.checked_shr
++attribute [rust_fun "core::num::{u16}::checked_shr" -canFail] core.num.U16.checked_shr
++attribute [rust_fun "core::num::{u32}::checked_shr" -canFail] core.num.U32.checked_shr
++attribute [rust_fun "core::num::{u64}::checked_shr" -canFail] core.num.U64.checked_shr
++attribute [rust_fun "core::num::{u128}::checked_shr" -canFail] core.num.U128.checked_shr
++attribute [rust_fun "core::num::{usize}::checked_shr" -canFail] core.num.Usize.checked_shr
++
++attribute [rust_fun "core::num::{i8}::checked_shr" -canFail] core.num.I8.checked_shr
++attribute [rust_fun "core::num::{i16}::checked_shr" -canFail] core.num.I16.checked_shr
++attribute [rust_fun "core::num::{i32}::checked_shr" -canFail] core.num.I32.checked_shr
++attribute [rust_fun "core::num::{i64}::checked_shr" -canFail] core.num.I64.checked_shr
++attribute [rust_fun "core::num::{i128}::checked_shr" -canFail] core.num.I128.checked_shr
++attribute [rust_fun "core::num::{isize}::checked_shr" -canFail] core.num.Isize.checked_shr
++
++theorem UScalar.checked_shr_spec {ty} (x : UScalar ty) (s : U32) :
++    match UScalar.checked_shr x s with
++    | some z => s.val < ty.numBits ∧ z.bv = x.bv.ushiftRight s.val
++    | none => ty.numBits ≤ s.val := by
++  by_cases h : s.val < ty.numBits
++  · simp [UScalar.checked_shr, h]
++  · simp [UScalar.checked_shr, h]; omega
++
++theorem IScalar.checked_shr_spec {ty} (x : IScalar ty) (s : U32) :
++    match IScalar.checked_shr x s with
++    | some z => s.val < ty.numBits ∧ z.bv = x.bv.sshiftRight s.val
++    | none => ty.numBits ≤ s.val := by
++  by_cases h : s.val < ty.numBits
++  · simp [IScalar.checked_shr, h]
++  · simp [IScalar.checked_shr, h]; omega
++
++example : core.num.U8.checked_shr (U8.ofNat 128) (U32.ofNat 7) = some (U8.ofNat 1) := by decide
++example : core.num.U8.checked_shr (U8.ofNat 128) (U32.ofNat 8) = none := by decide
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Scalar/DivCeil.lean b/backends/lean/Aeneas/Std/Scalar/DivCeil.lean
+index 9d9f5e40..ac50fc90 100644
+--- a/backends/lean/Aeneas/Std/Scalar/DivCeil.lean
++++ b/backends/lean/Aeneas/Std/Scalar/DivCeil.lean
+@@ -84,4 +84,120 @@ theorem core.num.«%S».div_ceil.spec_bounds (x y : «%S») (hy : y.val ≠ 0) :
+       x.val ≤ z.val * y.val ∧ z.val * y.val < x.val + y.val ⦄ :=
+   UScalar.div_ceil.spec_bounds x y hy
+ 
++/-! ## `{u8,u16,...}::next_multiple_of`
++
++Rust defines `next_multiple_of` on unsigned integers
++(<https://doc.rust-lang.org/std/primitive.usize.html#method.next_multiple_of>).
++It panics when `rhs == 0` or when the smallest multiple of `rhs` greater than or equal to `self`
++overflows the type. -/
++
++@[expose] def UScalar.next_multiple_of {ty : UScalarTy} (x y : UScalar ty) : Result (UScalar ty) :=
++  if y.val = 0 then fail divisionByZero
++  else
++    let rem := x.val % y.val
++    if rem = 0 then ok x
++    else
++      let res := x.val + (y.val - rem)
++      if h : res < 2 ^ ty.numBits then
++        ok (UScalar.ofNatCore res h)
++      else fail integerOverflow
++
++@[expose, rust_fun "core::num::{u8}::next_multiple_of"]
++def core.num.U8.next_multiple_of (x y : U8) : Result U8 := UScalar.next_multiple_of x y
++
++@[expose, rust_fun "core::num::{u16}::next_multiple_of"]
++def core.num.U16.next_multiple_of (x y : U16) : Result U16 := UScalar.next_multiple_of x y
++
++@[expose, rust_fun "core::num::{u32}::next_multiple_of"]
++def core.num.U32.next_multiple_of (x y : U32) : Result U32 := UScalar.next_multiple_of x y
++
++@[expose, rust_fun "core::num::{u64}::next_multiple_of"]
++def core.num.U64.next_multiple_of (x y : U64) : Result U64 := UScalar.next_multiple_of x y
++
++@[expose, rust_fun "core::num::{u128}::next_multiple_of"]
++def core.num.U128.next_multiple_of (x y : U128) : Result U128 := UScalar.next_multiple_of x y
++
++@[expose, rust_fun "core::num::{usize}::next_multiple_of"]
++def core.num.Usize.next_multiple_of (x y : Usize) : Result Usize := UScalar.next_multiple_of x y
++
++theorem UScalar.next_multiple_of_zero {ty : UScalarTy} (x y : UScalar ty) (hy : y.val = 0) :
++    UScalar.next_multiple_of x y = fail divisionByZero := by
++  simp [UScalar.next_multiple_of, hy]
++
++theorem UScalar.next_multiple_of.spec {ty : UScalarTy} (x y : UScalar ty)
++    (hy : y.val ≠ 0)
++    (hbound : (x.val ⌈/⌉ y.val) * y.val ≤ UScalar.max ty) :
++    UScalar.next_multiple_of x y ⦃ (z : UScalar ty) =>
++      z.val = (x.val ⌈/⌉ y.val) * y.val ∧ x.val ≤ z.val ∧ z.val < x.val + y.val ∧ y.val ∣ z.val ⦄ := by
++  have hypos : 0 < y.val := Nat.pos_of_ne_zero hy
++  have hceil := ceilDiv_bounds x.val hypos
++  have hlt : (x.val ⌈/⌉ y.val) * y.val < 2 ^ ty.numBits := by
++    simp only [UScalar.max] at hbound
++    have hpow : 0 < 2 ^ ty.numBits := Nat.two_pow_pos _
++    omega
++  have hdiv_eq : (if x.val % y.val = 0 then x.val else x.val + (y.val - x.val % y.val)) =
++      (x.val ⌈/⌉ y.val) * y.val := by
++    split
++    · next hrem =>
++      have h1 : x.val = (x.val / y.val) * y.val := by
++        have := Nat.div_add_mod x.val y.val
++        rw [hrem, Nat.add_zero, Nat.mul_comm] at this
++        exact this.symm
++      have hle : x.val / y.val * y.val ≤ x.val ⌈/⌉ y.val * y.val := by omega
++      have hlt2 : x.val ⌈/⌉ y.val * y.val < (x.val / y.val + 1) * y.val := by
++        rw [Nat.add_mul, Nat.one_mul]; omega
++      have hq : x.val ⌈/⌉ y.val = x.val / y.val := by
++        have hq1 : x.val / y.val ≤ x.val ⌈/⌉ y.val := Nat.le_of_mul_le_mul_right hle hypos
++        have hq2 : x.val ⌈/⌉ y.val < x.val / y.val + 1 := Nat.lt_of_mul_lt_mul_right hlt2
++        omega
++      rw [hq, ← h1]
++    · next hrem =>
++      have hmodlt : x.val % y.val < y.val := Nat.mod_lt x.val hypos
++      have h1 : x.val + (y.val - x.val % y.val) = (x.val / y.val + 1) * y.val := by
++        have := Nat.div_add_mod x.val y.val
++        rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm y.val (x.val / y.val)] at *
++        omega
++      have h2 : (x.val / y.val) * y.val < x.val := by
++        have := Nat.div_add_mod x.val y.val
++        rw [Nat.mul_comm] at this
++        omega
++      have hq1 : x.val / y.val < x.val ⌈/⌉ y.val := by
++        by_contra hle
++        have : x.val ⌈/⌉ y.val * y.val ≤ (x.val / y.val) * y.val :=
++          Nat.mul_le_mul_right y.val (Nat.not_lt.mp hle)
++        omega
++      have hq2 : x.val ⌈/⌉ y.val ≤ x.val / y.val + 1 := by
++        have hlt2 : x.val ⌈/⌉ y.val * y.val < (x.val / y.val + 2) * y.val := by
++          have := Nat.div_add_mod x.val y.val
++          rw [Nat.add_mul, Nat.mul_comm y.val (x.val / y.val)] at *
++          omega
++        have := Nat.lt_of_mul_lt_mul_right hlt2
++        omega
++      have hq : x.val ⌈/⌉ y.val = x.val / y.val + 1 := by omega
++      rw [hq, ← h1]
++  unfold UScalar.next_multiple_of
++  simp only [hy, ↓reduceIte]
++  split
++  · next hrem =>
++    simp only [hrem, ↓reduceIte] at hdiv_eq
++    simp only [WP.spec_ok, ← hdiv_eq]
++    exact ⟨trivial, Nat.le_refl _, by omega, Nat.dvd_of_mod_eq_zero hrem⟩
++  · next hrem =>
++    simp only [hrem, ↓reduceIte] at hdiv_eq
++    simp only [hdiv_eq, hlt, ↓reduceDIte, WP.spec_ok, UScalar.ofNatCore_val_eq]
++    exact ⟨trivial, hceil.1, hceil.2, Nat.dvd_mul_left y.val (x.val ⌈/⌉ y.val)⟩
++
++uscalar
++@[step]
++theorem core.num.«%S».next_multiple_of.spec (x y : «%S»)
++    (hy : y.val ≠ 0) (hbound : (x.val ⌈/⌉ y.val) * y.val ≤ UScalar.max UScalarTy.«%S») :
++    core.num.«%S».next_multiple_of x y ⦃ (z : «%S») =>
++      z.val = (x.val ⌈/⌉ y.val) * y.val ∧ x.val ≤ z.val ∧ z.val < x.val + y.val ∧ y.val ∣ z.val ⦄ :=
++  UScalar.next_multiple_of.spec x y hy hbound
++
++example : core.num.U32.next_multiple_of (U32.ofNat 16) (U32.ofNat 8) = ok (U32.ofNat 16) := by
++  simp [core.num.U32.next_multiple_of, UScalar.next_multiple_of]
++example : core.num.U32.next_multiple_of (U32.ofNat 23) (U32.ofNat 8) = ok (U32.ofNat 24) := by
++  simp [core.num.U32.next_multiple_of, UScalar.next_multiple_of, UScalar.ofNatCore, U32.ofNat, UScalar.ofNat, UScalar.val]
++
+ end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Scalar/SaturatingOps.lean b/backends/lean/Aeneas/Std/Scalar/SaturatingOps.lean
+index fad4eed0..d45f9cda 100644
+--- a/backends/lean/Aeneas/Std/Scalar/SaturatingOps.lean
++++ b/backends/lean/Aeneas/Std/Scalar/SaturatingOps.lean
+@@ -47,4 +47,48 @@ def IScalar.saturating_sub {ty : IScalarTy} (x y : IScalar ty) : IScalar ty :=
+ /- [core::num::{i8}::saturating_sub] -/
+ iscalar def core.num.«%S».saturating_sub := @IScalar.saturating_sub IScalarTy.«%S»
+ 
++/-!
++Saturating mul: unsigned
++-/
++/-- Model of `saturating_mul` (<https://doc.rust-lang.org/std/primitive.u32.html#method.saturating_mul>). -/
++@[expose] def UScalar.saturating_mul {ty : UScalarTy} (x y : UScalar ty) : UScalar ty :=
++  ⟨ BitVec.ofNat _ (Min.min (UScalar.max ty) (x.val * y.val)) ⟩
++
++/- [core::num::{u8}::saturating_mul] -/
++uscalar def core.num.«%S».saturating_mul := @UScalar.saturating_mul UScalarTy.«%S»
++
++/-!
++Saturating mul: signed
++-/
++/-- Model of `saturating_mul` (<https://doc.rust-lang.org/std/primitive.i32.html#method.saturating_mul>). -/
++@[expose] def IScalar.saturating_mul {ty : IScalarTy} (x y : IScalar ty) : IScalar ty :=
++  ⟨ BitVec.ofInt _ (Max.max (IScalar.min ty) (Min.min (IScalar.max ty) (x.val * y.val))) ⟩
++
++/- [core::num::{i8}::saturating_mul] -/
++iscalar def core.num.«%S».saturating_mul := @IScalar.saturating_mul IScalarTy.«%S»
++
++/-!
++# Values of the unsigned saturating operations
++-/
++
++theorem UScalar.saturating_add_val {ty : UScalarTy} (x y : UScalar ty) :
++    (UScalar.saturating_add x y).val = Min.min (UScalar.max ty) (x.val + y.val) := by
++  have : UScalar.max ty < 2 ^ ty.numBits := by
++    simp only [UScalar.max]; have := Nat.two_pow_pos ty.numBits; omega
++  simp only [UScalar.saturating_add, UScalar.val, BitVec.toNat_ofNat]
++  exact Nat.mod_eq_of_lt (by omega)
++
++theorem UScalar.saturating_sub_val {ty : UScalarTy} (x y : UScalar ty) :
++    (UScalar.saturating_sub x y).val = x.val - y.val := by
++  have := x.bv.isLt
++  simp only [UScalar.saturating_sub, UScalar.val, BitVec.toNat_ofNat, Nat.zero_max]
++  exact Nat.mod_eq_of_lt (by omega)
++
++theorem UScalar.saturating_mul_val {ty : UScalarTy} (x y : UScalar ty) :
++    (UScalar.saturating_mul x y).val = Min.min (UScalar.max ty) (x.val * y.val) := by
++  have : UScalar.max ty < 2 ^ ty.numBits := by
++    simp only [UScalar.max]; have := Nat.two_pow_pos ty.numBits; omega
++  simp only [UScalar.saturating_mul, UScalar.val, BitVec.toNat_ofNat]
++  exact Nat.mod_eq_of_lt (by omega)
++
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltin.ml b/src/extract/ExtractBuiltin.ml
+index 8d959753..145ebfc9 100644
+--- a/src/extract/ExtractBuiltin.ml
++++ b/src/extract/ExtractBuiltin.ml
+@@ -866,6 +866,7 @@ let mk_builtin_funs () : (pattern * Pure.builtin_fun_info) list =
+                  [
+                    (false, "saturating_add");
+                    (false, "saturating_sub");
++                   (false, "saturating_mul");
+                    (false, "wrapping_add");
+                    (false, "wrapping_sub");
+                    (false, "wrapping_mul");
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index f4a2d3b9..506abaf3 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1378,6 +1378,66 @@ let lean_builtin_funs =
+     mk_fun "core::str::{str}::chars" "core.str.Str.chars";
+     (* file: "Aeneas/Std/Std/Io.lean", line: 7 *)
+     mk_fun "std::io::stdio::_print" "std.io.stdio._print";
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 34 *)
++    mk_fun "core::num::{u8}::checked_shl" "core.num.U8.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 35 *)
++    mk_fun "core::num::{u16}::checked_shl" "core.num.U16.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 36 *)
++    mk_fun "core::num::{u32}::checked_shl" "core.num.U32.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 37 *)
++    mk_fun "core::num::{u64}::checked_shl" "core.num.U64.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 38 *)
++    mk_fun "core::num::{u128}::checked_shl" "core.num.U128.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 39 *)
++    mk_fun "core::num::{usize}::checked_shl" "core.num.Usize.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 41 *)
++    mk_fun "core::num::{i8}::checked_shl" "core.num.I8.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 42 *)
++    mk_fun "core::num::{i16}::checked_shl" "core.num.I16.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 43 *)
++    mk_fun "core::num::{i32}::checked_shl" "core.num.I32.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 44 *)
++    mk_fun "core::num::{i64}::checked_shl" "core.num.I64.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 45 *)
++    mk_fun "core::num::{i128}::checked_shl" "core.num.I128.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 46 *)
++    mk_fun "core::num::{isize}::checked_shl" "core.num.Isize.checked_shl" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 35 *)
++    mk_fun "core::num::{u8}::checked_shr" "core.num.U8.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 36 *)
++    mk_fun "core::num::{u16}::checked_shr" "core.num.U16.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 37 *)
++    mk_fun "core::num::{u32}::checked_shr" "core.num.U32.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 38 *)
++    mk_fun "core::num::{u64}::checked_shr" "core.num.U64.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 39 *)
++    mk_fun "core::num::{u128}::checked_shr" "core.num.U128.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 40 *)
++    mk_fun "core::num::{usize}::checked_shr" "core.num.Usize.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 42 *)
++    mk_fun "core::num::{i8}::checked_shr" "core.num.I8.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 43 *)
++    mk_fun "core::num::{i16}::checked_shr" "core.num.I16.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 44 *)
++    mk_fun "core::num::{i32}::checked_shr" "core.num.I32.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 45 *)
++    mk_fun "core::num::{i64}::checked_shr" "core.num.I64.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 46 *)
++    mk_fun "core::num::{i128}::checked_shr" "core.num.I128.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/CheckedOps/Shr.lean", line: 47 *)
++    mk_fun "core::num::{isize}::checked_shr" "core.num.Isize.checked_shr" ~can_fail:false;
++    (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 105 *)
++    mk_fun "core::num::{u8}::next_multiple_of" "core.num.U8.next_multiple_of";
++    (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 108 *)
++    mk_fun "core::num::{u16}::next_multiple_of" "core.num.U16.next_multiple_of";
++    (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 111 *)
++    mk_fun "core::num::{u32}::next_multiple_of" "core.num.U32.next_multiple_of";
++    (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 114 *)
++    mk_fun "core::num::{u64}::next_multiple_of" "core.num.U64.next_multiple_of";
++    (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 117 *)
++    mk_fun "core::num::{u128}::next_multiple_of" "core.num.U128.next_multiple_of";
++    (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 120 *)
++    mk_fun "core::num::{usize}::next_multiple_of" "core.num.Usize.next_multiple_of";
+   ]
+ 
+ let lean_builtin_trait_decls =

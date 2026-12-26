@@ -11,6 +11,7 @@ use zeroize::Zeroize;
 
 #[path = "sampling/parallel.rs"]
 mod parallel;
+pub(crate) use parallel::expand_a_multi_rho;
 #[path = "sampling/rejection.rs"]
 mod rejection;
 
@@ -166,8 +167,58 @@ pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L
         let indexed = row.0.iter_mut().zip(0u8..);
         indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
     });
-    parallel::sample::<parallel::RejNtt>(rho, entries);
+    parallel::expand_a_dynamic(rho, entries);
     matrix
+}
+
+/// Co-schedules ExpandA(rho) with tr = SHAKE256(enc, 64) in a single multi-lane Keccak pass.
+pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    enc: &[u8],
+) -> (NttMatrix<K, L>, crate::B64) {
+    let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
+    let tr = {
+        let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+            let indexed = row.0.iter_mut().zip(0u8..);
+            indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+        });
+        parallel::expand_a_and_hash_tr(rho, enc, entries)
+    };
+    (matrix, tr.into())
+}
+
+/// Co-schedules ExpandA(rho) with tr = SHAKE256(enc, 64) into caller-provided stack rows,
+/// avoiding MaybeBox heap allocations during one-shot cold verification.
+pub(crate) fn expand_a_and_hash_tr_into<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    enc: &[u8],
+    rows: &mut Array<NttVector<L>, K>,
+) -> crate::B64 {
+    let entries = rows.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+        let indexed = row.0.iter_mut().zip(0u8..);
+        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+    });
+    parallel::expand_a_and_hash_tr(rho, enc, entries).into()
+}
+
+/// Algorithm 33 ExpandS for both `s1` (`0..L`) and `s2` (`L..L+K`) in a single multi-lane batch.
+pub(crate) fn expand_s_pair<L: ArraySize, K: ArraySize>(
+    rho: &[u8],
+    eta: Eta,
+) -> (Vector<L>, Vector<K>) {
+    let mut s1 = Vector::<L>::default();
+    let mut s2 = Vector::<K>::default();
+    let entries = s1
+        .0
+        .iter_mut()
+        .chain(s2.0.iter_mut())
+        .zip(0u16..)
+        .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
+    match eta {
+        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, entries),
+        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, entries),
+    }
+    (s1, s2)
 }
 
 // Algorithm 33 ExpandS
@@ -212,6 +263,77 @@ pub(crate) fn expand_mask_xof<Gamma1: MaskSamplingSize>(
         .absorb(rho)
         .absorb(&nonce.to_le_bytes())
         .squeeze_new::<Gamma1::SampleSize>()
+}
+
+/// Rolling lookahead pool for Algorithm 34 `ExpandMask` that fills full 8-lane Keccak batches
+/// across consecutive signing attempts and zeroizes any unused polynomials on drop.
+pub(crate) struct MaskPool<'a, Gamma1: MaskSamplingSize> {
+    rho: &'a [u8],
+    buf: [Polynomial; 8],
+    head: usize,
+    tail: usize,
+    next_nonce: u16,
+    _gamma1: core::marker::PhantomData<Gamma1>,
+}
+
+impl<'a, Gamma1: MaskSamplingSize> MaskPool<'a, Gamma1> {
+    #[inline]
+    pub(crate) fn new(rho: &'a [u8]) -> Self {
+        Self {
+            rho,
+            buf: core::array::from_fn(|_| Polynomial::default()),
+            head: 0,
+            tail: 0,
+            next_nonce: 0,
+            _gamma1: core::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+    pub(crate) fn next_vector<L: ArraySize>(&mut self, kappa: u16) -> Vector<L> {
+        debug_assert_eq!(
+            self.next_nonce.wrapping_sub((self.tail - self.head) as u16),
+            kappa
+        );
+        let mut out = Vector::<L>::default();
+        let mut filled = 0usize;
+        let need = L::USIZE;
+        while filled < need {
+            if self.head == self.tail {
+                let batch_len = 8usize;
+                let start = self.next_nonce;
+                let entries = self.buf[..batch_len]
+                    .iter_mut()
+                    .enumerate()
+                    .map(|(i, poly)| {
+                        let nonce = start.wrapping_add(i as u16).to_le_bytes();
+                        (poly.0.as_mut(), nonce)
+                    });
+                parallel::sample::<parallel::Mask<Gamma1>>(self.rho, entries);
+                self.head = 0;
+                self.tail = batch_len;
+                self.next_nonce = start.wrapping_add(batch_len as u16);
+            }
+            let take = (self.tail - self.head).min(need - filled);
+            for i in 0..take {
+                out.0[filled + i] = self.buf[self.head + i].clone();
+            }
+            self.head += take;
+            filled += take;
+        }
+        out
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<Gamma1: MaskSamplingSize> Drop for MaskPool<'_, Gamma1> {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        for p in &mut self.buf {
+            p.zeroize();
+        }
+    }
 }
 
 #[cfg(test)]

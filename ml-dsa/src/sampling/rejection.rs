@@ -106,6 +106,19 @@ pub(super) fn rej_bounded_coeffs_simd(
     (n, 0)
 }
 
+/// Processes a full 168-byte SHAKE128 block stored in a 176-byte buffer (with 8 trailing readable
+/// bytes), dispatching to AVX2 when available.
+#[must_use]
+pub(super) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], n: usize, buf: &[u8; 176]) -> usize {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if avx2_cpuid::get() {
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 and POPCNT support was detected above.
+        return unsafe { avx2::rej_ntt_block_168(coeffs, n, buf) };
+    }
+    rej_ntt_coeffs(coeffs, n, &buf[..168])
+}
+
 /// Complete the filter with individual three-byte candidates.
 #[allow(
     clippy::chunks_exact_to_as_chunks,

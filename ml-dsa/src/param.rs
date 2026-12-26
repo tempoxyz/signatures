@@ -123,12 +123,15 @@ pub trait SigningKeyParams: ParameterSet {
 
     fn encode_s1(s1: &Vector<Self::L>) -> EncodedS1<Self>;
     fn decode_s1(enc: &EncodedS1<Self>) -> Vector<Self::L>;
+    fn try_decode_s1(enc: &EncodedS1<Self>) -> Option<Vector<Self::L>>;
 
     fn encode_s2(s2: &Vector<Self::K>) -> EncodedS2<Self>;
     fn decode_s2(enc: &EncodedS2<Self>) -> Vector<Self::K>;
+    fn try_decode_s2(enc: &EncodedS2<Self>) -> Option<Vector<Self::K>>;
 
     fn encode_t0(t0: &Vector<Self::K>) -> EncodedT0<Self>;
     fn decode_t0(enc: &EncodedT0<Self>) -> Vector<Self::K>;
+    fn try_decode_t0(enc: &EncodedT0<Self>) -> Option<Vector<Self::K>>;
 
     fn concat_sk(
         rho: B32,
@@ -227,6 +230,10 @@ where
         BitPack::<P::Eta, P::Eta>::unpack(enc)
     }
 
+    fn try_decode_s1(enc: &EncodedS1<Self>) -> Option<Vector<Self::L>> {
+        BitPack::<P::Eta, P::Eta>::try_unpack(enc)
+    }
+
     fn encode_s2(s2: &Vector<Self::K>) -> EncodedS2<Self> {
         BitPack::<P::Eta, P::Eta>::pack(s2)
     }
@@ -235,12 +242,20 @@ where
         BitPack::<P::Eta, P::Eta>::unpack(enc)
     }
 
+    fn try_decode_s2(enc: &EncodedS2<Self>) -> Option<Vector<Self::K>> {
+        BitPack::<P::Eta, P::Eta>::try_unpack(enc)
+    }
+
     fn encode_t0(t0: &Vector<Self::K>) -> EncodedT0<Self> {
         BitPack::<Pow2DMinus1Minus1, Pow2DMinus1>::pack(t0)
     }
 
     fn decode_t0(enc: &EncodedT0<Self>) -> Vector<Self::K> {
         BitPack::<Pow2DMinus1Minus1, Pow2DMinus1>::unpack(enc)
+    }
+
+    fn try_decode_t0(enc: &EncodedT0<Self>) -> Option<Vector<Self::K>> {
+        BitPack::<Pow2DMinus1Minus1, Pow2DMinus1>::try_unpack(enc)
     }
 
     fn concat_sk(
@@ -310,7 +325,11 @@ where
     }
 
     fn decode_t1(enc: &EncodedT1<Self>) -> Vector<Self::K> {
-        Encode::<BitlenQMinusD>::decode(enc)
+        let mut out = Vector::<Self::K>::default();
+        for (poly, bytes) in out.0.iter_mut().zip(enc.chunks_exact(320)) {
+            crate::encode::decode_t1_poly::<0>(bytes, poly.0.as_mut());
+        }
+        out
     }
 
     fn concat_vk(rho: B32, t1: EncodedT1<Self>) -> EncodedVerifyingKey<Self> {
@@ -410,7 +429,12 @@ where
     }
 
     fn encode_w1(w1: &Vector<Self::K>) -> EncodedW1<Self> {
-        Encode::<Self::W1Bits>::encode(w1)
+        let mut out = EncodedW1::<Self>::default();
+        let poly_bytes = EncodedPolynomialSize::<Self::W1Bits>::USIZE;
+        for (poly, dst) in w1.0.iter().zip(out.chunks_exact_mut(poly_bytes)) {
+            crate::encode::encode_w1_poly(poly.0.as_ref(), dst);
+        }
+        out
     }
 
     fn decode_w1(enc: &EncodedW1<Self>) -> Vector<Self::K> {

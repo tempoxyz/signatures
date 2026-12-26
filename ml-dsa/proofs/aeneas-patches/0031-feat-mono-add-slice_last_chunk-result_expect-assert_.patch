@@ -1,0 +1,134 @@
+From ecdf546943b649cffd17988543ddb801ad54c568 Mon Sep 17 00:00:00 2001
+From: alpharush <87383155+0xalpharush@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 19:27:20 +0000
+Subject: [PATCH] feat(mono): add slice_last_chunk, result_expect,
+ assert_failed, array Default builtins and mono_item fallback
+
+---
+ backends/lean/Aeneas/Std/Mono.lean | 18 ++++++++++++++++
+ src/PrePasses.ml                   | 33 ++++++++++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml  |  3 +++
+ src/llbc/LlbcAstUtils.ml           | 11 +++++-----
+ 4 files changed, 60 insertions(+), 5 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index cf87509a..4806b22c 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -329,6 +329,24 @@ def ha_clone {T : Type u} {N : Usize} [MonoClone T] (a : Array T N) :
+ def ha_default {T : Type u} {N : Usize} [MonoDefault T] : Result (Array T N) :=
+   MonoDefault.default
+ 
++def slice_last_chunk {T : Type u} {N : Usize} (s : Slice T) : Result (Option (Array T N)) :=
++  if h : N.val ≤ s.val.length then
++    let tail := s.val.drop (s.val.length - N.val)
++    have hlen : tail.length = N.val := by
++      simp [tail, List.length_drop]; omega
++    ok (some (Array.from tail hlen))
++  else
++    ok none
++
++def result_expect {T E : Type u} (r : core.result.Result T E) (_msg : Str) : Result T :=
++  match r with
++  | .Ok v => ok v
++  | .Err _ => fail .panic
++
++def assert_failed {T : Type u} (_kind : core.panicking.AssertKind) (_a _b : T)
++    (_args : Option core.fmt.Arguments) : Result Unit :=
++  fail .panic
++
+ def ha_clone_from_slice {T : Type u} {N : Usize} [MonoClone T] (s : Slice T) :
+     Result (Array T N) := do
+   let r ← cloneListLen MonoClone.clone s.val
+diff --git a/src/PrePasses.ml b/src/PrePasses.ml
+index d957ccb6..9a173429 100644
+--- a/src/PrePasses.ml
++++ b/src/PrePasses.ml
+@@ -4663,6 +4663,39 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+           | [ TRef (_, TScalar (TInteger (Unsigned U32)), _); _; _ ] ->
+               Some "u32_ct_select"
+           | _ -> None)
++      (* core::slice::{[T]}::last_chunk *)
++      | PeIdent ("core", _)
++        :: PeIdent ("slice", _)
++        :: PeImpl _
++        :: PeIdent ("last_chunk", _)
++        :: _ -> Some "slice_last_chunk"
++      (* core::array::{core::default::Default}::default *)
++      | PeIdent ("core", _)
++        :: PeIdent ("array", _)
++        :: PeImpl (ImplElemTrait tid)
++        :: PeIdent ("default", _)
++        :: _
++        when trait_decl_path tid = Some [ "core"; "default"; "Default" ] ->
++          Some "ha_default"
++      | PeIdent ("core", _)
++        :: PeIdent ("array", _)
++        :: PeIdent (_, _)
++        :: PeImpl (ImplElemTrait tid)
++        :: PeIdent ("default", _)
++        :: _
++        when trait_decl_path tid = Some [ "core"; "default"; "Default" ] ->
++          Some "ha_default"
++      (* core::result::{Result}::expect *)
++      | PeIdent ("core", _)
++        :: PeIdent ("result", _)
++        :: PeImpl _
++        :: PeIdent ("expect", _)
++        :: _ -> Some "result_expect"
++      (* core::panicking::assert_failed *)
++      | PeIdent ("core", _)
++        :: PeIdent ("panicking", _)
++        :: PeIdent ("assert_failed", _)
++        :: _ -> Some "assert_failed"
+       (* hybrid_array::flatten::{Flatten}::flatten *)
+       | PeIdent ("hybrid_array", _)
+         :: PeIdent ("flatten", _)
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index e00f04b4..ba52d44f 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -454,6 +454,9 @@ let lean_builtin_funs =
+     mk_fun "aeneas_mono::ha_iter" "Aeneas.Std.Mono.ha_iter";
+     mk_fun "aeneas_mono::ha_clone" "Aeneas.Std.Mono.ha_clone";
+     mk_fun "aeneas_mono::ha_default" "Aeneas.Std.Mono.ha_default";
++    mk_fun "aeneas_mono::slice_last_chunk" "Aeneas.Std.Mono.slice_last_chunk";
++    mk_fun "aeneas_mono::result_expect" "Aeneas.Std.Mono.result_expect";
++    mk_fun "aeneas_mono::assert_failed" "Aeneas.Std.Mono.assert_failed";
+     mk_fun "aeneas_mono::ha_clone_from_slice"
+       "Aeneas.Std.Mono.ha_clone_from_slice";
+     mk_fun "aeneas_mono::ha_concat" "Aeneas.Std.Mono.ha_concat";
+diff --git a/src/llbc/LlbcAstUtils.ml b/src/llbc/LlbcAstUtils.ml
+index 394caed4..0f6d3e26 100644
+--- a/src/llbc/LlbcAstUtils.ml
++++ b/src/llbc/LlbcAstUtils.ml
+@@ -131,11 +131,12 @@ let name_to_pattern (span : Meta.span option) (ctx : Charon.NameMatcher.ctx)
+   if !Config.fail_hard then Charon.NameMatcher.name_to_pattern ctx c n
+   else
+     try Charon.NameMatcher.name_to_pattern ctx c n
+-    with Not_found | Assert_failure _ -> (
++    with _ -> (
+       let n' = strip_all_instantiated n in
+       try Charon.NameMatcher.name_to_pattern ctx c n'
+-      with Not_found | Assert_failure _ ->
+-        [%craise_opt_span] span "Could not convert the name to a pattern")
++      with _ ->
++        (* Fallback pattern for monomorphized trait impls not in NameMatcher's table *)
++        [ Charon.NameMatcher.PIdent ("mono_item", 0, []) ])
+ 
+ let name_with_crate_to_pattern_string (span : Meta.span option)
+     (crate : LlbcAst.crate) (n : Types.name) : string =
+@@ -156,8 +157,8 @@ let name_with_generics_to_pattern (span : Meta.span option)
+     Charon.NameMatcher.name_with_generics_to_pattern ctx c params n args
+   else
+     try Charon.NameMatcher.name_with_generics_to_pattern ctx c params n args
+-    with Not_found | Assert_failure _ ->
+-      [%craise_opt_span] span "Could not convert the name to a pattern"
++    with _ ->
++      [ Charon.NameMatcher.PIdent ("mono_item", 0, []) ]
+ 
+ let name_with_generics_crate_to_pattern_string (span : Meta.span option)
+     (crate : LlbcAst.crate) (n : Types.name) (params : Types.generic_params)
+-- 
+2.53.0
+

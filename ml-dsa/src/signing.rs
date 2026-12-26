@@ -9,7 +9,7 @@ use crate::{
     hint::Hint,
     ntt::Ntt,
     param::SamplingSize,
-    sampling::{expand_a, expand_mask, expand_s, sample_in_ball},
+    sampling::{MaskPool, expand_a, expand_mask, expand_s_pair, sample_in_ball},
 };
 use common::{KeyExport, KeyInit, KeySizeUser, typenum::U32};
 use core::fmt;
@@ -67,8 +67,7 @@ impl<P: MlDsaParams> SigningKey<P> {
 
         // Sample private key components
         let A_hat = expand_a::<P::K, P::L>(&rho);
-        let s1 = expand_s::<P::L>(&rhop, P::Eta::ETA, 0);
-        let s2 = expand_s::<P::K>(&rhop, P::Eta::ETA, P::L::USIZE);
+        let (s1, s2) = expand_s_pair::<P::L, P::K>(&rhop, P::Eta::ETA);
 
         // Compute derived values
         let s1_hat = s1.ntt();
@@ -395,8 +394,12 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
 
         // Rejection sampling loop
         let mut w1 = Vector::<P::K>::default();
+        let mut masks = (P::L::USIZE <= 4).then(|| MaskPool::<P::Gamma1>::new(&rhopp));
         for kappa in signing_nonces::<P>() {
-            let y = expand_mask::<P::L, P::Gamma1>(&rhopp, kappa);
+            let y = match &mut masks {
+                Some(pool) => pool.next_vector::<P::L>(kappa),
+                None => expand_mask::<P::L, P::Gamma1>(&rhopp, kappa),
+            };
             let w = self.A_hat.mul_ntt_inverse(&y.ntt());
             let mut w0 = w;
             decompose::<P::K, P::TwoGamma2>(&mut w1, &mut w0);
@@ -566,6 +569,42 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
             P::decode_s2(s2_enc),
             P::decode_t0(t0_enc),
         )
+    }
+
+    /// Decode an expanded signing key, returning `None` if any coefficient is out of range or
+    /// non-canonical (never panics on malformed input).
+    pub fn try_from_expanded(enc: &ExpandedSigningKeyBytes<P>) -> Option<Self>
+    where
+        P: MlDsaParams,
+    {
+        let (rho, K, tr, s1_enc, s2_enc, t0_enc) = P::split_sk(enc);
+        let s1 = P::try_decode_s1(s1_enc)?;
+        let s2 = P::try_decode_s2(s2_enc)?;
+        let t0 = P::try_decode_t0(t0_enc)?;
+
+        if P::encode_s1(&s1) != *s1_enc
+            || P::encode_s2(&s2) != *s2_enc
+            || P::encode_t0(&t0) != *t0_enc
+        {
+            return None;
+        }
+
+        let A_hat = expand_a::<P::K, P::L>(rho);
+        let s1_hat = s1.ntt();
+        let mut t = A_hat.mul_ntt_inverse(&s1_hat);
+        add_assign(&mut t, &s2);
+        let (t1, t0_calc) = t.power2round();
+        if t0 != t0_calc {
+            return None;
+        }
+
+        let vk_enc = VerifyingKey::<P>::encode_internal(rho, &t1);
+        let tr_calc: B64 = H::default().absorb(&vk_enc).squeeze_new();
+        if bool::from(tr.ct_ne(&tr_calc)) {
+            return None;
+        }
+
+        Some(Self::new(rho.clone(), K.clone(), tr.clone(), s1, s2, t0, A_hat))
     }
 
     /// DEPRECATED: encode the key in a fixed-size byte array.

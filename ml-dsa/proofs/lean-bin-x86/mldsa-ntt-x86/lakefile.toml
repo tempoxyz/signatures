@@ -1,0 +1,10 @@
+name = "mldsa_x86"
+version = "0.1.0"
+defaultTargets = ["MldsaX86"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "MldsaX86"

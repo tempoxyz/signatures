@@ -1,0 +1,414 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:08 +0000
+Subject: [PATCH] feat(std): slice, range, and Vec iterators
+
+Add Lean stdlib models and OCaml builtin registrations for:
+- Slice::{chunks, chunks_mut, chunks_exact_mut}, ChunksExactMut::into_remainder,
+  and IntoIterator for &mut [T]
+- DoubleEndedIterator for RangeInclusive, slice::Iter, Chunks, and ChunksExact
+- IntoIterator for &Vec<T> and &mut Vec<T>
+---
+ .../lean/Aeneas/Std/Alloc/Vec/IntoIter.lean   |  24 ++
+ backends/lean/Aeneas/Std/RangeIter.lean       |   9 +
+ backends/lean/Aeneas/Std/SliceIter.lean       | 263 ++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml             |  42 +++
+ 4 files changed, 338 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Alloc/Vec/IntoIter.lean b/backends/lean/Aeneas/Std/Alloc/Vec/IntoIter.lean
+index b9791d6e..8a76ee08 100644
+--- a/backends/lean/Aeneas/Std/Alloc/Vec/IntoIter.lean
++++ b/backends/lean/Aeneas/Std/Alloc/Vec/IntoIter.lean
+@@ -2,6 +2,7 @@
+ module
+ public import Aeneas.Std.Core.Iter
+ public import Aeneas.Std.Alloc.Vec
++public import Aeneas.Std.SliceIter
+ public section
+ 
+ namespace Aeneas.Std
+@@ -90,4 +91,27 @@ def alloc.vec.into_iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.map
+   Result (core.iter.adapters.map.Map (alloc.vec.into_iter.IntoIter T) F) :=
+   fun it f => .ok ⟨ it, f ⟩
+ 
++@[expose, rust_fun
++  "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter"
++  (keepParams := [true, false])]
++def alloc.vec.IntoIteratorVecRef.into_iter {T : Type _} (v : alloc.vec.Vec T) :
++    Result (core.slice.iter.Iter T) :=
++  .ok { slice := v.slice, i := 0 }
++
++@[expose, reducible, rust_trait_impl
++  "core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>"
++  (keepParams := [true, false])]
++def core.iter.traits.collect.IntoIteratorVecRef (T : Type _) :
++    core.iter.traits.collect.IntoIterator (alloc.vec.Vec T) T (core.slice.iter.Iter T) := {
++  iteratorInst := core.iter.traits.iterator.IteratorSliceIter T
++  into_iter := alloc.vec.IntoIteratorVecRef.into_iter
++}
++
++@[expose, rust_fun
++  "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a mut alloc::vec::Vec<@T>, &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter"
++  (keepParams := [true, false])]
++def alloc.vec.IntoIteratorVecMut.into_iter {T : Type _} (v : alloc.vec.Vec T) :
++    Result (core.slice.iter.IterMut T × (core.slice.iter.IterMut T → alloc.vec.Vec T)) :=
++  .ok ({ slice := v.slice, i := 0 }, fun it => ⟨ it.slice ⟩)
++
+ end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/RangeIter.lean b/backends/lean/Aeneas/Std/RangeIter.lean
+index 946dea63..a1a81d9f 100644
+--- a/backends/lean/Aeneas/Std/RangeIter.lean
++++ b/backends/lean/Aeneas/Std/RangeIter.lean
+@@ -577,4 +577,13 @@ impl_def core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator
+     (core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator StepInst)
+ }
+ 
++@[expose, reducible,
++  rust_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::ops::range::RangeInclusive<@A>, @A>"]
++def core.ops.range.RangeInclusive.Insts.DoubleEndedIterator
++  {A : Type _} (StepInst : core.iter.range.Step A) :
++  core.iter.traits.double_ended.DoubleEndedIterator (core.ops.range.RangeInclusive A) A := {
++  iteratorInst := core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator StepInst
++  next_back := core.ops.range.RangeInclusive.Insts.CoreIterTraitsDoubleEndedIterator.next_back StepInst
++}
++
+ end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/SliceIter.lean b/backends/lean/Aeneas/Std/SliceIter.lean
+index 2f9511f4..70ba9ce6 100644
+--- a/backends/lean/Aeneas/Std/SliceIter.lean
++++ b/backends/lean/Aeneas/Std/SliceIter.lean
+@@ -545,6 +545,269 @@ theorem iter.IterMut.loop_updateBody.spec {T : Type _} [Inhabited T]
+   exact iter.IterMut.loop_updateBody.spec_gen g P it.slice hg it _
+     ⟨rfl, by simp [hi], fun it' hl => ⟨hl, by simp [hi], fun _ _ _ => rfl⟩⟩
+ 
++-- ============================================================================
++-- DoubleEndedIterator for core::slice::iter::Iter
++-- ============================================================================
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>"]
++def iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT
++    (T : Type _) :
++    core.iter.traits.double_ended.DoubleEndedIterator (core.slice.iter.Iter T) T := {
++  iteratorInst := core.iter.traits.iterator.IteratorSliceIter T
++  next_back := core.slice.iter.IteratorSliceIter.next_back
++}
++
++-- ============================================================================
++-- IntoIterator for mutable slice references: &mut [T] → IterMut<T>
++-- ============================================================================
++
++@[rust_fun
++  "core::slice::iter::{core::iter::traits::collect::IntoIterator<&'a mut [@T], &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter"]
++def MutSlice.Insts.CoreIterTraitsCollectIntoIteratorMutIterMut.into_iter
++    {T : Type _} (s : Slice T) :
++    Result ((core.slice.iter.IterMut T) × (core.slice.iter.IterMut T → Slice T)) :=
++  ok ({ slice := s, i := 0 }, fun it => it.slice)
++
++-- ============================================================================
++-- DoubleEndedIterator for ChunksExact
++-- ============================================================================
++
++@[rust_fun
++  "core::slice::iter::{core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>}::next_back"]
++def iter.ChunksExact.Insts.CoreIterTraitsDoubleEndedIterator.next_back
++    {T : Type _} (self : core.slice.iter.ChunksExact T) :
++    Result ((Option (Slice T)) × (core.slice.iter.ChunksExact T)) :=
++  if h : self.chunks = [] then
++    ok (none, self)
++  else
++    ok (some (self.chunks.getLast h), { chunks := self.chunks.dropLast, remainder := self.remainder })
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>"]
++def iter.ChunksExact.Insts.CoreIterTraitsDoubleEndedIterator
++    (T : Type _) :
++    core.iter.traits.double_ended.DoubleEndedIterator (core.slice.iter.ChunksExact T) (Slice T) := {
++  iteratorInst := core.iter.traits.iterator.IteratorChunksExact T
++  next_back := iter.ChunksExact.Insts.CoreIterTraitsDoubleEndedIterator.next_back
++}
++
++-- ============================================================================
++-- Chunks<'a, T> (<[T]>::chunks)
++-- ============================================================================
++
++@[rust_type "core::slice::iter::Chunks" (body := .opaque)]
++structure iter.Chunks (T : Type _) where
++  chunks : List (Slice T)
++
++def List.toChunks {α : Type _} (n : Nat) (hn : 0 < n) (l : List α) : List (List α) :=
++  if l = [] then []
++  else l.take n :: List.toChunks n hn (l.drop n)
++termination_by l.length
++decreasing_by
++  have hpos : 0 < l.length := List.length_pos_iff.mpr ‹l ≠ []›
++  simp [List.length_drop]; omega
++
++theorem List.toChunks_chunk_length {α : Type _} {n : Nat} (hn : 0 < n) (l : List α) :
++    ∀ c ∈ List.toChunks n hn l, c.length ≤ n := by
++  cases l with
++  | nil =>
++    unfold List.toChunks
++    simp
++  | cons hd tl =>
++    unfold List.toChunks
++    simp only [List.cons_ne_nil, ↓reduceIte, List.mem_cons]
++    intro c hc
++    rcases hc with rfl | hc
++    · simp [List.length_take]
++    · exact List.toChunks_chunk_length hn ((hd :: tl).drop n) c hc
++termination_by l.length
++decreasing_by
++  simp only [List.length_drop, List.length_cons]
++  omega
++
++@[rust_fun "core::slice::{[@T]}::chunks"]
++def Slice.chunks {T : Type _} (s : Slice T) (chunk_size : Usize) :
++    Result (core.slice.iter.Chunks T) :=
++  if hcs : chunk_size.val > 0 then
++    let raw := List.toChunks chunk_size.val hcs s.val
++    let sliceChunks := raw.attach.map fun ⟨c, hc⟩ => .from c (by
++      have := List.toChunks_chunk_length hcs s.val c hc
++      scalar_tac)
++    ok { chunks := sliceChunks }
++  else fail .panic
++
++@[rust_fun
++  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next"]
++def iter.IteratorChunks.next {T : Type _} (self : core.slice.iter.Chunks T) :
++    Result ((Option (Slice T)) × (core.slice.iter.Chunks T)) :=
++  match self.chunks with
++  | [] => ok (none, self)
++  | chunk :: chunks => ok (some chunk, { chunks })
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>"]
++impl_def _root_.Aeneas.Std.core.iter.traits.iterator.IteratorChunks (T : Type _) :
++    core.iter.traits.iterator.Iterator (core.slice.iter.Chunks T) (Slice T) := {
++  next := core.slice.iter.IteratorChunks.next
++  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
++    (core.iter.traits.iterator.IteratorChunks T)
++  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
++    (core.iter.traits.iterator.IteratorChunks T)
++  take := core.iter.traits.iterator.Iterator.take.trait_default
++    (core.iter.traits.iterator.IteratorChunks T)
++}
++
++@[rust_fun
++  "core::slice::iter::{core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next_back"]
++def iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator.next_back
++    {T : Type _} (self : core.slice.iter.Chunks T) :
++    Result ((Option (Slice T)) × (core.slice.iter.Chunks T)) :=
++  if h : self.chunks = [] then
++    ok (none, self)
++  else
++    ok (some (self.chunks.getLast h), { chunks := self.chunks.dropLast })
++
++@[reducible, rust_trait_impl
++  "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>"]
++def iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator
++    (T : Type _) :
++    core.iter.traits.double_ended.DoubleEndedIterator (core.slice.iter.Chunks T) (Slice T) := {
++  iteratorInst := core.iter.traits.iterator.IteratorChunks T
++  next_back := iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator.next_back
++}
++
++-- ============================================================================
++-- ChunksMut<'a, T> (<[T]>::chunks_mut) and ChunksExactMut<'a, T> (<[T]>::chunks_exact_mut)
++-- ============================================================================
++
++@[rust_type "core::slice::iter::ChunksMut" (mutRegions := #[0]) (body := .opaque)]
++structure iter.ChunksMut (T : Type _) where
++  slice : Slice T
++  chunk_size : Nat
++  i : Nat := 0
++
++@[rust_fun "core::slice::{[@T]}::chunks_mut"]
++def Slice.chunks_mut {T : Type _} (s : Slice T) (chunk_size : Usize) :
++    Result ((core.slice.iter.ChunksMut T) × (core.slice.iter.ChunksMut T → Slice T)) :=
++  if chunk_size.val > 0 then
++    ok ({ slice := s, chunk_size := chunk_size.val, i := 0 }, fun it => it.slice)
++  else fail .panic
++
++@[rust_fun
++  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::ChunksMut<'a, @T>, &'a mut [@T]>}::next"]
++def iter.IteratorChunksMut.next {T : Type _} (self : core.slice.iter.ChunksMut T) :
++    Result ((Option (Slice T)) × (core.slice.iter.ChunksMut T) ×
++      ((core.slice.iter.ChunksMut T) → (Option (Slice T)) → (core.slice.iter.ChunksMut T))) :=
++  if self.i < self.slice.length then
++    let len := min self.chunk_size (self.slice.length - self.i)
++    let chunk : Slice T := .from ((self.slice.val.drop self.i).take len) (by
++      have := self.slice.property
++      simp only [List.length_take, List.length_drop]
++      omega)
++    let nextIt : core.slice.iter.ChunksMut T :=
++      { self with i := self.i + len }
++    let back (it' : core.slice.iter.ChunksMut T) (o' : Option (Slice T)) : core.slice.iter.ChunksMut T :=
++      match o' with
++      | some c' =>
++        if h : c'.length = len ∧ self.i + len ≤ it'.slice.length then
++          let newList := it'.slice.val.take self.i ++ c'.val ++ it'.slice.val.drop (self.i + len)
++          { it' with
++            slice := .from newList (by
++              have hs : it'.slice.val.length ≤ Usize.max := it'.slice.property
++              have h1 : c'.val.length = len := h.1
++              have h2 : self.i + len ≤ it'.slice.val.length := h.2
++              simp only [newList, List.length_append, List.length_take, List.length_drop]
++              omega) }
++        else it'
++      | none => it'
++    ok (some chunk, nextIt, back)
++  else
++    ok (none, self, fun it' _ => it')
++
++@[rust_type "core::slice::iter::ChunksExactMut" (mutRegions := #[0]) (body := .opaque)]
++structure iter.ChunksExactMut (T : Type _) where
++  slice : Slice T
++  chunk_size : Nat
++  i : Nat := 0
++
++@[rust_fun "core::slice::{[@T]}::chunks_exact_mut"]
++def Slice.chunks_exact_mut {T : Type _} (s : Slice T) (chunk_size : Usize) :
++    Result ((core.slice.iter.ChunksExactMut T) × (core.slice.iter.ChunksExactMut T → Slice T)) :=
++  if chunk_size.val > 0 then
++    ok ({ slice := s, chunk_size := chunk_size.val, i := 0 }, fun it => it.slice)
++  else fail .panic
++
++@[rust_fun
++  "core::slice::iter::{core::slice::iter::ChunksExactMut<'a, @T>}::into_remainder"]
++def iter.ChunksExactMut.into_remainder {T : Type _} (self : core.slice.iter.ChunksExactMut T) :
++    Result ((Slice T) × (Slice T → core.slice.iter.ChunksExactMut T)) :=
++  let remLen := self.slice.length % self.chunk_size
++  let remStart := self.slice.length - remLen
++  let rem : Slice T := .from (self.slice.val.drop remStart) (by
++    have := self.slice.property
++    simp only [List.length_drop]; omega)
++  let back (rem' : Slice T) : core.slice.iter.ChunksExactMut T :=
++    if h : rem'.length = remLen then
++      let newList := self.slice.val.take remStart ++ rem'.val
++      { self with
++        slice := .from newList (by
++          have hs : self.slice.val.length ≤ Usize.max := self.slice.property
++          have h1 : rem'.val.length = remLen := h
++          have hmod : remLen ≤ self.slice.val.length := Nat.mod_le _ _
++          simp only [newList, remStart, Slice.length, List.length_append, List.length_take]
++          omega) }
++    else self
++  ok (rem, back)
++
++@[rust_fun
++  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::ChunksExactMut<'a, @T>, &'a mut [@T]>}::next"]
++def iter.IteratorChunksExactMut.next {T : Type _} (self : core.slice.iter.ChunksExactMut T) :
++    Result ((Option (Slice T)) × (core.slice.iter.ChunksExactMut T) ×
++      ((core.slice.iter.ChunksExactMut T) → (Option (Slice T)) → (core.slice.iter.ChunksExactMut T))) :=
++  if self.i + self.chunk_size ≤ self.slice.length then
++    let chunk : Slice T := .from ((self.slice.val.drop self.i).take self.chunk_size) (by
++      have := self.slice.property
++      simp only [List.length_take, List.length_drop]
++      omega)
++    let nextIt : core.slice.iter.ChunksExactMut T :=
++      { self with i := self.i + self.chunk_size }
++    let back (it' : core.slice.iter.ChunksExactMut T) (o' : Option (Slice T)) :
++        core.slice.iter.ChunksExactMut T :=
++      match o' with
++      | some c' =>
++        if h : c'.length = self.chunk_size ∧ self.i + self.chunk_size ≤ it'.slice.length then
++          let newList :=
++            it'.slice.val.take self.i ++ c'.val ++ it'.slice.val.drop (self.i + self.chunk_size)
++          { it' with
++            slice := .from newList (by
++              have hs : it'.slice.val.length ≤ Usize.max := it'.slice.property
++              have h1 : c'.val.length = self.chunk_size := h.1
++              have h2 : self.i + self.chunk_size ≤ it'.slice.val.length := h.2
++              simp only [newList, List.length_append, List.length_take, List.length_drop]
++              omega) }
++        else it'
++      | none => it'
++    ok (some chunk, nextIt, back)
++  else
++    ok (none, self, fun it' _ => it')
++
++-- Smoke tests for new slice iterators & adapters
++example : List.toChunks 2 (by decide) [1, 2, 3, 4, 5] = [[1, 2], [3, 4], [5]] := by
++  unfold List.toChunks; simp only [List.cons_ne_nil, ↓reduceIte, List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_zero]
++  unfold List.toChunks; simp only [List.cons_ne_nil, ↓reduceIte, List.take_succ_cons, List.take_zero, List.drop_succ_cons, List.drop_zero]
++  unfold List.toChunks; simp only [List.cons_ne_nil, ↓reduceIte, List.take_succ_cons, List.drop_succ_cons, List.drop_nil, List.take_nil]
++  unfold List.toChunks; simp
++
++example :
++    (do
++      let cs : core.slice.iter.Chunks Nat :=
++        { chunks := [Slice.from [1, 2] (by scalar_tac), Slice.from [3, 4] (by scalar_tac), Slice.from [5] (by scalar_tac)] }
++      let (o1, cs1) ← iter.IteratorChunks.next cs
++      let (o2, _) ← iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator.next_back cs1
++      ok (o1.map (·.val), o2.map (·.val))) = ok (some [1, 2], some [5]) := by
++  simp [iter.IteratorChunks.next, iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator.next_back]
++
+ end core.slice
+ 
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index cf62d5c1..a23c6755 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -199,6 +199,12 @@ let lean_builtin_types =
+     mk_type "core::iter::adapters::copied::Copied" "core.iter.adapters.copied.Copied";
+     (* file: "Aeneas/Std/Core/Iter.lean", line: 1248 *)
+     mk_type "core::iter::adapters::cloned::Cloned" "core.iter.adapters.cloned.Cloned";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 599 *)
++    mk_type "core::slice::iter::Chunks" "core.slice.iter.Chunks";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 684 *)
++    mk_type "core::slice::iter::ChunksMut" "core.slice.iter.ChunksMut" ~mut_regions:[ 0 ];
++    (* file: "Aeneas/Std/SliceIter.lean", line: 728 *)
++    mk_type "core::slice::iter::ChunksExactMut" "core.slice.iter.ChunksExactMut" ~mut_regions:[ 0 ];
+   ]
+ 
+ let lean_builtin_consts = []
+@@ -1604,6 +1610,30 @@ let lean_builtin_funs =
+     mk_fun "core::iter::traits::iterator::Iterator::for_each" "core.iter.traits.iterator.Iterator.for_each.default";
+     (* file: "Aeneas/Std/Core/Iter.lean", line: 1338 *)
+     mk_fun "core::iter::traits::iterator::Iterator::sum" "core.iter.traits.iterator.Iterator.sum.default";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 565 *)
++    mk_fun "core::slice::iter::{core::iter::traits::collect::IntoIterator<&'a mut [@T], &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter" "core.slice.MutSlice.Insts.CoreIterTraitsCollectIntoIteratorMutIterMut.into_iter";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 576 *)
++    mk_fun "core::slice::iter::{core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>}::next_back" "core.slice.iter.ChunksExact.Insts.CoreIterTraitsDoubleEndedIterator.next_back";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 629 *)
++    mk_fun "core::slice::{[@T]}::chunks" "core.slice.Slice.chunks";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 640 *)
++    mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next" "core.slice.iter.IteratorChunks.next";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 661 *)
++    mk_fun "core::slice::iter::{core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next_back" "core.slice.iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator.next_back";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 690 *)
++    mk_fun "core::slice::{[@T]}::chunks_mut" "core.slice.Slice.chunks_mut";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 697 *)
++    mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::ChunksMut<'a, @T>, &'a mut [@T]>}::next" "core.slice.iter.IteratorChunksMut.next";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 734 *)
++    mk_fun "core::slice::{[@T]}::chunks_exact_mut" "core.slice.Slice.chunks_exact_mut";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 741 *)
++    mk_fun "core::slice::iter::{core::slice::iter::ChunksExactMut<'a, @T>}::into_remainder" "core.slice.iter.ChunksExactMut.into_remainder";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 763 *)
++    mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::ChunksExactMut<'a, @T>, &'a mut [@T]>}::next" "core.slice.iter.IteratorChunksExactMut.next";
++    (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 94 *)
++    mk_fun "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter" "alloc.vec.IntoIteratorVecRef.into_iter" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 110 *)
++    mk_fun "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a mut alloc::vec::Vec<@T>, &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter" "alloc.vec.IntoIteratorVecMut.into_iter" ~keep_params:(Some [ true; false ]);
+   ]
+ 
+ let lean_builtin_trait_decls =
+@@ -2095,4 +2125,16 @@ let lean_builtin_trait_impls =
+     mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>" "core.iter.traits.iterator.IteratorCopied";
+     (* file: "Aeneas/Std/Core/Iter.lean", line: 1276 *)
+     mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::cloned::Cloned<@I>, @T>" "core.iter.traits.iterator.IteratorCloned";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 552 *)
++    mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>" "core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 586 *)
++    mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>" "core.slice.iter.ChunksExact.Insts.CoreIterTraitsDoubleEndedIterator";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 648 *)
++    mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>" "core.iter.traits.iterator.IteratorChunks";
++    (* file: "Aeneas/Std/SliceIter.lean", line: 671 *)
++    mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>" "core.slice.iter.Chunks.Insts.CoreIterTraitsDoubleEndedIterator";
++    (* file: "Aeneas/Std/RangeIter.lean", line: 581 *)
++    mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::ops::range::RangeInclusive<@A>, @A>" "core.ops.range.RangeInclusive.Insts.DoubleEndedIterator";
++    (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 101 *)
++    mk_trait_impl "core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>" "core.iter.traits.collect.IntoIteratorVecRef" ~keep_params:(Some [ true; false ]);
+   ]

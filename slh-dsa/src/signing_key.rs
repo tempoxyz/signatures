@@ -255,6 +255,96 @@ impl<P: ParameterSet> SigningKey<P> {
         Ok(self.raw_slh_sign_internal(&ctx_msg, opt_rand))
     }
 
+    /// Precompute all public Merkle tree nodes for the top `layers` hypertree layers.
+    ///
+    /// For SLH-DSA-SHAKE-128s, `layers = 1` uses ~16 KiB and `layers = 2` uses ~8 MiB.
+    /// The returned [`crate::HypertreeCache`] contains only public values and is bound to
+    /// this key's `pk_seed` and `pk_root`.
+    #[cfg(feature = "alloc")]
+    #[must_use]
+    pub fn precompute_hypertree(&self, layers: usize) -> crate::HypertreeCache<P> {
+        crate::HypertreeCache::precompute(
+            &self.sk_seed,
+            &self.verifying_key.pk_seed,
+            &self.verifying_key.pk_root,
+            layers,
+        )
+    }
+
+    /// Sign `msg` deterministically using a precomputed [`crate::HypertreeCache`].
+    ///
+    /// Produces a signature byte-identical to [`Signer::try_sign`].
+    ///
+    /// # Errors
+    /// Returns an error if the cache does not belong to this key or if any cached
+    /// authentication path fails verification against its cached root.
+    #[cfg(feature = "alloc")]
+    pub fn try_sign_with_cache(
+        &self,
+        msg: &[u8],
+        cache: &crate::HypertreeCache<P>,
+    ) -> Result<Signature<P>, Error> {
+        self.try_sign_with_cache_and_context(msg, &[], None, cache)
+    }
+
+    /// Sign `msg` with `ctx` and optional `opt_rand` using a precomputed [`crate::HypertreeCache`].
+    ///
+    /// Produces a signature byte-identical to [`Self::try_sign_with_context`].
+    ///
+    /// # Errors
+    /// Returns an error if `ctx.len() > 255`, `opt_rand` has the wrong length, the cache
+    /// does not belong to this key, or any cached path fails verification against its root.
+    #[cfg(feature = "alloc")]
+    pub fn try_sign_with_cache_and_context(
+        &self,
+        msg: &[u8],
+        ctx: &[u8],
+        opt_rand: Option<&[u8]>,
+        cache: &crate::HypertreeCache<P>,
+    ) -> Result<Signature<P>, Error> {
+        let ctx_len = u8::try_from(ctx.len()).map_err(|_| Error::new())?;
+        let ctx_len_bytes = ctx_len.to_be_bytes();
+        if opt_rand.is_some_and(|rand| rand.len() != P::N::USIZE) {
+            return Err(Error::new());
+        }
+        if cache.pk_seed.0 != self.verifying_key.pk_seed.0
+            || cache.pk_root != self.verifying_key.pk_root
+        {
+            return Err(Error::new());
+        }
+
+        let ctx_msg: &[&[&[u8]]] = &[&[&[0], &ctx_len_bytes, ctx], &[msg]];
+        let rand = opt_rand
+            .unwrap_or(&self.verifying_key.pk_seed.0)
+            .try_into()
+            .unwrap();
+
+        let sk_seed = &self.sk_seed;
+        let pk_seed = &self.verifying_key.pk_seed;
+        let ht = P::new_from_pk_seed(pk_seed);
+
+        let randomizer = P::prf_msg(&self.sk_prf, rand, ctx_msg);
+        let digest = P::h_msg(&randomizer, pk_seed, &self.verifying_key.pk_root, ctx_msg);
+        let (md, idx_tree, idx_leaf) = split_digest::<P>(&digest);
+        let adrs = ForsTree::new(idx_tree, idx_leaf);
+        let fors_sig = ht.fors_sign(md, sk_seed, &adrs);
+        let fors_pk = ht.fors_pk_from_sig(&fors_sig, md, &adrs);
+        let ht_sig = ht.ht_sign_with_cache(
+            &fors_pk,
+            sk_seed,
+            idx_tree,
+            idx_leaf,
+            &self.verifying_key.pk_root,
+            cache,
+        )?;
+
+        Ok(Signature {
+            randomizer,
+            fors_sig,
+            ht_sig,
+        })
+    }
+
     /// Serialize the signing key to a new stack-allocated array
     ///
     /// This clones the underlying fields

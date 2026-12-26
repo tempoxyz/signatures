@@ -1,0 +1,93 @@
+import SlhDsaExtracted.Proofs
+import SlhDsaExtracted.DecodeSpec
+import SlhDsaExtracted.ShakeSpec
+import SlhDsaExtracted.HashSuiteSpec
+import SlhDsaExtracted.UtilSpec
+import SlhDsaExtracted.ChainsSpec
+import SlhDsaExtracted.ForsWotsSpec
+import SlhDsaExtracted.VerifySpec
+import SlhDsaExtracted.StackEquiv
+
+#print axioms SlhDsaExtracted.Proofs.shake128s_verifying_key_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_verifying_key_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_ct_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_ct_eq_refl
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_ct_eq_symm
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sig_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sk_ct_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_eq_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sig_eq_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_to_bytes_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.shake128s_vk_roundtrip
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_to_bytes_exact
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.shake128s_sk_roundtrip
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_to_bytes_exact
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_vk_roundtrip
+#print axioms SlhDsaExtracted.Proofs.shake128s_sig_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.sha2_128s_sig_try_from_bad_len
+#print axioms SlhDsaExtracted.Proofs.shake128s_verify_rejects_oversized_ctx
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_vk_try_from_panic_free
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_vk_try_from_refines_vcvio
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_vk_try_from_rejects_iff_vcvio
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_sig_try_from_panic_free
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_sig_try_from_refines_vcvio
+#print axioms SlhDsaExtracted.DecodeSpec.shake128s_sig_try_from_rejects_iff_vcvio
+#print axioms SlhDsaExtracted.ShakeSpec.keccak_p_inline_refines_vcvio
+#print axioms SlhDsaExtracted.ShakeSpec.keccak_p_refines_vcvio
+#print axioms SlhDsaExtracted.ShakeSpec.shake256_default_spec
+#print axioms SlhDsaExtracted.ShakeSpec.shake256_update_spec
+#print axioms SlhDsaExtracted.ShakeSpec.shake256_finalize_xof_into_spec
+#print axioms SlhDsaExtracted.HashSuiteSpec.new_from_pk_seed_spec
+#print axioms SlhDsaExtracted.HashSuiteSpec.h_msg_refines_vcvio
+#print axioms SlhDsaExtracted.HashSuiteSpec.f_refines_vcvio
+#print axioms SlhDsaExtracted.HashSuiteSpec.h_refines_vcvio
+#print axioms SlhDsaExtracted.HashSuiteSpec.h_1_refines_vcvio
+#print axioms SlhDsaExtracted.HashSuiteSpec.t_refines_vcvio
+#print axioms SlhDsaExtracted.HashSuiteSpec.t_1_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.adrs_fors_tree_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.adrs_fors_roots_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.adrs_wots_pk_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.adrs_hash_tree_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.adrs_wots_hash_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.split_digest_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.base_2b_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.base_2b_1_refines_vcvio
+#print axioms SlhDsaExtracted.UtilSpec.base_2b_2_refines_vcvio
+#print axioms SlhDsaExtracted.ChainsSpec.f_many_refines_vcvio
+#print axioms SlhDsaExtracted.ChainsSpec.h_many_refines_vcvio
+#print axioms SlhDsaExtracted.ChainsSpec.f_chains_refines_vcvio
+#print axioms SlhDsaExtracted.ForsWotsSpec.fors_pk_from_sig_refines_vcvio
+#print axioms SlhDsaExtracted.ForsWotsSpec.wots_pk_from_sig_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.xmss_pk_from_sig_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.ht_verify_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.raw_slh_verify_internal_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.try_verify_with_context_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.shake128s_verify_internal_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.shake128s_verify_pure_wire_refines_vcvio
+#print axioms SlhDsaExtracted.VerifySpec.shake128s_verify_internal_wire_refines_vcvio
+
+-- B1/B2, D1-D4 Stack Equivalence & Safety Theorems
+#print axioms SlhDsaExtracted.StackEquiv.b2_first_block_iter_equiv_loop
+#print axioms SlhDsaExtracted.StackEquiv.b2_wots_be_step_no_carry
+#print axioms SlhDsaExtracted.StackEquiv.d1_wots_chain_split_equiv_serial
+#print axioms SlhDsaExtracted.StackEquiv.d1_verify_batch_each_equiv_scalar
+#print axioms SlhDsaExtracted.StackEquiv.d2_batch7_siblings_equiv_xmss_node
+#print axioms SlhDsaExtracted.StackEquiv.d3_level_offset_in_bounds
+#print axioms SlhDsaExtracted.StackEquiv.d3_level_offset_injective
+#print axioms SlhDsaExtracted.StackEquiv.d3_sign_with_cache_equiv_sign
+#print axioms SlhDsaExtracted.StackEquiv.d3_corrupted_cache_aborts_immediately
+#print axioms SlhDsaExtracted.StackEquiv.d4_wots_chain_table_equiv_wots_sign
+#print axioms SlhDsaExtracted.StackEquiv.d4_executor_schedule_invariant
+#print axioms SlhDsaExtracted.StackEquiv.d4_omitted_job_returns_error
+
+#print axioms SlhDsaExtracted.StackEquiv.b1_par_sponge_lane_projection
+#print axioms SlhDsaExtracted.StackEquiv.b1_par_sponge_cross_width_equiv
+#print axioms SlhDsaExtracted.StackEquiv.b2_streaming_chunk_invariance
+#print axioms SlhDsaExtracted.StackEquiv.b2_first_block_iter_equiv_streaming
+#print axioms SlhDsaExtracted.StackEquiv.d1_cpu_dispatch_equiv_scalar
+#print axioms SlhDsaExtracted.StackEquiv.ct_prog_noninterference
