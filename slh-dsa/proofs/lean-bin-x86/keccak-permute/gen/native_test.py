@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Run the fixture's exact slhdsa::shake256::permute bytes natively and compare with a
+reference Keccak-f[1600] written from FIPS 202 in Python.
+
+The code and .rodata bytes are copied from the ELF into fresh anonymous pages mapped at their
+link-time addresses (the binary is static non-PIE and the code addresses the round-constant
+table RIP-relatively), then the function is called through ctypes on 25-lane buffers.
+Usage: python3 -I gen/native_test.py <elf> [random-count]
+"""
+import ctypes, mmap, os, random, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from elfinfo import load_elf
+
+M = (1 << 64) - 1
+ROT = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14]
+
+def rc_table():
+    # FIPS 202 Algorithm 5 (rc) and Algorithm 6 (iota round constants)
+    def rc(t):
+        if t % 255 == 0:
+            return 1
+        r = [1, 0, 0, 0, 0, 0, 0, 0]
+        for _ in range(t % 255):
+            r = [0] + r
+            r[0] ^= r[8]; r[4] ^= r[8]; r[5] ^= r[8]; r[6] ^= r[8]
+            r = r[:8]
+        return r[0]
+    out = []
+    for i in range(24):
+        v = 0
+        for j in range(7):
+            v |= rc(j + 7 * i) << ((1 << j) - 1)
+        out.append(v)
+    return out
+
+RC = rc_table()
+
+def rotl(x, n):
+    n %= 64
+    return ((x << n) | (x >> (64 - n))) & M if n else x
+
+def keccak_f(a):
+    a = list(a)
+    for r in range(24):
+        c = [a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20] for x in range(5)]
+        d = [c[(x - 1) % 5] ^ rotl(c[(x + 1) % 5], 1) for x in range(5)]
+        a = [a[i] ^ d[i % 5] for i in range(25)]
+        b = [0] * 25
+        for x in range(5):
+            for y in range(5):
+                b[y + 5 * ((2 * x + 3 * y) % 5)] = rotl(a[x + 5 * y], ROT[x + 5 * y])
+        a = [b[i] ^ ((~b[(i % 5 + 1) % 5 + 5 * (i // 5)] & M) & b[(i % 5 + 2) % 5 + 5 * (i // 5)])
+             for i in range(25)]
+        a[0] ^= RC[r]
+    return a
+
+def selftest():
+    assert RC[0] == 1 and RC[23] == 0x8000000080008008
+    # Keccak team known answer: Keccak-f[1600] of the all-zero state.
+    z = keccak_f([0] * 25)
+    assert z[0] == 0xF1258F7940E1DDE7, hex(z[0])
+    assert z[1] == 0x84D5CCF933C0478A, hex(z[1])
+
+libc = ctypes.CDLL(None, use_errno=True)
+libc.mmap.restype = ctypes.c_void_p
+libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+libc.mprotect.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+MAP_FIXED_NOREPLACE = 0x100000
+
+def load(info):
+    page = 4096
+    lo = min(info['rodata_addr'], info['sym_addr']) & ~(page - 1)
+    hi = (max(info['rodata_addr'] + len(info['rodata']), info['sym_addr'] + len(info['code'])) + page - 1) & ~(page - 1)
+    p = libc.mmap(lo, hi - lo, mmap.PROT_READ | mmap.PROT_WRITE,
+                  mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0)
+    if p != lo:
+        raise OSError(ctypes.get_errno(), 'mmap at %#x failed (got %r)' % (lo, p))
+    ctypes.memmove(info['rodata_addr'], info['rodata'], len(info['rodata']))
+    ctypes.memmove(info['sym_addr'], info['code'], len(info['code']))
+    if libc.mprotect(lo, hi - lo, mmap.PROT_READ | mmap.PROT_EXEC) != 0:
+        raise OSError(ctypes.get_errno(), 'mprotect failed')
+    return ctypes.CFUNCTYPE(None, ctypes.c_void_p)(info['sym_addr'])
+
+def main():
+    elf = sys.argv[1]
+    n = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
+    selftest()
+    f = load(load_elf(elf))
+    rng = random.Random(0x6b656363616b)
+    cases = [[0] * 25, [M] * 25, [1 << i for i in range(25)], [1 << (63 - i) for i in range(25)],
+             list(range(25)), [0x8000000000000000] + [0] * 24]
+    cases += [[rng.getrandbits(64) for _ in range(25)] for _ in range(n)]
+    G = 0xA5A5A5A5A5A5A5A5  # guard words around the buffer catch out-of-bounds writes
+    for i, a in enumerate(cases):
+        buf = (ctypes.c_uint64 * 27)(G, *a, G)
+        f(ctypes.addressof(buf) + 8)
+        got = list(buf)[1:26]
+        if got != keccak_f(a) or buf[0] != G or buf[26] != G:
+            print('MISMATCH case', i)
+            return 1
+    a = [0] * 25
+    buf = (ctypes.c_uint64 * 25)(*a)
+    for _ in range(100):
+        f(ctypes.addressof(buf))
+        a = keccak_f(a)
+    if list(buf) != a:
+        print('MISMATCH chained')
+        return 1
+    print('native_test: %d cases + 100 chained permutations match the FIPS 202 reference' % len(cases))
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())

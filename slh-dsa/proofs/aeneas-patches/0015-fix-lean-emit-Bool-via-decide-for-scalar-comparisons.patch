@@ -1,0 +1,189 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 01:50:36 +0000
+Subject: [PATCH 15/16] fix(lean): emit Bool via decide for scalar comparisons
+ and Not in value position
+
+---
+ src/extract/Extract.ml | 69 ++++++++++++++++++++++++++++--------------
+ 1 file changed, 47 insertions(+), 22 deletions(-)
+
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index c2dc06e0..8b975c73 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -562,18 +562,29 @@ let extract_cast_kind (span : Meta.span)
+     - [inside]
+     - unop
+     - argument *)
+-let extract_unop (span : Meta.span)
+-    (extract_expr : inside:bool -> texpr -> unit) (fmt : F.formatter)
+-    ~(inside : bool) (unop : unop) (arg : texpr) : unit =
++let extract_unop (span : Meta.span) ?(in_prop : bool = false)
++    (extract_expr : ?in_prop:bool -> inside:bool -> texpr -> unit)
++    (fmt : F.formatter) ~(inside : bool) (unop : unop) (arg : texpr) : unit =
+   match unop with
+-  | Not _ | Neg _ | ArrayToSlice ->
++  | Not int_ty ->
++      let is_lean_prop_not = backend () = Lean && int_ty = None in
++      let wrap_decide = is_lean_prop_not && not in_prop in
++      let unop = unop_name (Not int_ty) in
++      if inside then F.pp_print_string fmt "(";
++      if wrap_decide then F.pp_print_string fmt "decide (";
++      F.pp_print_string fmt unop;
++      F.pp_print_space fmt ();
++      extract_expr ~in_prop:is_lean_prop_not ~inside:true arg;
++      if wrap_decide then F.pp_print_string fmt ")";
++      if inside then F.pp_print_string fmt ")"
++  | Neg _ | ArrayToSlice ->
+       let unop = unop_name unop in
+       if inside then F.pp_print_string fmt "(";
+       F.pp_print_string fmt unop;
+       F.pp_print_space fmt ();
+       extract_expr ~inside:true arg;
+       if inside then F.pp_print_string fmt ")"
+-  | Cast kind -> extract_cast_kind span extract_expr fmt ~inside kind arg
++  | Cast kind -> extract_cast_kind span (extract_expr ~in_prop:false) fmt ~inside kind arg
+ 
+ (** Format a binary operation
+ 
+@@ -587,8 +598,10 @@ let extract_unop (span : Meta.span)
+     - argument 0
+     - argument 1 *)
+ let extract_binop (span : Meta.span) (ctx : extraction_ctx)
+-    (extract_expr : inside:bool -> texpr -> unit) (fmt : F.formatter)
+-    ~(inside : bool) (binop : binop) (arg0 : texpr) (arg1 : texpr) : unit =
++    ?(in_prop : bool = false)
++    (extract_expr : ?in_prop:bool -> inside:bool -> texpr -> unit)
++    (fmt : F.formatter) ~(inside : bool) (binop : binop) (arg0 : texpr)
++    (arg1 : texpr) : unit =
+   if inside then F.pp_print_string fmt "(";
+   (* Some binary operations have a special notation depending on the backend *)
+   (match (backend (), binop) with
+@@ -635,11 +648,20 @@ let extract_binop (span : Meta.span) (ctx : extraction_ctx)
+         | Coq, _ -> "s" ^ binop_str
+         | _ -> binop_str
+       in
++      let wrap_decide =
++        backend () = Lean && (not in_prop)
++        &&
++        match binop with
++        | Eq _ | Lt _ | Le _ | Ge _ | Gt _ -> true
++        | _ -> false
++      in
++      if wrap_decide then F.pp_print_string fmt "decide (";
+       extract_expr ~inside:true arg0;
+       F.pp_print_space fmt ();
+       F.pp_print_string fmt binop_str;
+       F.pp_print_space fmt ();
+-      extract_expr ~inside:true arg1
++      extract_expr ~inside:true arg1;
++      if wrap_decide then F.pp_print_string fmt ")"
+   | ( Lean,
+       ( Add (OWrap, _)
+       | Sub (OWrap, _)
+@@ -709,7 +731,8 @@ let extract_texpr_errors (fmt : F.formatter) =
+ (** - [inside_do]: [true] if we are inside a do block. In Lean, controls whether
+       we can print let-bindings or if we need to insert a [do] first. *)
+ let rec extract_texpr (span : Meta.span) (ctx : extraction_ctx)
+-    (fmt : F.formatter) ~(inside : bool) ~(inside_do : bool) (e : texpr) : unit
++    (fmt : F.formatter) ?(in_prop : bool = false) ~(inside : bool)
++    ~(inside_do : bool) (e : texpr) : unit
+     =
+   let is_pattern = false in
+   match e.e with
+@@ -723,7 +746,7 @@ let rec extract_texpr (span : Meta.span) (ctx : extraction_ctx)
+   | Const cv -> extract_literal span fmt ~is_pattern ~inside cv
+   | App _ ->
+       let app, args = destruct_apps e in
+-      extract_App span ctx fmt ~inside ~inside_do app args e.ty
++      extract_App span ctx fmt ~in_prop ~inside ~inside_do app args e.ty
+   | Lambda _ ->
+       let xl, e = raw_destruct_lambdas e in
+       extract_Lambda (span : Meta.span) ctx fmt ~inside xl e
+@@ -733,7 +756,7 @@ let rec extract_texpr (span : Meta.span) (ctx : extraction_ctx)
+   | Let (_, _, _, _) -> extract_lets span ctx fmt ~inside ~inside_do e
+   | Switch (scrut, body) ->
+       extract_Switch span ctx fmt ~inside ~inside_do scrut body
+-  | Meta (m, e) -> extract_meta span ctx fmt ~inside ~inside_do m e
++  | Meta (m, e) -> extract_meta span ctx fmt ~in_prop ~inside ~inside_do m e
+   | StructUpdate supd -> extract_StructUpdate span ctx fmt ~inside supd e.ty
+   | Loop _ ->
+       (* The loop nodes should have been eliminated in {!PureMicroPasses} *)
+@@ -744,8 +767,8 @@ let rec extract_texpr (span : Meta.span) (ctx : extraction_ctx)
+  * to handle top-level qualifiers, so it seemed more natural to merge the
+  * two cases) *)
+ and extract_App (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+-    ~(inside : bool) ~(inside_do : bool) (app : texpr) (args : texpr list)
+-    (out_ty : ty) : unit =
++    ?(in_prop : bool = false) ~(inside : bool) ~(inside_do : bool) (app : texpr)
++    (args : texpr list) (out_ty : ty) : unit =
+   (* We don't do the same thing if the app is a top-level identifier (function,
+    * ADT constructor...) or a "regular" expression *)
+   match app.e with
+@@ -753,8 +776,8 @@ and extract_App (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+       (* Top-level qualifier *)
+       match (qualif.id, out_ty) with
+       | FunOrOp fun_id, _ ->
+-          extract_function_call span ctx fmt ~inside ~inside_do ~out_ty fun_id
+-            qualif.generics args
++          extract_function_call span ctx fmt ~in_prop ~inside ~inside_do ~out_ty
++            fun_id qualif.generics args
+       | Global global_id, _ ->
+           assert (args = []);
+           extract_global span ctx fmt ~inside global_id qualif.generics
+@@ -898,8 +921,9 @@ and extract_array_or_slice (span : Meta.span) (ctx : extraction_ctx)
+ 
+ (** Subcase of the app case: function call *)
+ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+-    (fmt : F.formatter) ~(inside : bool) ~(inside_do : bool) ~(out_ty : ty)
+-    (fid : fun_or_op_id) (generics : generic_args) (args : texpr list) : unit =
++    (fmt : F.formatter) ?(in_prop : bool = false) ~(inside : bool)
++    ~(inside_do : bool) ~(out_ty : ty) (fid : fun_or_op_id)
++    (generics : generic_args) (args : texpr list) : unit =
+   [%ldebug
+     fun_or_op_id_to_string ctx fid
+     ^ "\n- generics: "
+@@ -912,12 +936,12 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+        * Note that the way we generate the translation, we shouldn't get the
+        * case where we have no argument (all functions are fully instantiated,
+        * and no AST transformation introduces partial calls). *)
+-      extract_unop span
++      extract_unop span ~in_prop
+         (extract_texpr span ctx fmt ~inside_do)
+         fmt ~inside unop arg
+   | Binop binop, [ arg0; arg1 ] ->
+       (* Number of arguments: similar to unop *)
+-      extract_binop span ctx
++      extract_binop span ctx ~in_prop
+         (extract_texpr span ctx fmt ~inside_do)
+         fmt ~inside binop arg0 arg1
+   | Fun fun_id, _ ->
+@@ -1498,7 +1522,7 @@ and extract_Switch (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+       if backend () = Lean && ctx.use_dep_ite then F.pp_print_string fmt " h:";
+       F.pp_print_space fmt ();
+       let scrut_inside = PureUtils.texpr_requires_parentheses span scrut in
+-      extract_texpr span ctx fmt ~inside:scrut_inside ~inside_do:false scrut;
++      extract_texpr span ctx fmt ~in_prop:true ~inside:scrut_inside ~inside_do:false scrut;
+       (* Close the box for the [if e] *)
+       F.pp_close_box fmt ();
+ 
+@@ -1621,7 +1645,8 @@ and extract_Switch (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+   F.pp_close_box fmt ()
+ 
+ and extract_meta (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+-    ~(inside : bool) ~(inside_do : bool) (meta : emeta) (e : texpr) : unit =
++    ?(in_prop : bool = false) ~(inside : bool) ~(inside_do : bool) (meta : emeta)
++    (e : texpr) : unit =
+   match meta with
+   | TypeAnnot ->
+       F.pp_print_string fmt "(";
+@@ -1631,7 +1656,7 @@ and extract_meta (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+       F.pp_print_space fmt ();
+       extract_ty span ctx fmt TypeDeclId.TreeSet.empty ~inside:false e.ty;
+       F.pp_print_string fmt ")"
+-  | _ -> extract_texpr span ctx fmt ~inside ~inside_do e
++  | _ -> extract_texpr span ctx fmt ~in_prop ~inside ~inside_do e
+ 
+ and extract_StructUpdate (span : Meta.span) (ctx : extraction_ctx)
+     (fmt : F.formatter) ~(inside : bool) (supd : struct_update) (ty : ty) : unit

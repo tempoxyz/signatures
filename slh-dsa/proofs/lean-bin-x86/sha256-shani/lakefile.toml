@@ -1,0 +1,10 @@
+name = "sha256_x86"
+version = "0.1.0"
+defaultTargets = ["Sha256X86"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "Sha256X86"

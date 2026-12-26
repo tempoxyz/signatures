@@ -1,0 +1,286 @@
+/-- What the {title} leaves alone: the source pointer advances, the count goes down. -/
+abbrev {K} (s0 s : State) : Prop := KeepRegs {klist} s0 s
+
+theorem {K}.of_calleeSaved {{a b : State}} (h : CalleeSavedPreserved a b) : {K} a b :=
+  KeepRegs.of_calleeSaved (by decide) h
+
+/-- Discharge `{K} s s'` for a state stepped without calls. -/
+macro "{kstep}" : tactic => `(tactic| (
+  refine ⟨fun r hr => ?_, ?_, ?_⟩
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with {kpat} <;> subst h <;> simp [wp_norm]
+  · simp [wp_norm]
+  · simp [wp_norm]))
+
+/-! ## The {title} (`{head}`): one byte -/
+
+set_option maxHeartbeats 8000000 in
+theorem {pfx}_body (s : State) (b src : BitVec 64) (A : Sponge.Lanes) (hA : A.length = 25)
+    (bytes : List (BitVec 8)) (k i : Nat) (hk : k < 136) (hi : i < bytes.length)
+    (c : BitVec 64)
+    (F : SepProp) (target : BitVec 64) (post : State → SepProp → Prop)
+    (hpc : s.pc = {head}#64) (hrun : s.status = .Running) (hal : s.spAligned = true)
+    (hx8 : s.readReg64 (.gpr 8#5) = BitVec.ofNat 64 k)
+    (hxc : s.readReg64 (.gpr {ctr}#5) = c)
+    (hxs : s.readReg64 (.gpr {src}#5) = src + BitVec.ofNat 64 i)
+    (hxl : s.readReg64 (.gpr {lanes}#5) = b)
+    (hnext : ∀ s' : State,
+      s'.pc = (if k + 1 = 136 then {full}#64 else {inc}#64) → s'.status = .Running →
+      s'.spAligned = true → s'.sp = s.sp →
+      s'.readReg64 (.gpr 8#5) = BitVec.ofNat 64 (k + 1) →
+      s'.readReg64 (.gpr {ctr}#5) = c →
+      s'.readReg64 (.gpr {src}#5) = src + BitVec.ofNat 64 (i + 1) →
+      s'.readReg64 (.gpr {lanes}#5) = b → {K} s s' →
+      SepWP Harness.Text.textProg target s'
+        ((b ↦₆₄* Sponge.xorLane A (k / 8) (bytes[i].zeroExtend 64 <<< (8 * (k % 8)))) ∗
+         ((s.sp + {po}#64) ↦₆₄ BitVec.ofNat 64 (k + 1)) ∗ (src ↦ₛ bytes) ∗ F) post) :
+    SepWP Harness.Text.textProg target s
+      ((b ↦₆₄* A) ∗ ((s.sp + {po}#64) ↦₆₄ BitVec.ofNat 64 k) ∗ (src ↦ₛ bytes) ∗ F) post := by
+  have hcode := {hascode}
+  wp_sym_steps 2
+  have hc : (200#64).ule (BitVec.ofNat 64 k) = false := by
+    unfold BitVec.ule; simp only [decide_eq_false_iff_not, Nat.not_le, BitVec.toNat_ofNat]; omega
+  simp only [hc, Bool.false_eq_true, ite_false]
+  rw [pointsToBytes_focus src bytes i 1 (by omega)]
+  have hsl : ProofLib.ByteSlice.slice bytes i 1 = [bytes[i]] := by
+    unfold ProofLib.ByteSlice.slice; rw [List.drop_eq_getElem_cons hi]; rfl
+  rw [hsl, pointsToBytes_singleton]
+  wp_sym_steps 1
+  rw [← pointsToBytes_singleton, ← hsl, ← pointsToBytes_focus src bytes i 1 (by omega)]
+  have hi' : (BitVec.ofNat 64 k >>> 3).toNat < A.length := by rw [hA, idx_toNat, BitVec.toNat_ofNat]; omega
+  have hsh : 8 * (BitVec.ofNat 64 k >>> 3).toNat < 2 ^ 64 := by
+    rw [idx_toNat, BitVec.toNat_ofNat]; omega
+  wp_sym_steps 3
+  rw [pointsToWords64_focus_idx b A (BitVec.ofNat 64 k >>> 3) hi' hsh, ← and_neg8_eq (BitVec.ofNat 64 k)]
+  wp_sym_steps 3
+  rw [and_neg8_eq (BitVec.ofNat 64 k), words_update_idx b A (BitVec.ofNat 64 k >>> 3) _ hi' hsh]
+  wp_sym_steps 5
+  have hkn : (BitVec.ofNat 64 k >>> 3).toNat = k / 8 := by
+    rw [idx_toNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  have hsn : ((BitVec.ofNat 64 k &&& 7#64) <<< 3).toNat % 64 = 8 * (k % 8) := by
+    rw [shift_toNat]; simp only [BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt (show k < 2 ^ 64 by omega)]
+  have hk1 : BitVec.ofNat 64 k + 1#64 = BitVec.ofNat 64 (k + 1) := by
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  have hcond : (BitVec.ofNat 64 (k + 1) != 136#64) = !decide (k + 1 = 136) := by
+    by_cases h : k + 1 = 136
+    · rw [h]; rfl
+    · simp only [h, decide_false, Bool.not_false, bne_iff_ne, ne_eq, ← BitVec.toNat_inj,
+        BitVec.toNat_ofNat]
+      omega
+  have hp1 : src + BitVec.ofNat 64 i + 1#64 = src + BitVec.ofNat 64 (i + 1) := by
+    rw [BitVec.add_assoc]; congr 1
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  rw [hkn, hsn, hk1, BitVec.xor_comm]
+  refine hnext _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · simp only [wp_norm, hk1, hcond]; by_cases h : k + 1 = 136 <;> simp [h]
+  · simp [wp_norm, hrun]
+  · unfold State.spAligned at *; simpa [wp_norm] using hal
+  · simp [wp_norm]
+  · simp [wp_norm, hk1]
+  all_goals try simp [wp_norm, hxc, hxs, hxl, hp1]
+  {kstep}
+
+/-! ## The {title}: a full block is permuted -/
+
+set_option maxHeartbeats 8000000 in
+theorem {pfx}_full (s : State) (b v : BitVec 64) (A : Sponge.Lanes) (hA : A.length = 25)
+    (hb : b = s.sp + {lo}#64)
+    (F : SepProp) (target : BitVec 64) (post : State → SepProp → Prop)
+    (hpc : s.pc = {full}#64) (hrun : s.status = .Running) (hal : s.spAligned = true)
+    (hnext : ∀ s' : State, s'.pc = {inc}#64 → s'.status = .Running → s'.spAligned = true →
+      s'.sp = s.sp → s'.readReg64 (.gpr 8#5) = BitVec.ofNat 64 0 →
+      s'.readReg64 (.gpr {src}#5) = s.readReg64 (.gpr {src}#5) →
+      s'.readReg64 (.gpr {lanes}#5) = s.readReg64 (.gpr {lanes}#5) →
+      s'.readReg64 (.gpr {ctr}#5) = s.readReg64 (.gpr {ctr}#5) → {K} s s' →
+      SepWP Harness.Text.textProg target s'
+        ((b ↦₆₄* Ref.keccakF A) ∗ ((s.sp + {po}#64) ↦₆₄ BitVec.ofNat 64 0) ∗ rc ∗
+          stackFrameAt s.sp 176 ∗ F) post) :
+    SepWP Harness.Text.textProg target s
+      ((b ↦₆₄* A) ∗ ((s.sp + {po}#64) ↦₆₄ v) ∗ rc ∗ stackFrameAt s.sp 176 ∗ F) post := by
+  have hcode := {hascode}
+  subst hb
+  wp_sym_steps 1
+  wp_sym_step
+  refine sepWP_of_pre_eq (P' := ((s.sp + {lo}#64) ↦₆₄* A) ∗ rc ∗ stackFrameAt s.sp 176 ∗
+    (((s.sp + {po}#64) ↦₆₄ v) ∗ F)) (by ac_rfl) ?_
+  refine sepWP_of_pre_eq ?_ (call_permute _ (s.sp + {lo}#64) A hA (((s.sp + {po}#64) ↦₆₄ v) ∗ F)
+    {ret}#64 target post ?_ ?_ ?_ ?_ ?_ ?_)
+  · simp [wp_norm]
+  · simp [wp_norm]
+  · simp [wp_norm, hrun]
+  · unfold State.spAligned at *; simpa [wp_norm] using hal
+  · simp [wp_norm]
+  · simp [wp_norm]
+  intro sf hpc1 hrun1 hal1 hsp1 hcs1
+  have hk := {K}.of_calleeSaved hcs1
+  obtain ⟨c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, cfp, _⟩ := hcs1
+  simp only [wp_norm] at hsp1 ⊢
+  wp_sym_steps 3
+  refine sepWP_of_pre_eq ?_ (hnext _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+  · simp [wp_norm]; ac_rfl
+  all_goals try simp [wp_norm, hrun1, hsp1, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, cfp]
+  · unfold State.spAligned at *; simpa [wp_norm] using hal1
+  · obtain ⟨k1, k2, k3⟩ := hk
+    refine ⟨fun r hr => ?_, ?_, ?_⟩
+    · have h := k1 r hr
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with {kpatrfl} <;> simp [wp_norm] at h ⊢ <;> exact h
+    · simp [wp_norm] at k2 ⊢; exact k2
+    · simp [wp_norm] at k3 ⊢; exact k3
+
+/-! ## The {title}: next byte or done -/
+
+set_option maxHeartbeats 8000000 in
+theorem {pfx}_inc (s : State) (r : Nat) (hr : 1 ≤ r) (hr64 : r < 2 ^ 64)
+    (P : SepProp) (target : BitVec 64) (post : State → SepProp → Prop)
+    (hpc : s.pc = {inc}#64) (hrun : s.status = .Running) (hal : s.spAligned = true)
+    (hxc : s.readReg64 (.gpr {ctr}#5) = BitVec.ofNat 64 r)
+    (hnext : ∀ s' : State, s'.pc = (if r = 1 then {exit}#64 else {head}#64) →
+      s'.status = .Running → s'.spAligned = true → s'.sp = s.sp →
+      s'.readReg64 (.gpr {ctr}#5) = BitVec.ofNat 64 (r - 1) →
+      s'.readReg64 (.gpr 8#5) = s.readReg64 (.gpr 8#5) →
+      s'.readReg64 (.gpr {src}#5) = s.readReg64 (.gpr {src}#5) →
+      s'.readReg64 (.gpr {lanes}#5) = s.readReg64 (.gpr {lanes}#5) → {K} s s' →
+      SepWP Harness.Text.textProg target s' P post) :
+    SepWP Harness.Text.textProg target s P post := by
+  have hcode := {hascode}
+  wp_sym_steps 2
+  have hr1 : BitVec.ofNat 64 r - 1#64 = BitVec.ofNat 64 (r - 1) := by
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_sub, BitVec.toNat_ofNat]; omega
+  refine hnext _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  · simp only [wp_norm, hxc, hr1]
+    by_cases h : r = 1
+    · subst h; simp
+    · have h0 : BitVec.ofNat 64 (r - 1) ≠ 0#64 := by
+        intro he; have := congrArg BitVec.toNat he; simp only [BitVec.toNat_ofNat] at this; omega
+      have h1 : ¬ BitVec.ofNat 64 r = 1#64 := by
+        intro he; have := congrArg BitVec.toNat he; simp only [BitVec.toNat_ofNat] at this; omega
+      simp [h, h0, h1]
+  all_goals try simp [wp_norm, hrun]
+  · unfold State.spAligned at *; simpa [wp_norm] using hal
+  · first | exact hr1 | simp only [wp_norm, hxc, hr1] | (simp only [wp_norm]; rw [hxc, hr1])
+  · {kstep}
+
+/-! ## The {title}: one iteration -/
+
+/-- The absorb state in memory: lanes at `b = sp + {lo}`, the rate position at `sp + {po}`. -/
+abbrev {Inv} (sp b src : BitVec 64) (bytes : List (BitVec 8)) (A : Sponge.Lanes) (k : Nat)
+    (F : SepProp) : SepProp :=
+  (b ↦₆₄* A) ∗ ((sp + {po}#64) ↦₆₄ BitVec.ofNat 64 k) ∗ (src ↦ₛ bytes) ∗ rc ∗
+    stackFrameAt sp 176 ∗ F
+
+set_option maxHeartbeats 8000000 in
+theorem {pfx}_step (s : State) (b src : BitVec 64) (A : Sponge.Lanes) (hA : A.length = 25)
+    (bytes : List (BitVec 8)) (hbl : bytes.length < 2 ^ 64) (k i : Nat) (hk : k < 136)
+    (hi : i < bytes.length) (hb : b = s.sp + {lo}#64)
+    (F : SepProp) (target : BitVec 64) (post : State → SepProp → Prop)
+    (hpc : s.pc = {head}#64) (hrun : s.status = .Running) (hal : s.spAligned = true)
+    (hx8 : s.readReg64 (.gpr 8#5) = BitVec.ofNat 64 k)
+    (hxc : s.readReg64 (.gpr {ctr}#5) = BitVec.ofNat 64 (bytes.length - i))
+    (hxs : s.readReg64 (.gpr {src}#5) = src + BitVec.ofNat 64 i)
+    (hxl : s.readReg64 (.gpr {lanes}#5) = b)
+    (hafter : ∀ s2 : State,
+      s2.pc = (if i + 1 = bytes.length then {exit}#64 else {head}#64) → s2.status = .Running →
+      s2.spAligned = true → s2.sp = s.sp →
+      s2.readReg64 (.gpr 8#5) = BitVec.ofNat 64 (Sponge.feedL (A, k) (bytes[i]'(by omega))).2 →
+      s2.readReg64 (.gpr {ctr}#5) = BitVec.ofNat 64 (bytes.length - (i + 1)) →
+      s2.readReg64 (.gpr {src}#5) = src + BitVec.ofNat 64 (i + 1) →
+      s2.readReg64 (.gpr {lanes}#5) = b → {K} s s2 →
+      SepWP Harness.Text.textProg target s2
+        ({Inv} s.sp b src bytes (Sponge.feedL (A, k) (bytes[i]'(by omega))).1
+          (Sponge.feedL (A, k) (bytes[i]'(by omega))).2 F) post) :
+    SepWP Harness.Text.textProg target s ({Inv} s.sp b src bytes A k F) post := by
+  have hil : i < bytes.length := hi
+  have hr : (if bytes.length - i = 1 then {exit}#64 else {head}#64) =
+      (if i + 1 = bytes.length then {exit}#64 else {head}#64) := by
+    by_cases h : i + 1 = bytes.length
+    · rw [if_pos (by omega), if_pos h]
+    · rw [if_neg (by omega), if_neg h]
+  have hr' : bytes.length - i - 1 = bytes.length - (i + 1) := by omega
+  refine {pfx}_body s b src A hA bytes k i hk hil _ _ target post hpc hrun hal hx8 hxc
+    hxs hxl ?_
+  intro s1 hpc1 hrun1 hal1 hsp1 hx8a hxca hxsa hxla hk1
+  have hA1 : (Sponge.xorLane A (k / 8) (bytes[i].zeroExtend 64 <<< (8 * (k % 8)))).length = 25 := by
+    rw [Sponge.xorLane_length, hA]
+  by_cases h136 : k + 1 = 136
+  · have hfeed : Sponge.feedL (A, k) bytes[i] =
+        (Ref.keccakF (Sponge.xorLane A (k / 8) (bytes[i].zeroExtend 64 <<< (8 * (k % 8)))), 0) := by
+      simp [Sponge.feedL, h136]
+    simp only [h136, ite_true] at hpc1
+    refine sepWP_of_pre_eq (P' := (b ↦₆₄* Sponge.xorLane A (k / 8)
+        (bytes[i].zeroExtend 64 <<< (8 * (k % 8)))) ∗ ((s1.sp + {po}#64) ↦₆₄ BitVec.ofNat 64 (k + 1)) ∗
+        rc ∗ stackFrameAt s1.sp 176 ∗ ((src ↦ₛ bytes) ∗ F)) (by rw [hsp1]; ac_rfl) ?_
+    refine {pfx}_full s1 b _ _ hA1 (by rw [hsp1, hb]) _ target post hpc1 hrun1 hal1 ?_
+    intro s2 hpc2 hrun2 hal2 hsp2 hx8b hxsb hxlb hxcb hk2
+    refine sepWP_of_pre_eq (P' := {Inv} s.sp b src bytes (Sponge.feedL (A, k) bytes[i]).1
+      (Sponge.feedL (A, k) bytes[i]).2 F) (by rw [hfeed, hsp1]; simp only [{Inv}]; ac_rfl) ?_
+    refine {pfx}_inc s2 (bytes.length - i) (by omega) (by omega) _ target post hpc2 hrun2 hal2
+      (hxcb.trans hxca) ?_
+    intro s3 hpc3 hrun3 hal3 hsp3 hxcc hx8c hxsc hxlc hk3
+    exact hafter s3 (by rw [hpc3, hr]) hrun3 hal3 (hsp3.trans (hsp2.trans hsp1))
+      (by rw [hx8c, hx8b, hfeed]) (by rw [hxcc, hr']) (by rw [hxsc, hxsb, hxsa])
+      (by rw [hxlc, hxlb, hxla]) ((hk1.trans hk2).trans hk3)
+  · have hfeed : Sponge.feedL (A, k) bytes[i] =
+        (Sponge.xorLane A (k / 8) (bytes[i].zeroExtend 64 <<< (8 * (k % 8))), k + 1) := by
+      simp [Sponge.feedL, h136]
+    simp only [h136, ite_false] at hpc1
+    refine sepWP_of_pre_eq (P' := {Inv} s.sp b src bytes (Sponge.feedL (A, k) bytes[i]).1
+      (Sponge.feedL (A, k) bytes[i]).2 F) (by rw [hfeed]) ?_
+    refine {pfx}_inc s1 (bytes.length - i) (by omega) (by omega) _ target post hpc1 hrun1 hal1
+      hxca ?_
+    intro s3 hpc3 hrun3 hal3 hsp3 hxcc hx8c hxsc hxlc hk3
+    exact hafter s3 (by rw [hpc3, hr]) hrun3 hal3 (hsp3.trans hsp1) (by rw [hx8c, hx8a, hfeed])
+      (by rw [hxcc, hr']) (by rw [hxsc, hxsa]) (by rw [hxlc, hxla]) (hk1.trans hk3)
+
+/-! ## The {title} -/
+
+set_option maxHeartbeats 8000000 in
+theorem {pfx}_loop (bytes : List (BitVec 8)) (hbl : bytes.length < 2 ^ 64) (n : Nat) :
+    ∀ (s : State) (b src : BitVec 64) (A : Sponge.Lanes) (k i : Nat)
+    (F : SepProp) (target : BitVec 64) (post : State → SepProp → Prop),
+    A.length = 25 → k < 136 → i + n + 1 = bytes.length → b = s.sp + {lo}#64 →
+    s.pc = {head}#64 → s.status = .Running → s.spAligned = true →
+    s.readReg64 (.gpr 8#5) = BitVec.ofNat 64 k →
+    s.readReg64 (.gpr {ctr}#5) = BitVec.ofNat 64 (bytes.length - i) →
+    s.readReg64 (.gpr {src}#5) = src + BitVec.ofNat 64 i → s.readReg64 (.gpr {lanes}#5) = b →
+    (∀ sf : State, sf.pc = {exit}#64 → sf.status = .Running → sf.spAligned = true →
+      sf.sp = s.sp →
+      sf.readReg64 (.gpr 8#5) = BitVec.ofNat 64 (Sponge.absorbL (A, k) (bytes.drop i)).2 →
+      sf.readReg64 (.gpr {lanes}#5) = b → {K} s sf →
+      SepWP Harness.Text.textProg target sf
+        ({Inv} s.sp b src bytes (Sponge.absorbL (A, k) (bytes.drop i)).1
+          (Sponge.absorbL (A, k) (bytes.drop i)).2 F) post) →
+    SepWP Harness.Text.textProg target s ({Inv} s.sp b src bytes A k F) post := by
+  induction n with
+  | zero =>
+    intro s b src A k i F target post hA hk hin hb hpc hrun hal hx8 hxc hxs hxl hexit
+    have hi : i < bytes.length := by omega
+    have hdrop : bytes.drop i = [bytes[i]] := by
+      rw [List.drop_eq_getElem_cons hi, List.drop_eq_nil_of_le (by omega)]
+    refine {pfx}_step s b src A hA bytes hbl k i hk (by omega) hb F target post hpc hrun hal hx8
+      hxc hxs hxl ?_
+    intro s2 hpc2 hrun2 hal2 hsp2 hx8a _ _ hxla hk2
+    have := hexit s2 (by simpa [show i + 1 = bytes.length by omega] using hpc2) hrun2 hal2 hsp2
+      (by rw [hx8a, hdrop]; rfl) hxla hk2
+    rw [hdrop] at this; exact this
+  | succ n ih =>
+    intro s b src A k i F target post hA hk hin hb hpc hrun hal hx8 hxc hxs hxl hexit
+    have hi : i < bytes.length := by omega
+    have hdrop : bytes.drop i = bytes[i] :: bytes.drop (i + 1) := List.drop_eq_getElem_cons hi
+    have habs : Sponge.absorbL (A, k) (bytes.drop i) =
+        Sponge.absorbL (Sponge.feedL (A, k) bytes[i]) (bytes.drop (i + 1)) := by
+      rw [hdrop]; rfl
+    refine {pfx}_step s b src A hA bytes hbl k i hk (by omega) hb F target post hpc hrun hal hx8
+      hxc hxs hxl ?_
+    intro s2 hpc2 hrun2 hal2 hsp2 hx8a hxca hxsa hxla hk2
+    have hfl := Sponge.feedL_length (A, k) bytes[i] hA
+    have hfp := Sponge.feedL_pos (A, k) bytes[i] hk
+    rw [← hsp2]
+    refine ih s2 b src _ _ (i + 1) F target post hfl hfp (by omega) (by rw [hsp2, hb])
+      (by simpa [show i + 1 ≠ bytes.length by omega] using hpc2) hrun2 hal2 hx8a hxca hxsa hxla ?_
+    intro sf hpcf hrunf half hspf hx8f hxlf hkf
+    rw [hsp2, ← habs]
+    exact hexit sf hpcf hrunf half (hspf.trans hsp2) (by rw [hx8f, habs]) hxlf
+      (hk2.trans hkf)
+

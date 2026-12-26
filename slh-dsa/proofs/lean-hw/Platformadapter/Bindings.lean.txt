@@ -1,0 +1,58 @@
+/-- [slhdsa::slh::with_context]:
+    Source: 'src/slh.rs', lines 157:0-164:1 -/
+axiom slh.with_context
+  : Slice Std.U8 → Slice Std.U8 → Result (alloc.vec.Vec Std.U8)
+
+/-- [slhdsa::slh::slh_sign]:
+    Source: 'src/slh.rs', lines 241:0-243:1
+    Visibility: public -/
+axiom slh.slh_sign
+  {N : Std.Usize} :
+  params.Params → Slice Std.U8 → Slice Std.U8 → Slice Std.U8 → Array
+    Std.U8 N → Result (Option (alloc.vec.Vec Std.U8))
+
+/-- [slhdsa::slh::slh_verify]:
+    Source: 'src/slh.rs', lines 247:0-249:1
+    Visibility: public -/
+axiom slh.slh_verify
+  (N : Std.Usize) :
+  params.Params → Slice Std.U8 → Slice Std.U8 → Slice Std.U8 → Slice
+    Std.U8 → Result Bool
+
+/-- [slhdsa::slh::message::verify]:
+    Source: 'src/slh/message.rs', lines 147:0-164:1 -/
+axiom slh.message.verify
+  (N : Std.Usize) :
+  params.Params → Slice Std.U8 → Slice Std.U8 → Slice Std.U8 → Slice
+    Std.U8 → Result Bool
+
+/-- [slhdsa::slh::message::sign]:
+    Source: 'src/slh/message.rs', lines 130:0-144:1 -/
+axiom slh.message.sign
+  {N : Std.Usize} :
+  params.Params → Slice Std.U8 → Slice Std.U8 → Slice Std.U8 → Array
+    Std.U8 N → Result (alloc.vec.Vec Std.U8)
+
+/-- [slhdsa::slh::slh_verify_internal]:
+    Source: 'src/slh.rs', lines 234:0-236:1
+    Visibility: public -/
+axiom slh.slh_verify_internal
+  (N : Std.Usize) :
+  params.Params → Slice Std.U8 → Slice Std.U8 → Slice Std.U8 → Result
+    Bool
+
+/-- [slhdsa::slh::slh_sign_internal]:
+    Source: 'src/slh.rs', lines 228:0-230:1
+    Visibility: public -/
+axiom slh.slh_sign_internal
+  {N : Std.Usize} :
+  params.Params → Slice Std.U8 → Slice Std.U8 → Array Std.U8 N → Result
+    (alloc.vec.Vec Std.U8)
+
+/-- [slhdsa::slh::slh_keygen_internal]:
+    Source: 'src/slh.rs', lines 213:0-222:1
+    Visibility: public -/
+axiom slh.slh_keygen_internal
+  {N : Std.Usize} :
+  params.Params → Array Std.U8 N → Array Std.U8 N → Array Std.U8 N →
+    Slice Std.U8 → Slice Std.U8 → Result ((Slice Std.U8) × (Slice Std.U8))

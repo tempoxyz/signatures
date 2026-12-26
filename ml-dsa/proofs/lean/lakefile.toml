@@ -1,0 +1,16 @@
+name = "mldsa-lean"
+defaultTargets = ["Spec", "MlDsa", "Ct"]
+packagesDir = "../.tools/VCVio-upstream/.lake/packages"
+
+[[require]]
+name = "VCVio"
+path = "../.tools/VCVio-upstream"
+
+[[lean_lib]]
+name = "Spec"
+
+[[lean_lib]]
+name = "MlDsa"
+
+[[lean_lib]]
+name = "Ct"

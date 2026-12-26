@@ -1,0 +1,10 @@
+name = "keccak_x86"
+version = "0.1.0"
+defaultTargets = ["KeccakX86"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_lib]]
+name = "KeccakX86"

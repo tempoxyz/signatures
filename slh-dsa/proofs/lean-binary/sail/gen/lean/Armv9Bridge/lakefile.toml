@@ -1,0 +1,12 @@
+name = "Armv9Bridge"
+defaultTargets = ["Armv9Bridge"]
+moreLeanArgs = ["--tstack=400000"]
+
+[[lean_lib]]
+name = "Armv9Bridge"
+leanOptions.weak.linter.style.nameCheck = false
+moreLeancArgs= ["-fbracket-depth=500"]
+
+[[require]]
+name = "Sail"
+path = "/home/ubuntu/rpq-binary/lean-binary/sail/deps/lean-sail"

@@ -1,0 +1,12 @@
+[package]
+name = "compress-harness"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Out-of-line instantiation of slhdsa::sha256::compress_portable whose machine code lean-binary/ verifies"
+
+[workspace]
+
+[dependencies]
+slhdsa = { path = "../../rust", default-features = false, features = ["hazmat"] }

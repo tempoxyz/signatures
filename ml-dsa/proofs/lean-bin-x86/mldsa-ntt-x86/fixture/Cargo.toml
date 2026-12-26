@@ -1,0 +1,24 @@
+[workspace]
+
+[package]
+name = "mldsa-ntt-x86-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ml-dsa = { path = "../../../..", default-features = false }
+module-lattice = { version = "0.2.7", default-features = false, features = ["ctutils"] }
+ctutils = { version = "0.4.7", default-features = false }
+
+[patch.crates-io]
+module-lattice = { git = "https://github.com/RustCrypto/KEMs", rev = "59982ef2cedd0360e577bd4454e1d581e2c83bef" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "b2/first-block-iter" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+overflow-checks = false

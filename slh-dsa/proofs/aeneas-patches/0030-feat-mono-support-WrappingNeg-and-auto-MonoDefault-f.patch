@@ -1,0 +1,237 @@
+From 7f360963b18db2273c19d9eb8eaab3d2598c8fe7 Mon Sep 17 00:00:00 2001
+From: alpharush <87383155+0xalpharush@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 18:31:25 +0000
+Subject: [PATCH] feat(mono): support WrappingNeg and auto-MonoDefault for pure
+ monomorphized structs
+
+---
+ backends/lean/Aeneas/Std/Mono.lean        |  1 +
+ src/extract/Extract.ml                    |  2 +-
+ src/extract/ExtractBase.ml                |  7 +++++
+ src/extract/ExtractTypes.ml               | 37 ++++++++++++++++++++---
+ src/interp/InterpExpressions.ml           | 27 +++++++++++++++--
+ src/pure/PrintPure.ml                     |  1 +
+ src/pure/Pure.ml                          |  1 +
+ src/pure/PureMicroPassesAnnots.ml         |  2 +-
+ src/pure/PureMicroPassesGeneral.ml        |  2 +-
+ src/symbolic/SymbolicToPureExpressions.ml |  5 ++-
+ 10 files changed, 75 insertions(+), 10 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index ece54b5d..cf87509a 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -50,6 +50,7 @@ instance : MonoDefault I128 := ⟨ok 0#i128⟩
+ instance : MonoDefault Isize := ⟨ok 0#isize⟩
+ instance : MonoDefault Bool := ⟨ok false⟩
+ instance : MonoDefault Unit := ⟨ok ()⟩
++instance {T : Type u} : MonoDefault (Option T) := ⟨ok none⟩
+ 
+ instance {T : Type u} {N : Usize} [MonoDefault T] : MonoDefault (Array T N) where
+   default := do
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index 6d0a4d47..e762270a 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -589,7 +589,7 @@ let extract_unop (span : Meta.span) ?(in_prop : bool = false)
+       extract_expr ~in_prop:is_lean_prop_not ~inside:true arg;
+       if wrap_decide then F.pp_print_string fmt ")";
+       if inside then F.pp_print_string fmt ")"
+-  | Neg _ | ArrayToSlice ->
++  | Neg _ | WrappingNeg _ | ArrayToSlice ->
+       let unop = unop_name unop in
+       if inside then F.pp_print_string fmt "(";
+       F.pp_print_string fmt unop;
+diff --git a/src/extract/ExtractBase.ml b/src/extract/ExtractBase.ml
+index f5b9b763..d4282c13 100644
+--- a/src/extract/ExtractBase.ml
++++ b/src/extract/ExtractBase.ml
+@@ -987,6 +987,13 @@ let unop_name (unop : unop) : string =
+       match backend () with
+       | Lean -> "-."
+       | _ -> int_name int_ty ^ "_neg")
++  | WrappingNeg (int_ty : integer_type) -> (
++      match backend () with
++      | Lean ->
++          "Std."
++          ^ StringUtils.capitalize_first_letter (int_name int_ty)
++          ^ ".wrapping_sub 0#" ^ int_name int_ty
++      | _ -> int_name int_ty ^ "_wrapping_neg")
+   | ArrayToSlice -> (
+       match backend () with
+       | Lean -> "Std.Array.to_slice"
+diff --git a/src/extract/ExtractTypes.ml b/src/extract/ExtractTypes.ml
+index d193a676..c432520a 100644
+--- a/src/extract/ExtractTypes.ml
++++ b/src/extract/ExtractTypes.ml
+@@ -1753,7 +1753,8 @@ let extract_type_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
+                          in
+                          d.builtin_info = None
+                          && d.generics = empty_generic_params
+-                         && (not d_is_tuple) && (not d_is_rec)
++                         && ((not d_is_tuple) || List.length fs = 1)
++                         && (not d_is_rec)
+                          && List.for_all
+                               (fun (f : field) ->
+                                 ty_is_decidable_eq visited f.field_ty)
+@@ -1768,15 +1769,43 @@ let extract_type_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
+                  | None -> false)
+            | _ -> false
+          in
+-         if
++         let is_pure_mono_struct =
+            List.for_all
+              (fun (f : field) ->
+                ty_is_decidable_eq (TypeDeclId.TreeSet.singleton def.def_id)
+                  f.field_ty)
+              fields
+-         then (
++         in
++         if is_pure_mono_struct then (
+            F.pp_print_break fmt 1 2;
+-           F.pp_print_string fmt "deriving DecidableEq")
++           F.pp_print_string fmt "deriving DecidableEq");
++         if is_pure_mono_struct && fields <> [] then (
++           F.pp_print_break fmt 0 0;
++           F.pp_print_string fmt "
++instance : Aeneas.Std.Mono.MonoDefault ";
++           F.pp_print_string fmt def_name;
++           F.pp_print_string fmt " where
++  default := do";
++           List.iteri
++             (fun i (_f : field) ->
++               F.pp_print_string fmt
++                 ("
++    let __f" ^ string_of_int i
++                ^ " ← Aeneas.Std.Mono.MonoDefault.default"))
++             fields;
++           F.pp_print_string fmt "
++    ok { ";
++           List.iteri
++             (fun i (f : field) ->
++               if i > 0 then F.pp_print_string fmt ", ";
++               let fname =
++                 match f.field_name with
++                 | Some n -> n
++                 | None -> "_" ^ string_of_int i
++               in
++               F.pp_print_string fmt (fname ^ " := __f" ^ string_of_int i))
++             fields;
++           F.pp_print_string fmt " }")
+      | _ -> ());
+   (* Add the definition end delimiter *)
+   if backend () = HOL4 && decl_is_not_last_from_group kind then (
+diff --git a/src/interp/InterpExpressions.ml b/src/interp/InterpExpressions.ml
+index 497cfbe8..41afb034 100644
+--- a/src/interp/InterpExpressions.ml
++++ b/src/interp/InterpExpressions.ml
+@@ -670,6 +670,29 @@ let eval_unary_op_concrete (config : config) (span : Meta.span) (unop : unop)
+         match mk_integer_value ptr_size (get_ty sv) i with
+         | Error _ -> Error EPanic
+         | Ok sv -> Ok { v with value = VLiteral (VScalar sv) })
++    | Neg OWrap, VLiteral (VScalar sv) ->
++        let int_ty = get_ty sv in
++        let ptr_size = get_target_ptr_size span ctx.crate in
++        let bits =
++          match int_ty with
++          | Signed I8 | Unsigned U8 -> 8
++          | Signed I16 | Unsigned U16 -> 16
++          | Signed I32 | Unsigned U32 -> 32
++          | Signed I64 | Unsigned U64 -> 64
++          | Signed I128 | Unsigned U128 -> 128
++          | Signed Isize | Unsigned Usize -> ptr_size * 8
++        in
++        let modulus = Z.shift_left Z.one bits in
++        let raw = Z.erem (Z.neg (get_val sv)) modulus in
++        let i =
++          match int_ty with
++          | Signed _ ->
++              let half = Z.shift_left Z.one (bits - 1) in
++              if Z.geq raw half then Z.sub raw modulus else raw
++          | Unsigned _ -> raw
++        in
++        let sv = Result.get_ok (mk_integer_value ptr_size int_ty i) in
++        Ok { v with value = VLiteral (VScalar sv) }
+     | Cast (CastScalar tgt), VLiteral (VScalar sv)
+       when scalar_type_is_integer tgt -> (
+         (* Cast between integers *)
+@@ -981,8 +1004,8 @@ let eval_unary_op_symbolic (config : config) (span : Meta.span) (unop : unop)
+         | Not, (TScalar TBool as lty) -> lty
+         | Not, (TScalar (TInteger (Signed _)) as lty) -> lty
+         | Not, (TScalar (TInteger (Unsigned _)) as lty) -> lty
+-        | Neg OPanic, (TScalar (TInteger (Signed _)) as lty) -> lty
+-        | Neg OPanic, (TScalar (TInteger (Unsigned _)) as lty) -> lty
++        | Neg _, (TScalar (TInteger (Signed _)) as lty) -> lty
++        | Neg _, (TScalar (TInteger (Unsigned _)) as lty) -> lty
+         | Cast (CastScalar tgt_ty), _ -> TScalar tgt_ty
+         | Cast (CastUnsize (ty1, _, _)), ty0 ->
+             (* If the following function succeeds, then it means the cast is well-formed
+diff --git a/src/pure/PrintPure.ml b/src/pure/PrintPure.ml
+index 4798e905..556ef218 100644
+--- a/src/pure/PrintPure.ml
++++ b/src/pure/PrintPure.ml
+@@ -908,6 +908,7 @@ let unop_to_string (env : fmt_env) (unop : unop) : string =
+   match unop with
+   | Not _ -> "¬"
+   | Neg _ -> "-"
++  | WrappingNeg _ -> "wrapping_neg"
+   | Cast kind -> cast_kind_to_string env kind
+   | ArrayToSlice -> "array_to_slice"
+ 
+diff --git a/src/pure/Pure.ml b/src/pure/Pure.ml
+index e68ad112..1da0cf77 100644
+--- a/src/pure/Pure.ml
++++ b/src/pure/Pure.ml
+@@ -1212,6 +1212,7 @@ and tpat = { pat : pat; ty : ty }
+ type unop =
+   | Not of integer_type option
+   | Neg of integer_type
++  | WrappingNeg of integer_type
+   | Cast of cast_kind
+   | ArrayToSlice
+ 
+diff --git a/src/pure/PureMicroPassesAnnots.ml b/src/pure/PureMicroPassesAnnots.ml
+index d85cc0fc..a83164c2 100644
+--- a/src/pure/PureMicroPassesAnnots.ml
++++ b/src/pure/PureMicroPassesAnnots.ml
+@@ -303,7 +303,7 @@ let add_type_annotations_to_fun_decl (trans_ctx : trans_ctx)
+               | Fun fid -> begin compute_known_tys_from_fun_id qualif fid end
+               | Unop unop -> begin
+                   match unop with
+-                  | Not _ | Neg _ | Cast _ | ArrayToSlice ->
++                  | Not _ | Neg _ | WrappingNeg _ | Cast _ | ArrayToSlice ->
+                       (known_f_ty, known_args_tys, false)
+                 end
+               | Binop _ -> (known_f_ty, known_args_tys, false)
+diff --git a/src/pure/PureMicroPassesGeneral.ml b/src/pure/PureMicroPassesGeneral.ml
+index 051ecca2..931f2464 100644
+--- a/src/pure/PureMicroPassesGeneral.ml
++++ b/src/pure/PureMicroPassesGeneral.ml
+@@ -723,7 +723,7 @@ let simplify_duplicate_calls =
+ let lift_unop (unop : unop) : bool =
+   match unop with
+   | Not None -> false
+-  | Not (Some _) | Neg _ | Cast _ | ArrayToSlice -> true
++  | Not (Some _) | Neg _ | WrappingNeg _ | Cast _ | ArrayToSlice -> true
+ 
+ (** A helper predicate *)
+ let inline_unop unop = not (lift_unop unop)
+diff --git a/src/symbolic/SymbolicToPureExpressions.ml b/src/symbolic/SymbolicToPureExpressions.ml
+index 0f7156a2..85cb3b36 100644
+--- a/src/symbolic/SymbolicToPureExpressions.ml
++++ b/src/symbolic/SymbolicToPureExpressions.ml
+@@ -585,7 +585,10 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+             in
+             let ctx, dest = fresh_var_for_symbolic_value call.dest ctx in
+             let dest = mk_tpat_from_fvar dest_mplace dest in
+-            (ctx, Unop (Neg int_ty), effect_info, args, [], dest)
++            let unop =
++              if overflow = OWrap then WrappingNeg int_ty else Neg int_ty
++            in
++            (ctx, Unop unop, effect_info, args, [], dest)
+         | _ -> [%craise] ctx.span "Unreachable")
+     | S.Unop (E.Cast kind) -> begin
+         let arg_ty =
+-- 
+2.53.0
+

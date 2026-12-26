@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:05 +0000
+Subject: [PATCH] feat(std): Array::map, each_ref, and each_mut
+
+Add Lean stdlib models, @[step] specs, and OCaml builtin registrations for
+core::array::{[@T; @N]}::{map, each_ref, each_mut}.
+---
+ backends/lean/Aeneas/Std/Array/FromFn.lean | 45 ++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml          |  6 +++
+ 2 files changed, 51 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Array/FromFn.lean b/backends/lean/Aeneas/Std/Array/FromFn.lean
+index 3ef2b939..baa0201d 100644
+--- a/backends/lean/Aeneas/Std/Array/FromFn.lean
++++ b/backends/lean/Aeneas/Std/Array/FromFn.lean
+@@ -109,4 +109,49 @@ theorem core.array.from_fn.spec_stateless {T F : Type u} (N : Usize)
+     obtain rfl : g' = g := hstate _ _ hp
+     exact ⟨hp, rfl⟩)
+ 
++/-! # `core::array::{[T; N]}::{map, each_ref, each_mut}` -/
++
++/-- Rust `[T; N]::map<F, U>(self, f: F) -> [U; N] where F: FnMut(T) -> U`. -/
++@[expose, rust_fun "core::array::{[@T; @N]}::map"]
++def core.array.Array.map {T F U : Type u} {N : Usize}
++    (inst : core.ops.function.FnMut F T U) (a : Array T N) (f : F) : Result (Array U N) := do
++  let (v, _) ← StateT.run (Vector.ofFnM (m := StateT F Result) (n := N.val) fun i g =>
++    inst.call_mut g (a.val[i.val]'(by have := a.property; omega))) f
++  ok (Array.from v.toList (by simp))
++
++theorem core.array.Array.map.spec {T F U : Type u} {N : Usize}
++    (inst : core.ops.function.FnMut F T U) (a : Array T N) (f : F)
++    (inv : Nat → F → Prop) (post : Nat → U → Prop) (hinv : inv 0 f)
++    (h : ∀ (i : Nat) (hi : i < N.val) (g : F), inv i g →
++      inst.call_mut g (a.val[i]'(by have := a.property; omega))
++        ⦃ (v : U) (g' : F) => post i v ∧ inv (i + 1) g' ⦄) :
++    core.array.Array.map inst a f ⦃ (b : Array U N) =>
++      ∀ j (hj : j < b.val.length), post j b.val[j] ⦄ := by
++  simp only [core.array.Array.map, bind_tc_eq]
++  apply spec_bind (core.array.from_fn.ofFnM_spec _ inv (fun i g hg => by
++    simpa [StateT.run] using h i.val i.isLt g hg) f hinv)
++  rintro ⟨v, g'⟩ ⟨hv, _⟩
++  simpa using hv
++
++/-- Rust `[T; N]::each_ref(&self) -> [&T; N]`. -/
++@[expose, rust_fun "core::array::{[@T; @N]}::each_ref"]
++def core.array.Array.each_ref {T : Type u} {N : Usize} (a : Array T N) : Result (Array T N) :=
++  ok a
++
++@[step]
++theorem core.array.Array.each_ref.spec {T : Type u} {N : Usize} (a : Array T N) :
++    core.array.Array.each_ref a ⦃ b => b = a ⦄ := by
++  simp [core.array.Array.each_ref]
++
++/-- Rust `[T; N]::each_mut(&mut self) -> [&mut T; N]`. -/
++@[expose, rust_fun "core::array::{[@T; @N]}::each_mut"]
++def core.array.Array.each_mut {T : Type u} {N : Usize} (a : Array T N) :
++    Result ((Array T N) × (Array T N → Array T N)) :=
++  ok (a, fun a' => a')
++
++@[step]
++theorem core.array.Array.each_mut.spec {T : Type u} {N : Usize} (a : Array T N) :
++    core.array.Array.each_mut a ⦃ b back => b = a ∧ ∀ a', back a' = a' ⦄ := by
++  simp [core.array.Array.each_mut]
++
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 52fe3a6d..6aa441b6 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1554,6 +1554,12 @@ let lean_builtin_funs =
+     mk_fun "core::slice::{[@T]}::as_chunks" "core.slice.Slice.as_chunks";
+     (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 820 *)
+     mk_fun "core::slice::{[@T]}::as_chunks_mut" "core.slice.Slice.as_chunks_mut";
++    (* file: "Aeneas/Std/Array/FromFn.lean", line: 115 *)
++    mk_fun "core::array::{[@T; @N]}::map" "core.array.Array.map";
++    (* file: "Aeneas/Std/Array/FromFn.lean", line: 137 *)
++    mk_fun "core::array::{[@T; @N]}::each_ref" "core.array.Array.each_ref";
++    (* file: "Aeneas/Std/Array/FromFn.lean", line: 147 *)
++    mk_fun "core::array::{[@T; @N]}::each_mut" "core.array.Array.each_mut";
+   ]
+ 
+ let lean_builtin_trait_decls =

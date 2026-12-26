@@ -1,0 +1,426 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:02 +0000
+Subject: [PATCH] feat(std): narrowing unsigned TryFrom and Debug
+
+Add Lean stdlib models and OCaml builtin registrations for every narrowing
+unsigned TryFrom<Src, Dst> pair and core::fmt::Debug for TryFromIntError.
+---
+ .../Aeneas/Std/Scalar/CoreConvertNum.lean     | 308 +++++++++++++++++-
+ backends/lean/Aeneas/Std/Scalar/Fmt.lean      |  15 +
+ src/extract/ExtractBuiltinLean.ml             |  38 +++
+ 3 files changed, 345 insertions(+), 16 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Scalar/CoreConvertNum.lean b/backends/lean/Aeneas/Std/Scalar/CoreConvertNum.lean
+index 91b4d1d7..948f4b5b 100644
+--- a/backends/lean/Aeneas/Std/Scalar/CoreConvertNum.lean
++++ b/backends/lean/Aeneas/Std/Scalar/CoreConvertNum.lean
+@@ -813,31 +813,307 @@ def core.num.error.TryFromIntError : Type := Unit
+   else
+     ok (.Err ())
+ 
+--- TODO: define for all scalar pairs
++@[step]
++theorem core.num.tryFromUScalar.step_spec {srcTy : UScalarTy} (tgtTy : UScalarTy) (i : UScalar srcTy) :
++    core.num.tryFromUScalar tgtTy i
++    ⦃ (r : core.result.Result (UScalar tgtTy) core.num.error.TryFromIntError) =>
++      (i.val ≤ UScalar.max tgtTy → ∃ x : UScalar tgtTy, r = .Ok x ∧ x.val = i.val) ∧
++      (UScalar.max tgtTy < i.val → r = .Err ()) ⦄ := by
++  unfold core.num.tryFromUScalar
++  split <;> rename_i hb <;> simp only [WP.spec_ok]
++  · refine ⟨fun _ => ⟨_, rfl, ?_⟩, fun h => absurd hb (by omega)⟩
++    have hcast := UScalar.cast_inBounds_spec tgtTy i hb
++    simp only [lift, WP.spec_ok] at hcast
++    exact hcast
++  · exact ⟨fun h => absurd h hb, fun _ => trivial⟩
++
++/-- Model of `u8::try_from(u16)` (<https://doc.rust-lang.org/std/primitive.u8.html#impl-TryFrom%3Cu16%3E-for-u8>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u8, u16, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU8U16.try_from (i : U16) :
++  Result (core.result.Result U8 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U8 i
++
++@[step]
++theorem core.convert.num.TryFromU8U16.try_from.step_spec (i : U16) :
++    core.convert.num.TryFromU8U16.try_from i
++    ⦃ (r : core.result.Result U8 core.num.error.TryFromIntError) =>
++      (i.val ≤ U8.max → ∃ x : U8, r = .Ok x ∧ x.val = i.val) ∧
++      (U8.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U8 i
++  simp only [UScalar.max_UScalarTy_U8_eq] at h
++  exact h
++
++/-- Model of `u8::try_from(u32)` (<https://doc.rust-lang.org/std/primitive.u8.html#impl-TryFrom%3Cu32%3E-for-u8>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u8, u32, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU8U32.try_from (i : U32) :
++  Result (core.result.Result U8 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U8 i
++
++@[step]
++theorem core.convert.num.TryFromU8U32.try_from.step_spec (i : U32) :
++    core.convert.num.TryFromU8U32.try_from i
++    ⦃ (r : core.result.Result U8 core.num.error.TryFromIntError) =>
++      (i.val ≤ U8.max → ∃ x : U8, r = .Ok x ∧ x.val = i.val) ∧
++      (U8.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U8 i
++  simp only [UScalar.max_UScalarTy_U8_eq] at h
++  exact h
++
++/-- Model of `u8::try_from(u64)` (<https://doc.rust-lang.org/std/primitive.u8.html#impl-TryFrom%3Cu64%3E-for-u8>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u8, u64, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU8U64.try_from (i : U64) :
++  Result (core.result.Result U8 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U8 i
++
++@[step]
++theorem core.convert.num.TryFromU8U64.try_from.step_spec (i : U64) :
++    core.convert.num.TryFromU8U64.try_from i
++    ⦃ (r : core.result.Result U8 core.num.error.TryFromIntError) =>
++      (i.val ≤ U8.max → ∃ x : U8, r = .Ok x ∧ x.val = i.val) ∧
++      (U8.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U8 i
++  simp only [UScalar.max_UScalarTy_U8_eq] at h
++  exact h
++
++/-- Model of `u8::try_from(u128)` (<https://doc.rust-lang.org/std/primitive.u8.html#impl-TryFrom%3Cu128%3E-for-u8>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u8, u128, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU8U128.try_from (i : U128) :
++  Result (core.result.Result U8 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U8 i
++
++@[step]
++theorem core.convert.num.TryFromU8U128.try_from.step_spec (i : U128) :
++    core.convert.num.TryFromU8U128.try_from i
++    ⦃ (r : core.result.Result U8 core.num.error.TryFromIntError) =>
++      (i.val ≤ U8.max → ∃ x : U8, r = .Ok x ∧ x.val = i.val) ∧
++      (U8.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U8 i
++  simp only [UScalar.max_UScalarTy_U8_eq] at h
++  exact h
++
++/-- Model of `u16::try_from(u32)` (<https://doc.rust-lang.org/std/primitive.u16.html#impl-TryFrom%3Cu32%3E-for-u16>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u16, u32, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU16U32.try_from (i : U32) :
++  Result (core.result.Result U16 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U16 i
++
++@[step]
++theorem core.convert.num.TryFromU16U32.try_from.step_spec (i : U32) :
++    core.convert.num.TryFromU16U32.try_from i
++    ⦃ (r : core.result.Result U16 core.num.error.TryFromIntError) =>
++      (i.val ≤ U16.max → ∃ x : U16, r = .Ok x ∧ x.val = i.val) ∧
++      (U16.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U16 i
++  simp only [UScalar.max_UScalarTy_U16_eq] at h
++  exact h
++
++/-- Model of `u16::try_from(u64)` (<https://doc.rust-lang.org/std/primitive.u16.html#impl-TryFrom%3Cu64%3E-for-u16>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u16, u64, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU16U64.try_from (i : U64) :
++  Result (core.result.Result U16 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U16 i
++
++@[step]
++theorem core.convert.num.TryFromU16U64.try_from.step_spec (i : U64) :
++    core.convert.num.TryFromU16U64.try_from i
++    ⦃ (r : core.result.Result U16 core.num.error.TryFromIntError) =>
++      (i.val ≤ U16.max → ∃ x : U16, r = .Ok x ∧ x.val = i.val) ∧
++      (U16.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U16 i
++  simp only [UScalar.max_UScalarTy_U16_eq] at h
++  exact h
++
++/-- Model of `u16::try_from(u128)` (<https://doc.rust-lang.org/std/primitive.u16.html#impl-TryFrom%3Cu128%3E-for-u16>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u16, u128, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU16U128.try_from (i : U128) :
++  Result (core.result.Result U16 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U16 i
++
++@[step]
++theorem core.convert.num.TryFromU16U128.try_from.step_spec (i : U128) :
++    core.convert.num.TryFromU16U128.try_from i
++    ⦃ (r : core.result.Result U16 core.num.error.TryFromIntError) =>
++      (i.val ≤ U16.max → ∃ x : U16, r = .Ok x ∧ x.val = i.val) ∧
++      (U16.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U16 i
++  simp only [UScalar.max_UScalarTy_U16_eq] at h
++  exact h
++
++/-- Model of `u32::try_from(u64)` (<https://doc.rust-lang.org/std/primitive.u32.html#impl-TryFrom%3Cu64%3E-for-u32>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u32, u64, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU32U64.try_from (i : U64) :
++  Result (core.result.Result U32 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U32 i
++
++@[step]
++theorem core.convert.num.TryFromU32U64.try_from.step_spec (i : U64) :
++    core.convert.num.TryFromU32U64.try_from i
++    ⦃ (r : core.result.Result U32 core.num.error.TryFromIntError) =>
++      (i.val ≤ U32.max → ∃ x : U32, r = .Ok x ∧ x.val = i.val) ∧
++      (U32.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U32 i
++  simp only [UScalar.max_UScalarTy_U32_eq] at h
++  exact h
++
++/-- Model of `u32::try_from(u128)` (<https://doc.rust-lang.org/std/primitive.u32.html#impl-TryFrom%3Cu128%3E-for-u32>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u32, u128, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU32U128.try_from (i : U128) :
++  Result (core.result.Result U32 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U32 i
++
++@[step]
++theorem core.convert.num.TryFromU32U128.try_from.step_spec (i : U128) :
++    core.convert.num.TryFromU32U128.try_from i
++    ⦃ (r : core.result.Result U32 core.num.error.TryFromIntError) =>
++      (i.val ≤ U32.max → ∃ x : U32, r = .Ok x ∧ x.val = i.val) ∧
++      (U32.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U32 i
++  simp only [UScalar.max_UScalarTy_U32_eq] at h
++  exact h
++
++/-- Model of `u64::try_from(u128)` (<https://doc.rust-lang.org/std/primitive.u64.html#impl-TryFrom%3Cu128%3E-for-u64>). -/
++@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u64, u128, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.TryFromU64U128.try_from (i : U128) :
++  Result (core.result.Result U64 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U64 i
++
++@[step]
++theorem core.convert.num.TryFromU64U128.try_from.step_spec (i : U128) :
++    core.convert.num.TryFromU64U128.try_from i
++    ⦃ (r : core.result.Result U64 core.num.error.TryFromIntError) =>
++      (i.val ≤ U64.max → ∃ x : U64, r = .Ok x ∧ x.val = i.val) ∧
++      (U64.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U64 i
++  simp only [UScalar.max_UScalarTy_U64_eq] at h
++  exact h
++
++/-- Model of `u8::try_from(usize)` (<https://doc.rust-lang.org/std/primitive.u8.html#impl-TryFrom%3Cusize%3E-for-u8>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u8, usize, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromU8Usize.try_from (i : Usize) :
++  Result (core.result.Result U8 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U8 i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromU8Usize.try_from.step_spec (i : Usize) :
++    core.convert.num.ptr_try_from_impls.TryFromU8Usize.try_from i
++    ⦃ (r : core.result.Result U8 core.num.error.TryFromIntError) =>
++      (i.val ≤ U8.max → ∃ x : U8, r = .Ok x ∧ x.val = i.val) ∧
++      (U8.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U8 i
++  simp only [UScalar.max_UScalarTy_U8_eq] at h
++  exact h
++
++/-- Model of `u16::try_from(usize)` (<https://doc.rust-lang.org/std/primitive.u16.html#impl-TryFrom%3Cusize%3E-for-u16>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u16, usize, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromU16Usize.try_from (i : Usize) :
++  Result (core.result.Result U16 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U16 i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromU16Usize.try_from.step_spec (i : Usize) :
++    core.convert.num.ptr_try_from_impls.TryFromU16Usize.try_from i
++    ⦃ (r : core.result.Result U16 core.num.error.TryFromIntError) =>
++      (i.val ≤ U16.max → ∃ x : U16, r = .Ok x ∧ x.val = i.val) ∧
++      (U16.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U16 i
++  simp only [UScalar.max_UScalarTy_U16_eq] at h
++  exact h
++
++/-- Model of `u32::try_from(usize)` (<https://doc.rust-lang.org/std/primitive.u32.html#impl-TryFrom%3Cusize%3E-for-u32>). -/
+ @[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u32, usize, core::num::error::TryFromIntError>}::try_from"]
+ def core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from (i : Usize) :
+   Result (core.result.Result U32 core.num.error.TryFromIntError) :=
+   core.num.tryFromUScalar .U32 i
+ 
+--- TODO: define for all scalar pairs
+ @[step]
+-theorem core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from.step_spec
+-    (i : Usize) :
++theorem core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from.step_spec (i : Usize) :
+     core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from i
+     ⦃ (r : core.result.Result U32 core.num.error.TryFromIntError) =>
+-      (i.val ≤ U32.max →
+-         ∃ x : U32, r = .Ok x ∧ x.val = i.val) ∧
++      (i.val ≤ U32.max → ∃ x : U32, r = .Ok x ∧ x.val = i.val) ∧
+       (U32.max < i.val → r = .Err ()) ⦄ := by
+-  unfold core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from
+-    core.num.tryFromUScalar
+-  split <;> rename_i hb <;> simp only [WP.spec_ok]
+-  · refine ⟨fun _ => ⟨_, rfl, ?_⟩, fun habsurd => by scalar_tac⟩
+-    have hcast :=
+-      (UScalar.cast_inBounds_spec (src_ty := .Usize) (tgt_ty := .U32) i
+-        (by scalar_tac))
+-    simp only [lift, WP.spec_ok] at hcast
+-    exact hcast
+-  · refine ⟨fun habsurd => by scalar_tac, fun _ => trivial⟩
++  have h := core.num.tryFromUScalar.step_spec .U32 i
++  simp only [UScalar.max_UScalarTy_U32_eq] at h
++  exact h
++
++/-- Model of `u64::try_from(usize)` (<https://doc.rust-lang.org/std/primitive.u64.html#impl-TryFrom%3Cusize%3E-for-u64>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u64, usize, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromU64Usize.try_from (i : Usize) :
++  Result (core.result.Result U64 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U64 i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromU64Usize.try_from.step_spec (i : Usize) :
++    core.convert.num.ptr_try_from_impls.TryFromU64Usize.try_from i
++    ⦃ (r : core.result.Result U64 core.num.error.TryFromIntError) =>
++      (i.val ≤ U64.max → ∃ x : U64, r = .Ok x ∧ x.val = i.val) ∧
++      (U64.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U64 i
++  simp only [UScalar.max_UScalarTy_U64_eq] at h
++  exact h
++
++/-- Model of `u128::try_from(usize)` (<https://doc.rust-lang.org/std/primitive.u128.html#impl-TryFrom%3Cusize%3E-for-u128>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u128, usize, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromU128Usize.try_from (i : Usize) :
++  Result (core.result.Result U128 core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .U128 i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromU128Usize.try_from.step_spec (i : Usize) :
++    core.convert.num.ptr_try_from_impls.TryFromU128Usize.try_from i
++    ⦃ (r : core.result.Result U128 core.num.error.TryFromIntError) =>
++      (i.val ≤ U128.max → ∃ x : U128, r = .Ok x ∧ x.val = i.val) ∧
++      (U128.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .U128 i
++  simp only [UScalar.max_UScalarTy_U128_eq] at h
++  exact h
++
++/-- Model of `usize::try_from(u32)` (<https://doc.rust-lang.org/std/primitive.usize.html#impl-TryFrom%3Cu32%3E-for-usize>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u32, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromUsizeU32.try_from (i : U32) :
++  Result (core.result.Result Usize core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .Usize i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromUsizeU32.try_from.step_spec (i : U32) :
++    core.convert.num.ptr_try_from_impls.TryFromUsizeU32.try_from i
++    ⦃ (r : core.result.Result Usize core.num.error.TryFromIntError) =>
++      (i.val ≤ Usize.max → ∃ x : Usize, r = .Ok x ∧ x.val = i.val) ∧
++      (Usize.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .Usize i
++  simp only [UScalar.max_USize_eq] at h
++  exact h
++
++/-- Model of `usize::try_from(u64)` (<https://doc.rust-lang.org/std/primitive.usize.html#impl-TryFrom%3Cu64%3E-for-usize>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u64, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from (i : U64) :
++  Result (core.result.Result Usize core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .Usize i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from.step_spec (i : U64) :
++    core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from i
++    ⦃ (r : core.result.Result Usize core.num.error.TryFromIntError) =>
++      (i.val ≤ Usize.max → ∃ x : Usize, r = .Ok x ∧ x.val = i.val) ∧
++      (Usize.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .Usize i
++  simp only [UScalar.max_USize_eq] at h
++  exact h
++
++/-- Model of `usize::try_from(u128)` (<https://doc.rust-lang.org/std/primitive.usize.html#impl-TryFrom%3Cu128%3E-for-usize>). -/
++@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u128, core::num::error::TryFromIntError>}::try_from"]
++def core.convert.num.ptr_try_from_impls.TryFromUsizeU128.try_from (i : U128) :
++  Result (core.result.Result Usize core.num.error.TryFromIntError) :=
++  core.num.tryFromUScalar .Usize i
++
++@[step]
++theorem core.convert.num.ptr_try_from_impls.TryFromUsizeU128.try_from.step_spec (i : U128) :
++    core.convert.num.ptr_try_from_impls.TryFromUsizeU128.try_from i
++    ⦃ (r : core.result.Result Usize core.num.error.TryFromIntError) =>
++      (i.val ≤ Usize.max → ∃ x : Usize, r = .Ok x ∧ x.val = i.val) ∧
++      (Usize.max < i.val → r = .Err ()) ⦄ := by
++  have h := core.num.tryFromUScalar.step_spec .Usize i
++  simp only [UScalar.max_USize_eq] at h
++  exact h
+ 
+ end Std
+ 
+diff --git a/backends/lean/Aeneas/Std/Scalar/Fmt.lean b/backends/lean/Aeneas/Std/Scalar/Fmt.lean
+index 90d14f0f..3751295c 100644
+--- a/backends/lean/Aeneas/Std/Scalar/Fmt.lean
++++ b/backends/lean/Aeneas/Std/Scalar/Fmt.lean
+@@ -1,6 +1,7 @@
+ module
+ public import Aeneas.Std.Scalar.Core
+ public import Aeneas.Std.Core.Fmt
++public import Aeneas.Std.Scalar.CoreConvertNum
+ public section
+ 
+ namespace Aeneas.Std
+@@ -143,4 +144,18 @@ def core.fmt.DebugIsize : core.fmt.Debug Isize := {
+   fmt := core.fmt.num.DebugIsize.fmt
+ }
+ 
++/- `Debug for TryFromIntError`, so that `Result::expect` on a fallible integer
++conversion (`u32::try_from(x).expect(..)`) needs no axiom. -/
++@[expose, rust_fun "core::num::error::{core::fmt::Debug<core::num::error::TryFromIntError>}::fmt"]
++def core.num.error.DebugTryFromIntError.fmt (_ : core.num.error.TryFromIntError)
++  (fmt : core.fmt.Formatter) :
++  Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter) :=
++  -- TODO: this is a simplistic model
++  .ok (.Ok (), fmt)
++
++@[expose, reducible, rust_trait_impl "core::fmt::Debug<core::num::error::TryFromIntError>"]
++def core.num.error.DebugTryFromIntError : core.fmt.Debug core.num.error.TryFromIntError := {
++  fmt := core.num.error.DebugTryFromIntError.fmt
++}
++
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 506abaf3..f1e1c7c5 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1438,6 +1438,42 @@ let lean_builtin_funs =
+     mk_fun "core::num::{u128}::next_multiple_of" "core.num.U128.next_multiple_of";
+     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 120 *)
+     mk_fun "core::num::{usize}::next_multiple_of" "core.num.Usize.next_multiple_of";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 831 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u8, u16, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU8U16.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 847 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u8, u32, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU8U32.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 863 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u8, u64, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU8U64.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 879 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u8, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU8U128.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 895 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u16, u32, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU16U32.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 911 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u16, u64, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU16U64.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 927 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u16, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU16U128.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 943 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u32, u64, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU32U64.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 959 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u32, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU32U128.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 975 *)
++    mk_fun "core::convert::num::{core::convert::TryFrom<u64, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.TryFromU64U128.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 991 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u8, usize, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromU8Usize.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 1007 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u16, usize, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromU16Usize.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 1039 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u64, usize, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromU64Usize.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 1055 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u128, usize, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromU128Usize.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 1071 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u32, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromUsizeU32.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 1087 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u64, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from";
++    (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 1103 *)
++    mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromUsizeU128.try_from";
++    (* file: "Aeneas/Std/Scalar/Fmt.lean", line: 149 *)
++    mk_fun "core::num::error::{core::fmt::Debug<core::num::error::TryFromIntError>}::fmt" "core.num.error.DebugTryFromIntError.fmt";
+   ]
+ 
+ let lean_builtin_trait_decls =
+@@ -1911,4 +1947,6 @@ let lean_builtin_trait_impls =
+     (* file: "Aeneas/Std/Slice.lean", line: 611 *)
+     mk_trait_impl "core::slice::index::SliceIndex<usize, [@T], @T>"
+       "core.slice.index.SliceIndexUsizeSlice";
++    (* file: "Aeneas/Std/Scalar/Fmt.lean", line: 156 *)
++    mk_trait_impl "core::fmt::Debug<core::num::error::TryFromIntError>" "core.num.error.DebugTryFromIntError";
+   ]

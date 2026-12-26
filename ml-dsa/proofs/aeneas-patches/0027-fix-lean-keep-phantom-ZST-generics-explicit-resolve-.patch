@@ -1,0 +1,234 @@
+From 05e43a029ac09f040c847cf3479e7552102ddf1e Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Tue, 15 Dec 2026 14:58:05 +0000
+Subject: [PATCH 27/27] fix(lean): keep phantom ZST generics explicit, resolve
+ builtin globals, and emit noncomputable for core-arch
+
+---
+ src/Translate.ml                          |  8 +++-
+ src/extract/ExtractBase.ml                | 12 +++--
+ src/pure/PureUtils.ml                     | 56 ++++++++++++++++++++---
+ src/symbolic/SymbolicToPure.ml            |  5 +-
+ src/symbolic/SymbolicToPureExpressions.ml |  5 +-
+ src/symbolic/SymbolicToPureTypes.ml       | 21 +++++----
+ 6 files changed, 86 insertions(+), 21 deletions(-)
+
+diff --git a/src/Translate.ml b/src/Translate.ml
+index e0bffffe..6e379368 100644
+--- a/src/Translate.ml
++++ b/src/Translate.ml
+@@ -2105,7 +2105,9 @@ let extract_translated_crate (filename : string) (dest_dir : string)
+          custom_imports = [];
+          custom_includes =
+            [ types_module ] @ opaque_funs_module @ clauses_module;
+-         noncomputable = has_opaque && not !Config.all_computable;
++         noncomputable =
++           (has_opaque || !Config.core_arch || !Config.feature_gates)
++           && not !Config.all_computable;
+        }
+      in
+      extract_file fun_config ctx file_info)
+@@ -2137,7 +2139,9 @@ let extract_translated_crate (filename : string) (dest_dir : string)
+          custom_msg = "";
+          custom_imports = [];
+          custom_includes = [];
+-         noncomputable = has_opaque && not !Config.all_computable;
++         noncomputable =
++           (has_opaque || !Config.core_arch || !Config.feature_gates)
++           && not !Config.all_computable;
+        }
+      in
+      extract_file gen_config ctx file_info);
+diff --git a/src/extract/ExtractBase.ml b/src/extract/ExtractBase.ml
+index bb5e45ab..3e7103d0 100644
+--- a/src/extract/ExtractBase.ml
++++ b/src/extract/ExtractBase.ml
+@@ -2489,9 +2489,15 @@ let ctx_compute_fun_name_no_suffix (item_meta : T.item_meta) (src : fun_source)
+ 
+ let ctx_compute_global_name_no_suffix (item_meta : T.item_meta)
+     (src : global_source) (ctx : extraction_ctx) : string =
+-  ctx_compute_fun_global_name_no_suffix item_meta
+-    (extractable_global_source src)
+-    ~is_trait_decl_field:false ctx
++  match
++    TranslateCore.match_name_find_opt ctx.trans_ctx item_meta.name
++      (ExtractBuiltin.builtin_globals_map ())
++  with
++  | Some info -> info.extract_name
++  | None ->
++      ctx_compute_fun_global_name_no_suffix item_meta
++        (extractable_global_source src)
++        ~is_trait_decl_field:false ctx
+ 
+ (** Register the name of a global declaration.
+ 
+diff --git a/src/pure/PureUtils.ml b/src/pure/PureUtils.ml
+index 437df96f..c7834d41 100644
+--- a/src/pure/PureUtils.ml
++++ b/src/pure/PureUtils.ml
+@@ -1748,16 +1748,57 @@ let adjust_explicit_info (explicit : explicit_info) (is_trait_method : bool)
+     }
+   else explicit
+ 
+-let mk_visited_params_visitor () =
++let mk_visited_params_visitor
++    ?(llbc_type_decls : Types.type_decl TypeDeclId.Map.t option = None) () =
+   let tys = ref Pure.TypeVarId.Set.empty in
+   let cgs = ref Pure.ConstGenericVarId.Set.empty in
++  let llbc_ty_used_params (ty : Types.ty) =
++    let used_t = ref TypeVarId.Set.empty in
++    let used_cg = ref ConstGenericVarId.Set.empty in
++    let v =
++      object
++        inherit [_] Types.iter_ty
++        method! visit_type_var_id _ id = used_t := TypeVarId.Set.add id !used_t
++        method! visit_const_generic_var_id _ id =
++          used_cg := ConstGenericVarId.Set.add id !used_cg
++      end
++    in
++    v#visit_ty () ty;
++    (!used_t, !used_cg)
++  in
+   let visitor =
+-    object
+-      inherit [_] Pure.iter_type_decl
++    object (self)
++      inherit [_] Pure.iter_type_decl as super
+       method! visit_type_var_id _ id = tys := Pure.TypeVarId.Set.add id !tys
+ 
+       method! visit_const_generic_var_id _ id =
+         cgs := Pure.ConstGenericVarId.Set.add id !cgs
++
++      method! visit_TAdt env id generics =
++        match (id, llbc_type_decls) with
++        | TAdtId tid, Some decls -> (
++            match TypeDeclId.Map.find_opt tid decls with
++            | Some { Types.kind = Types.Struct []; _ } ->
++                (* Reducible alias to Unit: none of its generic params are inferrable *)
++                ()
++            | Some { Types.kind = Types.Struct [ f ]; generics = dgen; _ }
++              when f.Types.is_positional ->
++                (* Reducible 1-field tuple struct alias: only params used in the
++                   underlying field type remain inferrable after unfolding *)
++                let used_t, used_cg = llbc_ty_used_params f.Types.field_ty in
++                List.iter2
++                  (fun (p : Types.type_param) (a : ty) ->
++                    if TypeVarId.Set.mem p.index used_t then
++                      self#visit_ty env a)
++                  dgen.types generics.types;
++                List.iter2
++                  (fun (p : Types.const_generic_param) (a : const_generic) ->
++                    if ConstGenericVarId.Set.mem p.index used_cg then
++                      self#visit_const_generic env a)
++                  dgen.const_generics generics.const_generics;
++                List.iter (self#visit_trait_ref env) generics.trait_refs
++            | _ -> super#visit_TAdt env id generics)
++        | _ -> super#visit_TAdt env id generics
+     end
+   in
+   (visitor, tys, cgs)
+@@ -1784,9 +1825,12 @@ let mk_visited_params_visitor () =
+     For now, we only filter trait clauses of the shape [A : Allocator], while
+     filtering the corresponding argument at the same time, so this should not be
+     a problem, but it may be in the future. *)
+-let compute_explicit_info (generics : Pure.generic_params) (input_tys : ty list)
+-    : explicit_info =
+-  let visitor, implicit_tys, implicit_cgs = mk_visited_params_visitor () in
++let compute_explicit_info
++    ?(llbc_type_decls : Types.type_decl TypeDeclId.Map.t option = None)
++    (generics : Pure.generic_params) (input_tys : ty list) : explicit_info =
++  let visitor, implicit_tys, implicit_cgs =
++    mk_visited_params_visitor ~llbc_type_decls ()
++  in
+   List.iter (visitor#visit_trait_param ()) generics.trait_clauses;
+   List.iter (visitor#visit_ty ()) input_tys;
+   let make_explicit_ty (v : type_param) : Pure.explicit =
+diff --git a/src/symbolic/SymbolicToPure.ml b/src/symbolic/SymbolicToPure.ml
+index 38ec2bba..2c1adfa8 100644
+--- a/src/symbolic/SymbolicToPure.ml
++++ b/src/symbolic/SymbolicToPure.ml
+@@ -81,7 +81,10 @@ let translate_fun_decl (ctx : bs_ctx) (body : S.expr option) : fun_decl =
+   let def_id = def.def_id in
+   let name = name_to_string ctx def.item_meta.name in
+   (* Translate the signature *)
+-  let signature = translate_fun_sig_from_decomposed ctx.sg in
++  let signature =
++    translate_fun_sig_from_decomposed
++      ~llbc_type_decls:(Some ctx.decls_ctx.type_ctx.type_decls) ctx.sg
++  in
+   (* Translate the body, if there is *)
+   let body =
+     match body with
+diff --git a/src/symbolic/SymbolicToPureExpressions.ml b/src/symbolic/SymbolicToPureExpressions.ml
+index e3028884..0f7156a2 100644
+--- a/src/symbolic/SymbolicToPureExpressions.ml
++++ b/src/symbolic/SymbolicToPureExpressions.ml
+@@ -295,7 +295,10 @@ and translate_target_dispatch (input_svs : V.symbolic_value list)
+ 
+   (* The output type of the function *)
+   let result_ty =
+-    let sg = translate_fun_sig_from_decomposed ctx.sg in
++    let sg =
++      translate_fun_sig_from_decomposed
++        ~llbc_type_decls:(Some ctx.decls_ctx.type_ctx.type_decls) ctx.sg
++    in
+     sg.output
+   in
+ 
+diff --git a/src/symbolic/SymbolicToPureTypes.ml b/src/symbolic/SymbolicToPureTypes.ml
+index f50ed533..7c47fbbd 100644
+--- a/src/symbolic/SymbolicToPureTypes.ml
++++ b/src/symbolic/SymbolicToPureTypes.ml
+@@ -1070,11 +1070,12 @@ and translate_fun_sigs (span : span option) (decls_ctx : C.decls_ctx)
+   let dsg =
+     { generics; llbc_generics = sg.item_binder_params; preds; fun_ty }
+   in
+-  translate_fun_sigs_from_decomposed dsg
++  translate_fun_sigs_from_decomposed ~llbc_type_decls:(Some decls_ctx.type_ctx.type_decls) dsg
+ 
+-and translate_fun_sigs_from_decomposed (dsg : Pure.decomposed_fun_sig) :
+-    fun_sigs =
+-  let sg = translate_fun_sig_from_decomposed dsg in
++and translate_fun_sigs_from_decomposed
++    ?(llbc_type_decls : T.type_decl TypeDeclId.Map.t option = None)
++    (dsg : Pure.decomposed_fun_sig) : fun_sigs =
++  let sg = translate_fun_sig_from_decomposed ~llbc_type_decls dsg in
+   let ty = mk_arrows sg.inputs sg.output in
+   { dsg; sg; ty }
+ 
+@@ -1127,7 +1128,10 @@ and translate_trait_method_sig (decls_ctx : C.decls_ctx)
+   let inputs = List.map (ty_substitute subst) flat_sig.inputs in
+   let output = ty_substitute subst flat_sig.output in
+ 
+-  let explicit_info = compute_explicit_info method_generics inputs in
++  let explicit_info =
++    compute_explicit_info ~llbc_type_decls:(Some decls_ctx.type_ctx.type_decls)
++      method_generics inputs
++  in
+   let known_from_trait_refs =
+     compute_known_info explicit_info method_generics
+   in
+@@ -1223,8 +1227,9 @@ and compute_output_ty_from_decomposed (dsg : Pure.decomposed_fun_type) : ty =
+   in
+   mk_output_ty_from_effect_info effect_info output
+ 
+-and translate_fun_sig_from_decomposed (dsg : Pure.decomposed_fun_sig) : fun_sig
+-    =
++and translate_fun_sig_from_decomposed
++    ?(llbc_type_decls : T.type_decl TypeDeclId.Map.t option = None)
++    (dsg : Pure.decomposed_fun_sig) : fun_sig =
+   let generics = dsg.generics in
+   let llbc_generics = dsg.llbc_generics in
+   let preds = dsg.preds in
+@@ -1243,7 +1248,7 @@ and translate_fun_sig_from_decomposed (dsg : Pure.decomposed_fun_sig) : fun_sig
+     (inputs, output)
+   in
+   (* Compute which input type parameters are explicit/implicit *)
+-  let explicit_info = compute_explicit_info generics inputs in
++  let explicit_info = compute_explicit_info ~llbc_type_decls generics inputs in
+   let known_from_trait_refs = compute_known_info explicit_info generics in
+   (* Put together *)
+   {
+-- 
+2.53.0
+

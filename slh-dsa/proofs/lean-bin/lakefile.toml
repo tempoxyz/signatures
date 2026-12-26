@@ -1,0 +1,43 @@
+name = "keccak-bin"
+version = "0.1.0"
+defaultTargets = ["KeccakBin", "Harness"]
+
+[leanOptions]
+autoImplicit = false
+
+# DeepMind's AArch64 semantics and proof library (Apache-2.0), pinned by commit.
+[[require]]
+name = "prooflib"
+git = "https://github.com/google-deepmind/code-verification"
+rev = "8c8d371f1962ac73435c8eb148678991f5c3470d"
+subDir = "arm64-semantics/ProofLib"
+
+[[lean_lib]]
+name = "KeccakBin"
+
+# The repository's FIPS 180-4 / 202 / 205 reference (`lean/Spec`), compiled here from the
+# same source files rather than copied. These modules import only core Lean.
+[[lean_lib]]
+name = "Spec"
+srcDir = "../lean"
+roots = ["Spec.Sha256", "Spec.Sha512", "Spec.Shake256", "Spec.SlhDsa", "Spec.Keys"]
+
+# Test runner: executes an ELF in the ISA model (not part of any proof).
+[[lean_exe]]
+name = "elf-run"
+root = "Run"
+
+# Proofs about the harness executable.
+[[lean_lib]]
+name = "Harness"
+
+# Pure word-level musl memcpy/memset proofs from arm64-semantics (no zig/Generated dependency).
+[[lean_lib]]
+name = "MuslWords"
+srcDir = ".lake/packages/prooflib/arm64-semantics"
+roots = [
+  "VerifiedLibraries.Musl.Proofs.MemcpySym",
+  "VerifiedLibraries.Musl.Proofs.MemsetSymCommon",
+  "VerifiedLibraries.Musl.Proofs.MemsetLargeSym",
+  "VerifiedLibraries.Musl.Proofs.MemsetSym",
+]

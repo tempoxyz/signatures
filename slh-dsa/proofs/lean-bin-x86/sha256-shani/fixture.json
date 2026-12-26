@@ -1,0 +1,16 @@
+{
+  "symbol": "rust_pq_sha256_compress",
+  "demangled": "rust_pq_sha256_compress",
+  "elf": "fixture/target/x86_64-unknown-linux-gnu/release/sha256-shani-x86-fixture",
+  "load_sha256": "136d6676e105d8d24180b339e7f8bab507fcac67631697f6651fb2b114640315",
+  "symbol_addr": "0x2012c0",
+  "code_bytes": 835,
+  "code_sha256": "8359b7c9b69e5a181416083eafeee8f29f3f0a34f53cb4dd3187c53b53bf0e6c",
+  "instructions": 184,
+  "rodata_addr": "0x200160",
+  "rodata_bytes": 272,
+  "rodata_sha256": "badff26dce98cb9ea03ab92b99f60c3ac71dc506fbc4986be45da689cff9fbed",
+  "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "lean_toolchain": "leanprover/lean4:v4.34.1",
+  "janus_rev": "119fcccaf1e89c5599a0507948c2ff8a45bd4e47"
+}

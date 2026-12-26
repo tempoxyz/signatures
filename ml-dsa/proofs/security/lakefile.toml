@@ -1,0 +1,17 @@
+name = "mldsa_security"
+defaultTargets = ["Link", "Reduction", "E2E"]
+# Reuse the dependency checkouts (Mathlib cache included) of the VCVio clone.
+packagesDir = "../.tools/VCVio-upstream/.lake/packages"
+
+[[require]]
+name = "VCVio"
+path = "../.tools/VCVio-upstream"
+
+[[lean_lib]]
+name = "Link"
+
+[[lean_lib]]
+name = "Reduction"
+
+[[lean_lib]]
+name = "E2E"
