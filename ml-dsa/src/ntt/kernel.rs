@@ -29,12 +29,57 @@ use module_lattice::montgomery::Zetas;
 mod avx2;
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[path = "avx512.rs"]
+mod avx512;
+
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 cpufeatures::new!(avx2_cpuid, "avx2");
+
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+cpufeatures::new!(avx512_cpuid, "avx512f", "avx512dq", "avx512vl");
+
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2", feature = "cpu-features-env"))]
+fn env_tier() -> u8 {
+    use core::sync::atomic::{AtomicU8, Ordering};
+    // 0 = uninit, 1 = auto, 2 = scalar, 3 = avx2, 4 = avx512
+    static TIER: AtomicU8 = AtomicU8::new(0);
+    let cached = TIER.load(Ordering::Relaxed);
+    if cached != 0 {
+        return cached;
+    }
+    let val = match std::env::var("MLDSA_CPU_FEATURES")
+        .ok()
+        .as_deref()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("scalar" | "soft" | "none") => 2,
+        Some("avx2") => 3,
+        Some("avx512") => 4,
+        _ => 1,
+    };
+    TIER.store(val, Ordering::Relaxed);
+    val
+}
 
 /// Whether the CPU supports AVX2.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 pub(crate) fn has_avx2() -> bool {
+    #[cfg(feature = "cpu-features-env")]
+    if env_tier() == 2 {
+        return false;
+    }
     avx2_cpuid::get()
+}
+
+/// Whether the CPU supports AVX-512F/DQ/VL.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+pub(crate) fn has_avx512() -> bool {
+    #[cfg(feature = "cpu-features-env")]
+    if matches!(env_tier(), 2 | 3) {
+        return false;
+    }
+    avx512_cpuid::get()
 }
 
 #[cfg(all(
@@ -120,7 +165,13 @@ pub(crate) fn dot_minus(
     assert_row_bound(a, b);
 
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    if avx2_cpuid::get() {
+    if has_avx512() {
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512F support was detected above.
+        return unsafe { avx512::dot_minus(a, b, minus) };
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if has_avx2() {
         #[allow(unsafe_code)]
         // SAFETY: AVX2 support was detected above.
         return unsafe { avx2::dot_minus(a, b, minus) };
@@ -158,7 +209,16 @@ pub(crate) fn dot_minus_ntt_inverse(
     assert_row_bound(a, b);
 
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    if avx2_cpuid::get() {
+    if has_avx512() {
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512F support was detected above.
+        unsafe {
+            avx512::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if has_avx2() {
         #[allow(unsafe_code)]
         // SAFETY: AVX2 support was detected above.
         unsafe {
@@ -221,7 +281,16 @@ impl module_lattice::ntt::NttField for BaseField {
 
     fn forward_into(f: &Polynomial, out: &mut NttPolynomial) {
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-        if avx2_cpuid::get() {
+        if has_avx512() {
+            #[allow(unsafe_code)]
+            // SAFETY: AVX-512F support was detected above.
+            unsafe {
+                avx512::ntt(&f.0, &mut out.0);
+            }
+            return;
+        }
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if has_avx2() {
             #[allow(unsafe_code)]
             // SAFETY: AVX2 support was detected above.
             unsafe {
@@ -250,7 +319,13 @@ impl module_lattice::ntt::NttField for BaseField {
     // FIPS 204 Algorithm 42
     fn inverse(f: &NttPolynomial) -> Polynomial {
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-        if avx2_cpuid::get() {
+        if has_avx512() {
+            #[allow(unsafe_code)]
+            // SAFETY: AVX-512F support was detected above.
+            return Polynomial::new(unsafe { avx512::ntt_inverse(&f.0) });
+        }
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if has_avx2() {
             #[allow(unsafe_code)]
             // SAFETY: AVX2 support was detected above.
             return Polynomial::new(unsafe { avx2::ntt_inverse(&f.0) });

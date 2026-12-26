@@ -700,8 +700,7 @@ dependencies = [
 [[package]]
 name = "keccak"
 version = "0.2.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28996985e93b439ec41d932c04b414f8cdfacc0d6b7e98814eee1fe68f1eceb8"
+source = "git+https://github.com/tempoxyz/sponges.git?branch=b2%2Ffirst-block-iter#809bf3eb993da6cf8d10bf1b8ee26c2f7383772e"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -1280,6 +1279,7 @@ dependencies = [
  "proptest",
  "rand 0.10.5",
  "rand_core 0.10.1",
+ "rayon",
  "serde",
  "serde_json",
  "sha2",

@@ -6,9 +6,9 @@
 
 use crate::{
     B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature, VerifyingKey,
-    algebra::{BaseField, Elem, Polynomial, Vector, shift_left_13},
-    ntt::Ntt,
-    sampling::expand_a,
+    algebra::{BaseField, Elem, NttPolynomial, NttVector, Polynomial},
+    ntt::{Ntt, dot_minus_ntt_inverse},
+    sampling::expand_a_multi_rho,
 };
 use hybrid_array::{Array, typenum::Unsigned};
 use keccak::{Backend, BackendClosure, Keccak, ParLanes1600, ParLanesFn1600};
@@ -282,30 +282,66 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     // 4. Parallel SampleInBall across active signatures.
     let cs = sample_in_ball_batch::<B, P>(&sigs);
 
-    // 5. Per-item key expansion, NTT, mul_sub_row_ntt_inverse, use_hint, and encode_w1.
-    //    Only one expanded key (A_hat, t1_2d_hat) is kept alive at a time.
+    // 5. Row-streamed cross-key ExpandA + fused dot_minus_ntt_inverse.
+    //    No NttMatrix is materialized: each row expands `active_count * L` polynomials across
+    //    all active keys in one continuous multi-lane Keccak pool and immediately reduces into w1p.
     let mut w1p_tildes: Array<crate::param::EncodedW1<P>, B::ParLanesSize1600> =
         Array::from_fn(|_| Default::default());
+    let mut z_hats: Array<Option<NttVector<P::L>>, B::ParLanesSize1600> = Array::from_fn(|lane| {
+        sigs[lane].as_ref().map(|sig| sig.z.ntt())
+    });
+    let c_hats: Array<NttPolynomial, B::ParLanesSize1600> = Array::from_fn(|lane| {
+        if sigs[lane].is_some() { cs[lane].ntt() } else { NttPolynomial::default() }
+    });
+    let mut row_buf: Array<NttVector<P::L>, B::ParLanesSize1600> =
+        Array::from_fn(|_| NttVector::default());
+    let mut t1_2d = Polynomial::default();
+    let mut t1_i_hat = NttPolynomial::default();
+    let mut w1p_i = Polynomial::default();
+    let w1_poly_bytes = w1p_tildes[0].len() / <P::K as Unsigned>::USIZE;
 
-    for lane in 0..n {
-        let Some(sig) = &sigs[lane] else {
-            continue;
-        };
-        let (rho, t1_enc) = P::split_vk(chunk[lane].0);
-        let mut t1_2d = P::decode_t1(t1_enc);
-        t1_2d.0.iter_mut().for_each(shift_left_13);
-        let t1_2d_hat = t1_2d.ntt();
-        let a_hat = expand_a::<P::K, P::L>(rho);
+    for r in 0..<P::K as Unsigned>::USIZE {
+        #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+        let r_u8 = r as u8;
+        let entries = row_buf
+            .iter_mut()
+            .enumerate()
+            .take(n)
+            .filter(|(lane, _)| sigs[*lane].is_some())
+            .flat_map(|(lane, row)| {
+                let (rho, _) = P::split_vk(chunk[lane].0);
+                let rho_slice = rho.as_slice();
+                row.0.iter_mut().enumerate().map(move |(s, poly)| {
+                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+                    (rho_slice, poly.0.as_mut(), [s as u8, r_u8])
+                })
+            });
+        expand_a_multi_rho::<B>(entries);
 
-        let z_hat = sig.z.ntt();
-        let c_hat = cs[lane].ntt();
-        let mut w1p = Vector::<P::K>::default();
-        for (i, w1p_i) in w1p.0.iter_mut().enumerate() {
-            a_hat.mul_sub_row_ntt_inverse(i, &z_hat, &c_hat, &t1_2d_hat.0[i], w1p_i);
+        for lane in 0..n {
+            let (Some(sig), Some(z_hat)) = (&sigs[lane], &z_hats[lane]) else {
+                continue;
+            };
+            let (_, t1_enc) = P::split_vk(chunk[lane].0);
+            crate::encode::decode_t1_poly::<13>(
+                &t1_enc[r * 320..(r + 1) * 320],
+                t1_2d.0.as_mut(),
+            );
+            <BaseField as module_lattice::ntt::NttField>::forward_into(&t1_2d, &mut t1_i_hat);
+            dot_minus_ntt_inverse(
+                &row_buf[lane].0,
+                &z_hat.0,
+                Some((&c_hats[lane], &t1_i_hat)),
+                &mut w1p_i,
+            );
+            sig.h.use_hint_and_encode_w1(
+                r,
+                &w1p_i,
+                &mut w1p_tildes[lane][r * w1_poly_bytes..(r + 1) * w1_poly_bytes],
+            );
         }
-        sig.h.use_hint(&mut w1p);
-        w1p_tildes[lane] = P::encode_w1(&w1p);
     }
+    let _ = &mut z_hats;
 
     // 6. Parallel commitment hash cp_tilde = SHAKE256(mu || w1p_tilde, Lambda).
     let w1_len = w1p_tildes[0].len();

@@ -3,7 +3,7 @@ use crate::ntt::dot_minus;
 use crate::ntt::dot_minus_ntt_inverse;
 #[cfg(test)]
 use core::ops::Mul;
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 use ctutils::CtEq;
 use ctutils::{CtGt, CtLt, CtSelect};
 use hybrid_array::{
@@ -163,7 +163,7 @@ pub(crate) fn high_bits_array_inline<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u
 }
 
 /// [`high_bits_array_inline`], out of line to keep its arrays off the caller's stack.
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 #[inline(never)]
 pub(crate) fn high_bits_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u32; 256] {
     high_bits_array_inline::<TwoGamma2>(x)
@@ -192,7 +192,7 @@ pub(crate) fn decompose_array_inline<TwoGamma2: Unsigned>(
 
 /// [`decompose_array_inline`], out of line.
 #[inline(never)]
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 pub(crate) fn decompose_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     decompose_array_inline::<TwoGamma2>(x)
 }
@@ -200,7 +200,7 @@ pub(crate) fn decompose_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> ([u32; 25
 /// Largest `|x mod+- q|` in a chunk. The mask barriers discourage LLVM from
 /// introducing branches on coefficients during the reduction.
 #[inline(never)]
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 fn infinity_norm_chunk(x: &[Elem; 32]) -> u32 {
     let half = BaseField::Q >> 1;
     // All ones where x stands for x - q.
@@ -226,7 +226,7 @@ fn infinity_norm_chunk(x: &[Elem; 32]) -> u32 {
     v[0]
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 fn ct_max(a: u32, b: u32) -> u32 {
     u32::ct_select(&b, &a, a.ct_gt(&b))
 }
@@ -245,6 +245,16 @@ fn norm_reaches_array_inline(x: &[Elem; 256], bound: u32) -> u32 {
 /// Returns a value with the top bit set if a coefficient of `x` has magnitude at least `bound`.
 #[inline(never)]
 fn norm_reaches_array(x: &[Elem; 256], bound: u32) -> u32 {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(x: &[Elem; 256], bound: u32) -> u32 {
+            norm_reaches_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512(x, bound) };
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
@@ -281,6 +291,16 @@ fn norm_reaches_public_array_inline(x: &[Elem; 256], bound: u32) -> bool {
 
 #[inline(never)]
 fn norm_reaches_public_array(x: &[Elem; 256], bound: u32) -> bool {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(x: &[Elem; 256], bound: u32) -> bool {
+            norm_reaches_public_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512(x, bound) };
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
@@ -328,6 +348,16 @@ fn power2round_array_inline(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
 #[inline(never)]
 fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
+            power2round_array_inline(x)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512(x) };
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
@@ -365,6 +395,19 @@ fn add_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
 #[inline(never)]
 fn add_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(a: &mut [Elem; 256], b: &[Elem; 256]) {
+            add_assign_coefficients_inline(a, b);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(a, b);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(a: &mut [Elem; 256], b: &[Elem; 256]) {
@@ -392,6 +435,19 @@ fn sub_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
 #[inline(never)]
 fn sub_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(a: &mut [Elem; 256], b: &[Elem; 256]) {
+            sub_assign_coefficients_inline(a, b);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(a, b);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(a: &mut [Elem; 256], b: &[Elem; 256]) {
@@ -418,6 +474,19 @@ fn sub_from_coefficients_inline(c: u32, a: &mut [Elem; 256]) {
 /// Replaces `a` with `c - a` per coefficient, for `c < q`.
 #[inline(never)]
 fn sub_from_coefficients(c: u32, a: &mut [Elem; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(c: u32, a: &mut [Elem; 256]) {
+            sub_from_coefficients_inline(c, a);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(c, a);
+        }
+        return;
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
@@ -481,6 +550,19 @@ fn decompose_coefficients_inline<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &
 #[inline(never)]
 fn decompose_coefficients<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
+            decompose_coefficients_inline::<TwoGamma2>(r1, r);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512::<TwoGamma2>(r1, r);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
@@ -496,12 +578,12 @@ fn decompose_coefficients<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [El
     decompose_coefficients_inline::<TwoGamma2>(r1, r);
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 pub(crate) trait Decompose {
     fn decompose<TwoGamma2: Unsigned>(self) -> (Elem, Elem);
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "proof-harness"))]
 impl Decompose for Elem {
     // Algorithm 36 Decompose
     //
@@ -529,12 +611,12 @@ impl Decompose for Elem {
 #[allow(clippy::module_name_repetitions)] // I can't think of a better name
 pub(crate) trait AlgebraExt: Sized {
     fn mod_plus_minus<M: Unsigned>(&self) -> Self;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn infinity_norm(&self) -> Int;
     fn power2round(&self) -> (Self, Self);
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self;
 }
 
@@ -557,7 +639,7 @@ impl AlgebraExt for Elem {
     // Note that these two definitions are equivalent if |w| < q/2.  This property holds for all of
     // the signed integers used in this crate, so we can safely use the unsigned version.  However,
     // since mod_plus_minus is also unsigned, we need to unwrap the "negative" values.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn infinity_norm(&self) -> u32 {
         let in_lower_half = !self.0.ct_gt(&(BaseField::Q >> 1));
         u32::ct_select(&(BaseField::Q - self.0), &self.0, in_lower_half)
@@ -581,13 +663,13 @@ impl AlgebraExt for Elem {
     }
 
     // Algorithm 37 HighBits
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
         self.decompose::<TwoGamma2>().0
     }
 
     // Algorithm 38 LowBits
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
         self.decompose::<TwoGamma2>().1
     }
@@ -598,7 +680,7 @@ impl AlgebraExt for Polynomial {
         Self(self.0.iter().map(AlgebraExt::mod_plus_minus::<M>).collect())
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn infinity_norm(&self) -> u32 {
         // Reduce the 256 coefficients in eight chunks to bound stack usage.
         let (chunks, _) = self.0.as_chunks::<32>();
@@ -613,13 +695,13 @@ impl AlgebraExt for Polynomial {
         )
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
         let r1 = high_bits_array::<TwoGamma2>(self.0.as_ref());
         Self(Array::from_fn(|i| Elem::new(r1[i])))
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
         let (_, r0) = decompose_array::<TwoGamma2>(self.0.as_ref());
         Self(Array::from_fn(|i| Elem::new(r0[i])))
@@ -631,7 +713,7 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
         Self(self.0.iter().map(AlgebraExt::mod_plus_minus::<M>).collect())
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn infinity_norm(&self) -> u32 {
         self.0.iter().map(AlgebraExt::infinity_norm).fold(0, ct_max)
     }
@@ -647,7 +729,7 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
         (r1, r0)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
         Self(
             self.0
@@ -657,7 +739,7 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
         )
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "proof-harness"))]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
         Self(
             self.0
