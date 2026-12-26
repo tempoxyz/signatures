@@ -5,22 +5,15 @@ use crate::{
     param::{Eta, MaskSamplingSize},
 };
 use hybrid_array::Array;
-use module_lattice::{ArraySize, Field, Truncate};
+use module_lattice::{ArraySize, Field};
 #[cfg(feature = "zeroize")]
 use zeroize::Zeroize;
 
 #[path = "sampling/parallel.rs"]
 mod parallel;
-pub(crate) use parallel::expand_a_multi_rho;
+pub(crate) use parallel::expand_a_multi_rho_rows;
 #[path = "sampling/rejection.rs"]
 mod rejection;
-
-// Algorithm 13 BytesToBits
-fn bit_set(z: &[u8], i: usize) -> bool {
-    let bit_index = i & 0x07;
-    let byte_index = i >> 3;
-    z[byte_index] & (1 << bit_index) != 0
-}
 
 // Algorithm 15 CoeffFromHalfByte, as the coefficient and whether `b` is accepted.
 //
@@ -37,34 +30,50 @@ fn coeff_from_half_byte(b: u8, eta: Eta) -> (Elem, bool) {
     }
 }
 
-// Algorithm 29 SampleInBall
-pub(crate) fn sample_in_ball(rho: &[u8], tau: usize) -> Polynomial {
+// Algorithm 29 SampleInBall (in-place into a caller-zeroed `Polynomial`)
+#[inline]
+pub(crate) fn sample_in_ball_into_zeroed(rho: &[u8], tau: usize, c: &mut Polynomial) {
+    use shake::digest::{ExtendableOutput, Update, XofReader};
+
     const ONE: Elem = Elem::new(1);
     const MINUS_ONE: Elem = Elem::new(BaseField::Q - 1);
+    const RATE: usize = 136;
 
-    let mut c = Polynomial::default();
-    let mut ctx = H::default().absorb(rho);
+    let mut hasher = shake::Shake256::default();
+    hasher.update(rho);
+    let mut reader = hasher.finalize_xof();
 
-    let mut s = [0u8; 8];
-    ctx.squeeze(&mut s);
+    let mut buf = [0u8; RATE];
+    reader.read(&mut buf);
+    let mut signs = u64::from_le_bytes([
+        buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
+    ]);
+    let mut pos = 8;
 
-    // h = bytes_to_bits(s)
-    let mut j = [0u8];
     for i in (256 - tau)..256 {
-        ctx.squeeze(&mut j);
-        while usize::from(j[0]) > i {
-            ctx.squeeze(&mut j);
-        }
-
-        let j = usize::from(j[0]);
-        c.0[i] = c.0[j];
-        c.0[j] = if bit_set(&s, i + tau - 256) {
-            MINUS_ONE
-        } else {
-            ONE
+        let j = loop {
+            if pos == RATE {
+                reader.read(&mut buf);
+                pos = 0;
+            }
+            let b = usize::from(buf[pos]);
+            pos += 1;
+            if b <= i {
+                break b;
+            }
         };
-    }
 
+        c.0[i] = c.0[j];
+        c.0[j] = if signs & 1 != 0 { MINUS_ONE } else { ONE };
+        signs >>= 1;
+    }
+}
+
+// Algorithm 29 SampleInBall
+#[inline]
+pub(crate) fn sample_in_ball(rho: &[u8], tau: usize) -> Polynomial {
+    let mut c = Polynomial::default();
+    sample_in_ball_into_zeroed(rho, tau, &mut c);
     c
 }
 
@@ -228,7 +237,9 @@ pub(crate) fn expand_s_pair<L: ArraySize, K: ArraySize>(
 //
 //    let s1 = Vector::<K>::expand_s(rho, 0);
 //    let s2 = Vector::<L>::expand_s(rho, L::USIZE);
+#[cfg(test)]
 pub(crate) fn expand_s<K: ArraySize>(rho: &[u8], eta: Eta, base: usize) -> Vector<K> {
+    use module_lattice::Truncate;
     let mut vector = Vector::<K>::default();
     let base: u16 = Truncate::truncate(base);
     let entries = vector.0.iter_mut().zip(base..);

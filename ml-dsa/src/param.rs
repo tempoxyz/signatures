@@ -326,7 +326,7 @@ where
 
     fn decode_t1(enc: &EncodedT1<Self>) -> Vector<Self::K> {
         let mut out = Vector::<Self::K>::default();
-        for (poly, bytes) in out.0.iter_mut().zip(enc.chunks_exact(320)) {
+        for (poly, bytes) in out.0.iter_mut().zip(enc.as_chunks::<320>().0) {
             crate::encode::decode_t1_poly::<0>(bytes, poly.0.as_mut());
         }
         out

@@ -42,8 +42,6 @@
 
 #[cfg(feature = "alloc")]
 extern crate alloc;
-#[cfg(feature = "cpu-features-env")]
-extern crate std;
 
 #[cfg(feature = "pkcs8")]
 pub mod pkcs8;
@@ -71,7 +69,6 @@ pub use common::Generate;
 
 use crate::{
     algebra::{Vector, norm_reaches_public},
-    crypto::H,
     hint::Hint,
     param::{ParameterSet, QMinus1},
 };
@@ -161,45 +158,58 @@ impl<P: MlDsaParams> core::hash::Hash for Signature<P> {
     }
 }
 
-struct MuBuilder(H);
+struct MuBuilder(Shake256);
 
 impl MuBuilder {
+    #[inline]
     fn new(tr: &[u8], ctx: &[u8]) -> Self {
-        let mut h = H::default();
-        h = h.absorb(tr);
-        h = h.absorb(&[0]);
-        h = h.absorb(&[Truncate::truncate(ctx.len())]);
-        h = h.absorb(ctx);
+        use shake::digest::Update;
+        let mut h = Shake256::default();
+        h.update(tr);
+        h.update(&[0, Truncate::truncate(ctx.len())]);
+        if !ctx.is_empty() {
+            h.update(ctx);
+        }
 
         Self(h)
     }
 
+    #[inline]
     fn internal(tr: &[u8], Mp: &[&[u8]]) -> B64 {
-        let mut h = H::default().absorb(tr);
-
+        use shake::digest::{ExtendableOutput, Update, XofReader};
+        let mut h = Shake256::default();
+        h.update(tr);
         for m in Mp {
-            h = h.absorb(m);
+            h.update(m);
         }
-
-        h.squeeze_new()
+        let mut out = B64::default();
+        h.finalize_xof().read(&mut out);
+        out
     }
 
+    #[inline]
     fn message(mut self, M: &[&[u8]]) -> B64 {
+        use shake::digest::{ExtendableOutput, Update, XofReader};
         for m in M {
-            self.0 = self.0.absorb(m);
+            self.0.update(m);
         }
-
-        self.0.squeeze_new()
+        let mut out = B64::default();
+        self.0.finalize_xof().read(&mut out);
+        out
     }
 
-    fn finish(mut self) -> B64 {
-        self.0.squeeze_new()
+    #[inline]
+    fn finish(self) -> B64 {
+        use shake::digest::{ExtendableOutput, XofReader};
+        let mut out = B64::default();
+        self.0.finalize_xof().read(&mut out);
+        out
     }
 }
 
 impl AsMut<Shake256> for MuBuilder {
     fn as_mut(&mut self) -> &mut Shake256 {
-        self.0.updatable()
+        &mut self.0
     }
 }
 

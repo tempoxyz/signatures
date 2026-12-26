@@ -166,7 +166,8 @@ pub(super) fn rej_bounded_coeffs(
     clippy::cast_sign_loss,
     reason = "an eight-bit mask and its bit count"
 )]
-pub(super) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], mut n: usize, buf: &[u8; 176]) -> usize {
+#[inline]
+pub(crate) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], mut n: usize, buf: &[u8; 176]) -> usize {
     const {
         assert!(size_of::<Elem>() == size_of::<u32>());
         assert!(align_of::<Elem>() == align_of::<u32>());

@@ -44,18 +44,128 @@ fn unpack_z_coeffs_inline(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]
     }
 }
 
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+#[allow(
+    unsafe_code,
+    clippy::as_conversions,
+    clippy::cast_possible_wrap,
+    reason = "16-wide branchless AVX-512 ByteDecode for 18-bit and 20-bit z polynomials"
+)]
+fn unpack_z_coeffs_avx512(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+    use core::arch::x86_64::{
+        _mm_loadu_si128, _mm_maskz_loadu_epi8, _mm_setr_epi8, _mm512_and_si512,
+        _mm512_broadcast_i32x4, _mm512_castsi128_si512, _mm512_cmplt_epi32_mask,
+        _mm512_inserti32x4, _mm512_mask_add_epi32, _mm512_set1_epi32, _mm512_setr_epi32,
+        _mm512_setzero_si512, _mm512_shuffle_epi8, _mm512_srlv_epi32, _mm512_storeu_si512,
+        _mm512_sub_epi32,
+    };
+
+    if bits != 18 && bits != 20 {
+        unpack_z_coeffs_inline(enc, bits, b, out);
+        return;
+    }
+
+    let expected_len = 32 * bits;
+    assert!(enc.len() >= expected_len);
+
+    let vb = _mm512_set1_epi32(b as i32);
+    let vq = _mm512_set1_epi32(BaseField::Q as i32);
+    let zero = _mm512_setzero_si512();
+    let src = enc.as_ptr();
+    let dst = out.as_mut_ptr().cast::<i32>();
+
+    if bits == 18 {
+        // 4 coeffs = 9 bytes; 16 coeffs = 36 bytes (4 x 128-bit lanes).
+        let shuf = _mm512_broadcast_i32x4(_mm_setr_epi8(
+            0, 1, 2, -1, 2, 3, 4, -1, 4, 5, 6, -1, 6, 7, 8, -1,
+        ));
+        let shifts = _mm512_setr_epi32(0, 2, 4, 6, 0, 2, 4, 6, 0, 2, 4, 6, 0, 2, 4, 6);
+        let mask = _mm512_set1_epi32(0x3_FFFF);
+
+        for i in 0..16 {
+            let base = 36 * i;
+            // SAFETY: `enc.len() >= 576`; for `i < 15`, `base + 27 + 16 <= 547 < 576`;
+            // for `i == 15`, masked 9-byte loads stay strictly within `[0..576)`.
+            let raw = unsafe {
+                if i < 15 {
+                    let l0 = _mm_loadu_si128(src.add(base).cast());
+                    let l1 = _mm_loadu_si128(src.add(base + 9).cast());
+                    let l2 = _mm_loadu_si128(src.add(base + 18).cast());
+                    let l3 = _mm_loadu_si128(src.add(base + 27).cast());
+                    let v = _mm512_castsi128_si512(l0);
+                    let v = _mm512_inserti32x4::<1>(v, l1);
+                    let v = _mm512_inserti32x4::<2>(v, l2);
+                    _mm512_inserti32x4::<3>(v, l3)
+                } else {
+                    let l0 = _mm_loadu_si128(src.add(base).cast());
+                    let l1 = _mm_loadu_si128(src.add(base + 9).cast());
+                    let l2 = _mm_loadu_si128(src.add(base + 18).cast());
+                    let l3 = _mm_maskz_loadu_epi8(0x01FF, src.add(base + 27).cast());
+                    let v = _mm512_castsi128_si512(l0);
+                    let v = _mm512_inserti32x4::<1>(v, l1);
+                    let v = _mm512_inserti32x4::<2>(v, l2);
+                    _mm512_inserti32x4::<3>(v, l3)
+                }
+            };
+            let vals = _mm512_and_si512(_mm512_srlv_epi32(_mm512_shuffle_epi8(raw, shuf), shifts), mask);
+            let diff = _mm512_sub_epi32(vb, vals);
+            let neg = _mm512_cmplt_epi32_mask(diff, zero);
+            let res = _mm512_mask_add_epi32(diff, neg, diff, vq);
+            // SAFETY: `out` has 256 `Elem`s (`i32`-layout); `16 * i + 16 <= 256`.
+            unsafe { _mm512_storeu_si512(dst.add(16 * i).cast(), res) };
+        }
+    } else {
+        // 20-bit: 4 coeffs = 10 bytes; 16 coeffs = 40 bytes (4 x 128-bit lanes).
+        let shuf = _mm512_broadcast_i32x4(_mm_setr_epi8(
+            0, 1, 2, -1, 2, 3, 4, -1, 5, 6, 7, -1, 7, 8, 9, -1,
+        ));
+        let shifts = _mm512_setr_epi32(0, 4, 0, 4, 0, 4, 0, 4, 0, 4, 0, 4, 0, 4, 0, 4);
+        let mask = _mm512_set1_epi32(0xF_FFFF);
+
+        for i in 0..16 {
+            let base = 40 * i;
+            // SAFETY: `enc.len() >= 640`; for `i < 15`, `base + 30 + 16 <= 606 < 640`;
+            // for `i == 15`, masked 10-byte load stays strictly within `[0..640)`.
+            let raw = unsafe {
+                if i < 15 {
+                    let l0 = _mm_loadu_si128(src.add(base).cast());
+                    let l1 = _mm_loadu_si128(src.add(base + 10).cast());
+                    let l2 = _mm_loadu_si128(src.add(base + 20).cast());
+                    let l3 = _mm_loadu_si128(src.add(base + 30).cast());
+                    let v = _mm512_castsi128_si512(l0);
+                    let v = _mm512_inserti32x4::<1>(v, l1);
+                    let v = _mm512_inserti32x4::<2>(v, l2);
+                    _mm512_inserti32x4::<3>(v, l3)
+                } else {
+                    let l0 = _mm_loadu_si128(src.add(base).cast());
+                    let l1 = _mm_loadu_si128(src.add(base + 10).cast());
+                    let l2 = _mm_loadu_si128(src.add(base + 20).cast());
+                    let l3 = _mm_maskz_loadu_epi8(0x03FF, src.add(base + 30).cast());
+                    let v = _mm512_castsi128_si512(l0);
+                    let v = _mm512_inserti32x4::<1>(v, l1);
+                    let v = _mm512_inserti32x4::<2>(v, l2);
+                    _mm512_inserti32x4::<3>(v, l3)
+                }
+            };
+            let vals = _mm512_and_si512(_mm512_srlv_epi32(_mm512_shuffle_epi8(raw, shuf), shifts), mask);
+            let diff = _mm512_sub_epi32(vb, vals);
+            let neg = _mm512_cmplt_epi32_mask(diff, zero);
+            let res = _mm512_mask_add_epi32(diff, neg, diff, vq);
+            // SAFETY: `out` has 256 `Elem`s (`i32`-layout); `16 * i + 16 <= 256`.
+            unsafe { _mm512_storeu_si512(dst.add(16 * i).cast(), res) };
+        }
+    }
+}
+
 #[inline(never)]
 fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
-        fn avx512(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
-            unpack_z_coeffs_inline(enc, bits, b, out);
-        }
         #[allow(unsafe_code)]
-        // SAFETY: AVX-512 support was detected above.
+        // SAFETY: AVX-512F/BW/DQ/VL support was detected above.
         unsafe {
-            avx512(enc, bits, b, out);
+            unpack_z_coeffs_avx512(enc, bits, b, out);
         }
         return;
     }
@@ -140,7 +250,7 @@ pub(crate) fn encode_w1_poly(w1: &[Elem; 256], out: &mut [u8]) {
 }
 
 #[inline(always)]
-fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
+pub(crate) fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
     for (dst, bytes) in out.as_chunks_mut::<4>().0.iter_mut().zip(enc.as_chunks::<5>().0) {
         let v = u64::from(bytes[0])
             | (u64::from(bytes[1]) << 8)

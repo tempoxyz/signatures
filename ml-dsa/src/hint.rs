@@ -1,7 +1,10 @@
 #[cfg(test)]
 use crate::algebra::{AlgebraExt, Decompose, high_bits_array};
+#[cfg(test)]
+use crate::algebra::Elem;
 use crate::{
-    algebra::{BaseField, Elem, Polynomial, Vector, decompose_array_inline},
+    algebra::{BaseField, Polynomial, Vector},
+
     param::{EncodedHint, SignatureParams},
 };
 #[cfg(test)]
@@ -108,9 +111,11 @@ fn make_hint_polynomial<TwoGamma2: Unsigned>(z: &Polynomial, r: &Polynomial) -> 
 }
 
 /// Algorithm 40 `UseHint` applied in place to one polynomial.
+#[cfg(test)]
 #[inline(always)]
 #[allow(clippy::integer_division_remainder_used, reason = "params are public")]
 fn use_hint_inline<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomial) {
+    use crate::algebra::decompose_array_inline;
     let m = (BaseField::Q - 1) / TwoGamma2::U32;
     let gamma2 = TwoGamma2::U32 / 2;
     let (r1, r0) = decompose_array_inline::<TwoGamma2>(r.0.as_ref());
@@ -131,7 +136,7 @@ fn use_hint_inline<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomia
 /// pack directly into `out` without intermediate polynomial buffers.
 #[inline(always)]
 #[allow(clippy::integer_division_remainder_used, reason = "params are public")]
-fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
+pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
     h: &Array<bool, U256>,
     r: &Polynomial,
     out: &mut [u8],
