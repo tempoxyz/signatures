@@ -12,7 +12,7 @@ mod kernel;
 pub(crate) use kernel::dot_minus;
 pub(crate) use kernel::dot_minus_ntt_inverse;
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-pub(crate) use kernel::has_avx2;
+pub(crate) use kernel::{has_avx2, has_avx512};
 #[cfg(test)]
 pub(crate) use module_lattice::ntt::NttInverse;
 

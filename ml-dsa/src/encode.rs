@@ -11,10 +11,12 @@ use module_lattice::Field;
 #[inline(always)]
 fn unpack_z_coeffs_inline(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
     let mask = (1u64 << bits) - 1;
-    for (chunk, bytes) in out
+    let mut neg = [0u32; 256];
+    for ((chunk, neg_chunk), bytes) in out
         .as_chunks_mut::<4>()
         .0
         .iter_mut()
+        .zip(neg.as_chunks_mut::<4>().0.iter_mut())
         .zip(enc.chunks_exact(bits >> 1))
     {
         let (lo, hi) = bytes.split_at(8);
@@ -29,17 +31,34 @@ fn unpack_z_coeffs_inline(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]
             lo >> (2 * bits),
             (lo >> (3 * bits)) | (hi << (64 - 3 * bits)),
         ];
-        for (dst, val) in chunk.iter_mut().zip(vals) {
+        for ((dst, n), val) in chunk.iter_mut().zip(neg_chunk.iter_mut()).zip(vals) {
             let val: u32 = Truncate::truncate(val & mask);
             let diff = b.wrapping_sub(val);
-            let neg = (diff.cast_signed() >> 31).cast_unsigned();
-            *dst = Elem::new(diff.wrapping_add(neg & BaseField::Q));
+            *dst = Elem::new(diff);
+            *n = (diff.cast_signed() >> 31).cast_unsigned();
         }
+    }
+    core::hint::black_box(&mut neg);
+    for (dst, n) in out.iter_mut().zip(&neg) {
+        *dst = Elem::new(dst.0.wrapping_add(n & BaseField::Q));
     }
 }
 
 #[inline(never)]
 fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        fn avx512(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+            unpack_z_coeffs_inline(enc, bits, b, out);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(enc, bits, b, out);
+        }
+        return;
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
