@@ -171,7 +171,7 @@ pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L
     matrix
 }
 
-/// Co-schedules `ExpandA(rho)` with `tr = SHAKE256(enc, 64)` in a single multi-lane Keccak pass.
+/// Co-schedules ExpandA(rho) with tr = SHAKE256(enc, 64) in a single multi-lane Keccak pass.
 pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
     rho: &[u8],
     enc: &[u8],
@@ -185,6 +185,20 @@ pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
         parallel::expand_a_and_hash_tr(rho, enc, entries)
     };
     (matrix, tr.into())
+}
+
+/// Co-schedules ExpandA(rho) with tr = SHAKE256(enc, 64) into caller-provided stack rows,
+/// avoiding MaybeBox heap allocations during one-shot cold verification.
+pub(crate) fn expand_a_and_hash_tr_into<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    enc: &[u8],
+    rows: &mut Array<NttVector<L>, K>,
+) -> crate::B64 {
+    let entries = rows.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+        let indexed = row.0.iter_mut().zip(0u8..);
+        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+    });
+    parallel::expand_a_and_hash_tr(rho, enc, entries).into()
 }
 
 /// Algorithm 33 ExpandS for both `s1` (`0..L`) and `s2` (`L..L+K`) in a single multi-lane batch.

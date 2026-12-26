@@ -38,16 +38,36 @@ cpufeatures::new!(avx2_cpuid, "avx2");
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 cpufeatures::new!(avx512_cpuid, "avx512f", "avx512dq", "avx512vl");
 
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2", feature = "cpu-features-env"))]
+fn env_tier() -> u8 {
+    use core::sync::atomic::{AtomicU8, Ordering};
+    // 0 = uninit, 1 = auto, 2 = scalar, 3 = avx2, 4 = avx512
+    static TIER: AtomicU8 = AtomicU8::new(0);
+    let cached = TIER.load(Ordering::Relaxed);
+    if cached != 0 {
+        return cached;
+    }
+    let val = match std::env::var("MLDSA_CPU_FEATURES")
+        .ok()
+        .as_deref()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("scalar" | "soft" | "none") => 2,
+        Some("avx2") => 3,
+        Some("avx512") => 4,
+        _ => 1,
+    };
+    TIER.store(val, Ordering::Relaxed);
+    val
+}
+
 /// Whether the CPU supports AVX2.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 pub(crate) fn has_avx2() -> bool {
     #[cfg(feature = "cpu-features-env")]
-    if let Ok(v) = std::env::var("MLDSA_CPU_FEATURES") {
-        match v.trim().to_ascii_lowercase().as_str() {
-            "scalar" | "soft" | "none" => return false,
-            "avx2" | "avx512" => return avx2_cpuid::get(),
-            _ => {}
-        }
+    if env_tier() == 2 {
+        return false;
     }
     avx2_cpuid::get()
 }
@@ -56,12 +76,8 @@ pub(crate) fn has_avx2() -> bool {
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 pub(crate) fn has_avx512() -> bool {
     #[cfg(feature = "cpu-features-env")]
-    if let Ok(v) = std::env::var("MLDSA_CPU_FEATURES") {
-        match v.trim().to_ascii_lowercase().as_str() {
-            "scalar" | "soft" | "none" | "avx2" => return false,
-            "avx512" => return avx512_cpuid::get(),
-            _ => {}
-        }
+    if matches!(env_tier(), 2 | 3) {
+        return false;
     }
     avx512_cpuid::get()
 }

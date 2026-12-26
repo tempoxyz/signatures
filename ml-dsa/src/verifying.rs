@@ -4,13 +4,14 @@ mod batch;
 
 use crate::{
     B32, B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature,
-    algebra::{BaseField, NttMatrix, NttVector, Vector, shift_left_13},
+    algebra::{BaseField, NttMatrix, NttPolynomial, NttVector, Polynomial, Vector, shift_left_13},
     crypto::H,
-    ntt::Ntt,
-    param::ParameterSet,
-    param::VerifyingKeySize,
-    sampling::{expand_a, expand_a_and_hash_tr, sample_in_ball},
+    encode::decode_t1_poly,
+    ntt::{Ntt, dot_minus_ntt_inverse},
+    param::{EncodedW1, ParameterSet, VerifyingKeySize},
+    sampling::{expand_a, expand_a_and_hash_tr, expand_a_and_hash_tr_into, sample_in_ball},
 };
+use hybrid_array::{Array, typenum::Unsigned};
 use common::{Key, KeyExport, KeyInit, KeySizeUser};
 use module_lattice::{MaybeBox, ntt::NttField};
 use shake::Shake256;
@@ -123,24 +124,25 @@ impl<P: MlDsaParams> VerifyingKey<P> {
 
         let z_hat = sigma.z.ntt();
         let c_hat = c.ntt();
-        // Reconstruct one polynomial at a time to avoid temporary K-vectors.
-        let mut w1p = Vector::<P::K>::default();
-        for (i, w1p) in w1p.0.iter_mut().enumerate() {
+        // Reconstruct, apply hint, and bit-pack one polynomial at a time into w1p_tilde
+        // without allocating a K-vector on the stack.
+        let mut w1p_i = Polynomial::default();
+        let mut w1p_tilde = EncodedW1::<P>::default();
+        let w1_poly_bytes = w1p_tilde.len() / <P::K as Unsigned>::USIZE;
+        for (i, w1_dst) in w1p_tilde.chunks_exact_mut(w1_poly_bytes).enumerate() {
             self.precomputed_values.A_hat.mul_sub_row_ntt_inverse(
                 i,
                 &z_hat,
                 &c_hat,
                 &self.precomputed_values.t1_2d_hat.0[i],
-                w1p,
+                &mut w1p_i,
             );
+            sigma.h.use_hint_and_encode_w1(i, &w1p_i, w1_dst);
         }
-        sigma.h.use_hint(&mut w1p);
-
-        let w1p_tilde = P::encode_w1(&w1p);
         let cp_tilde = H::default()
             .absorb(mu)
             .absorb(&w1p_tilde)
-            .squeeze_new::<P::Lambda>();
+            .finalize_into::<P::Lambda>();
 
         sigma.c_tilde == cp_tilde
     }
@@ -168,26 +170,31 @@ impl<P: MlDsaParams> VerifyingKey<P> {
             return false;
         };
         let (rho, t1_enc) = P::split_vk(enc_vk);
-        let (A_hat, tr) = expand_a_and_hash_tr::<P::K, P::L>(rho, enc_vk);
+        let mut rows: Array<NttVector<P::L>, P::K> = Array::default();
+        let tr = expand_a_and_hash_tr_into::<P::K, P::L>(rho, enc_vk, &mut rows);
         let mu = MuBuilder::new(&tr, ctx).message(&[M]);
-        let t1 = P::decode_t1(t1_enc);
         let c = sample_in_ball(&sigma.c_tilde, P::TAU);
         let z_hat = sigma.z.ntt();
         let c_hat = c.ntt();
-        let mut w1p = Vector::<P::K>::default();
-        let mut t1_i_hat = crate::algebra::NttPolynomial::default();
-        for (i, (t1_i, w1p_i)) in t1.0.iter().zip(w1p.0.iter_mut()).enumerate() {
-            let mut t1_2d = t1_i.clone();
-            shift_left_13(&mut t1_2d);
+        let mut t1_2d = Polynomial::default();
+        let mut t1_i_hat = NttPolynomial::default();
+        let mut w1p_i = Polynomial::default();
+        let mut w1p_tilde = EncodedW1::<P>::default();
+        let w1_poly_bytes = w1p_tilde.len() / <P::K as Unsigned>::USIZE;
+        for (i, (t1_bytes, w1_dst)) in t1_enc
+            .chunks_exact(320)
+            .zip(w1p_tilde.chunks_exact_mut(w1_poly_bytes))
+            .enumerate()
+        {
+            decode_t1_poly::<13>(t1_bytes, t1_2d.0.as_mut());
             BaseField::forward_into(&t1_2d, &mut t1_i_hat);
-            A_hat.mul_sub_row_ntt_inverse(i, &z_hat, &c_hat, &t1_i_hat, w1p_i);
+            dot_minus_ntt_inverse(&rows[i].0, &z_hat.0, Some((&c_hat, &t1_i_hat)), &mut w1p_i);
+            sigma.h.use_hint_and_encode_w1(i, &w1p_i, w1_dst);
         }
-        sigma.h.use_hint(&mut w1p);
-        let w1p_tilde = P::encode_w1(&w1p);
         let cp_tilde = H::default()
             .absorb(&mu)
             .absorb(&w1p_tilde)
-            .squeeze_new::<P::Lambda>();
+            .finalize_into::<P::Lambda>();
         sigma.c_tilde == cp_tilde
     }
 
