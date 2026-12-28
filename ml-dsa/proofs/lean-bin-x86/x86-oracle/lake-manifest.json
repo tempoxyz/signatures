@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "janus",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../.tools/Janus",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "x86_oracle",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

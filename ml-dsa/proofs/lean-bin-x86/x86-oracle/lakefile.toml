@@ -1,0 +1,11 @@
+name = "x86_oracle"
+version = "0.1.0"
+defaultTargets = ["x86_oracle"]
+
+[[require]]
+name = "janus"
+path = "../../.tools/Janus"
+
+[[lean_exe]]
+name = "x86_oracle"
+root = "Main"

@@ -46,7 +46,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     -- --lib
 )
 
-"$AENEAS" -backend lean -core-arch -split-files -dest "$TMP_DIR/out" "$TMP_DIR/slh_dsa_extract_harness.llbc"
+"$AENEAS" -backend lean -core-arch -feature-gates -split-files -dest "$TMP_DIR/out" "$TMP_DIR/slh_dsa_extract_harness.llbc"
 
 # Align module import prefix with SlhDsaExtracted, disambiguate shake.Shake, and normalize Source paths
 REPO_ROOT="$(cd "$PROOFS_DIR/../.." && pwd)"

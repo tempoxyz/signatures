@@ -34,7 +34,12 @@ Single-purpose, upstream-ready PR stack maintained on Tempo's forks (`tempoxyz/s
 | **C11** | — | `c11/fast-verify` | Vectorized `encode_w1_poly` / `decode_t1_poly::<13>`, branchless fused `use_hint_and_encode_w1` (zero `black_box` stack spills on public verify), zero-`NttMatrix`/`Vector<K>` row-streaming in `verify_encoded_with_context` & `batch.rs`, zero-clone `ShakeState::finalize_into`, cached `MLDSA_CPU_FEATURES` |
 | **C12** | — | `c12/avx512-fused-verify` | Pure-Rust upstreamable AVX-512 verify: Shoup 32-bit modular multiply (2 `vpmuldq` + 2 `vpmulld` per butterfly, zero `vpermt2d` in short layers), 4-ZMM zero-spill radix-4 `ntt_ptr` & fused `dot_minus + NTT^-1 + UseHint + w1Encode` (sparse `hint_mask == 0` fast path, `canonical_centered`, `MaybeUninit` buffers, in-place `c` NTT), compile-time `--cfg ml_dsa_backend="scalar\|avx2\|avx512"` (no `std` feature) + `avx512bw` CPUID fix, continuous zero-drain 2-row-ring `expand_a_multi_rho_rows` + zero-copy `ParShake256::absorb_eq`, direct `compress256` `Sha2L1::t` in `slh-dsa` |
 | **E2** | `#53` | `e2/update-upstream-md` | This roadmap & benchmark table |
+<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
+| **Proofs** | `#18` | `pq/main` | Full end state + Lean 4 VCVio/Aeneas/Janus suites (95 `lean-extracted` + 10 `lean-avx512` live AVX-512F MIR proofs + 8 scalar & 1 AVX-512 EVEX ZMM Janus x86-64 ELF suites), `StackEquiv.lean`, `mldsa-vg-equiv`/`slhdsa-vg-equiv`, and `SOUNDNESS.md` TCB ledgers |
+| **Upstream KEMs** | [`RustCrypto/KEMs#504`](https://github.com/RustCrypto/KEMs/pull/504) | `module-lattice-avx512` | `ShoupFactor32` + `module_lattice::simd::avx512` (26/26 CI checks green, including `ctverify`, `no_std`, `minimal-versions`, x86_64 & arm64) |
+=======
 | **Proofs** | `#18` | `pq/main` | Full end state + Lean 4 VCVio/Aeneas/Janus suites (95 `lean-extracted` + 8-kernel Janus x86-64 ELF suite w/ `janus64_run`), `StackEquiv.lean`, and `SOUNDNESS.md` TCB ledgers |
+>>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
 
 ## 3. Proof & Dispatch Hardening (from `pyca/verified-garbage` audit)
 

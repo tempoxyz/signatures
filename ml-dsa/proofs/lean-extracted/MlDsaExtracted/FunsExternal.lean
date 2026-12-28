@@ -31,9 +31,10 @@ def ofLanes32 (l0 l1 l2 l3 l4 l5 l6 l7 : BitVec 32) : BitVec 256 :=
 def ofLanes64 (l0 l1 l2 l3 : BitVec 64) : BitVec 256 :=
   (((l3 ++ l2) ++ l1) ++ l0)
 
-def core.core_arch.x86.avx2._mm256_sub_epi32
+noncomputable def core.core_arch.x86.avx2._mm256_sub_epi32
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes32
     (getLane32 a.bits 0 - getLane32 b.bits 0)
     (getLane32 a.bits 1 - getLane32 b.bits 1)
@@ -44,25 +45,28 @@ def core.core_arch.x86.avx2._mm256_sub_epi32
     (getLane32 a.bits 6 - getLane32 b.bits 6)
     (getLane32 a.bits 7 - getLane32 b.bits 7)⟩
 
-def core.core_arch.x86.avx2._mm256_sub_epi64
+noncomputable def core.core_arch.x86.avx2._mm256_sub_epi64
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes64
     (getLane64 a.bits 0 - getLane64 b.bits 0)
     (getLane64 a.bits 1 - getLane64 b.bits 1)
     (getLane64 a.bits 2 - getLane64 b.bits 2)
     (getLane64 a.bits 3 - getLane64 b.bits 3)⟩
 
-def core.core_arch.x86.avx2._mm256_mul_epi32
+noncomputable def core.core_arch.x86.avx2._mm256_mul_epi32
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
-  let mulLane (i : Nat) : BitVec 64 :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
+  let mulLane : Nat → BitVec 64 := fun i =>
     BitVec.signExtend 64 (getLane32 a.bits i) * BitVec.signExtend 64 (getLane32 b.bits i)
   ok ⟨ofLanes64 (mulLane 0) (mulLane 2) (mulLane 4) (mulLane 6)⟩
 
-def core.core_arch.x86.avx2._mm256_srai_epi32
+noncomputable def core.core_arch.x86.avx2._mm256_srai_epi32
     (a : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes32
     (BitVec.sshiftRight (getLane32 a.bits 0) 31)
     (BitVec.sshiftRight (getLane32 a.bits 1) 31)
@@ -73,9 +77,10 @@ def core.core_arch.x86.avx2._mm256_srai_epi32
     (BitVec.sshiftRight (getLane32 a.bits 6) 31)
     (BitVec.sshiftRight (getLane32 a.bits 7) 31)⟩
 
-def core.core_arch.x86.avx2._mm256_srai_epi32_1
+noncomputable def core.core_arch.x86.avx2._mm256_srai_epi32_1
     (a : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes32
     (BitVec.sshiftRight (getLane32 a.bits 0) 23)
     (BitVec.sshiftRight (getLane32 a.bits 1) 23)
@@ -87,59 +92,66 @@ def core.core_arch.x86.avx2._mm256_srai_epi32_1
     (BitVec.sshiftRight (getLane32 a.bits 7) 23)⟩
 
 -- imm8 = 170 = 0b10101010: even lanes from a, odd lanes from b
-def core.core_arch.x86.avx2._mm256_blend_epi32
+noncomputable def core.core_arch.x86.avx2._mm256_blend_epi32
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes32
     (getLane32 a.bits 0) (getLane32 b.bits 1)
     (getLane32 a.bits 2) (getLane32 b.bits 3)
     (getLane32 a.bits 4) (getLane32 b.bits 5)
     (getLane32 a.bits 6) (getLane32 b.bits 7)⟩
 
-def core.core_arch.x86.avx2._mm256_unpacklo_epi32
+noncomputable def core.core_arch.x86.avx2._mm256_unpacklo_epi32
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes32
     (getLane32 a.bits 0) (getLane32 b.bits 0)
     (getLane32 a.bits 1) (getLane32 b.bits 1)
     (getLane32 a.bits 4) (getLane32 b.bits 4)
     (getLane32 a.bits 5) (getLane32 b.bits 5)⟩
 
-def core.core_arch.x86.avx2._mm256_unpackhi_epi32
+noncomputable def core.core_arch.x86.avx2._mm256_unpackhi_epi32
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes32
     (getLane32 a.bits 2) (getLane32 b.bits 2)
     (getLane32 a.bits 3) (getLane32 b.bits 3)
     (getLane32 a.bits 6) (getLane32 b.bits 6)
     (getLane32 a.bits 7) (getLane32 b.bits 7)⟩
 
-def core.core_arch.x86.avx2._mm256_unpacklo_epi64
+noncomputable def core.core_arch.x86.avx2._mm256_unpacklo_epi64
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes64
     (getLane64 a.bits 0) (getLane64 b.bits 0)
     (getLane64 a.bits 2) (getLane64 b.bits 2)⟩
 
-def core.core_arch.x86.avx2._mm256_unpackhi_epi64
+noncomputable def core.core_arch.x86.avx2._mm256_unpackhi_epi64
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes64
     (getLane64 a.bits 1) (getLane64 b.bits 1)
     (getLane64 a.bits 3) (getLane64 b.bits 3)⟩
 
 -- imm8 = 32 = 0x20: low 128 of a, low 128 of b
-def core.core_arch.x86.avx2._mm256_permute2x128_si256
+noncomputable def core.core_arch.x86.avx2._mm256_permute2x128_si256
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes64
     (getLane64 a.bits 0) (getLane64 a.bits 1)
     (getLane64 b.bits 0) (getLane64 b.bits 1)⟩
 
 -- imm8 = 49 = 0x31: high 128 of a, high 128 of b
-def core.core_arch.x86.avx2._mm256_permute2x128_si256_1
+noncomputable def core.core_arch.x86.avx2._mm256_permute2x128_si256_1
     (a b : CoreArch.core.core_arch.x86.__m256i) :
-    Result CoreArch.core.core_arch.x86.__m256i :=
+    Result CoreArch.core.core_arch.x86.__m256i := do
+  TargetFeature.require ["avx2"]
   ok ⟨ofLanes64
     (getLane64 a.bits 2) (getLane64 a.bits 3)
     (getLane64 b.bits 2) (getLane64 b.bits 3)⟩

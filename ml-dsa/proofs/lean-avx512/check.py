@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Fail-closed verifier for Aeneas-extracted AVX-512F ML-DSA NTT kernel proofs."""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+FORBIDDEN = [
+    r"\bsorry\b",
+    r"\badmit\b",
+    r"^\s*axiom\b",
+    r"\bnative_decide\b",
+    r"\bbv_decide\b",
+    r"\bLean\.ofReduceBool\b",
+    r"\bLean\.trustCompiler\b",
+    r"\bunsafe\b",
+]
+THEOREMS = [
+    "MlDsaAvx512.montgomery_new_loop_8380417",
+    "MlDsaAvx512.avx512_Q_spec",
+    "MlDsaAvx512.canonical_centered_lane_spec",
+    "MlDsaAvx512.canonical_lane_spec",
+    "MlDsaAvx512.reduce_lane_spec",
+    "MlDsaAvx512.pack_montgomery_halves_lane_spec",
+    "MlDsaAvx512.montgomery_reduce_lane_spec",
+    "MlDsaAvx512.mul_splat_lane_spec",
+    "MlDsaAvx512.butterfly_splat_lane_spec",
+    "MlDsaAvx512.inv_butterfly_splat_lane_spec",
+]
+
+
+def strip_comments(src: str) -> str:
+    src = re.sub(r"/-.*?-/", "", src, flags=re.DOTALL)
+    return "\n".join(line.split("--", 1)[0] for line in src.splitlines())
+
+
+def scan_forbidden() -> None:
+    files = sorted(
+        list((ROOT / "MlDsaAvx512").rglob("*.lean"))
+        + list((ROOT / "MlDsaExtractAvx512").rglob("*.lean"))
+        + [ROOT / "MlDsaAvx512.lean", ROOT / "MlDsaExtractAvx512.lean"]
+    )
+    if not files:
+        raise SystemExit("FAIL: no Lean source files found")
+    for p in files:
+        cleaned = strip_comments(p.read_text(encoding="utf-8"))
+        for pat in FORBIDDEN:
+            if re.search(pat, cleaned, flags=re.MULTILINE):
+                raise SystemExit(f"FAIL: forbidden token matching {pat!r} in {p.relative_to(ROOT)}")
+    print(f"PASS forbidden token scan: clean ({len(files)} files)")
+
+
+def run_build() -> None:
+    res = subprocess.run(["lake", "build"], cwd=ROOT, text=True, capture_output=True)
+    if res.returncode != 0:
+        sys.stderr.write(res.stdout + res.stderr)
+        raise SystemExit("FAIL: lake build")
+    print("PASS lake build: ok")
+
+
+def audit_axioms() -> None:
+    script = "import MlDsaAvx512\n" + "\n".join(f"#print axioms {t}" for t in THEOREMS) + "\n"
+    res = subprocess.run(
+        ["lake", "env", "lean", "--stdin"],
+        cwd=ROOT,
+        input=script,
+        text=True,
+        capture_output=True,
+    )
+    if res.returncode != 0:
+        sys.stderr.write(res.stdout + res.stderr)
+        raise SystemExit("FAIL: axiom audit lean invocation failed")
+    out = res.stdout + res.stderr
+    for t in THEOREMS:
+        m = re.search(rf"'{re.escape(t)}' depends on axioms: \[(.*?)\]", out)
+        if not m:
+            raise SystemExit(f"FAIL: missing axiom line for {t}\n{out}")
+        axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+        extra = axioms - ALLOWED_AXIOMS
+        if extra:
+            raise SystemExit(f"FAIL: {t} uses disallowed axioms: {sorted(extra)}")
+    print(f"PASS axiom audit: all {len(THEOREMS)} theorems use only {sorted(ALLOWED_AXIOMS)}")
+
+
+def main() -> None:
+    scan_forbidden()
+    run_build()
+    audit_axioms()
+
+
+if __name__ == "__main__":
+    main()

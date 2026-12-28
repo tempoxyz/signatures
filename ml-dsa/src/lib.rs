@@ -269,6 +269,126 @@ impl ParameterSet for MlDsa87 {
     const TAU: usize = 60;
 }
 
+/// Internal entrypoints exposed solely for Aeneas MIR-to-Lean formal verification.
+#[doc(hidden)]
+#[cfg(feature = "proof-harness")]
+#[allow(missing_docs)]
+pub mod proof_harness {
+    use crate::algebra::{AlgebraExt, Decompose, Elem};
+    use crate::{MlDsa44, MlDsa65, ParameterSet};
+
+    pub fn elem_infinity_norm(x: u32) -> u32 {
+        Elem::new(x).infinity_norm()
+    }
+
+    pub fn elem_power2round(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).power2round();
+        (r1.0, r0.0)
+    }
+
+    pub fn elem_decompose_44(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).decompose::<<MlDsa44 as ParameterSet>::TwoGamma2>();
+        (r1.0, r0.0)
+    }
+
+    pub fn elem_decompose_65_87(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).decompose::<<MlDsa65 as ParameterSet>::TwoGamma2>();
+        (r1.0, r0.0)
+    }
+
+    pub fn elem_high_bits_44(x: u32) -> u32 {
+        Elem::new(x)
+            .high_bits::<<MlDsa44 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    pub fn elem_high_bits_65_87(x: u32) -> u32 {
+        Elem::new(x)
+            .high_bits::<<MlDsa65 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    pub fn elem_low_bits_44(x: u32) -> u32 {
+        Elem::new(x)
+            .low_bits::<<MlDsa44 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    pub fn elem_low_bits_65_87(x: u32) -> u32 {
+        Elem::new(x)
+            .low_bits::<<MlDsa65 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_canonical_centered(a: core::arch::x86_64::__m512i) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::canonical_centered(a)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_canonical(a: core::arch::x86_64::__m512i) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::canonical(a)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_reduce(a: core::arch::x86_64::__m512i) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::reduce(a)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_pack_montgomery_halves(
+        even_diff: core::arch::x86_64::__m512i,
+        odd_diff: core::arch::x86_64::__m512i,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::pack_montgomery_halves(even_diff, odd_diff)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_montgomery_reduce(
+        even: core::arch::x86_64::__m512i,
+        odd: core::arch::x86_64::__m512i,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::montgomery_reduce(even, odd)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_mul_splat(
+        x: core::arch::x86_64::__m512i,
+        z: i32,
+        z_bar: i32,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::mul_splat(x, z, z_bar)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_butterfly_splat(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z: i32,
+        z_bar: i32,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::butterfly_splat(a, b, z, z_bar)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_inv_butterfly_splat(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z: i32,
+        z_bar: i32,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::inv_butterfly_splat(a, b, z, z_bar)
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
