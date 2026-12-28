@@ -366,7 +366,6 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                 let start_lane = usize::from(!tr_done || tr_finishing);
                 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
                 if width == 8 && crate::ntt::has_avx512() && crate::ntt::has_avx2() {
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
                     #[allow(unsafe_code)]
                     // SAFETY: width == 8, AVX-512F, and AVX2 (+POPCNT) were checked above.
                     let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
@@ -379,26 +378,6 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                             };
                             counts[lane] = next;
                         }
-=======
-                    let mut c_refs: [Option<&mut [Elem; 256]>; 8] = core::array::from_fn(|_| None);
-                    let mut c_counts = [256usize; 8];
-                    for (dst, src) in c_refs.iter_mut().zip(active.iter_mut()) {
-                        *dst = src.as_mut().map(|(c, _)| &mut **c);
-                    }
-                    for (dst, &src) in c_counts.iter_mut().zip(counts.iter()) {
-                        *dst = src;
-                    }
-                    #[allow(unsafe_code)]
-                    // SAFETY: width == 8, AVX-512F, and AVX2 (+POPCNT) were checked above.
-                    unsafe {
-                        transpose_and_rej_8_avx512::<B>(&lanes, start_lane, &mut c_refs, &mut c_counts);
-                    }
-                    let _ = c_refs;
-                    for (dst, src) in counts.iter_mut().zip(c_counts) {
-                        *dst = src;
-                    }
-                    for lane in start_lane..8 {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
                         if active[lane].is_some() && counts[lane] == 256 {
                             if let Some(next_entry) = self.entries.next() {
                                 init_ntt_lane::<B>(&mut lanes, lane, &shared_words, self.rho.len(), next_entry.1);
@@ -699,25 +678,11 @@ fn rej_ntt_block_168_avx512(out: &mut [Elem; 256], mut written: usize, buf: &[u8
     written
 }
 
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 /// Extracts all 8 lanes' 168-byte SHAKE128 blocks via three AVX-512 8x8 transposes.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[allow(unsafe_code, reason = "AVX-512F/BW/VL detected by caller; B::ParLanesSize1600 == 8")]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
 unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8; 192]; 8] {
-=======
-/// Extracts all 8 lanes' 168-byte SHAKE128 blocks via three AVX-512 8x8 transposes and runs
-/// 16-wide AVX-512 `rej_ntt_block_168_avx512` inline across `start_lane..8`.
-#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-#[allow(unsafe_code, reason = "AVX-512F/BW/VL detected by caller; B::ParLanesSize1600 == 8")]
-#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
-unsafe fn transpose_and_rej_8_avx512<B: Backend>(
-    lanes: &ParLanes1600<B>,
-    start_lane: usize,
-    coeffs: &mut [Option<&mut [Elem; 256]>; 8],
-    counts: &mut [usize; 8],
-) {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     use core::arch::x86_64::{_mm512_loadu_si512, _mm512_setzero_si512};
     let mut bufs = core::mem::MaybeUninit::<[[u8; 192]; 8]>::uninit();
     let out_ptr = bufs.as_mut_ptr().cast::<[u8; 192]>();
@@ -725,11 +690,7 @@ unsafe fn transpose_and_rej_8_avx512<B: Backend>(
     let load = |w: usize| unsafe { _mm512_loadu_si512(lanes[w].as_ptr().cast()) };
     let z = _mm512_setzero_si512();
     // SAFETY: AVX-512F is enabled; the three transposes initialize all 192 bytes of all 8 lanes.
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
     unsafe {
-=======
-    let bufs = unsafe {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
         transpose_8x8_store(
             [load(0), load(1), load(2), load(3), load(4), load(5), load(6), load(7)],
             out_ptr,
@@ -745,16 +706,7 @@ unsafe fn transpose_and_rej_8_avx512<B: Backend>(
             out_ptr,
             128,
         );
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
         bufs.assume_init()
-=======
-        bufs.assume_init_ref()
-    };
-    for lane in start_lane..8 {
-        if let Some(c) = coeffs[lane].as_deref_mut() {
-            counts[lane] = rej_ntt_block_168_avx512(c, counts[lane], &bufs[lane]);
-        }
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     }
 }
 
@@ -904,7 +856,6 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         permute(&mut lanes);
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
         if use_avx512_8 {
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
             #[allow(unsafe_code)]
             // SAFETY: use_avx512_8 checks width == 8, AVX-512F, and AVX2.
             let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
@@ -918,27 +869,6 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                     counts[lane] = next;
                 }
             }
-=======
-            let mut c_refs: [Option<&mut [Elem; 256]>; 8] = core::array::from_fn(|_| None);
-            let mut c_counts = [256usize; 8];
-            #[allow(unsafe_code, reason = "each active Keccak lane owns a distinct polynomial slot")]
-            for lane in 0..8 {
-                if !active_ptr[lane].is_null() {
-                    // SAFETY: active lanes hold distinct `(r, sig_lane, s)` pointers into `ring`.
-                    c_refs[lane] = Some(unsafe { &mut *active_ptr[lane] });
-                    c_counts[lane] = counts[lane];
-                }
-            }
-            #[allow(unsafe_code)]
-            // SAFETY: use_avx512_8 checks width == 8, AVX-512F, and AVX2.
-            unsafe {
-                transpose_and_rej_8_avx512::<B>(&lanes, 0, &mut c_refs, &mut c_counts);
-            }
-            let _ = c_refs;
-            for lane in 0..8 {
-                counts[lane] = c_counts[lane];
-            }
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
             for lane in 0..8 {
                 if !active_ptr[lane].is_null() && counts[lane] == 256 {
                     let done_r = active_row[lane];

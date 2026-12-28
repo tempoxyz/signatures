@@ -122,11 +122,7 @@ fn store16(out: &mut Array<Elem, U256>, i: usize, v: __m512i) {
 /// Maps `(-q, q)` to `[0, q)`.
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn canonical_centered(a: __m512i) -> __m512i {
-=======
-fn canonical_centered(a: __m512i) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let neg = _mm512_cmplt_epi32_mask(a, _mm512_setzero_si512());
     _mm512_mask_add_epi32(a, neg, a, _mm512_set1_epi32(Q))
 }
@@ -134,11 +130,7 @@ fn canonical_centered(a: __m512i) -> __m512i {
 /// Maps `(-q, 2q)` to `[0, q)`.
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn canonical(a: __m512i) -> __m512i {
-=======
-fn canonical(a: __m512i) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let q = _mm512_set1_epi32(Q);
     let nonneg = canonical_centered(a);
     let ge_q = _mm512_cmplt_epu32_mask(_mm512_set1_epi32(Q - 1), nonneg);
@@ -148,11 +140,7 @@ fn canonical(a: __m512i) -> __m512i {
 /// Signed Barrett-like reduction matching `avx2::reduce`.
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn reduce(a: __m512i) -> __m512i {
-=======
-fn reduce(a: __m512i) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let t = _mm512_srai_epi32::<23>(_mm512_add_epi32(a, _mm512_set1_epi32(1 << 22)));
     _mm512_sub_epi32(a, _mm512_mullo_epi32(t, _mm512_set1_epi32(Q)))
 }
@@ -162,11 +150,7 @@ fn reduce(a: __m512i) -> __m512i {
 /// `vpermt2d` on Zen 4).
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn pack_montgomery_halves(even_diff: __m512i, odd_diff: __m512i) -> __m512i {
-=======
-fn pack_montgomery_halves(even_diff: __m512i, odd_diff: __m512i) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let re = _mm512_srli_epi64::<32>(even_diff);
     let hi32 = _mm512_set1_epi64(0xFFFF_FFFF_0000_0000u64 as i64);
     // 0xF8 = A | (B & C): low 32 bits from `re` (whose high 32 bits are 0), high 32 bits from `odd_diff`.
@@ -176,11 +160,7 @@ fn pack_montgomery_halves(even_diff: __m512i, odd_diff: __m512i) -> __m512i {
 /// Montgomery reduction of 8 even and 8 odd 64-bit signed products to 16 32-bit lanes in `(-q, q)`.
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn montgomery_reduce(even: __m512i, odd: __m512i) -> __m512i {
-=======
-fn montgomery_reduce(even: __m512i, odd: __m512i) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let q = _mm512_set1_epi32(Q);
     let qinv = _mm512_set1_epi32(QINV);
     let me = _mm512_mullo_epi32(even, qinv);
@@ -195,11 +175,7 @@ fn montgomery_reduce(even: __m512i, odd: __m512i) -> __m512i {
 /// + 1 `vpmulld` for Montgomery).
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn mul_splat(x: __m512i, z: i32, z_bar: i32) -> __m512i {
-=======
-fn mul_splat(x: __m512i, z: i32, z_bar: i32) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let zv = _mm512_set1_epi32(z);
     let zb = _mm512_set1_epi32(z_bar);
     let q = _mm512_set1_epi32(Q);
@@ -216,11 +192,7 @@ fn mul_splat(x: __m512i, z: i32, z_bar: i32) -> __m512i {
 /// (layers 4, 5, 6), avoiding the `zb_odd` shift.
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn mul_vec_paired(x: __m512i, zv: __m512i, zb: __m512i) -> __m512i {
-=======
-fn mul_vec_paired(x: __m512i, zv: __m512i, zb: __m512i) -> __m512i {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let q = _mm512_set1_epi32(Q);
     let x_odd = _mm512_srli_epi64::<32>(x);
     let pe = _mm512_mul_epi32(x, zb);
@@ -248,44 +220,28 @@ fn mul_vec(x: __m512i, zv: __m512i, zb: __m512i) -> __m512i {
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
-=======
-fn butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let t = mul_splat(b, z, z_bar);
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn butterfly_vec_paired(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
-=======
-fn butterfly_vec_paired(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let t = mul_vec_paired(b, zv, zb);
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn butterfly_vec(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
-=======
-fn butterfly_vec(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     let t = mul_vec(b, zv, zb);
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-<<<<<<< 3fd2660e4450309547c0ca5804b41bd8c7748a66
 pub(crate) fn inv_butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
-=======
-fn inv_butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
->>>>>>> ba36e301614c5a7052f27f2b18fc914fc3bdef22
     (_mm512_add_epi32(a, b), mul_splat(_mm512_sub_epi32(a, b), z, z_bar))
 }
 
