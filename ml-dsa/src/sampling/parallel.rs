@@ -517,19 +517,16 @@ pub(super) fn expand_a_dynamic<'a>(rho: &'a [u8], entries: impl Iterator<Item = 
     });
 }
 
-/// Transposes 8 rows of 8 `u64` lane words in registers using AVX-512F and stores each lane's
-/// 8 contiguous words (64 bytes) at byte offset `block_off` of `out_ptr[lane]`.
+/// Pure register-level AVX-512F 8×8 `u64` lane-slice transpose:
+/// `out[lane].lane64[w] == rows[w].lane64[lane]` for all `lane, w < 8`.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[inline]
-#[allow(unsafe_code, reason = "AVX-512F 8x8 u64 transpose on valid 192-byte per-lane buffers")]
 #[target_feature(enable = "avx512f")]
-unsafe fn transpose_8x8_store(
+pub(crate) fn transpose_8x8_regs(
     rows: [core::arch::x86_64::__m512i; 8],
-    out_ptr: *mut [u8; 192],
-    block_off: usize,
-) {
+) -> [core::arch::x86_64::__m512i; 8] {
     use core::arch::x86_64::{
-        _mm512_shuffle_i64x2, _mm512_storeu_si512, _mm512_unpackhi_epi64, _mm512_unpacklo_epi64,
+        _mm512_shuffle_i64x2, _mm512_unpackhi_epi64, _mm512_unpacklo_epi64,
     };
     let t0 = _mm512_unpacklo_epi64(rows[0], rows[1]);
     let t1 = _mm512_unpackhi_epi64(rows[0], rows[1]);
@@ -549,7 +546,7 @@ unsafe fn transpose_8x8_store(
     let u6 = _mm512_shuffle_i64x2::<0xEE>(t4, t6);
     let u7 = _mm512_shuffle_i64x2::<0xEE>(t5, t7);
 
-    let o = [
+    [
         _mm512_shuffle_i64x2::<0x88>(u0, u4),
         _mm512_shuffle_i64x2::<0x88>(u1, u5),
         _mm512_shuffle_i64x2::<0xDD>(u0, u4),
@@ -558,13 +555,102 @@ unsafe fn transpose_8x8_store(
         _mm512_shuffle_i64x2::<0x88>(u3, u7),
         _mm512_shuffle_i64x2::<0xDD>(u2, u6),
         _mm512_shuffle_i64x2::<0xDD>(u3, u7),
-    ];
+    ]
+}
+
+/// Transposes 8 rows of 8 `u64` lane words in registers using AVX-512F and stores each lane's
+/// 8 contiguous words (64 bytes) at byte offset `block_off` of `out_ptr[lane]`.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[inline]
+#[allow(unsafe_code, reason = "AVX-512F 8x8 u64 transpose on valid 192-byte per-lane buffers")]
+#[target_feature(enable = "avx512f")]
+unsafe fn transpose_8x8_store(
+    rows: [core::arch::x86_64::__m512i; 8],
+    out_ptr: *mut [u8; 192],
+    block_off: usize,
+) {
+    use core::arch::x86_64::_mm512_storeu_si512;
+    let o = transpose_8x8_regs(rows);
     for (lane, v) in o.into_iter().enumerate() {
         // SAFETY: block_off <= 128 and each lane buffer is 192 bytes, so block_off + 64 <= 192.
         unsafe {
             _mm512_storeu_si512(out_ptr.add(lane).cast::<u8>().add(block_off).cast(), v);
         }
     }
+}
+
+/// Pure-Rust 8-way lane-sliced SHAKE128 absorb for `ExpandA` (`rho || nonce`), matching
+/// `Shake::new` / `init_ntt_lane` for Aeneas MIR equivalence proofs.
+#[cfg(feature = "proof-harness")]
+pub(crate) fn shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
+    let mut seed_block = [0u8; 168];
+    let mut i = 0;
+    while i < 32 {
+        seed_block[i] = rho[i];
+        i += 1;
+    }
+    seed_block[34] = 0x1f;
+    seed_block[167] ^= 0x80;
+
+    let mut lanes = [[0u64; 8]; 25];
+    let mut w = 0;
+    while w < 21 {
+        let word = u64::from_le_bytes([
+            seed_block[8 * w],
+            seed_block[8 * w + 1],
+            seed_block[8 * w + 2],
+            seed_block[8 * w + 3],
+            seed_block[8 * w + 4],
+            seed_block[8 * w + 5],
+            seed_block[8 * w + 6],
+            seed_block[8 * w + 7],
+        ]);
+        let mut lane = 0;
+        while lane < 8 {
+            lanes[w][lane] = word;
+            lane += 1;
+        }
+        w += 1;
+    }
+    let mut lane = 0;
+    while lane < 8 {
+        lanes[4][lane] ^= u64::from(nonces[lane][0]);
+        lanes[4][lane] ^= u64::from(nonces[lane][1]) << 8;
+        lane += 1;
+    }
+    lanes
+}
+
+/// Pure-Rust serial single-lane SHAKE128 absorb for `ExpandA` (`rho || nonce`).
+#[cfg(feature = "proof-harness")]
+pub(crate) fn shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
+    let mut block = [0u8; 168];
+    let mut i = 0;
+    while i < 32 {
+        block[i] = rho[i];
+        i += 1;
+    }
+    block[32] = nonce[0];
+    block[33] = nonce[1];
+    block[34] = 0x1f;
+    block[167] ^= 0x80;
+
+    let mut state = [0u64; 25];
+    let mut w = 0;
+    while w < 21 {
+        state[w] = u64::from_le_bytes([
+            block[8 * w],
+            block[8 * w + 1],
+            block[8 * w + 2],
+            block[8 * w + 3],
+            block[8 * w + 4],
+            block[8 * w + 5],
+            block[8 * w + 6],
+            block[8 * w + 7],
+        ]);
+        w += 1;
+    }
+    state
 }
 
 /// 16-wide AVX-512 `RejNTTPoly` parser for one 168-byte SHAKE128 block (padded to 192 bytes),

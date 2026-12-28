@@ -387,6 +387,102 @@ pub mod proof_harness {
     ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
         crate::ntt::avx512_ntt::inv_butterfly_splat(a, b, z, z_bar)
     }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    pub fn avx512_fwd_short_pair_with(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z4: core::arch::x86_64::__m512i,
+        z4q: core::arch::x86_64::__m512i,
+        z5: core::arch::x86_64::__m512i,
+        z5q: core::arch::x86_64::__m512i,
+        z6: core::arch::x86_64::__m512i,
+        z6q: core::arch::x86_64::__m512i,
+        z7: core::arch::x86_64::__m512i,
+        z7q: core::arch::x86_64::__m512i,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::fwd_short_pair_with(a, b, z4, z4q, z5, z5q, z6, z6q, z7, z7q)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    pub fn avx512_inv_short_pair_with(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z4: core::arch::x86_64::__m512i,
+        z4q: core::arch::x86_64::__m512i,
+        z5: core::arch::x86_64::__m512i,
+        z5q: core::arch::x86_64::__m512i,
+        z6: core::arch::x86_64::__m512i,
+        z6q: core::arch::x86_64::__m512i,
+        z7: core::arch::x86_64::__m512i,
+        z7q: core::arch::x86_64::__m512i,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::inv_short_pair_with(a, b, z4, z4q, z5, z5q, z6, z6q, z7, z7q)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    pub fn avx512_ntt_256_regs(
+        v: [core::arch::x86_64::__m512i; 16],
+        z_long: &[i32; 16],
+        zb_long: &[i32; 16],
+        z4: &[core::arch::x86_64::__m512i; 8],
+        z4q: &[core::arch::x86_64::__m512i; 8],
+        z5: &[core::arch::x86_64::__m512i; 8],
+        z5q: &[core::arch::x86_64::__m512i; 8],
+        z6: &[core::arch::x86_64::__m512i; 8],
+        z6q: &[core::arch::x86_64::__m512i; 8],
+        z7: &[core::arch::x86_64::__m512i; 8],
+        z7q: &[core::arch::x86_64::__m512i; 8],
+    ) -> [core::arch::x86_64::__m512i; 16] {
+        crate::ntt::avx512_ntt::ntt_256_regs(v, z_long, zb_long, z4, z4q, z5, z5q, z6, z6q, z7, z7q)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    pub fn avx512_ntt_inverse_256_regs(
+        v: [core::arch::x86_64::__m512i; 16],
+        z_long: &[i32; 16],
+        zb_long: &[i32; 16],
+        z4: &[core::arch::x86_64::__m512i; 8],
+        z4q: &[core::arch::x86_64::__m512i; 8],
+        z5: &[core::arch::x86_64::__m512i; 8],
+        z5q: &[core::arch::x86_64::__m512i; 8],
+        z6: &[core::arch::x86_64::__m512i; 8],
+        z6q: &[core::arch::x86_64::__m512i; 8],
+        z7: &[core::arch::x86_64::__m512i; 8],
+        z7q: &[core::arch::x86_64::__m512i; 8],
+        last: i32,
+        last_b: i32,
+        scale: i32,
+        scale_b: i32,
+    ) -> [core::arch::x86_64::__m512i; 16] {
+        crate::ntt::avx512_ntt::ntt_inverse_256_regs(
+            v, z_long, zb_long, z4, z4q, z5, z5q, z6, z6q, z7, z7q, last, last_b, scale, scale_b,
+        )
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[target_feature(enable = "avx512f")]
+    pub fn avx512_transpose_8x8_regs(
+        rows: [core::arch::x86_64::__m512i; 8],
+    ) -> [core::arch::x86_64::__m512i; 8] {
+        crate::sampling::parallel_transpose_8x8_regs(rows)
+    }
+
+    pub fn parallel_shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
+        crate::sampling::parallel_shake128_init_8_lanes(rho, nonces)
+    }
+
+    pub fn parallel_shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
+        crate::sampling::parallel_shake128_init_1_serial(rho, nonce)
+    }
 }
 
 #[cfg(test)]

@@ -31,6 +31,14 @@ THEOREMS = [
     "MlDsaAvx512.mul_splat_lane_spec",
     "MlDsaAvx512.butterfly_splat_lane_spec",
     "MlDsaAvx512.inv_butterfly_splat_lane_spec",
+    "MlDsaAvx512.transpose_8x8_regs_equiv_serial",
+    "MlDsaAvx512.shake128_init_8_lanes_spec",
+    "MlDsaAvx512.shake128_init_1_serial_spec",
+    "MlDsaAvx512.parallel_expand_a_8_equiv_serial",
+    "MlDsaAvx512.fwd_short_pair_equiv_scalar",
+    "MlDsaAvx512.inv_short_pair_equiv_scalar",
+    "MlDsaAvx512.avx512_ntt_256_equiv_scalar",
+    "MlDsaAvx512.avx512_ntt_inverse_256_equiv_scalar",
 ]
 
 
