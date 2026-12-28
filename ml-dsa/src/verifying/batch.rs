@@ -423,7 +423,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                     // `ntt_ptr` writes all 256 elements of `t1_i_hat`.
                     let t1_hat = unsafe {
                         let t1_slice = &mut *t1_2d.as_mut_ptr().cast::<[Elem; 256]>();
-                        crate::encode::decode_t1_poly_inline::<13>(
+                        crate::encode::decode_t1_poly_avx512::<13>(
                             &t1_enc[r * 320..(r + 1) * 320],
                             t1_slice,
                         );

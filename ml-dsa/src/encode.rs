@@ -268,6 +268,53 @@ pub(crate) fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Ele
     }
 }
 
+/// Whole-register AVX-512BW 10-bit `SimpleBitUnpack` for `t1`, fused with shift-left-`SHIFT`.
+///
+/// Unpacks 16 coefficients from 20 bytes per step and writes one 64-byte ZMM store directly,
+/// eliminating store-to-load forwarding stalls before the AVX-512 forward NTT.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[inline]
+#[allow(unsafe_code, reason = "enc.len() >= 320 and out has 256 Elems (1024 bytes)")]
+#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
+pub(crate) fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
+    use core::arch::x86_64::{
+        _mm_loadu_si128, _mm512_and_si512, _mm512_broadcast_i32x4, _mm512_inserti32x4,
+        _mm512_loadu_si512, _mm512_set1_epi32, _mm512_setr_epi32, _mm512_shuffle_epi8,
+        _mm512_slli_epi32, _mm512_srlv_epi32, _mm512_storeu_si512,
+    };
+    assert!(enc.len() >= 320);
+    // Lane 0..2 come from lo = enc[20*g..20*g+16]; lane 3 comes from hi = enc[20*g+4..20*g+20].
+    const SHUF: [i8; 64] = [
+        0, 1, -1, -1, 1, 2, -1, -1, 2, 3, -1, -1, 3, 4, -1, -1,
+        5, 6, -1, -1, 6, 7, -1, -1, 7, 8, -1, -1, 8, 9, -1, -1,
+        10, 11, -1, -1, 11, 12, -1, -1, 12, 13, -1, -1, 13, 14, -1, -1,
+        11, 12, -1, -1, 12, 13, -1, -1, 13, 14, -1, -1, 14, 15, -1, -1,
+    ];
+    // SAFETY: SHUF is 64 bytes.
+    let shuf = unsafe { _mm512_loadu_si512(SHUF.as_ptr().cast()) };
+    let rshift = _mm512_setr_epi32(0, 2, 4, 6, 0, 2, 4, 6, 0, 2, 4, 6, 0, 2, 4, 6);
+    let mask10 = _mm512_set1_epi32(0x3ff);
+    let mut g = 0usize;
+    while g < 16 {
+        // SAFETY: g < 16 => 20*g + 20 <= 320 <= enc.len(), and 16*g + 16 <= 256 == out.len().
+        unsafe {
+            let p = enc.as_ptr().add(20 * g);
+            let lo = _mm_loadu_si128(p.cast());
+            let hi = _mm_loadu_si128(p.add(4).cast());
+            let raw = _mm512_inserti32x4::<3>(_mm512_broadcast_i32x4(lo), hi);
+            let paired = _mm512_shuffle_epi8(raw, shuf);
+            let shifted = _mm512_and_si512(_mm512_srlv_epi32(paired, rshift), mask10);
+            let scaled = if SHIFT == 0 {
+                shifted
+            } else {
+                _mm512_slli_epi32::<SHIFT>(shifted)
+            };
+            _mm512_storeu_si512(out.as_mut_ptr().add(16 * g).cast(), scaled);
+        }
+        g += 1;
+    }
+}
+
 /// Fast vectorized 10-bit SimpleBitUnpack for t1, optionally fused with shift-left-13.
 #[inline(never)]
 pub(crate) fn decode_t1_poly<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
@@ -275,7 +322,7 @@ pub(crate) fn decode_t1_poly<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]
     if crate::ntt::has_avx512() {
         #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
         fn avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
-            decode_t1_poly_inline::<SHIFT>(enc, out);
+            decode_t1_poly_avx512::<SHIFT>(enc, out);
         }
         #[allow(unsafe_code)]
         // SAFETY: AVX-512 support was detected above.
