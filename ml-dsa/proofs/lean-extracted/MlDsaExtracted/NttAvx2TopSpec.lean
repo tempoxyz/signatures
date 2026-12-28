@@ -501,7 +501,7 @@ private theorem avx2_ntt_pair_spec
   set f7 := vcvioForwardStage 6 f6
   set f8 := vcvioForwardStage 7 f7
   -- 1. swap_halves
-  obtain ⟨a, b, hsw0, hsw0_eq⟩ := avx2_swap_halves_spec mi mi1
+  obtain ⟨a, b, hsw0, hsw0_eq⟩ := avx2_swap_halves_spec mi mi1 havx2
   have ha_bd : ∀ l : Fin 8, -(6 * Q_INT) < (vecLane a l).val ∧ (vecLane a l).val < 6 * Q_INT :=
     fin8_elim (by rw [hsw0_eq.1]; exact hmi_bd 0) (by rw [hsw0_eq.2.1]; exact hmi_bd 1)
       (by rw [hsw0_eq.2.2.1]; exact hmi_bd 2) (by rw [hsw0_eq.2.2.2.1]; exact hmi_bd 3)
@@ -577,7 +577,7 @@ private theorem avx2_ntt_pair_spec
       simpa only [f6, h1, h2, hz] using hv
     rw [hbf, hv']; rfl
   -- 3. swap_pairs
-  obtain ⟨a2, b2, hsp, hsp_eq⟩ := avx2_swap_pairs_spec a1 b1
+  obtain ⟨a2, b2, hsp, hsp_eq⟩ := avx2_swap_pairs_spec a1 b1 havx2
   have hq7 : 7 * Q_INT = 6 * Q_INT + Q_INT := by ring
   have ha2_bd : ∀ l : Fin 8, -(7 * Q_INT) < (vecLane a2 l).val ∧ (vecLane a2 l).val < 7 * Q_INT :=
     fin8_elim (by rw [hq7, hsp_eq.1]; exact ⟨(hbf1_spec 0).1, (hbf1_spec 0).2.1⟩)
@@ -658,7 +658,7 @@ private theorem avx2_ntt_pair_spec
       simpa only [f7, h1, h2, hz] using hv
     rw [hbf, hv']; rfl
   -- 5. split_lanes
-  obtain ⟨a4, b4, hsl, hsl_eq⟩ := avx2_split_lanes_spec a3 b3
+  obtain ⟨a4, b4, hsl, hsl_eq⟩ := avx2_split_lanes_spec a3 b3 havx2
   have hq8 : 8 * Q_INT = 7 * Q_INT + Q_INT := by ring
   have ha4_bd : ∀ l : Fin 8, -(8 * Q_INT) < (vecLane a4 l).val ∧ (vecLane a4 l).val < 8 * Q_INT :=
     fin8_elim (by rw [hq8, hsl_eq.1]; exact ⟨(hbf2_spec 0).1, (hbf2_spec 0).2.1⟩)
@@ -741,8 +741,8 @@ private theorem avx2_ntt_pair_spec
       simpa only [f8, h1, h2, hz] using hv
     rw [hbf, hv']
   -- 7. interleave_lanes + swap_halves
-  obtain ⟨a6, b6, hil, hil_eq⟩ := avx2_interleave_lanes_spec a5 b5
-  obtain ⟨a7, b7, hsw1, hsw1_eq⟩ := avx2_swap_halves_spec a6 b6
+  obtain ⟨a6, b6, hil, hil_eq⟩ := avx2_interleave_lanes_spec a5 b5 havx2
+  obtain ⟨a7, b7, hsw1, hsw1_eq⟩ := avx2_swap_halves_spec a6 b6 havx2
   have hq9 : 9 * Q_INT = 8 * Q_INT + Q_INT := by ring
   have ha7_bd : ∀ l : Fin 8, -(9 * Q_INT) < (vecLane a7 l).val ∧ (vecLane a7 l).val < 9 * Q_INT :=
     fin8_elim (by rw [hq9, hsw1_eq.1, hil_eq.1]; exact ⟨(hbf3_spec 0).1, (hbf3_spec 0).2.1⟩)

@@ -1,6 +1,9 @@
 /-
-Lane-level mathematical specification of the ML-DSA AVX-512 Shoup butterfly
-(`shoup_mul_avx512` + Cooley-Tukey add/sub over 16 signed 32-bit lanes).
+Lane-level mathematical specifications of the 4 live-linked RustCrypto ML-DSA AVX-512 kernels:
+  - `shoupMul` / `shoupButterfly` (`avx512_butterfly_splat`)
+  - `invShoupButterfly` (`avx512_inv_butterfly_splat`)
+  - `reduceLane` (`avx512_reduce`)
+  - `canonicalCenteredLane` (`avx512_canonical_centered`)
 Pure Lean 4 core (zero Mathlib dependency).
 -/
 namespace MldsaAvx512X86
@@ -8,8 +11,14 @@ namespace MldsaAvx512X86
 /-- ML-DSA field modulus Q = 2^23 - 2^13 + 1 = 8380417. -/
 def Q : Nat := 8380417
 
+/-- +Q as a 32-bit two's-complement word (`0x007fe001 = +8380417i32`). -/
+def posQ32 : BitVec 32 := BitVec.ofNat 32 0x007fe001
+
 /-- -Q as a 32-bit two's-complement word (`0xff801fff = -8380417i32`). -/
 def negQ32 : BitVec 32 := BitVec.ofNat 32 0xff801fff
+
+/-- `1 << 22 = 4194304` as a 32-bit word (`0x00400000`). -/
+def half23 : BitVec 32 := BitVec.ofNat 32 0x00400000
 
 /-- Single-lane 32-bit signed Shoup multiplication:
     `q = hi32(sext64(b) * sext64(zbar))`, `t = b * z - q * Q (mod 2^32)`. -/
@@ -22,6 +31,21 @@ def shoupMul (b z zbar : BitVec 32) : BitVec 32 :=
 def shoupButterfly (a b z zbar : BitVec 32) : BitVec 32 × BitVec 32 :=
   let t := shoupMul b z zbar
   (a + t, a - t)
+
+/-- Single-lane Gentleman-Sande inverse Shoup butterfly: `(a + b, shoupMul (a - b) z zbar)` mod `2^32`. -/
+def invShoupButterfly (a b z zbar : BitVec 32) : BitVec 32 × BitVec 32 :=
+  (a + b, shoupMul (a - b) z zbar)
+
+/-- Single-lane signed Barrett-like reduction matching `ml-dsa::ntt::avx512::reduce`:
+    `t = (a + 2^22) >>_s 23`, `out = a - t * Q (mod 2^32)`. -/
+def reduceLane (a : BitVec 32) : BitVec 32 :=
+  let t : BitVec 32 := BitVec.sshiftRight (a + half23) 23
+  a + t * negQ32
+
+/-- Single-lane centered canonicalization `(-q, q) -> [0, q)` matching
+    `ml-dsa::ntt::avx512::canonical_centered`. -/
+def canonicalCenteredLane (a : BitVec 32) : BitVec 32 :=
+  if a.toInt < 0 then a + posQ32 else a
 
 private theorem bv32_toNat_mod_eq_toInt_mod (x : BitVec 32) :
     (x.toNat : Int) % (2 ^ 32 : Int) = x.toInt % (2 ^ 32 : Int) := by
@@ -88,5 +112,26 @@ theorem shoupMul_int_eq (b z zbar : BitVec 32) :
   rw [hadd_mul, Int.add_emod, Int.mul_emod (b.toNat : Int), Int.mul_emod _ (negQ32.toNat : Int),
       bv32_toNat_mod_eq_toInt_mod b, bv32_toNat_mod_eq_toInt_mod z, shoup_q_mod32 b zbar, negQ32_toInt_mod]
   rw [← Int.mul_emod, ← Int.mul_emod, ← Int.add_emod, Int.mul_neg, ← Int.sub_eq_add_neg]
+
+/-- Range and congruence of `canonicalCenteredLane`: maps `(-Q, Q)` into `[0, Q)` preserving
+    residue modulo `Q`. -/
+theorem canonicalCenteredLane_spec (a : BitVec 32) (hlo : -(Q : Int) < a.toInt) (hhi : a.toInt < (Q : Int)) :
+    0 ≤ (canonicalCenteredLane a).toInt ∧
+    (canonicalCenteredLane a).toInt < (Q : Int) ∧
+    (canonicalCenteredLane a).toInt % (Q : Int) = a.toInt % (Q : Int) := by
+  unfold canonicalCenteredLane
+  split
+  · rename_i hneg
+    have hposQ : posQ32.toInt = (Q : Int) := by decide
+    have hadd : (a + posQ32).toInt = a.toInt + (Q : Int) := by
+      rw [BitVec.toInt_add, hposQ]
+      unfold Int.bmod Q at *
+      dsimp only
+      split <;> omega
+    rw [hadd]
+    refine ⟨by omega, by omega, ?_⟩
+    exact Int.add_emod_right a.toInt (Q : Int)
+  · rename_i hnn
+    refine ⟨by omega, hhi, rfl⟩
 
 end MldsaAvx512X86

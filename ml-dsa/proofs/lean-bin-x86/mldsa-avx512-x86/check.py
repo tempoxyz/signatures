@@ -1,20 +1,40 @@
 #!/usr/bin/env python3
-"""Fail-closed check of the ML-DSA AVX-512 Shoup butterfly x86-64 EVEX binary & CT trace proof.
+"""Fail-closed check of the 4 live-linked ML-DSA AVX-512 x86-64 EVEX binary & CT trace proofs.
 
     python3 -I -B check.py
 
-1. Verifies the compiled ELF symbol `mldsa_shoup_butterfly_avx512` (111 bytes at 0x201250)
-   and .rodata constants (0x2001b8..-Q, 0x2001c0..0xFFFFFFFF00000000) match MldsaAvx512X86/Code.lean;
-2. Runs `lake build` and audits `#print axioms` for every headline theorem (strictly standard axioms);
-3. Scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom).
+1. Verifies all 4 compiled ELF symbols in `mldsa-avx512-fixture` (linked directly against
+   `ml-dsa` with `features = ["proof-harness"]`) and the 24-byte .rodata constant block
+   at 0x200158 match MldsaAvx512X86/Code.lean byte-for-byte:
+     - mldsa_canonical_centered_avx512 (36B  @ 0x201260)
+     - mldsa_inv_butterfly_avx512      (111B @ 0x201290)
+     - mldsa_reduce_avx512             (49B  @ 0x201300)
+     - mldsa_shoup_butterfly_avx512    (111B @ 0x201340)
+2. Scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
+3. Runs `lake build`;
+4. Audits `#print axioms` for all 10 headline theorems (strictly standard axioms).
 """
 import hashlib, os, re, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HEADLINE = [
     'MldsaAvx512X86.shoupMul_int_eq',
+    'MldsaAvx512X86.canonicalCenteredLane_spec',
     'MldsaAvx512X86.mldsa_shoup_butterfly_avx512_correct',
+    'MldsaAvx512X86.mldsa_inv_butterfly_avx512_correct',
+    'MldsaAvx512X86.mldsa_reduce_avx512_correct',
+    'MldsaAvx512X86.mldsa_canonical_centered_avx512_correct',
     'MldsaAvx512X86.mldsa_shoup_butterfly_avx512_ct_trace',
+    'MldsaAvx512X86.mldsa_inv_butterfly_avx512_ct_trace',
+    'MldsaAvx512X86.mldsa_reduce_avx512_ct_trace',
+    'MldsaAvx512X86.mldsa_canonical_centered_avx512_ct_trace',
+]
+SECTIONS = [
+    ('codeCan', 0x201260, 36),
+    ('codeInv', 0x201290, 111),
+    ('codeRed', 0x201300, 49),
+    ('code',    0x201340, 111),
+    ('roBytes', 0x200158, 24),
 ]
 ALLOWED_AXIOMS = {'propext', 'Quot.sound', 'Classical.choice'}
 FORBIDDEN = re.compile(
@@ -35,7 +55,6 @@ def run(cmd, **kw):
     return subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True, **kw)
 
 def main():
-    # 1. Verify ELF .text (111B @ 0x201250) and .rodata (16B @ 0x2001b8) match Code.lean byte-for-byte
     elf = os.path.join(HERE, 'fixture', 'target', 'x86_64-unknown-linux-gnu', 'release', 'mldsa-avx512-fixture')
     code_lean = os.path.join(HERE, 'MldsaAvx512X86', 'Code.lean')
     if os.path.exists(elf) and os.path.exists(code_lean):
@@ -54,13 +73,16 @@ def main():
                 if p_type == 1 and p_vaddr <= vaddr and vaddr + length <= p_vaddr + p_filesz:
                     return elf_data[p_offset + (vaddr - p_vaddr):p_offset + (vaddr - p_vaddr) + length]
             raise ValueError(f'vaddr {hex(vaddr)} not mapped')
-        ok_bytes = (extract_elf(0x201250, 111) == parse_bytes('code') and extract_elf(0x2001B8, 16) == parse_bytes('roBytes'))
+        mismatches = []
+        for name, va, n in SECTIONS:
+            if extract_elf(va, n) != parse_bytes(name):
+                mismatches.append(name)
         h = hashlib.sha256(elf_data).hexdigest()
-        step('ELF vs Code.lean byte-for-byte', ok_bytes, f'text=111B rodata=16B sha256={h[:16]}...')
+        step('ELF vs Code.lean byte-for-byte', not mismatches,
+             f'4 text symbols (307B) + rodata (24B) exact match; sha256={h[:16]}...' if not mismatches else f'mismatch: {mismatches}')
     else:
         step('ELF vs Code.lean byte-for-byte', False, f'missing {elf} or {code_lean}')
 
-    # 2. Scan Lean sources for forbidden tokens
     bad = []
     for root, _, files in os.walk(os.path.join(HERE, 'MldsaAvx512X86')):
         for fn in sorted(files):
@@ -69,13 +91,11 @@ def main():
                 m = FORBIDDEN.search(open(p).read())
                 if m:
                     bad.append(f'{fn}:{m.group(0)}')
-    step('forbidden token scan', not bad, ', '.join(bad) if bad else 'clean')
+    step('forbidden token scan', not bad, ', '.join(bad) if bad else 'clean (8 files)')
 
-    # 3. lake build
     r = run(['lake', 'build'])
     step('lake build', r.returncode == 0, r.stderr.strip().splitlines()[-1] if r.returncode else 'ok')
 
-    # 4. Axiom audit
     script = 'import MldsaAvx512X86\n' + '\n'.join(f'#print axioms {t}' for t in HEADLINE) + '\n'
     r = run(['lake', 'env', 'lean', '--stdin'], input=script)
     ok_ax = (r.returncode == 0)
@@ -92,8 +112,8 @@ def main():
                 ok_ax = False
                 details.append(f'{t}:EXTRA({extra})')
             else:
-                details.append(f'{t}:{sorted(axs)}')
-    step('axiom audit', ok_ax, '; '.join(details))
+                details.append(f'{t.split(".")[-1]}:{sorted(axs)}')
+    step('axiom audit', ok_ax, f'{len(HEADLINE)}/10 standard axioms only' if ok_ax else '; '.join(details))
 
     sys.exit(1 if failures else 0)
 

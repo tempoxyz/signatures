@@ -87,9 +87,9 @@ theorem avx2_butterfly_spec (a b : M256) (f : ml_dsa.ntt.avx2.Factor) (B : Int)
           ((vecLane a l).val : MLDSA.Coeff) -
             ((vecLane b l).val : MLDSA.Coeff) * ((vecLane f.zeta l).val : MLDSA.Coeff) * R_ZMOD⁻¹ := by
   unfold ml_dsa.ntt.avx2.butterfly
-  obtain ⟨t, ht, ht_l⟩ := avx2_multiply_spec b f havx hf
+  obtain ⟨t, ht, ht_l⟩ := avx2_multiply_spec b f havx havx2 hf
   obtain ⟨a', ha', ha'_l⟩ := mm256_add_epi32_spec a t havx2
-  obtain ⟨b', hb', hb'_l⟩ := mm256_sub_epi32_spec a t
+  obtain ⟨b', hb', hb'_l⟩ := mm256_sub_epi32_spec a t havx2
   rw [ht, bind_ok, ha', bind_ok, hb', bind_ok]
   refine ⟨a', b', rfl, fun l => ?_⟩
   have htl := ht_l l
@@ -122,8 +122,8 @@ theorem avx2_inverse_butterfly_spec (a b : M256) (f : ml_dsa.ntt.avx2.Factor) (B
             ((vecLane f.zeta l).val : MLDSA.Coeff) * R_ZMOD⁻¹ := by
   unfold ml_dsa.ntt.avx2.inverse_butterfly
   obtain ⟨a', ha', ha'_l⟩ := mm256_add_epi32_spec a b havx2
-  obtain ⟨d, hd, hd_l⟩ := mm256_sub_epi32_spec a b
-  obtain ⟨b', hb', hb'_l⟩ := avx2_multiply_spec d f havx hf
+  obtain ⟨d, hd, hd_l⟩ := mm256_sub_epi32_spec a b havx2
+  obtain ⟨b', hb', hb'_l⟩ := avx2_multiply_spec d f havx havx2 hf
   rw [ha', bind_ok, hd, bind_ok, hb', bind_ok]
   refine ⟨a', b', rfl, fun l => ?_⟩
   have hal := ha l
@@ -185,7 +185,7 @@ private theorem vecLane_ofLanes64 (v0 v1 v2 v3 : M256) (k0 k1 k2 k3 : Fin 4) :
          hev 2 v2 k2 (h64 2), hod 2 v2 k2 (h64 2),
          hev 3 v3 k3 (h64 3), hod 3 v3 k3 (h64 3)⟩
 
-theorem avx2_swap_halves_spec (a b : M256) :
+theorem avx2_swap_halves_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r0 r1 : M256, ml_dsa.ntt.avx2.swap_halves a b = ok (r0, r1) ∧
       vecLane r0 0 = vecLane a 0 ∧ vecLane r0 1 = vecLane a 1 ∧
       vecLane r0 2 = vecLane a 2 ∧ vecLane r0 3 = vecLane a 3 ∧
@@ -198,14 +198,14 @@ theorem avx2_swap_halves_spec (a b : M256) :
   unfold ml_dsa.ntt.avx2.swap_halves
     core.core_arch.x86.avx2._mm256_permute2x128_si256
     core.core_arch.x86.avx2._mm256_permute2x128_si256_1
-  simp only [bind_ok]
+  simp only [TargetFeature.require, TargetFeature.hasAllNames, havx2, List.all_cons, List.all_nil, Bool.and_true, ↓reduceIte, bind_ok]
   refine ⟨_, _, rfl, ?_⟩
   have h0 := vecLane_ofLanes64 a a b b 0 1 0 1
   have h1 := vecLane_ofLanes64 a a b b 2 3 2 3
   exact ⟨h0.1, h0.2.1, h0.2.2.1, h0.2.2.2.1, h0.2.2.2.2.1, h0.2.2.2.2.2.1, h0.2.2.2.2.2.2.1, h0.2.2.2.2.2.2.2,
          h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2.1, h1.2.2.2.2.2.2.2⟩
 
-theorem avx2_swap_pairs_spec (a b : M256) :
+theorem avx2_swap_pairs_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r0 r1 : M256, ml_dsa.ntt.avx2.swap_pairs a b = ok (r0, r1) ∧
       vecLane r0 0 = vecLane a 0 ∧ vecLane r0 1 = vecLane a 1 ∧
       vecLane r0 2 = vecLane b 0 ∧ vecLane r0 3 = vecLane b 1 ∧
@@ -218,14 +218,14 @@ theorem avx2_swap_pairs_spec (a b : M256) :
   unfold ml_dsa.ntt.avx2.swap_pairs
     core.core_arch.x86.avx2._mm256_unpacklo_epi64
     core.core_arch.x86.avx2._mm256_unpackhi_epi64
-  simp only [bind_ok]
+  simp only [TargetFeature.require, TargetFeature.hasAllNames, havx2, List.all_cons, List.all_nil, Bool.and_true, ↓reduceIte, bind_ok]
   refine ⟨_, _, rfl, ?_⟩
   have h0 := vecLane_ofLanes64 a b a b 0 0 2 2
   have h1 := vecLane_ofLanes64 a b a b 1 1 3 3
   exact ⟨h0.1, h0.2.1, h0.2.2.1, h0.2.2.2.1, h0.2.2.2.2.1, h0.2.2.2.2.2.1, h0.2.2.2.2.2.2.1, h0.2.2.2.2.2.2.2,
          h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2.1, h1.2.2.2.2.2.2.2⟩
 
-theorem avx2_interleave_lanes_spec (a b : M256) :
+theorem avx2_interleave_lanes_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r0 r1 : M256, ml_dsa.ntt.avx2.interleave_lanes a b = ok (r0, r1) ∧
       vecLane r0 0 = vecLane a 0 ∧ vecLane r0 1 = vecLane b 0 ∧
       vecLane r0 2 = vecLane a 1 ∧ vecLane r0 3 = vecLane b 1 ∧
@@ -238,7 +238,7 @@ theorem avx2_interleave_lanes_spec (a b : M256) :
   unfold ml_dsa.ntt.avx2.interleave_lanes
     core.core_arch.x86.avx2._mm256_unpacklo_epi32
     core.core_arch.x86.avx2._mm256_unpackhi_epi32
-  simp only [bind_ok]
+  simp only [TargetFeature.require, TargetFeature.hasAllNames, havx2, List.all_cons, List.all_nil, Bool.and_true, ↓reduceIte, bind_ok]
   refine ⟨_, _, rfl, ?_⟩
   have h0 := vecLane_ofLanes32 (getLane32 a.bits 0) (getLane32 b.bits 0)
     (getLane32 a.bits 1) (getLane32 b.bits 1) (getLane32 a.bits 4) (getLane32 b.bits 4)
@@ -249,7 +249,7 @@ theorem avx2_interleave_lanes_spec (a b : M256) :
   exact ⟨h0.1, h0.2.1, h0.2.2.1, h0.2.2.2.1, h0.2.2.2.2.1, h0.2.2.2.2.2.1, h0.2.2.2.2.2.2.1, h0.2.2.2.2.2.2.2,
          h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2.1, h1.2.2.2.2.2.2.2⟩
 
-theorem avx2_split_lanes_spec (a b : M256) :
+theorem avx2_split_lanes_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r0 r1 : M256, ml_dsa.ntt.avx2.split_lanes a b = ok (r0, r1) ∧
       vecLane r0 0 = vecLane a 0 ∧ vecLane r0 1 = vecLane b 0 ∧
       vecLane r0 2 = vecLane a 2 ∧ vecLane r0 3 = vecLane b 2 ∧
@@ -260,15 +260,15 @@ theorem avx2_split_lanes_spec (a b : M256) :
       vecLane r1 4 = vecLane a 5 ∧ vecLane r1 5 = vecLane b 5 ∧
       vecLane r1 6 = vecLane a 7 ∧ vecLane r1 7 = vecLane b 7 := by
   unfold ml_dsa.ntt.avx2.split_lanes
-  obtain ⟨m0, m1, hmid, hm⟩ := avx2_interleave_lanes_spec a b
+  obtain ⟨m0, m1, hmid, hm⟩ := avx2_interleave_lanes_spec a b havx2
   unfold ml_dsa.ntt.avx2.interleave_lanes at hmid
-  obtain ⟨r0, r1, hsp, hr⟩ := avx2_swap_pairs_spec m0 m1
+  obtain ⟨r0, r1, hsp, hr⟩ := avx2_swap_pairs_spec m0 m1 havx2
   have hrun : (do
       let mi ← core.core_arch.x86.avx2._mm256_unpacklo_epi32 a b
       let mi1 ← core.core_arch.x86.avx2._mm256_unpackhi_epi32 a b
       ml_dsa.ntt.avx2.swap_pairs mi mi1) = ok (r0, r1) := by
     unfold core.core_arch.x86.avx2._mm256_unpacklo_epi32 core.core_arch.x86.avx2._mm256_unpackhi_epi32 at hmid ⊢
-    simp only [bind_ok, Result.ok.injEq, Prod.mk.injEq] at hmid ⊢
+    simp only [TargetFeature.require, TargetFeature.hasAllNames, havx2, List.all_cons, List.all_nil, Bool.and_true, ↓reduceIte, bind_ok, Result.ok.injEq, Prod.mk.injEq] at hmid ⊢
     rw [hmid.1, hmid.2]; exact hsp
   refine ⟨r0, r1, hrun, ?_⟩
   rcases hm with ⟨hm00, hm01, hm02, hm03, hm04, hm05, hm06, hm07,

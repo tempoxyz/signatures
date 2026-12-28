@@ -92,8 +92,8 @@ def main():
     code_src = open(CODE_LEAN, "r", encoding="utf-8").read()
     lean_code = parse_lean_byte_list(code_src, "code")
     lean_ro = parse_lean_byte_list(code_src, "roBytes")
-    elf_code = extract_elf_bytes(elf_data, 0x201250, 111)
-    elf_ro = extract_elf_bytes(elf_data, 0x2001B8, 16)
+    elf_code = extract_elf_bytes(elf_data, 0x201340, 111)
+    elf_ro = extract_elf_bytes(elf_data, 0x200158, 24)
     step(
         "ELF vs Code.lean",
         elf_code == lean_code and elf_ro == lean_ro,

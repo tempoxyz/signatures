@@ -192,10 +192,10 @@ theorem mm256_add_epi32_spec (a b : M256) (havx2 : target_feature_enabled "avx2"
   unfold CoreArch.Raw.X86.mm256_add_epi32
   rw [CoreArch.Raw.getLane_packLanes _ i.val i.isLt (by omega)]
 
-theorem mm256_sub_epi32_spec (a b : M256) :
+theorem mm256_sub_epi32_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, core.core_arch.x86.avx2._mm256_sub_epi32 a b = ok r ∧
       ∀ i : Fin 8, (vecLane r i).bv = (vecLane a i).bv - (vecLane b i).bv := by
-  refine ⟨_, rfl, fun i => ?_⟩
+  refine ⟨_, by simp [core.core_arch.x86.avx2._mm256_sub_epi32, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun i => ?_⟩
   change getLane32 (ofLanes32 _ _ _ _ _ _ _ _) i.val = _
   rw [getLane32_ofLanes32]
   fin_cases i <;> rfl
@@ -213,10 +213,10 @@ private theorem mm256_add_epi64_spec (a b : M256) (havx2 : target_feature_enable
   unfold CoreArch.Raw.X86.mm256_add_epi64
   rw [CoreArch.Raw.getLane_packLanes _ i.val i.isLt (by omega)]
 
-private theorem mm256_sub_epi64_spec (a b : M256) :
+private theorem mm256_sub_epi64_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, core.core_arch.x86.avx2._mm256_sub_epi64 a b = ok r ∧
       ∀ i : Fin 4, (vecLane64 r i).bv = (vecLane64 a i).bv - (vecLane64 b i).bv := by
-  refine ⟨_, rfl, fun i => ?_⟩
+  refine ⟨_, by simp [core.core_arch.x86.avx2._mm256_sub_epi64, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun i => ?_⟩
   change getLane64 (ofLanes64 _ _ _ _) i.val = _
   rw [getLane64_ofLanes64]
   fin_cases i <;> rfl
@@ -232,21 +232,21 @@ private theorem mm256_and_si256_spec (a b : M256) (havx2 : target_feature_enable
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
   simp [getLane32, BitVec.getLsbD_setWidth, hbit]
 
-private theorem mm256_mul_epi32_spec (a b : M256) :
+private theorem mm256_mul_epi32_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, core.core_arch.x86.avx2._mm256_mul_epi32 a b = ok r ∧
       ∀ k : Fin 4, (vecLane64 r k).bv =
         BitVec.signExtend 64 (vecLane a ⟨2 * k.val, by omega⟩).bv *
         BitVec.signExtend 64 (vecLane b ⟨2 * k.val, by omega⟩).bv := by
-  refine ⟨_, rfl, fun k => ?_⟩
+  refine ⟨_, by simp [core.core_arch.x86.avx2._mm256_mul_epi32, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun k => ?_⟩
   change getLane64 (ofLanes64 _ _ _ _) k.val = _
   rw [getLane64_ofLanes64]
   fin_cases k <;> rfl
 
-private theorem mm256_srli_epi64_32_spec (a : M256) :
+private theorem mm256_srli_epi64_32_spec (a : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, Aeneas.Std.Mono.mm256_srli_epi64_32 a = ok r ∧
       (∀ k : Fin 4, (vecLane r ⟨2 * k.val, by omega⟩).bv = (vecLane a ⟨2 * k.val + 1, by omega⟩).bv) ∧
       (∀ k : Fin 4, (vecLane64 r k).bv = (vecLane64 a k).bv >>> 32) := by
-  refine ⟨_, rfl, ?_, ?_⟩
+  refine ⟨_, by simp [Aeneas.Std.Mono.mm256_srli_epi64_32, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, ?_, ?_⟩
   · intro k
     change getLane32 (ofLanes64 (getLane64 a.bits 0 >>> 32) (getLane64 a.bits 1 >>> 32)
       (getLane64 a.bits 2 >>> 32) (getLane64 a.bits 3 >>> 32)) (2 * k.val) = getLane32 a.bits (2 * k.val + 1)
@@ -262,11 +262,11 @@ private theorem mm256_srli_epi64_32_spec (a : M256) :
     rw [getLane64_ofLanes64]
     fin_cases k <;> rfl
 
-private theorem mm256_blend_epi32_spec (a b : M256) :
+private theorem mm256_blend_epi32_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, core.core_arch.x86.avx2._mm256_blend_epi32 a b = ok r ∧
       (∀ k : Fin 4, vecLane r ⟨2 * k.val, by omega⟩ = vecLane a ⟨2 * k.val, by omega⟩) ∧
       (∀ k : Fin 4, vecLane r ⟨2 * k.val + 1, by omega⟩ = vecLane b ⟨2 * k.val + 1, by omega⟩) := by
-  refine ⟨_, rfl, ?_, ?_⟩
+  refine ⟨_, by simp [core.core_arch.x86.avx2._mm256_blend_epi32, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, ?_, ?_⟩
   · intro k; apply iscalar_eq_of_bv
     change getLane32 (ofLanes32 _ _ _ _ _ _ _ _) (2 * k.val) = getLane32 a.bits (2 * k.val)
     rw [getLane32_ofLanes32 (i := ⟨2 * k.val, by omega⟩)]
@@ -276,34 +276,34 @@ private theorem mm256_blend_epi32_spec (a b : M256) :
     rw [getLane32_ofLanes32 (i := ⟨2 * k.val + 1, by omega⟩)]
     fin_cases k <;> rfl
 
-private theorem mm256_srai_epi32_31_spec (a : M256) :
+private theorem mm256_srai_epi32_31_spec (a : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, core.core_arch.x86.avx2._mm256_srai_epi32 a = ok r ∧
       ∀ i : Fin 8, (vecLane r i).bv = BitVec.sshiftRight (vecLane a i).bv 31 := by
-  refine ⟨_, rfl, fun i => ?_⟩
+  refine ⟨_, by simp [core.core_arch.x86.avx2._mm256_srai_epi32, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun i => ?_⟩
   change getLane32 (ofLanes32 _ _ _ _ _ _ _ _) i.val = _
   rw [getLane32_ofLanes32]
   fin_cases i <;> rfl
 
-private theorem mm256_srai_epi32_23_spec (a : M256) :
+private theorem mm256_srai_epi32_23_spec (a : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, core.core_arch.x86.avx2._mm256_srai_epi32_1 a = ok r ∧
       ∀ i : Fin 8, (vecLane r i).bv = BitVec.sshiftRight (vecLane a i).bv 23 := by
-  refine ⟨_, rfl, fun i => ?_⟩
+  refine ⟨_, by simp [core.core_arch.x86.avx2._mm256_srai_epi32_1, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun i => ?_⟩
   change getLane32 (ofLanes32 _ _ _ _ _ _ _ _) i.val = _
   rw [getLane32_ofLanes32]
   fin_cases i <;> rfl
 
-private theorem mm256_slli_epi32_23_spec (a : M256) :
+private theorem mm256_slli_epi32_23_spec (a : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, Aeneas.Std.Mono.mm256_slli_epi32_23 a = ok r ∧
       ∀ i : Fin 8, (vecLane r i).bv = (vecLane a i).bv <<< 23 := by
-  refine ⟨_, rfl, fun i => ?_⟩
+  refine ⟨_, by simp [Aeneas.Std.Mono.mm256_slli_epi32_23, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun i => ?_⟩
   change getLane32 (ofLanes32 _ _ _ _ _ _ _ _) i.val = _
   rw [getLane32_ofLanes32]
   fin_cases i <;> rfl
 
-private theorem mm256_slli_epi32_13_spec (a : M256) :
+private theorem mm256_slli_epi32_13_spec (a : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ r : M256, Aeneas.Std.Mono.mm256_slli_epi32_13 a = ok r ∧
       ∀ i : Fin 8, (vecLane r i).bv = (vecLane a i).bv <<< 13 := by
-  refine ⟨_, rfl, fun i => ?_⟩
+  refine ⟨_, by simp [Aeneas.Std.Mono.mm256_slli_epi32_13, TargetFeature.require, TargetFeature.hasAllNames, havx2]; rfl, fun i => ?_⟩
   change getLane32 (ofLanes32 _ _ _ _ _ _ _ _) i.val = _
   rw [getLane32_ofLanes32]
   fin_cases i <;> rfl
@@ -550,6 +550,7 @@ private theorem avx2_mont_lane_math (t : BitVec 64)
 
 theorem avx2_montgomery_reduce_spec (even odd : M256)
     (havx : target_feature_enabled "avx" = true)
+    (havx2 : target_feature_enabled "avx2" = true)
     (heven : ∀ k : Fin 4, -(2 ^ 31 * Q_INT) < (vecLane64 even k).val ∧ (vecLane64 even k).val < 2 ^ 31 * Q_INT)
     (hodd : ∀ k : Fin 4, -(2 ^ 31 * Q_INT) < (vecLane64 odd k).val ∧ (vecLane64 odd k).val < 2 ^ 31 * Q_INT) :
     ∃ r : M256, ml_dsa.ntt.avx2.montgomery_reduce even odd = ok r ∧
@@ -566,14 +567,14 @@ theorem avx2_montgomery_reduce_spec (even odd : M256)
   obtain ⟨qvec, hqvec, hqvec_l⟩ := mm256_set1_epi32_spec 8380417#i32 havx
   obtain ⟨qinv_vec, hqinv, hqinv_l⟩ := mm256_set1_epi32_spec ml_dsa.ntt.avx2.QINV havx
   rw [hqvec, bind_ok, hqinv, bind_ok]
-  obtain ⟨e1, he1, he1_l⟩ := mm256_mul_epi32_spec even qinv_vec
-  obtain ⟨e2, he2, he2_l⟩ := mm256_mul_epi32_spec e1 qvec
-  obtain ⟨e3, he3, he3_l⟩ := mm256_sub_epi64_spec even e2
-  obtain ⟨e4, he4, he4_even, _⟩ := mm256_srli_epi64_32_spec e3
-  obtain ⟨o1, ho1, ho1_l⟩ := mm256_mul_epi32_spec odd qinv_vec
-  obtain ⟨o2, ho2, ho2_l⟩ := mm256_mul_epi32_spec o1 qvec
-  obtain ⟨o3, ho3, ho3_l⟩ := mm256_sub_epi64_spec odd o2
-  obtain ⟨r, hr, hr_even, hr_odd⟩ := mm256_blend_epi32_spec e4 o3
+  obtain ⟨e1, he1, he1_l⟩ := mm256_mul_epi32_spec even qinv_vec havx2
+  obtain ⟨e2, he2, he2_l⟩ := mm256_mul_epi32_spec e1 qvec havx2
+  obtain ⟨e3, he3, he3_l⟩ := mm256_sub_epi64_spec even e2 havx2
+  obtain ⟨e4, he4, he4_even, _⟩ := mm256_srli_epi64_32_spec e3 havx2
+  obtain ⟨o1, ho1, ho1_l⟩ := mm256_mul_epi32_spec odd qinv_vec havx2
+  obtain ⟨o2, ho2, ho2_l⟩ := mm256_mul_epi32_spec o1 qvec havx2
+  obtain ⟨o3, ho3, ho3_l⟩ := mm256_sub_epi64_spec odd o2 havx2
+  obtain ⟨r, hr, hr_even, hr_odd⟩ := mm256_blend_epi32_spec e4 o3 havx2
   have hcl_e : ml_dsa.ntt.avx2.montgomery_reduce.closure.Insts.CoreOpsFunctionFnTuple__m256i.call
       (qinv_vec, qvec) even = ok e3 := by
     unfold ml_dsa.ntt.avx2.montgomery_reduce.closure.Insts.CoreOpsFunctionFnTuple__m256i.call
@@ -624,7 +625,7 @@ theorem avx2_montgomery_reduce_spec (even odd : M256)
       iscalar_eq_of_bv hlane
     rw [hrv, ho3_eq]; exact hm
 
-theorem avx2_widening_multiply_spec (a b : M256) :
+theorem avx2_widening_multiply_spec (a b : M256) (havx2 : target_feature_enabled "avx2" = true) :
     ∃ even odd : M256, ml_dsa.ntt.avx2.widening_multiply a b = ok (even, odd) ∧
       (∀ k : Fin 4,
         (vecLane64 even k).val =
@@ -633,10 +634,10 @@ theorem avx2_widening_multiply_spec (a b : M256) :
         (vecLane64 odd k).val =
           (vecLane a ⟨2 * k.val + 1, by omega⟩).val * (vecLane b ⟨2 * k.val + 1, by omega⟩).val) := by
   unfold ml_dsa.ntt.avx2.widening_multiply
-  obtain ⟨e, he, he_l⟩ := mm256_mul_epi32_spec a b
-  obtain ⟨a', ha', ha'_even, _⟩ := mm256_srli_epi64_32_spec a
-  obtain ⟨b', hb', hb'_even, _⟩ := mm256_srli_epi64_32_spec b
-  obtain ⟨o, ho, ho_l⟩ := mm256_mul_epi32_spec a' b'
+  obtain ⟨e, he, he_l⟩ := mm256_mul_epi32_spec a b havx2
+  obtain ⟨a', ha', ha'_even, _⟩ := mm256_srli_epi64_32_spec a havx2
+  obtain ⟨b', hb', hb'_even, _⟩ := mm256_srli_epi64_32_spec b havx2
+  obtain ⟨o, ho, ho_l⟩ := mm256_mul_epi32_spec a' b' havx2
   simp only [he, ha', hb', ho, bind_ok]
   have hmul64 := toInt_mul_signExtend_32
   refine ⟨e, o, rfl, ?_, ?_⟩
@@ -658,6 +659,7 @@ theorem avx2_factor_splat_spec (zeta : I32) (havx : target_feature_enabled "avx"
 
 theorem avx2_multiply_spec (a : M256) (f : ml_dsa.ntt.avx2.Factor)
     (havx : target_feature_enabled "avx" = true)
+    (havx2 : target_feature_enabled "avx2" = true)
     (hf : ∀ l : Fin 8,
       -4190208 ≤ (vecLane f.zeta l).val ∧ (vecLane f.zeta l).val ≤ 4190208 ∧
       (vecLane f.zeta_qinv l).bv = (vecLane f.zeta l).bv * QINV_I32.bv) :
@@ -671,19 +673,19 @@ theorem avx2_multiply_spec (a : M256) (f : ml_dsa.ntt.avx2.Factor)
   rw [avx2_q_spec, bind_ok]
   obtain ⟨qvec, hqvec, hqvec_l⟩ := mm256_set1_epi32_spec 8380417#i32 havx
   rw [hqvec, bind_ok]
-  obtain ⟨et, het, het_l⟩ := mm256_mul_epi32_spec a f.zeta_qinv
-  obtain ⟨em, hem, hem_l⟩ := mm256_mul_epi32_spec a f.zeta
-  obtain ⟨emq, hemq, hemq_l⟩ := mm256_mul_epi32_spec et qvec
-  obtain ⟨ediff, hediff, hediff_l⟩ := mm256_sub_epi64_spec em emq
-  obtain ⟨a', ha', ha'_even, _⟩ := mm256_srli_epi64_32_spec a
-  obtain ⟨z', hz', hz'_even, _⟩ := mm256_srli_epi64_32_spec f.zeta
-  obtain ⟨zq', hzq', hzq'_even, _⟩ := mm256_srli_epi64_32_spec f.zeta_qinv
-  obtain ⟨ot, hot, hot_l⟩ := mm256_mul_epi32_spec a' zq'
-  obtain ⟨om, hom, hom_l⟩ := mm256_mul_epi32_spec a' z'
-  obtain ⟨omq, homq, homq_l⟩ := mm256_mul_epi32_spec ot qvec
-  obtain ⟨odiff, hodiff, hodiff_l⟩ := mm256_sub_epi64_spec om omq
-  obtain ⟨esh, hesh, hesh_even, _⟩ := mm256_srli_epi64_32_spec ediff
-  obtain ⟨r, hr, hr_even, hr_odd⟩ := mm256_blend_epi32_spec esh odiff
+  obtain ⟨et, het, het_l⟩ := mm256_mul_epi32_spec a f.zeta_qinv havx2
+  obtain ⟨em, hem, hem_l⟩ := mm256_mul_epi32_spec a f.zeta havx2
+  obtain ⟨emq, hemq, hemq_l⟩ := mm256_mul_epi32_spec et qvec havx2
+  obtain ⟨ediff, hediff, hediff_l⟩ := mm256_sub_epi64_spec em emq havx2
+  obtain ⟨a', ha', ha'_even, _⟩ := mm256_srli_epi64_32_spec a havx2
+  obtain ⟨z', hz', hz'_even, _⟩ := mm256_srli_epi64_32_spec f.zeta havx2
+  obtain ⟨zq', hzq', hzq'_even, _⟩ := mm256_srli_epi64_32_spec f.zeta_qinv havx2
+  obtain ⟨ot, hot, hot_l⟩ := mm256_mul_epi32_spec a' zq' havx2
+  obtain ⟨om, hom, hom_l⟩ := mm256_mul_epi32_spec a' z' havx2
+  obtain ⟨omq, homq, homq_l⟩ := mm256_mul_epi32_spec ot qvec havx2
+  obtain ⟨odiff, hodiff, hodiff_l⟩ := mm256_sub_epi64_spec om omq havx2
+  obtain ⟨esh, hesh, hesh_even, _⟩ := mm256_srli_epi64_32_spec ediff havx2
+  obtain ⟨r, hr, hr_even, hr_odd⟩ := mm256_blend_epi32_spec esh odiff havx2
   have hcl_e : ml_dsa.ntt.avx2.multiply.closure.Insts.CoreOpsFunctionFnTuple__m256i__m256i__m256i.call
       qvec (a, f.zeta, f.zeta_qinv) = ok ediff := by
     unfold ml_dsa.ntt.avx2.multiply.closure.Insts.CoreOpsFunctionFnTuple__m256i__m256i__m256i.call
@@ -800,12 +802,12 @@ theorem avx2_reduce_spec (a : M256)
       rw [hs, h4]; decide)
   obtain ⟨c22, hc22, hc22_l⟩ := mm256_set1_epi32_spec 4194304#i32 havx
   obtain ⟨s1, hs1, hs1_l⟩ := mm256_add_epi32_spec a c22 havx2
-  obtain ⟨t, ht, ht_l⟩ := mm256_srai_epi32_23_spec s1
-  obtain ⟨t23, ht23, ht23_l⟩ := mm256_slli_epi32_23_spec t
+  obtain ⟨t, ht, ht_l⟩ := mm256_srai_epi32_23_spec s1 havx2
+  obtain ⟨t23, ht23, ht23_l⟩ := mm256_slli_epi32_23_spec t havx2
   obtain ⟨t23p, ht23p, ht23p_l⟩ := mm256_add_epi32_spec t23 t havx2
-  obtain ⟨t13, ht13, ht13_l⟩ := mm256_slli_epi32_13_spec t
-  obtain ⟨tq, htq, htq_l⟩ := mm256_sub_epi32_spec t23p t13
-  obtain ⟨r, hr, hr_l⟩ := mm256_sub_epi32_spec a tq
+  obtain ⟨t13, ht13, ht13_l⟩ := mm256_slli_epi32_13_spec t havx2
+  obtain ⟨tq, htq, htq_l⟩ := mm256_sub_epi32_spec t23p t13 havx2
+  obtain ⟨r, hr, hr_l⟩ := mm256_sub_epi32_spec a tq havx2
   simp only [hsh, hc22, hs1, ht, ht23, ht23p, ht13, htq, hr, bind_ok]
   refine ⟨r, rfl, fun l => ?_⟩
   have hal := ha l
@@ -976,7 +978,7 @@ private theorem avx2_store_loop_spec
       unfold core.slice.iter.IterMut.Insts.CoreIterTraitsIteratorIterator.next_1
         core.slice.iter.IteratorIterMut.next
       simp [hlt]; exact ⟨rfl, by funext im o; cases o <;> rfl⟩
-    obtain ⟨m1, hm1, hm1_l⟩ := mm256_srai_epi32_31_spec x
+    obtain ⟨m1, hm1, hm1_l⟩ := mm256_srai_epi32_31_spec x havx2
     obtain ⟨m2, hm2, hm2_l⟩ := mm256_and_si256_spec m1 qvec havx2
     obtain ⟨x1, hx1, hx1_l⟩ := mm256_add_epi32_spec x m2 havx2
     set back' : core.slice.iter.IterMut M256 → core.slice.iter.IterMut M256 :=
@@ -1196,7 +1198,7 @@ private theorem avx2_dot_minus_inner_spec
       simp [Slice.index_usize, hlen ▸ hk_lt]
     obtain ⟨ca, hca, hca_l⟩ := avx2_coefficients_spec (a.val[k0.val]'hk_lt) blk hblk (ha k0.val hk_lt)
     obtain ⟨cb, hcb, hcb_l⟩ := avx2_coefficients_spec (b.val[k0.val]'(by omega)) blk hblk (hb k0.val (by omega))
-    obtain ⟨pe, po, hwm, hpe, hpo⟩ := avx2_widening_multiply_spec ca cb
+    obtain ⟨pe, po, hwm, hpe, hpo⟩ := avx2_widening_multiply_spec ca cb havx2
     obtain ⟨even1, heven1, heven1_l⟩ := mm256_add_epi64_spec even0 pe havx2
     obtain ⟨odd1, hodd1, hodd1_l⟩ := mm256_add_epi64_spec odd0 po havx2
     have hcoeff_val : ∀ (f : module_lattice.algebra.NttPolynomial) (hf : elemArrayCanonical f)
@@ -1508,9 +1510,9 @@ theorem avx2_dot_minus_spec
           | some d =>
             obtain ⟨cc, hcc, hcc_l⟩ := avx2_coefficients_spec c blk0 hblk_lt (hc_can c rfl)
             obtain ⟨cd, hcd, hcd_l⟩ := avx2_coefficients_spec d blk0 hblk_lt (hd_can d rfl)
-            obtain ⟨pe, po, hwm, hpe, hpo⟩ := avx2_widening_multiply_spec cc cd
-            obtain ⟨even2, heven2, heven2_l⟩ := mm256_sub_epi64_spec even0 pe
-            obtain ⟨odd2, hodd2, hodd2_l⟩ := mm256_sub_epi64_spec odd0 po
+            obtain ⟨pe, po, hwm, hpe, hpo⟩ := avx2_widening_multiply_spec cc cd havx2
+            obtain ⟨even2, heven2, heven2_l⟩ := mm256_sub_epi64_spec even0 pe havx2
+            obtain ⟨odd2, hodd2, hodd2_l⟩ := mm256_sub_epi64_spec odd0 po havx2
             refine ⟨even2, odd2, by simp [hcc, hcd, hwm, heven2, hodd2, bind_tc_ok], ?_, ?_⟩
             · intro lane
               have hbd := hsum_bd ⟨2 * lane.val, by omega⟩
@@ -1546,10 +1548,10 @@ theorem avx2_dot_minus_spec
               simp only [← Nat.add_assoc] at hsc hc1 hd1
               rw [Int.cast_sub, Int.cast_mul, hsc, hc1.2.2, hd1.2.2]
       obtain ⟨even1, odd1, hsub_eq, heven1_spec, hodd1_spec⟩ := hsub_step
-      obtain ⟨red, hred, hred_ev, hred_od⟩ := avx2_montgomery_reduce_spec even1 odd1 havx
+      obtain ⟨red, hred, hred_ev, hred_od⟩ := avx2_montgomery_reduce_spec even1 odd1 havx havx2
         (fun k => ⟨(heven1_spec k).1, (heven1_spec k).2.1⟩)
         (fun k => ⟨(hodd1_spec k).1, (hodd1_spec k).2.1⟩)
-      obtain ⟨scaled, hscaled, hscaled_l⟩ := avx2_multiply_spec red r2_f havx hr2_f_spec
+      obtain ⟨scaled, hscaled, hscaled_l⟩ := avx2_multiply_spec red r2_f havx havx2 hr2_f_spec
       obtain ⟨⟨_, v_back⟩, hv_idx, hv_back⟩ := of_wp (e := Array.index_mut_usize v0 blk0)
         (P := fun p => ∀ x, (p.2 x).val = v0.val.set blk0.val x) (by step as ⟨_, _, hb⟩; rw [hb]; simp)
       set v1 := v_back scaled

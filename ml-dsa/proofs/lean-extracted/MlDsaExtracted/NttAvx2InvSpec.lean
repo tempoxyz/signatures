@@ -166,9 +166,9 @@ private theorem avx2_ntt_inverse_pair_spec
   set g2 := vcvioInverseStage 6 g1
   set g3 := vcvioInverseStage 5 g2
   -- 1. swap_halves -> swap_pairs -> split_lanes
-  obtain ⟨a, b, hsw0, hsw0_eq⟩ := avx2_swap_halves_spec mi mi1
-  obtain ⟨a1, b1, hsp0, hsp0_eq⟩ := avx2_swap_pairs_spec a b
-  obtain ⟨a2, b2, hsl0, hsl0_eq⟩ := avx2_split_lanes_spec a1 b1
+  obtain ⟨a, b, hsw0, hsw0_eq⟩ := avx2_swap_halves_spec mi mi1 havx2
+  obtain ⟨a1, b1, hsp0, hsp0_eq⟩ := avx2_swap_pairs_spec a b havx2
+  obtain ⟨a2, b2, hsl0, hsl0_eq⟩ := avx2_split_lanes_spec a1 b1 havx2
   have ha2_bd : ∀ l : Fin 8, -Q_INT < (vecLane a2 l).val ∧ (vecLane a2 l).val < Q_INT :=
     fin8_elim (by rw [hsl0_eq.1, hsp0_eq.1, hsw0_eq.1]; exact hmi_bd 0)
       (by rw [hsl0_eq.2.1, hsp0_eq.2.2.2.2.2.2.2.2.1, hsw0_eq.2.2.1]; exact hmi_bd 2)
@@ -250,8 +250,8 @@ private theorem avx2_ntt_inverse_pair_spec
       simpa only [g1, h1, h2, hz] using hv
     rw [hbf, hv']
   -- 3. interleave_lanes -> swap_pairs
-  obtain ⟨a4, b4, hil, hil_eq⟩ := avx2_interleave_lanes_spec a3 b3
-  obtain ⟨a5, b5, hsp1, hsp1_eq⟩ := avx2_swap_pairs_spec a4 b4
+  obtain ⟨a4, b4, hil, hil_eq⟩ := avx2_interleave_lanes_spec a3 b3 havx2
+  obtain ⟨a5, b5, hsp1, hsp1_eq⟩ := avx2_swap_pairs_spec a4 b4 havx2
   have hq1_le : Q_INT ≤ 2 * Q_INT := by unfold Q_INT; norm_num
   have hb3_bd2 : ∀ l : Fin 8, -(2 * Q_INT) < (vecLane b3 l).val ∧ (vecLane b3 l).val < 2 * Q_INT := fun l =>
     ⟨by have := (hbf1_spec l).2.2.1; omega, by have := (hbf1_spec l).2.2.2.1; omega⟩
@@ -344,7 +344,7 @@ private theorem avx2_ntt_inverse_pair_spec
       simpa only [g2, h1, h2, hz] using hv
     rw [hbf, hv']
   -- 5. swap_pairs
-  obtain ⟨a7, b7, hsp2, hsp2_eq⟩ := avx2_swap_pairs_spec a6 b6
+  obtain ⟨a7, b7, hsp2, hsp2_eq⟩ := avx2_swap_pairs_spec a6 b6 havx2
   have hq4 : 4 * Q_INT = 2 * (2 * Q_INT) := by ring
   have ha6_bd4 : ∀ l : Fin 8, -(4 * Q_INT) < (vecLane a6 l).val ∧ (vecLane a6 l).val < 4 * Q_INT := fun l => by
     rw [hq4]; exact ⟨(hbf2_spec l).1, (hbf2_spec l).2.1⟩
@@ -431,7 +431,7 @@ private theorem avx2_ntt_inverse_pair_spec
       simpa only [g3, h1, h2, hz] using hv
     rw [hbf, hv']
   -- 7. swap_halves -> (mi2, mi3)
-  obtain ⟨mi2, mi3, hsw1, hsw1_eq⟩ := avx2_swap_halves_spec a8 b8
+  obtain ⟨mi2, mi3, hsw1, hsw1_eq⟩ := avx2_swap_halves_spec a8 b8 havx2
   have hq8 : 8 * Q_INT = 2 * (4 * Q_INT) := by ring
   have ha8_bd8 : ∀ l : Fin 8, -(8 * Q_INT) < (vecLane a8 l).val ∧ (vecLane a8 l).val < 8 * Q_INT := fun l => by
     rw [hq8]; exact ⟨(hbf3_spec l).1, (hbf3_spec l).2.1⟩
@@ -913,7 +913,8 @@ private theorem avx2_ntt_inverse_loop1_loop0_spec
       -4190208 ≤ (vecLane scale.zeta l).val ∧ (vecLane scale.zeta l).val ≤ 4190208 ∧
       (vecLane scale.zeta_qinv l).bv = (vecLane scale.zeta l).bv * QINV_I32.bv ∧
       ((vecLane scale.zeta l).val : MLDSA.Coeff) = MLDSA.Concrete.nInv * R_ZMOD)
-    (havx : target_feature_enabled "avx" = true) :
+    (havx : target_feature_enabled "avx" = true)
+    (havx2 : target_feature_enabled "avx2" = true) :
     ∀ (rem : Nat) (m0 : Usize) (v0 : Array M256 32#usize),
       m0.val + rem = 8 →
       ∃ v1 : Array M256 32#usize,
@@ -950,7 +951,7 @@ private theorem avx2_ntt_inverse_loop1_loop0_spec
         rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> omega
       change (BitVec.ofNat System.Platform.numBits (m0.val + 1)).toNat = m0.val + 1
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt_nb]
-    obtain ⟨mi, hmi, hmi_spec⟩ := avx2_multiply_spec xm scale havx
+    obtain ⟨mi, hmi, hmi_spec⟩ := avx2_multiply_spec xm scale havx havx2
       (fun l => ⟨(hscale l).1, (hscale l).2.1, (hscale l).2.2.1⟩)
     have hnb := pow2_numBits_gt_1000
     obtain ⟨i, hi, hi_val⟩ := usize_mul_ok 4#usize m0 (by have : (4#usize).val = 4 := rfl; rw [this]; omega)
@@ -1202,7 +1203,7 @@ private theorem avx2_ntt_inverse_loop1_spec
             simpa only [g8, h1, h2, hz] using hv
           rw [hv']
       -- Scale by INVERSE_256 and write back via ntt_inverse_loop1_loop0
-      obtain ⟨v1, hv1, hv1_ne, hv1_eq⟩ := avx2_ntt_inverse_loop1_loop0_spec scale off0 hoff_lt x3 hscale havx 8 0#usize v (by decide)
+      obtain ⟨v1, hv1, hv1_ne, hv1_eq⟩ := avx2_ntt_inverse_loop1_loop0_spec scale off0 hoff_lt x3 hscale havx havx2 8 0#usize v (by decide)
       have hunt1 : ∀ (blk : Fin 32), off1.val ≤ blk.val % 4 →
           v1.val[blk.val]'(by rw [v1.property]; exact blk.isLt) =
             v0.val[blk.val]'(by rw [v0.property]; exact blk.isLt) := fun blk hge => by
