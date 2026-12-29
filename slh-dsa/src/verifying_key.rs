@@ -153,7 +153,7 @@ impl<P: ParameterSet + VerifyingKeyLen> VerifyingKey<P> {
             }
             return;
         }
-        let mut buf: [(&Self, &[u8], &[u8], &Signature<P>); 16] =
+        let mut buf: [crate::batch_verify::BatchVerifyItem<'_, P>; 16] =
             [(items[0].0, items[0].1, &[], items[0].2); 16];
         for (chunk, out) in items.chunks(16).zip(ok.chunks_mut(16)) {
             for (slot, &(vk, msg, sig)) in buf[..chunk.len()].iter_mut().zip(chunk) {
@@ -347,7 +347,7 @@ mod tests {
             let n = 18;
             let sks: alloc::vec::Vec<_> = (0..n).map(|_| SigningKey::<P>::new(&mut rng)).collect();
             let vks: alloc::vec::Vec<_> = sks.iter().map(SigningKey::verifying_key).collect();
-            let msgs: alloc::vec::Vec<_> = (0..n).map(|i| [i as u8; 19]).collect();
+            let msgs: alloc::vec::Vec<_> = (0..n).map(|i| [u8::try_from(i).unwrap(); 19]).collect();
             let sigs: alloc::vec::Vec<_> = sks
                 .iter()
                 .zip(&msgs)
@@ -355,7 +355,7 @@ mod tests {
                 .collect();
 
             let over_ctx = [0u8; 256];
-            let mut items: alloc::vec::Vec<(&VerifyingKey<P>, &[u8], &[u8], &Signature<P>)> = (0..n)
+            let mut items: alloc::vec::Vec<crate::batch_verify::BatchVerifyItem<'_, P>> = (0..n)
                 .map(|i| (&vks[i], msgs[i].as_slice(), &b"ctx"[..], &sigs[i]))
                 .collect();
             items[1].0 = &vks[0]; // wrong vk

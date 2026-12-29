@@ -5,7 +5,7 @@ open Janus.Amd64
 namespace X86Oracle
 
 /-- Virtual address of `mldsa_shoup_butterfly_avx512`. -/
-def base : Nat := 0x201340
+def base : Nat := 0x204dd0
 
 /-- Exact 111-byte machine code of `mldsa_shoup_butterfly_avx512` from the compiled ELF. -/
 def code : List Nat := [
@@ -17,9 +17,9 @@ def code : List Nat := [
   0x62, 0xf1, 0xd5, 0x48, 0x73, 0xd1, 0x20,
   0x62, 0xf2, 0xd5, 0x48, 0x28, 0xdb,
   0x62, 0xf1, 0xdd, 0x48, 0x73, 0xd4, 0x20,
-  0x62, 0xf3, 0xe5, 0x58, 0x25, 0x25, 0xeb, 0xed, 0xff, 0xff, 0xf8,
+  0x62, 0xf3, 0xe5, 0x58, 0x25, 0x25, 0x63, 0xb6, 0xff, 0xff, 0xf8,
   0x62, 0xf2, 0x6d, 0x48, 0x40, 0xc9,
-  0x62, 0xf2, 0x5d, 0x58, 0x40, 0x15, 0xcf, 0xed, 0xff, 0xff,
+  0x62, 0xf2, 0x5d, 0x58, 0x40, 0x15, 0x9f, 0xb3, 0xff, 0xff,
   0x62, 0xf1, 0x6d, 0x48, 0xfe, 0xc9,
   0x62, 0xf1, 0x75, 0x48, 0xfe, 0xd0,
   0x62, 0xf1, 0x7d, 0x48, 0xfa, 0xc1,
@@ -29,15 +29,17 @@ def code : List Nat := [
   0xc3
 ]
 
-def roBase : Nat := 0x200158
+def roBase : Nat := 0x200180
+def roLen : Nat := 11136
 
-def roBytes : ByteArray := ByteArray.mk #[
-  0x00, 0x00, 0x40, 0x00,
-  0xff, 0x1f, 0x80, 0xff,
-  0x01, 0xe0, 0x7f, 0x00,
-  0x00, 0x00, 0x00, 0x00,
-  0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
-]
+/-- RIP-relative `.rodata` constants referenced by `mldsa_shoup_butterfly_avx512`:
+- `0x2001bc` (4B): `-Q = -8380417` (`0xff801fff` LE)
+- `0x200470` (8B): odd-lane mask (`0xffffffff00000000` LE) -/
+def roNegQAddr : Nat := 0x2001bc
+def roNegQBytes : ByteArray := ByteArray.mk #[0xff, 0x1f, 0x80, 0xff]
+
+def roMaskAddr : Nat := 0x200470
+def roMaskBytes : ByteArray := ByteArray.mk #[0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff]
 
 def butterflyProgram : Program := {
   segments := [{ name := "mldsa_shoup_butterfly_avx512", base := base, bytes := code }]
@@ -121,8 +123,10 @@ def mkButterflyState (z zbar : UInt32) (a b : Array UInt32) : State :=
   let aBytes := u32ArrayToBytes a
   let bBytes := u32ArrayToBytes b
   let memBytes : Nat → Byte := fun addr =>
-    if roBase ≤ addr && addr < roBase + 24 then
-      BitVec.ofNat 8 (roBytes.get! (addr - roBase)).toNat
+    if roNegQAddr ≤ addr && addr < roNegQAddr + 4 then
+      BitVec.ofNat 8 (roNegQBytes.get! (addr - roNegQAddr)).toNat
+    else if roMaskAddr ≤ addr && addr < roMaskAddr + 8 then
+      BitVec.ofNat 8 (roMaskBytes.get! (addr - roMaskAddr)).toNat
     else if paAddr ≤ addr && addr < paAddr + 64 then
       BitVec.ofNat 8 (aBytes.get! (addr - paAddr)).toNat
     else if pbAddr ≤ addr && addr < pbAddr + 64 then
@@ -132,7 +136,7 @@ def mkButterflyState (z zbar : UInt32) (a b : Array UInt32) : State :=
   let mem : Memory := {
     bytes := memBytes
     regions := [
-      { base := roBase, size := 24, writable := false },
+      { base := roBase, size := roLen, writable := false },
       { base := paAddr, size := 64, writable := true },
       { base := pbAddr, size := 64, writable := true },
       { base := spAddr, size := 8, writable := true }

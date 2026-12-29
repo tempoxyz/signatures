@@ -1,10 +1,9 @@
 #[cfg(test)]
-use crate::algebra::{AlgebraExt, Decompose, high_bits_array};
-#[cfg(test)]
 use crate::algebra::Elem;
+#[cfg(test)]
+use crate::algebra::{AlgebraExt, Decompose, high_bits_array};
 use crate::{
     algebra::{BaseField, Polynomial, Vector},
-
     param::{EncodedHint, SignatureParams},
 };
 #[cfg(test)]
@@ -80,7 +79,12 @@ fn hint_from_low_bits_inline<TwoGamma2: Unsigned>(
 fn hint_from_low_bits<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
         fn avx512<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
             hint_from_low_bits_inline::<TwoGamma2>(low, w1)
         }
@@ -170,7 +174,12 @@ pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
         }
     }
     if is_44 {
-        for (dst, quad) in out.as_chunks_mut::<3>().0.iter_mut().zip(w1.as_chunks::<4>().0) {
+        for (dst, quad) in out
+            .as_chunks_mut::<3>()
+            .0
+            .iter_mut()
+            .zip(w1.as_chunks::<4>().0)
+        {
             let packed = quad[0] | (quad[1] << 6) | (quad[2] << 12) | (quad[3] << 18);
             let b = packed.to_le_bytes();
             dst[0] = b[0];
@@ -192,7 +201,12 @@ fn use_hint_encode_w1_polynomial<TwoGamma2: Unsigned>(
 ) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
         fn avx512<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &Polynomial, out: &mut [u8]) {
             use_hint_encode_w1_inline::<TwoGamma2>(h, r, out);
         }
@@ -226,7 +240,12 @@ fn use_hint_encode_w1_polynomial<TwoGamma2: Unsigned>(
 fn use_hint_polynomial<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomial) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
         fn avx512<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomial) {
             use_hint_inline::<TwoGamma2>(h, r);
         }

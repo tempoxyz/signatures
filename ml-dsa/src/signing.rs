@@ -604,7 +604,15 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
             return None;
         }
 
-        Some(Self::new(rho.clone(), K.clone(), tr.clone(), s1, s2, t0, A_hat))
+        Some(Self::new(
+            rho.clone(),
+            K.clone(),
+            tr.clone(),
+            s1,
+            s2,
+            t0,
+            A_hat,
+        ))
     }
 
     /// DEPRECATED: encode the key in a fixed-size byte array.

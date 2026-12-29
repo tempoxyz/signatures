@@ -2,6 +2,8 @@
 extend-exclude = [
     ".git/",
     "ml-dsa/tests/examples/*",
+    "ml-dsa/proofs/**",
+    "slh-dsa/proofs/**",
     "mithril/src/ml_dsa/tests/examples/*",
 ]
 

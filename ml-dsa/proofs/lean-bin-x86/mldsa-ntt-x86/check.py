@@ -14,6 +14,8 @@
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+VERIFY_STATEMENTS = os.path.normpath(os.path.join(HERE, '..', '..', 'scripts', 'verify_statements.py'))
+STATEMENTS_SPEC = os.path.join(HERE, 'statements.json')
 sys.path.insert(0, os.path.join(HERE, 'gen'))
 from elfinfo import load_elf, SYMBOLS  # noqa: E402
 
@@ -125,19 +127,28 @@ def main():
     r = run(['lake', 'build'], timeout=600)
     step('lake build', r.returncode == 0,
          r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-500:])
-    with tempfile.NamedTemporaryFile('w', suffix='.lean', delete=False) as f:
-        f.write('import MldsaX86\n' + ''.join('#print axioms %s\n' % t for t in HEADLINE))
-        aux = f.name
-    r = run(['lake', 'env', 'lean', aux], timeout=300)
-    os.unlink(aux)
-    joined_out = re.sub(r'\s*\n\s+', ' ', r.stdout)
-    found = {}
-    for t in HEADLINE:
-        mm = re.search(r"'%s' depends on axioms:\s*\[([^\]]*)\]" % re.escape(t), joined_out)
-        nm = re.search(r"'%s' does not depend on any axioms" % re.escape(t), joined_out)
-        found[t] = set(a.strip() for a in mm.group(1).split(',') if a.strip()) if mm else (set() if nm else None)
-    ok = r.returncode == 0 and all(v is not None and v <= ALLOWED_AXIOMS for v in found.values())
-    step('axiom audit', ok, f'{len(HEADLINE)} theorems audited; max axioms = {sorted(set().union(*(v or set() for v in found.values())))}')
+    if not os.path.isfile(STATEMENTS_SPEC) or not os.path.isfile(VERIFY_STATEMENTS):
+        step('statement-pinning & axiom audit', False, f'missing {STATEMENTS_SPEC} or {VERIFY_STATEMENTS}')
+    else:
+        spec = json.load(open(STATEMENTS_SPEC, encoding='utf-8'))
+        pinned = set(spec.get('theorems', {}).keys())
+        missing = [t for t in HEADLINE if t not in pinned]
+        if missing:
+            step('statement-pinning & axiom audit', False, f'statements.json missing: {missing}')
+        else:
+            cmd = [
+                sys.executable, '-I', '-B', VERIFY_STATEMENTS,
+                '--project', HERE, '--module', 'MldsaX86', '--spec', STATEMENTS_SPEC,
+            ]
+            for ax in sorted(ALLOWED_AXIOMS):
+                cmd.extend(['--allow-axiom', ax])
+            r = run(cmd, timeout=300)
+            ok = (r.returncode == 0)
+            detail = (
+                f'{len(HEADLINE)} theorems pinned & audited (standard axioms only)'
+                if ok else (r.stdout + r.stderr).strip()
+            )
+            step('statement-pinning & axiom audit', ok, detail)
 
     # 5. Forbidden constructs
     bad = []

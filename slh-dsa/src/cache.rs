@@ -81,7 +81,8 @@ impl<P: ParameterSet> HypertreeCache<P> {
             let mut buf = vec![Array::<u8, P::N>::default(); total_nodes];
 
             for tree_idx in 0..num_trees {
-                let tree_slice = &mut buf[tree_idx * nodes_per_tree..(tree_idx + 1) * nodes_per_tree];
+                let tree_slice =
+                    &mut buf[tree_idx * nodes_per_tree..(tree_idx + 1) * nodes_per_tree];
                 let mut adrs = WotsHash::default();
                 adrs.layer_adrs
                     .set(u32::try_from(layer_idx).expect("layer fits in u32"));
@@ -112,11 +113,14 @@ impl<P: ParameterSet> HypertreeCache<P> {
                     let children = &prev_levels[child_off..child_off + 2 * parent_count];
                     let parents = &mut cur_and_above[..parent_count];
 
-                    tree_adrs.tree_height.set(u32::try_from(level).expect("level fits in u32"));
+                    tree_adrs
+                        .tree_height
+                        .set(u32::try_from(level).expect("level fits in u32"));
                     ht.h_many(
                         &tree_adrs,
                         |a, i| {
-                            a.tree_index.set(u32::try_from(i).expect("node fits in u32"));
+                            a.tree_index
+                                .set(u32::try_from(i).expect("node fits in u32"));
                             crate::hashes::HInput::Pair(&children[2 * i], &children[2 * i + 1])
                         },
                         parents,
@@ -201,7 +205,9 @@ mod tests {
     fn hypertree_cache_byte_identical_shake128s_layer1() {
         let sk = SigningKey::<Shake128s>::slh_keygen_internal(&[4; 16], &[5; 16], &[6; 16]);
         let msg = b"tempo pq 128s cache test";
-        let expected = sk.try_sign_with_context(msg, b"ctx", Some(&[7; 16])).unwrap();
+        let expected = sk
+            .try_sign_with_context(msg, b"ctx", Some(&[7; 16]))
+            .unwrap();
 
         let cache = sk.precompute_hypertree(1);
         let cached_sig = sk

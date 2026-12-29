@@ -3,7 +3,7 @@
 #[allow(dead_code)]
 #[path = "../../../src/algebra.rs"]
 mod algebra;
-#[allow(dead_code)]
+#[allow(dead_code, unused_imports)]
 #[path = "../../../src/ntt.rs"]
 mod ntt;
 
@@ -21,7 +21,7 @@ mod hint;
 #[allow(non_snake_case)] // Match the production crate's specification notation.
 #[path = "../../../src/param.rs"]
 mod param;
-#[allow(dead_code)]
+#[allow(dead_code, unused_imports)]
 #[path = "../../../src/sampling.rs"]
 mod sampling;
 #[path = "../../../src/signing/steps.rs"]

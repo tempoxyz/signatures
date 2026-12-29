@@ -44,9 +44,9 @@ jobs:
         run: sh ml-dsa/proofs/scripts/test-lean-audit-negative.sh
 
   lean-proofs:
-    name: Lean 4 formal proof checks
+    name: ML-DSA Lean 4 formal proof checks
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +67,13 @@ jobs:
           sh ml-dsa/proofs/scripts/setup-janus.sh
           sh ml-dsa/proofs/scripts/setup-sail-x86.sh
           cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
+          cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/fixture/Cargo.toml
+      - name: Check ml-dsa/proofs/lean (Spec, MlDsa, Ct)
+        run: sh ml-dsa/proofs/scripts/check-ml-dsa-lean.sh
+      - name: Check ml-dsa/proofs/lean-extracted proofs
+        env:
+          SKIP_EXTRACT_CHECK: "1"
+        run: sh ml-dsa/proofs/lean-extracted/check.sh
       - name: Check lean-avx512 proofs
         run: python3 -I -B ml-dsa/proofs/lean-avx512/check.py
       - name: Check mldsa-avx512-x86 binary & CT proofs
@@ -75,3 +82,24 @@ jobs:
         run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py
       - name: Check sail-x86 operand-form coverage
         run: python3 -I -B ml-dsa/proofs/sail-x86-crosscheck/check_coverage.py
+
+  slh-dsa-lean-proofs:
+    name: SLH-DSA Lean 4 formal proof checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lean v4.36.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Check slh-dsa/proofs/lean (lake build)
+        working-directory: slh-dsa/proofs/lean
+        run: lake build
+      - name: Check slh-dsa/proofs/lean-extracted proofs
+        env:
+          SKIP_EXTRACT_CHECK: "1"
+        run: bash slh-dsa/proofs/lean-extracted/check.sh

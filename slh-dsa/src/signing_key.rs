@@ -317,7 +317,7 @@ impl<P: ParameterSet> SigningKey<P> {
         let rand = opt_rand
             .unwrap_or(&self.verifying_key.pk_seed.0)
             .try_into()
-            .unwrap();
+            .map_err(|_| Error::new())?;
 
         let sk_seed = &self.sk_seed;
         let pk_seed = &self.verifying_key.pk_seed;

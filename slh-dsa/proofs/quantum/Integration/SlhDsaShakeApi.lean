@@ -1,6 +1,5 @@
 import Integration.SlhDsaSetClosed
 import MReduction.ShakeOracle
-import ME2E.ShakeRust
 
 /-! Quantum chosen-message experiments for the six pure SHAKE byte schemes.
 A single XOF supplies every hash call, including the overlap between the secret

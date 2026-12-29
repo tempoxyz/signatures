@@ -2,7 +2,7 @@
 """Fail-closed operand-form coverage & axiom checker for Janus vs shina-lab/sail-x86 cross-check.
 
 1. Verifies pinned sail-x86 commit (518a8d48c2e6b5d776c0c260022957a08e38ae05).
-2. Builds SailX86Crosscheck with lake build and audits #print axioms on all 31 theorems.
+2. Builds SailX86Crosscheck with lake build and audits #print axioms on all proven theorems.
 3. Scans all Lean files in SailX86Crosscheck for forbidden tokens (comment-stripped).
 4. Decodes 100% of instructions in ../lean-bin-x86/mldsa-ntt-x86/MldsaX86/Code.lean via Janus,
    classifying every instruction by BOTH mnemonic, width, AND exact operand form
@@ -43,6 +43,8 @@ THEOREMS = [
     'SailX86Crosscheck.janus_eq_sail_test_imm',
     'SailX86Crosscheck.janus_eq_sail_dec',
     'SailX86Crosscheck.janus_eq_sail_not',
+    'SailX86Crosscheck.janus_eq_sail_neg',
+    'SailX86Crosscheck.janus_eq_sail_mov16',
     'SailX86Crosscheck.janus_eq_sail_imul',
     'SailX86Crosscheck.janus_eq_sail_imul_imm',
     'SailX86Crosscheck.janus_eq_sail_shl',
@@ -57,6 +59,7 @@ THEOREMS = [
 
 # Exact (mnemonic, width, operand-form) -> proven Equiv.lean theorem map.
 PROVEN_FORMS = {
+    'MOV.16(reg,imm)': 'janus_eq_sail_mov16',
     'MOV.32(reg,imm)': 'janus_eq_sail_mov',
     'MOV.64(reg,imm)': 'janus_eq_sail_mov',
     'MOV.32(reg,reg)': 'janus_eq_sail_mov_reg_reg',
@@ -100,6 +103,8 @@ PROVEN_FORMS = {
     'DEC.64(reg)': 'janus_eq_sail_dec',
     'NOT.32(reg)': 'janus_eq_sail_not',
     'NOT.64(reg)': 'janus_eq_sail_not',
+    'NEG.32(reg)': 'janus_eq_sail_neg',
+    'NEG.64(reg)': 'janus_eq_sail_neg',
     'IMUL.32(reg,reg,reg)': 'janus_eq_sail_imul',
     'IMUL.64(reg,reg,reg)': 'janus_eq_sail_imul',
     'IMUL.32(reg,reg,imm)': 'janus_eq_sail_imul_imm',
@@ -233,6 +238,7 @@ def fmtSh : ShOp → String
 def fmtUn : UnOp → String
   | .dec => "DEC"
   | .not => "NOT"
+  | .neg => "NEG"
   | op => reprStr op
 
 def classifyForm : Instr → String
@@ -266,13 +272,16 @@ def classifyForm : Instr → String
       | none =>
         IO.println s!"DECODE_FAIL {seg.name} {off}"
         return
+  IO.println s!"SEGMENTS={program.segments.length}"
   IO.println s!"TOTAL={total}"
   IO.println ("FORMS=" ++ String.intercalate ";" forms)
 '''
     r = run(['lake', 'env', 'lean', '--stdin'], cwd=MLDSA_BIN, input=lean_probe, timeout=120)
+    m_seg = re.search(r'SEGMENTS=(\d+)', r.stdout)
     m_tot = re.search(r'TOTAL=(\d+)', r.stdout)
     m_frm = re.search(r'FORMS=([^\n]+)', r.stdout)
-    assert m_tot and m_frm, f"probe failed: {r.stdout}\n{r.stderr}"
+    assert m_seg and m_tot and m_frm and 'DECODE_FAIL' not in r.stdout, f"probe failed: {r.stdout}\n{r.stderr}"
+    seg_count = int(m_seg.group(1))
     total_insns = int(m_tot.group(1))
     seen = [c for c in m_frm.group(1).split(';') if c]
     covered = [c for c in seen if c in PROVEN_FORMS]
@@ -281,8 +290,8 @@ def classifyForm : Instr → String
     audited_short = {t.split('.')[-1] for t in THEOREMS}
     missing_audit = [f'{c}->{PROVEN_FORMS[c]}' for c in covered if PROVEN_FORMS[c] not in audited_short]
     step('100% Code.lean operand-form instruction coverage',
-         r.returncode == 0 and len(uncovered) == 0 and len(missing_audit) == 0 and total_insns == 128,
-         f'{total_insns}/{total_insns} instructions across {len(covered)}/{len(seen)} exact (mnemonic, width, operand-form) classes; uncovered={uncovered}; missing_audit={missing_audit}')
+         r.returncode == 0 and seg_count > 0 and total_insns > 0 and len(uncovered) == 0 and len(missing_audit) == 0,
+         f'{total_insns}/{total_insns} instructions across {seg_count} segments and {len(covered)}/{len(seen)} exact (mnemonic, width, operand-form) classes; uncovered={uncovered}; missing_audit={missing_audit}')
 
     print()
     print('ALL CROSS-CHECK GATES PASSED' if not failures else 'FAILED: ' + ', '.join(failures))

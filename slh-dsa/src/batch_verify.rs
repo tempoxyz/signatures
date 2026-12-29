@@ -11,7 +11,7 @@ use crate::signature_encoding::Signature;
 use crate::util::{base_2b, split_digest};
 use crate::verifying_key::VerifyingKey;
 use crate::{ParameterSet, VerifyingKeyLen};
-use hybrid_array::{Array, ArraySize};
+use hybrid_array::Array;
 use keccak::{Backend, BackendClosure, Keccak, ParLanes1600};
 use typenum::Unsigned;
 
@@ -25,18 +25,21 @@ const MAX_FORS_K: usize = 35;
 
 type Block<B> = [Array<u64, <B as Backend>::ParLanesSize1600>; RATE];
 
+pub(crate) type BatchVerifyItem<'a, P> =
+    (&'a VerifyingKey<P>, &'a [u8], &'a [u8], &'a Signature<P>);
+
 #[inline(always)]
 #[allow(clippy::inline_always)]
 fn load_words(bytes: &[u8], out: &mut [u64]) {
-    for (w, chunk) in out.iter_mut().zip(bytes.chunks_exact(8)) {
-        *w = u64::from_le_bytes(chunk.try_into().expect("8-byte chunk"));
+    for (w, chunk) in out.iter_mut().zip(bytes.as_chunks::<8>().0) {
+        *w = u64::from_le_bytes(*chunk);
     }
 }
 
 #[inline(always)]
 #[allow(clippy::inline_always)]
 fn store_words(words: &[u64], bytes: &mut [u8]) {
-    for (chunk, &w) in bytes.chunks_exact_mut(8).zip(words) {
+    for (chunk, &w) in bytes.as_chunks_mut::<8>().0.iter_mut().zip(words) {
         chunk.copy_from_slice(&w.to_le_bytes());
     }
 }
@@ -62,6 +65,7 @@ fn wots_digits<P: ParameterSet>(msg_bytes: &[u8], digits: &mut [u8; MAX_WOTS_LEN
 
 /// Absorbs `count` parallel `T_L` calls (`PK.seed || ADRS || M[0..L]`) in lockstep on
 /// lane-sliced full Keccak states, writing each `W`-word digest into `out[s][..W]`.
+#[allow(clippy::needless_range_loop)]
 fn lockstep_t<B: Backend, const W: usize, A: Address>(
     count: usize,
     pk_seeds: &[[u64; 4]; GROUP],
@@ -79,16 +83,17 @@ fn lockstep_t<B: Backend, const W: usize, A: Address>(
         let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
         let mut pos = 0usize;
 
-        let mut push_word = |lanes: &mut ParLanes1600<B>, pos: &mut usize, word_fn: &dyn Fn(usize) -> u64| {
-            for l in 0..n {
-                lanes[*pos][l] ^= word_fn(base + l);
-            }
-            *pos += 1;
-            if *pos == RATE {
-                permute(lanes);
-                *pos = 0;
-            }
-        };
+        let push_word =
+            |lanes: &mut ParLanes1600<B>, pos: &mut usize, word_fn: &dyn Fn(usize) -> u64| {
+                for l in 0..n {
+                    lanes[*pos][l] ^= word_fn(base + l);
+                }
+                *pos += 1;
+                if *pos == RATE {
+                    permute(lanes);
+                    *pos = 0;
+                }
+            };
 
         // PK.seed (W words)
         for k in 0..W {
@@ -130,14 +135,14 @@ fn lockstep_t<B: Backend, const W: usize, A: Address>(
 }
 
 struct ShakeBatchVerify<'a, P: ParameterSet + VerifyingKeyLen> {
-    items: &'a [(&'a VerifyingKey<P>, &'a [u8], &'a [u8], &'a Signature<P>)],
+    items: &'a [BatchVerifyItem<'a, P>],
     ok: &'a mut [bool],
 }
 
 impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
-    #[allow(clippy::too_many_lines)]
+    #[allow(clippy::too_many_lines, clippy::large_stack_arrays)]
     fn run_group<B: Backend, const W: usize, const AT: usize, const CTR: usize>(
-        group: &[(&VerifyingKey<P>, &[u8], &[u8], &Signature<P>)],
+        group: &[BatchVerifyItem<'_, P>],
         out: &mut [bool],
     ) {
         let lanes_w = B::ParLanesSize1600::USIZE;
@@ -192,7 +197,8 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
         // 2. FORS leaf hashing + FORS Merkle climbs (streams).
         let k_trees = P::K::USIZE;
         let a_height = P::A::U32;
-        let mut fors_indices: [Array<u16, P::K>; GROUP] = core::array::from_fn(|_| Array::default());
+        let mut fors_indices: [Array<u16, P::K>; GROUP] =
+            core::array::from_fn(|_| Array::default());
         for s in 0..n_valid {
             fors_indices[s] = base_2b::<P::K, P::A>(&mds[s]);
         }
@@ -259,15 +265,14 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                 height: u32,
                 active: bool,
             }
-            let mut lane_state: Array<ClimbLane, B::ParLanesSize1600> = Array::from_fn(|_| {
-                ClimbLane {
+            let mut lane_state: Array<ClimbLane, B::ParLanesSize1600> =
+                Array::from_fn(|_| ClimbLane {
                     s: 0,
                     t: 0,
                     node_idx: 0,
                     height: 0,
                     active: false,
-                }
-            });
+                });
             let mut block: Block<B> = core::array::from_fn(|_| Array::default());
             let mut digest: [Array<u64, B::ParLanesSize1600>; W] =
                 core::array::from_fn(|_| Array::default());
@@ -324,7 +329,10 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                         block[W + j][l] = aw[j];
                     }
                     let mut sib = [0u64; 4];
-                    load_words(&sig.fors_sig.0[st.t].auth[st.height as usize], &mut sib[..W]);
+                    load_words(
+                        &sig.fors_sig.0[st.t].auth[st.height as usize],
+                        &mut sib[..W],
+                    );
                     let cur = fors_roots[st.s][st.t];
                     let (left, right) = if is_right { (sib, cur) } else { (cur, sib) };
                     for j in 0..W {
@@ -419,9 +427,9 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
             }
             let mut order = [0u16; GROUP * MAX_WOTS_LEN];
             let mut cursor = offsets;
-            for s in 0..n_valid {
-                for c in 0..wots_len {
-                    let steps = usize::from(15 - starts[s][c]);
+            for (s, row) in starts.iter().enumerate().take(n_valid) {
+                for (c, &start) in row.iter().enumerate().take(wots_len) {
+                    let steps = usize::from(15 - start);
                     if steps > 0 {
                         let id = u16::try_from(s * wots_len + c).expect("fits u16");
                         order[cursor[steps]] = id;
@@ -439,54 +447,55 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                     left: u8,
                     active: bool,
                 }
-                let mut slots: Array<ChainSlot, B::ParLanesSize1600> = Array::from_fn(|_| {
-                    ChainSlot {
+                let mut slots: Array<ChainSlot, B::ParLanesSize1600> =
+                    Array::from_fn(|_| ChainSlot {
                         s: 0,
                         c: 0,
                         left: 0,
                         active: false,
-                    }
-                });
+                    });
                 let mut block: Block<B> = core::array::from_fn(|_| Array::default());
                 for l in 0..lanes_w {
                     block[W + ADRS + W][l] = 0x1f;
                     block[RATE - 1][l] ^= 0x80u64 << 56;
                 }
 
-                let load_chain = |l: usize,
-                                  id: u16,
-                                  slots: &mut Array<ChainSlot, B::ParLanesSize1600>,
-                                  block: &mut Block<B>,
-                                  wots_pks: &[[[u64; 4]; MAX_WOTS_LEN]; GROUP]| {
-                    let idx = usize::from(id);
-                    let s = idx / wots_len;
-                    let c = idx % wots_len;
-                    let start = starts[s][c];
-                    let left = 15 - start;
-                    slots[l] = ChainSlot {
-                        s,
-                        c,
-                        left,
-                        active: true,
+                let load_chain =
+                    |l: usize,
+                     id: u16,
+                     slots: &mut Array<ChainSlot, B::ParLanesSize1600>,
+                     block: &mut Block<B>,
+                     wots_pks: &[[[u64; 4]; MAX_WOTS_LEN]; GROUP]| {
+                        let idx = usize::from(id);
+                        let s = idx / wots_len;
+                        let c = idx % wots_len;
+                        let start = starts[s][c];
+                        let left = 15 - start;
+                        slots[l] = ChainSlot {
+                            s,
+                            c,
+                            left,
+                            active: true,
+                        };
+                        let mut adrs = WotsHash::default();
+                        adrs.layer_adrs
+                            .set(u32::try_from(layer).expect("layer fits u32"));
+                        adrs.tree_adrs_low.set(layer_trees[s]);
+                        adrs.key_pair_adrs.set(layer_leafs[s]);
+                        adrs.chain_adrs.set(u32::try_from(c).expect("c fits u32"));
+                        adrs.hash_adrs.set(u32::from(start));
+                        let mut aw = [0u64; ADRS];
+                        load_words(adrs.as_ref(), &mut aw);
+                        for j in 0..W {
+                            block[j][l] = pk_seeds[s][j];
+                        }
+                        for j in 0..ADRS {
+                            block[W + j][l] = aw[j];
+                        }
+                        for j in 0..W {
+                            block[W + ADRS + j][l] = wots_pks[s][c][j];
+                        }
                     };
-                    let mut adrs = WotsHash::default();
-                    adrs.layer_adrs.set(u32::try_from(layer).expect("layer fits u32"));
-                    adrs.tree_adrs_low.set(layer_trees[s]);
-                    adrs.key_pair_adrs.set(layer_leafs[s]);
-                    adrs.chain_adrs.set(u32::try_from(c).expect("c fits u32"));
-                    adrs.hash_adrs.set(u32::from(start));
-                    let mut aw = [0u64; ADRS];
-                    load_words(adrs.as_ref(), &mut aw);
-                    for j in 0..W {
-                        block[j][l] = pk_seeds[s][j];
-                    }
-                    for j in 0..ADRS {
-                        block[W + j][l] = aw[j];
-                    }
-                    for j in 0..W {
-                        block[W + ADRS + j][l] = wots_pks[s][c][j];
-                    }
-                };
 
                 let mut next_pos = 0usize;
                 let mut active = 0usize;
@@ -536,7 +545,8 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
             let wots_pk_adrs: [WotsPk; GROUP] = core::array::from_fn(|s| {
                 if s < n_valid {
                     let mut adrs = WotsHash::default();
-                    adrs.layer_adrs.set(u32::try_from(layer).expect("layer fits u32"));
+                    adrs.layer_adrs
+                        .set(u32::try_from(layer).expect("layer fits u32"));
                     adrs.tree_adrs_low.set(layer_trees[s]);
                     adrs.key_pair_adrs.set(layer_leafs[s]);
                     adrs.pk_adrs()
@@ -579,7 +589,8 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                             let parent_idx = node_idx[s] >> 1;
                             let is_right = (node_idx[s] & 1) == 1;
                             let mut wh = WotsHash::default();
-                            wh.layer_adrs.set(u32::try_from(layer).expect("layer fits u32"));
+                            wh.layer_adrs
+                                .set(u32::try_from(layer).expect("layer fits u32"));
                             wh.tree_adrs_low.set(layer_trees[s]);
                             let mut ta = wh.tree_adrs();
                             ta.tree_height.set(h + 1);
@@ -640,7 +651,7 @@ impl<P: ParameterSet + VerifyingKeyLen> BackendClosure for ShakeBatchVerify<'_, 
 
 /// Runs the SHAKE lane-sliced batch verifier over `items`, writing per-item results into `ok`.
 pub(crate) fn verify_shake_batch_each<P: ParameterSet + VerifyingKeyLen>(
-    items: &[(&VerifyingKey<P>, &[u8], &[u8], &Signature<P>)],
+    items: &[BatchVerifyItem<'_, P>],
     ok: &mut [bool],
 ) {
     Keccak::new().with_backend(ShakeBatchVerify { items, ok });

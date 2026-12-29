@@ -81,6 +81,11 @@ def sailDec {w : Nat} (a : BitVec w) (oldCf : Option Bool) : BitVec w × Option 
 /-- Sail NOT r/m (insn_groups.sail:173-174): bitwise complement, flags unchanged. -/
 def sailNot {w : Nat} (a : BitVec w) : BitVec w := ~~~a
 
+/-- Sail NEG r/m (insn_groups.sail:176-179): two's-complement negation `0 - a`,
+flags via `update_flags_sub(0 - a, 0, a)`. -/
+def sailNeg {w : Nat} (a : BitVec w) : BitVec w × Bool × Bool × Bool :=
+  sailSub 0 a
+
 /-- Sail 2/3-operand IMUL (insn_baseline.sail): truncated product, CF = OF = signed truncation. -/
 def sailImul {w : Nat} (a b : BitVec w) : BitVec w × Bool × Bool :=
   let r := a * b

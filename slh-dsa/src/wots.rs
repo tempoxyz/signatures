@@ -195,9 +195,10 @@ pub(crate) trait WotsParams: HashSuite {
             &mut cur,
         );
 
-        let mut table = Array::<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>::from_fn(|_| {
-            core::array::from_fn(|_| Array::default())
-        });
+        let mut table =
+            Array::<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>::from_fn(|_| {
+                core::array::from_fn(|_| Array::default())
+            });
         for i in 0..Self::WotsSigLen::USIZE {
             table[i][0] = cur[i].clone();
         }

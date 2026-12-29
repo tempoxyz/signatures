@@ -1,6 +1,6 @@
 import Integration.SlhDsaShakeApiForger
 import Integration.SlhDsaShakePermutationXof
-import ME2E.PureRom
+import E2E.GuardedRom
 
 namespace Reduction.ShakePermutation.Honest
 open SLHDSA SLHDSA.Security MLink OracleComp OracleSpec PQ.Interactive Quantum

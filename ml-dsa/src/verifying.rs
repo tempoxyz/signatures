@@ -9,10 +9,12 @@ use crate::{
     encode::decode_t1_poly,
     ntt::{Ntt, dot_minus_ntt_inverse},
     param::{EncodedW1, ParameterSet, VerifyingKeySize},
-    sampling::{expand_a_and_hash_tr, expand_a_and_hash_tr_into, sample_in_ball, sample_in_ball_into_zeroed},
+    sampling::{
+        expand_a_and_hash_tr, expand_a_and_hash_tr_into, sample_in_ball, sample_in_ball_into_zeroed,
+    },
 };
-use hybrid_array::{Array, typenum::Unsigned};
 use common::{Key, KeyExport, KeyInit, KeySizeUser};
+use hybrid_array::{Array, typenum::Unsigned};
 use module_lattice::{MaybeBox, ntt::NttField};
 use shake::Shake256;
 use signature::{DigestVerifier, Error, MultipartVerifier};
@@ -116,22 +118,31 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         // Reconstruct w
         let mut c = Polynomial::default();
         sample_in_ball_into_zeroed(&sigma.c_tilde, P::TAU, &mut c);
-        let w1_poly_bytes = <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
+        let w1_poly_bytes =
+            <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
 
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
         if crate::ntt::has_avx512() {
-            #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+            #[target_feature(
+                enable = "avx512f",
+                enable = "avx512bw",
+                enable = "avx512dq",
+                enable = "avx512vl"
+            )]
             fn verify_rows_cached_avx512<P: MlDsaParams>(
                 a_hat: &NttMatrix<P::K, P::L>,
                 t1_2d_hat: &NttVector<P::K>,
                 z: &Vector<P::L>,
                 c: &mut Polynomial,
                 h: &crate::hint::Hint<P>,
-                w1p_tilde: &mut [u8],
+                w1p_tilde: &mut [core::mem::MaybeUninit<u8>],
                 w1_poly_bytes: usize,
             ) {
                 let mut z_hat = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
-                #[allow(unsafe_code, reason = "initializing z_hat via ntt_ptr and transforming c in-place")]
+                #[allow(
+                    unsafe_code,
+                    reason = "initializing z_hat via ntt_ptr and transforming c in-place"
+                )]
                 // SAFETY: `ntt_ptr` writes all 256 `Elem`s of each `NttPolynomial` in `z_hat`,
                 // `ntt_in_place_ptr` transforms `c` in-place via a single `*mut Elem` without
                 // aliasing a shared reference, and `Polynomial` / `NttPolynomial` are both
@@ -139,17 +150,20 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 let (z_hat, c_hat) = unsafe {
                     let z_base = z_hat.as_mut_ptr().cast::<NttPolynomial>();
                     for (idx, src) in z.0.iter().enumerate() {
-                        crate::ntt::avx512_ntt::ntt_ptr::<false>(
-                            &src.0,
-                            z_base.add(idx).cast(),
-                        );
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, z_base.add(idx).cast());
                     }
                     let c_ptr = c.0.as_mut_ptr();
                     crate::ntt::avx512_ntt::ntt_in_place_ptr::<false>(c_ptr);
-                    (z_hat.assume_init_ref(), &*core::ptr::from_ref(c).cast::<NttPolynomial>())
+                    (
+                        z_hat.assume_init_ref(),
+                        &*core::ptr::from_ref(c).cast::<NttPolynomial>(),
+                    )
                 };
                 for (i, w1_dst) in w1p_tilde.chunks_exact_mut(w1_poly_bytes).enumerate() {
-                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<P::L, P::TwoGamma2>(
+                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                        P::L,
+                        P::TwoGamma2,
+                    >(
                         &a_hat.0[i].0,
                         &z_hat.0,
                         c_hat,
@@ -160,12 +174,17 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 }
             }
             let mut w1p_tilde = core::mem::MaybeUninit::<EncodedW1<P>>::uninit();
-            #[allow(unsafe_code, reason = "initializing every byte of w1p_tilde via verify_rows_cached_avx512")]
-            // SAFETY: AVX-512F/BW/DQ/VL support was checked above, and `verify_rows_cached_avx512`
-            // writes all `K * w1_poly_bytes == size_of::<EncodedW1<P>>()` bytes.
+            #[allow(
+                unsafe_code,
+                reason = "initializing every byte of w1p_tilde via verify_rows_cached_avx512"
+            )]
+            // SAFETY: AVX-512F/BW/DQ/VL support was checked above; `MaybeUninit<u8>` has no
+            // validity invariant for uninitialized memory, and `verify_rows_cached_avx512`
+            // writes all `K * w1_poly_bytes == size_of::<EncodedW1<P>>()` bytes before
+            // `assume_init_ref`.
             let w1p_tilde = unsafe {
                 let slice = core::slice::from_raw_parts_mut(
-                    w1p_tilde.as_mut_ptr().cast::<u8>(),
+                    w1p_tilde.as_mut_ptr().cast::<core::mem::MaybeUninit<u8>>(),
                     size_of::<EncodedW1<P>>(),
                 );
                 verify_rows_cached_avx512::<P>(
@@ -240,91 +259,120 @@ impl<P: MlDsaParams> VerifyingKey<P> {
             return false;
         };
         let (rho, t1_enc) = P::split_vk(enc_vk);
-        let mut rows = core::mem::MaybeUninit::<Array<NttVector<P::L>, P::K>>::uninit();
-        #[allow(unsafe_code, reason = "expand_a_and_hash_tr_into writes all 256 Elems of all K*L polynomials")]
-        // SAFETY: expand_a_and_hash_tr_into fills every element of every polynomial in rows.
-        let (rows, tr) = unsafe {
-            let rows_mut = &mut *rows.as_mut_ptr();
-            let tr = expand_a_and_hash_tr_into::<P::K, P::L>(rho, enc_vk, rows_mut);
-            (rows.assume_init_ref(), tr)
-        };
+        let mut rows = Array::<NttVector<P::L>, P::K>::default();
+        let tr = expand_a_and_hash_tr_into::<P::K, P::L>(rho, enc_vk, &mut rows);
+        let rows = &rows;
         let mu = MuBuilder::new(&tr, ctx).message(&[M]);
         let c = sample_in_ball(&sigma.c_tilde, P::TAU);
-        let mut w1p_tilde = core::mem::MaybeUninit::<EncodedW1<P>>::uninit();
-        #[allow(unsafe_code, reason = "every byte of w1p_tilde is written by the row loop below")]
-        // SAFETY: both branches write all K * w1_poly_bytes == size_of::<EncodedW1<P>>() bytes.
-        let w1p_tilde: &mut EncodedW1<P> = unsafe { &mut *w1p_tilde.as_mut_ptr() };
+        let mut w1p_tilde_buf = core::mem::MaybeUninit::<EncodedW1<P>>::uninit();
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-        if crate::ntt::has_avx512() {
-            #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        let w1p_tilde: &EncodedW1<P> = if crate::ntt::has_avx512() {
+            #[target_feature(
+                enable = "avx512f",
+                enable = "avx512bw",
+                enable = "avx512dq",
+                enable = "avx512vl"
+            )]
             fn verify_rows_cold_avx512<P: MlDsaParams>(
                 rows: &Array<NttVector<P::L>, P::K>,
                 t1_enc: &[u8],
                 z: &Vector<P::L>,
                 c: &Polynomial,
                 h: &crate::hint::Hint<P>,
-                w1p_tilde: &mut EncodedW1<P>,
+                w1p_tilde: &mut [core::mem::MaybeUninit<u8>],
             ) {
                 let mut z_hat = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
                 let mut c_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
-                #[allow(unsafe_code, reason = "initializing every polynomial via ntt_ptr before assume_init_ref")]
+                #[allow(
+                    unsafe_code,
+                    reason = "initializing every polynomial via ntt_ptr before assume_init_ref"
+                )]
                 // SAFETY: `ntt_ptr` writes all 256 `Elem`s of each `NttPolynomial` in `z_hat` and `c_hat`.
                 let (z_hat, c_hat) = unsafe {
                     let z_base = z_hat.as_mut_ptr().cast::<NttPolynomial>();
                     for (idx, src) in z.0.iter().enumerate() {
-                        crate::ntt::avx512_ntt::ntt_ptr::<false>(
-                            &src.0,
-                            z_base.add(idx).cast(),
-                        );
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, z_base.add(idx).cast());
                     }
                     crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_hat.as_mut_ptr().cast());
                     (z_hat.assume_init_ref(), c_hat.assume_init_ref())
                 };
                 let mut t1_2d = core::mem::MaybeUninit::<Polynomial>::uninit();
                 let mut t1_i_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
-                #[allow(clippy::integer_division_remainder_used, reason = "public parameter set size")]
+                #[allow(
+                    clippy::integer_division_remainder_used,
+                    reason = "public parameter set size"
+                )]
                 let w1_poly_bytes = w1p_tilde.len() / <P::K as Unsigned>::USIZE;
                 for (i, (t1_bytes, w1_dst)) in t1_enc
-                    .as_chunks::<320>().0.iter()
+                    .as_chunks::<320>()
+                    .0
+                    .iter()
                     .zip(w1p_tilde.chunks_exact_mut(w1_poly_bytes))
                     .enumerate()
                 {
-                    #[allow(unsafe_code, reason = "decode_t1_poly_avx512 and ntt_ptr write all 256 Elems")]
-                    // SAFETY: both buffers are 256-element Elem arrays initialized in full before reading.
+                    #[allow(
+                        unsafe_code,
+                        reason = "decode_t1_poly_avx512 and ntt_ptr write all 256 Elems"
+                    )]
+                    // SAFETY: both buffers are 256-element Elem arrays initialized in full via raw
+                    // pointers before reading.
                     let t1_hat_ref = unsafe {
-                        let t1_slice = &mut *t1_2d.as_mut_ptr().cast::<[crate::algebra::Elem; 256]>();
-                        crate::encode::decode_t1_poly_avx512::<13>(t1_bytes, t1_slice);
+                        crate::encode::decode_t1_poly_avx512::<13>(
+                            t1_bytes,
+                            t1_2d.as_mut_ptr().cast(),
+                        );
                         crate::ntt::avx512_ntt::ntt_ptr::<false>(
                             &t1_2d.assume_init_ref().0,
                             t1_i_hat.as_mut_ptr().cast(),
                         );
                         t1_i_hat.assume_init_ref()
                     };
-                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<P::L, P::TwoGamma2>(
-                        &rows[i].0,
-                        &z_hat.0,
-                        c_hat,
-                        t1_hat_ref,
-                        &h.0[i],
-                        w1_dst,
-                    );
+                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                        P::L,
+                        P::TwoGamma2,
+                    >(&rows[i].0, &z_hat.0, c_hat, t1_hat_ref, &h.0[i], w1_dst);
                 }
             }
-            #[allow(unsafe_code)]
-            // SAFETY: AVX-512F/BW/DQ/VL support was checked above.
+            #[allow(
+                unsafe_code,
+                reason = "initializing every byte of w1p_tilde_buf via verify_rows_cold_avx512"
+            )]
+            // SAFETY: AVX-512F/BW/DQ/VL support was checked above; `MaybeUninit<u8>` has no
+            // validity invariant for uninitialized memory, and `verify_rows_cold_avx512` writes
+            // all `K * w1_poly_bytes == size_of::<EncodedW1<P>>()` bytes before `assume_init_ref`.
             unsafe {
-                verify_rows_cold_avx512::<P>(rows, t1_enc.as_slice(), &sigma.z, &c, &sigma.h, w1p_tilde);
+                let slice = core::slice::from_raw_parts_mut(
+                    w1p_tilde_buf
+                        .as_mut_ptr()
+                        .cast::<core::mem::MaybeUninit<u8>>(),
+                    size_of::<EncodedW1<P>>(),
+                );
+                verify_rows_cold_avx512::<P>(
+                    rows,
+                    t1_enc.as_slice(),
+                    &sigma.z,
+                    &c,
+                    &sigma.h,
+                    slice,
+                );
+                w1p_tilde_buf.assume_init_ref()
             }
         } else {
+            let w1p_tilde = w1p_tilde_buf.write(EncodedW1::<P>::default());
             let z_hat = sigma.z.ntt();
             let c_hat = c.ntt();
             let mut t1_2d = Polynomial::default();
             let mut t1_i_hat = NttPolynomial::default();
             let mut w1p_i = Polynomial::default();
-            #[allow(clippy::integer_division_remainder_used, reason = "public parameter set size")]
+            #[allow(
+                clippy::integer_division_remainder_used,
+                reason = "public parameter set size"
+            )]
             let w1_poly_bytes = w1p_tilde.len() / <P::K as Unsigned>::USIZE;
             for (i, (t1_bytes, w1_dst)) in t1_enc
-                .as_chunks::<320>().0.iter()
+                .as_chunks::<320>()
+                .0
+                .iter()
                 .zip(w1p_tilde.chunks_exact_mut(w1_poly_bytes))
                 .enumerate()
             {
@@ -333,18 +381,25 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 dot_minus_ntt_inverse(&rows[i].0, &z_hat.0, Some((&c_hat, &t1_i_hat)), &mut w1p_i);
                 sigma.h.use_hint_and_encode_w1(i, &w1p_i, w1_dst);
             }
-        }
+            &*w1p_tilde
+        };
         #[cfg(not(all(target_arch = "x86_64", target_feature = "sse2")))]
-        {
+        let w1p_tilde: &EncodedW1<P> = {
+            let w1p_tilde = w1p_tilde_buf.write(EncodedW1::<P>::default());
             let z_hat = sigma.z.ntt();
             let c_hat = c.ntt();
             let mut t1_2d = Polynomial::default();
             let mut t1_i_hat = NttPolynomial::default();
             let mut w1p_i = Polynomial::default();
-            #[allow(clippy::integer_division_remainder_used, reason = "public parameter set size")]
+            #[allow(
+                clippy::integer_division_remainder_used,
+                reason = "public parameter set size"
+            )]
             let w1_poly_bytes = w1p_tilde.len() / <P::K as Unsigned>::USIZE;
             for (i, (t1_bytes, w1_dst)) in t1_enc
-                .as_chunks::<320>().0.iter()
+                .as_chunks::<320>()
+                .0
+                .iter()
                 .zip(w1p_tilde.chunks_exact_mut(w1_poly_bytes))
                 .enumerate()
             {
@@ -353,13 +408,14 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 dot_minus_ntt_inverse(&rows[i].0, &z_hat.0, Some((&c_hat, &t1_i_hat)), &mut w1p_i);
                 sigma.h.use_hint_and_encode_w1(i, &w1p_i, w1_dst);
             }
-        }
+            &*w1p_tilde
+        };
         let mut cp_tilde = Array::<u8, P::Lambda>::default();
         {
             use shake::digest::{ExtendableOutput, Update, XofReader};
             let mut hasher = Shake256::default();
             hasher.update(&mu);
-            hasher.update(&w1p_tilde);
+            hasher.update(w1p_tilde);
             hasher.finalize_xof().read(&mut cp_tilde);
         }
         sigma.c_tilde == cp_tilde

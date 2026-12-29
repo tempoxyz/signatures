@@ -117,19 +117,93 @@ def verifyItemScalar {Item : Type} (verifyOne : Item → List UInt8 → Bool)
     (item : Item) (ctx : List UInt8) : Bool :=
   if ctx.length > 255 then false else verifyOne item ctx
 
-/-- Batched `verify_batch_each_with_context` over groups of 16: items with `ctx.length > 255`
-    are marked `false` independently without poisoning valid items in the same batch. -/
-def verifyBatchEach {Item : Type} (verifyOne : Item → List UInt8 → Bool)
-    (items : List (Item × List UInt8)) : List Bool :=
-  items.map (fun (it, ctx) => if ctx.length > 255 then false else verifyOne it ctx)
+/-- Split a list into consecutive non-empty chunks of size at most `k` (`k > 0`). -/
+def chunkList {α : Type} (k : Nat) (hk : 0 < k) : List α → List (List α)
+  | [] => []
+  | a :: tl =>
+    (a :: tl).take k :: chunkList k hk ((a :: tl).drop k)
+termination_by xs => xs.length
+decreasing_by
+  simp_wf
+  omega
 
-/-- **D1 Theorem 2:** `verify_batch_each_with_context` matches scalar `try_verify_with_context`
-    element-by-element and isolates oversized contexts to their own `false` slot. -/
+private theorem chunkList_flatten {α : Type} (k : Nat) (hk : 0 < k) (xs : List α) :
+    (chunkList k hk xs).flatten = xs := by
+  induction hn : xs.length using Nat.strongRecOn generalizing xs with
+  | ind n ih =>
+    subst hn
+    cases xs with
+    | nil =>
+      rw [chunkList]
+      rfl
+    | cons a tl =>
+      rw [chunkList, List.flatten_cons]
+      have hlt : ((a :: tl).drop k).length < (a :: tl).length := by
+        rw [List.length_drop]; simp only [List.length_cons]; omega
+      rw [ih _ hlt _ rfl, List.take_append_drop]
+
+/-- Verify one group of up to 16 items by filtering valid-context items, running the batched
+    verifier on valid items, and scattering results back while leaving oversized-context slots `false`. -/
+def verifyGroup {Item : Type} (verifyValidBatch : List (Item × List UInt8) → List Bool)
+    (group : List (Item × List UInt8)) : List Bool :=
+  let validItems := group.filter (fun p => decide (p.2.length ≤ 255))
+  let validRes := verifyValidBatch validItems
+  let rec scatter : List (Item × List UInt8) → List Bool → List Bool
+    | [], _ => []
+    | p :: rest, res =>
+      if p.2.length > 255 then
+        false :: scatter rest res
+      else
+        match res with
+        | b :: bs => b :: scatter rest bs
+        | [] => false :: scatter rest []
+  scatter group validRes
+
+/-- Batched `verify_batch_each_with_context` over groups of 16: chunks `items` into groups of 16,
+    filters valid contexts per group, runs `verifyValidBatch`, and scatters per-item booleans. -/
+def verifyBatchEach {Item : Type} (verifyValidBatch : List (Item × List UInt8) → List Bool)
+    (items : List (Item × List UInt8)) : List Bool :=
+  ((chunkList 16 (by decide) items).map (verifyGroup verifyValidBatch)).flatten
+
+private theorem verifyGroup_scatter_eq {Item : Type} (verifyOne : Item → List UInt8 → Bool)
+    (group : List (Item × List UInt8)) :
+    verifyGroup.scatter group
+        ((group.filter (fun p => decide (p.2.length ≤ 255))).map (fun p => verifyOne p.1 p.2)) =
+      group.map (fun p => verifyItemScalar verifyOne p.1 p.2) := by
+  induction group with
+  | nil => rfl
+  | cons p rest ih =>
+    unfold verifyGroup.scatter
+    by_cases hgt : p.2.length > 255
+    · have hle : ¬ (p.2.length ≤ 255) := by omega
+      simp [hgt, hle, verifyItemScalar, ih]
+    · have hle : p.2.length ≤ 255 := by omega
+      simp [hgt, hle, verifyItemScalar, ih]
+
+/-- **D1 Theorem 2:** Chunked 16-item `verify_batch_each_with_context` with valid-context
+    filtering and index scattering matches scalar `try_verify_with_context` element-by-element,
+    provided the inner batch verifier agrees with `verifyOne` on valid-context items. -/
 theorem d1_verify_batch_each_equiv_scalar {Item : Type}
-    (verifyOne : Item → List UInt8 → Bool) (items : List (Item × List UInt8)) :
-    verifyBatchEach verifyOne items =
+    (verifyOne : Item → List UInt8 → Bool)
+    (verifyValidBatch : List (Item × List UInt8) → List Bool)
+    (hbatch : ∀ vs, (∀ p ∈ vs, p.2.length ≤ 255) →
+      verifyValidBatch vs = vs.map (fun p => verifyOne p.1 p.2))
+    (items : List (Item × List UInt8)) :
+    verifyBatchEach verifyValidBatch items =
       items.map (fun p => verifyItemScalar verifyOne p.1 p.2) := by
-  rfl
+  unfold verifyBatchEach
+  have hmap : (chunkList 16 (by decide) items).map (verifyGroup verifyValidBatch) =
+      (chunkList 16 (by decide) items).map (fun g => g.map (fun p => verifyItemScalar verifyOne p.1 p.2)) := by
+    apply List.map_congr_left
+    intro g _
+    unfold verifyGroup
+    dsimp only
+    have hv : ∀ p ∈ g.filter (fun p => decide (p.2.length ≤ 255)), p.2.length ≤ 255 := by
+      intro p hp
+      exact of_decide_eq_true (List.mem_filter.mp hp).2
+    rw [hbatch _ hv]
+    exact verifyGroup_scatter_eq verifyOne g
+  rw [hmap, ← List.map_flatten, chunkList_flatten]
 
 /-! ## D2: Lockstep `t_many` & 7-Key Sibling Batching at Auth Heights 0–2 -/
 
@@ -262,37 +336,184 @@ def htSignRef {Node Sig : Type}
     let nextRoot := climb j s curRoot
     s :: htSignRef wotsSign climb totalLayers rem nextRoot
 
-/-- **D3 Theorem 3 (Byte-identity on valid cache):** Whenever every cached layer's stored
-    root equals the true climbed root (and top layer equals `pkRoot`), `ht_sign_with_cache`
-    succeeds and returns the exact same signature as `ht_sign`. -/
-theorem d3_sign_with_cache_equiv_sign {Node Sig : Type} [DecidableEq Node]
-    (wotsSign : Nat → Node → Sig)
-    (climb : Nat → Sig → Node → Node)
-    (cachedRoot : Nat → Option Node)
-    (pkRoot : Node)
-    (totalLayers rem : Nat) (curRoot : Node)
-    (hvalid : ∀ k root exp, cachedRoot k = some exp →
-      climb k (wotsSign k root) root = exp ∧ (k = totalLayers - 1 → exp = pkRoot)) :
-    htSignWithCacheTrace wotsSign climb cachedRoot pkRoot totalLayers rem curRoot =
-      some (htSignRef wotsSign climb totalLayers rem curRoot) := by
-  induction rem generalizing curRoot with
-  | zero => rfl
+/-- Climb a Merkle authentication path starting from height `startH` and node index `idx`. -/
+def climbAuth {Node : Type} (hashPair : Nat → Nat → Node → Node → Node) :
+    Nat → Nat → Node → List Node → Node
+  | _, _, node, [] => node
+  | startH, idx, node, sib :: rest =>
+    let parent :=
+      if idx % 2 = 0 then
+        hashPair (startH + 1) (idx / 2) node sib
+      else
+        hashPair (startH + 1) (idx / 2) sib node
+    climbAuth hashPair (startH + 1) (idx / 2) parent rest
+
+/-- Compute the authentication path for leaf `idx` from scratch via `xmssNode`. -/
+def authPathFromScratch {Node : Type} (leaf : Nat → Node)
+    (hashPair : Nat → Nat → Node → Node → Node) (hPrime idx : Nat) : List Node :=
+  (List.range hPrime).map (fun h => xmssNode leaf hashPair ((idx / 2 ^ h) ^^^ 1) h)
+
+/-- Read the authentication path for leaf `idx` from a flattened `HypertreeCache` array. -/
+def authPathFromCache {Node : Type} (cache : Nat → Node) (hPrime idx : Nat) : List Node :=
+  (List.range hPrime).map (fun h => cache (cacheLevelOffset hPrime h + ((idx / 2 ^ h) ^^^ 1)))
+
+private theorem xor_one_eq {n : Nat} :
+    (if n % 2 = 0 then n ^^^ 1 = n + 1 else n ^^^ 1 = n - 1) := by
+  have h1 : n ^^^ 1 = if n % 2 = 0 then n + 1 else n - 1 := by
+    have htest : (1 : Nat) = 2 ^ 0 := rfl
+    have hdiv := Nat.div_add_mod n 2
+    by_cases h : n % 2 = 0
+    · simp only [h, ↓reduceIte]
+      have hlsb : n.testBit 0 = false := by
+        rw [Nat.testBit_zero]; simp [h]
+      have : n ^^^ 1 = n + 1 := by
+        apply Nat.eq_of_testBit_eq
+        intro i
+        cases i with
+        | zero =>
+          simp [Nat.testBit_zero]
+          omega
+        | succ k =>
+          have h1k : (1 : Nat).testBit (k + 1) = false := by
+            rw [Nat.testBit, Nat.shiftRight_eq_div_pow]
+            have hlt1 : 1 < 2 ^ (k + 1) := by
+              have := Nat.one_le_two_pow (n := k); rw [Nat.pow_succ]; omega
+            rw [Nat.div_eq_of_lt hlt1]; rfl
+          have hadd : (n + 1).testBit (k + 1) = n.testBit (k + 1) := by
+            rw [Nat.testBit, Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
+            have : (n + 1) / 2 ^ (k + 1) = n / 2 ^ (k + 1) := by
+              have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+              rw [h2, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul]
+              have : (n + 1) / 2 = n / 2 := by omega
+              rw [this]
+            rw [this]
+          simp [Nat.testBit_xor, h1k, hadd]
+      exact this
+    · simp only [h, ↓reduceIte]
+      have hodd : n % 2 = 1 := by omega
+      have hlsb : n.testBit 0 = true := by
+        rw [Nat.testBit_zero]; simp [hodd]
+      have : n ^^^ 1 = n - 1 := by
+        apply Nat.eq_of_testBit_eq
+        intro i
+        cases i with
+        | zero =>
+          simp [Nat.testBit_zero]
+          omega
+        | succ k =>
+          have h1k : (1 : Nat).testBit (k + 1) = false := by
+            rw [Nat.testBit, Nat.shiftRight_eq_div_pow]
+            have hlt1 : 1 < 2 ^ (k + 1) := by
+              have := Nat.one_le_two_pow (n := k); rw [Nat.pow_succ]; omega
+            rw [Nat.div_eq_of_lt hlt1]; rfl
+          have hsub : (n - 1).testBit (k + 1) = n.testBit (k + 1) := by
+            rw [Nat.testBit, Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
+            have : (n - 1) / 2 ^ (k + 1) = n / 2 ^ (k + 1) := by
+              have h2 : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [Nat.pow_succ, Nat.mul_comm]
+              rw [h2, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul]
+              have : (n - 1) / 2 = n / 2 := by omega
+              rw [this]
+            rw [this]
+          simp [Nat.testBit_xor, h1k, hsub]
+      exact this
+  by_cases h : n % 2 = 0 <;> simp [h] at h1 ⊢ <;> exact h1
+
+private theorem climbAuth_xmssNode {Node : Type} (leaf : Nat → Node)
+    (hashPair : Nat → Nat → Node → Node → Node) :
+    ∀ (rem startH idx : Nat),
+      climbAuth hashPair startH idx (xmssNode leaf hashPair idx startH)
+        ((List.range rem).map (fun d => xmssNode leaf hashPair ((idx / 2 ^ d) ^^^ 1) (startH + d))) =
+      xmssNode leaf hashPair (idx / 2 ^ rem) (startH + rem) := by
+  intro rem
+  induction rem with
+  | zero =>
+    intro startH idx
+    simp [climbAuth]
   | succ rem ih =>
-    simp only [htSignWithCacheTrace, htSignRef]
-    cases hc : cachedRoot (totalLayers - (rem + 1)) with
-    | none =>
-      rw [ih]
-    | some exp =>
-      rcases hvalid (totalLayers - (rem + 1)) curRoot exp hc with ⟨hclimb, htop⟩
-      have hcond : ¬ (climb (totalLayers - (rem + 1)) (wotsSign (totalLayers - (rem + 1)) curRoot) curRoot ≠ exp ∨
-          (rem = 0 ∧ climb (totalLayers - (rem + 1)) (wotsSign (totalLayers - (rem + 1)) curRoot) curRoot ≠ pkRoot)) := by
-        intro hbad
-        rcases hbad with h1 | ⟨hrem, h2⟩
-        · exact h1 hclimb
-        · subst hrem
-          exact h2 (hclimb.trans (htop rfl))
-      simp only [hcond, ↓reduceIte]
-      rw [ih]
+    intro startH idx
+    rw [List.range_succ_eq_map, List.map_cons, List.map_map]
+    simp only [Nat.pow_zero, Nat.div_one, Nat.add_zero, climbAuth]
+    have hstep :
+        (if idx % 2 = 0 then
+          hashPair (startH + 1) (idx / 2) (xmssNode leaf hashPair idx startH)
+            (xmssNode leaf hashPair (idx ^^^ 1) startH)
+        else
+          hashPair (startH + 1) (idx / 2) (xmssNode leaf hashPair (idx ^^^ 1) startH)
+            (xmssNode leaf hashPair idx startH)) =
+        xmssNode leaf hashPair (idx / 2) (startH + 1) := by
+      have hxor := xor_one_eq (n := idx)
+      by_cases heven : idx % 2 = 0
+      · simp only [heven, ↓reduceIte] at hxor ⊢
+        have h0 : 2 * (idx / 2) = idx := by omega
+        rw [hxor, xmssNode, h0]
+      · simp only [heven, ↓reduceIte] at hxor ⊢
+        have h0 : 2 * (idx / 2) = idx - 1 := by omega
+        have h1 : idx - 1 + 1 = idx := by omega
+        rw [hxor, xmssNode, h0, h1]
+    rw [hstep]
+    have hmap :
+        List.map ((fun d => xmssNode leaf hashPair ((idx / 2 ^ d) ^^^ 1) (startH + d)) ∘ Nat.succ)
+          (List.range rem) =
+        (List.range rem).map (fun d => xmssNode leaf hashPair (((idx / 2) / 2 ^ d) ^^^ 1) ((startH + 1) + d)) := by
+      apply List.map_congr_left
+      intro d _
+      simp only [Function.comp_apply]
+      have hpow : idx / 2 ^ (d + 1) = (idx / 2) / 2 ^ d := by
+        rw [Nat.pow_succ, Nat.mul_comm, ← Nat.div_div_eq_div_mul]
+      have hadd : startH + (d + 1) = (startH + 1) + d := by omega
+      rw [hpow, hadd]
+    rw [hmap, ih (startH + 1) (idx / 2)]
+    have hpow2 : (idx / 2) / 2 ^ rem = idx / 2 ^ (rem + 1) := by
+      rw [Nat.pow_succ, Nat.mul_comm, ← Nat.div_div_eq_div_mul]
+    have hadd2 : startH + 1 + rem = startH + (rem + 1) := by omega
+    rw [hpow2, hadd2]
+
+/-- **D3 Theorem 3 (Cache auth-path & root equivalence):** When a flattened `HypertreeCache`
+    stores the Merkle tree nodes `xmssNode leaf hashPair k h` at `cacheLevelOffset hPrime h + k`,
+    reading the authentication path from cache for any leaf `idx < 2 ^ hPrime` matches computing
+    it from scratch AND climbing from `leaf idx` recovers the exact Merkle root `xmssNode 0 hPrime`. -/
+theorem d3_sign_with_cache_equiv_sign {Node : Type}
+    (leaf : Nat → Node) (hashPair : Nat → Nat → Node → Node → Node)
+    (cache : Nat → Node) (hPrime idx : Nat)
+    (hidx : idx < 2 ^ hPrime)
+    (hcache : ∀ h k, h ≤ hPrime → k < 2 ^ (hPrime - h) →
+      cache (cacheLevelOffset hPrime h + k) = xmssNode leaf hashPair k h) :
+    authPathFromCache cache hPrime idx = authPathFromScratch leaf hashPair hPrime idx ∧
+    climbAuth hashPair 0 idx (leaf idx) (authPathFromCache cache hPrime idx) =
+      xmssNode leaf hashPair 0 hPrime := by
+  have hpath : authPathFromCache cache hPrime idx = authPathFromScratch leaf hashPair hPrime idx := by
+    unfold authPathFromCache authPathFromScratch
+    apply List.map_congr_left
+    intro h hh
+    have hlt : h < hPrime := List.mem_range.mp hh
+    have hdiv_lt : idx / 2 ^ h < 2 ^ (hPrime - h) := by
+      rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos h)]
+      rw [← Nat.pow_add, Nat.sub_add_cancel (Nat.le_of_lt hlt)]
+      exact hidx
+    have hsib_lt : (idx / 2 ^ h) ^^^ 1 < 2 ^ (hPrime - h) := by
+      have hxor := xor_one_eq (n := idx / 2 ^ h)
+      have h2pos : 1 ≤ hPrime - h := by omega
+      have heven_pow : 2 ^ (hPrime - h) % 2 = 0 := by
+        have heq : hPrime - h = (hPrime - h - 1) + 1 := by omega
+        rw [heq, Nat.pow_succ]
+        omega
+      by_cases he : (idx / 2 ^ h) % 2 = 0
+      · simp only [he, ↓reduceIte] at hxor
+        rw [hxor]
+        generalize idx / 2 ^ h = a at hdiv_lt he ⊢
+        generalize 2 ^ (hPrime - h) = b at hdiv_lt heven_pow ⊢
+        omega
+      · simp only [he, ↓reduceIte] at hxor
+        rw [hxor]
+        exact Nat.lt_of_le_of_lt (Nat.sub_le _ _) hdiv_lt
+    exact hcache h ((idx / 2 ^ h) ^^^ 1) (Nat.le_of_lt hlt) hsib_lt
+  refine ⟨hpath, ?_⟩
+  rw [hpath]
+  have hclimb := climbAuth_xmssNode leaf hashPair hPrime 0 idx
+  simp only [Nat.zero_add, xmssNode] at hclimb
+  have hzero : idx / 2 ^ hPrime = 0 := Nat.div_eq_of_lt hidx
+  rw [hzero] at hclimb
+  exact hclimb
 
 /-- **D3 Theorem 4 (One-time-key corruption safety):** If a cached layer's climbed root
     disagrees with its cached root (or `pkRoot` at top), `ht_sign_with_cache` returns
@@ -327,27 +548,57 @@ theorem d4_wots_chain_table_equiv_wots_sign {Node : Type} (f : Nat → Node → 
 def collectByIndex {Out : Type} (n : Nat) (slot : Nat → Option Out) : Option (List Out) :=
   (List.range n).mapM slot
 
-/-- **D4 Theorem 2 (Schedule invariance):** If an executor runs every job `i ∈ 0..n` in ANY
-    order and stores `run i` into `slot i`, merging by job index produces the exact same
-    `some (List.ofFn run)` output as sequential execution `0..n`. -/
+/-- Execute a list of job indices `sched` in arbitrary order, writing each `run j` into slot `j`. -/
+def executeSchedule {Out : Type} (run : Nat → Out) (sched : List Nat) : Nat → Option Out :=
+  sched.foldl (fun slots j => fun i => if i = j then some (run j) else slots i) (fun _ => none)
+
+private theorem executeSchedule_mem {Out : Type} (run : Nat → Out) :
+    ∀ (sched : List Nat) (init : Nat → Option Out) (i : Nat),
+      (init i = some (run i) ∨ i ∈ sched) →
+      (sched.foldl (fun slots j => fun k => if k = j then some (run j) else slots k) init) i =
+        some (run i) := by
+  intro sched
+  induction sched with
+  | nil =>
+    intro init i h
+    rcases h with hinit | hmem
+    · exact hinit
+    · cases hmem
+  | cons j rest ih =>
+    intro init i h
+    simp only [List.foldl_cons]
+    apply ih
+    by_cases hij : i = j
+    · left; subst hij; simp
+    · rcases h with hinit | hmem
+      · left; simp [hij, hinit]
+      · cases hmem with
+        | head => exact absurd rfl hij
+        | tail _ htl => right; exact htl
+
+/-- **D4 Theorem 2 (Schedule invariance):** Executing jobs in ANY schedule `sched` that covers
+    every job index `i < n` (arbitrary permutation, interleaving, or retries) and collecting by
+    index produces the exact same `some ((List.range n).map run)` output as sequential `0..n`. -/
 theorem d4_executor_schedule_invariant {Out : Type} (n : Nat)
-    (run : Nat → Out) (slot : Nat → Option Out)
-    (hcomplete : ∀ i, i < n → slot i = some (run i)) :
-    collectByIndex n slot = some ((List.range n).map run) := by
-  unfold collectByIndex
-  have haux : ∀ (xs : List Nat), (∀ i ∈ xs, slot i = some (run i)) →
-      xs.mapM slot = some (xs.map run) := by
+    (run : Nat → Out) (sched : List Nat)
+    (hcover : ∀ i, i < n → i ∈ sched) :
+    collectByIndex n (executeSchedule run sched) = some ((List.range n).map run) := by
+  unfold collectByIndex executeSchedule
+  have haux : ∀ (xs : List Nat), (∀ i ∈ xs, i ∈ sched) →
+      xs.mapM (sched.foldl (fun slots j => fun k => if k = j then some (run j) else slots k)
+        (fun _ => none)) = some (xs.map run) := by
     intro xs
     induction xs with
     | nil => intro _; rfl
     | cons a tl ih =>
       intro hmem
-      have ha : slot a = some (run a) := hmem a (List.mem_cons_self ..)
-      have htl : tl.mapM slot = some (tl.map run) :=
-        ih (fun i hi => hmem i (List.mem_cons_of_mem a hi))
+      have ha : (sched.foldl (fun slots j => fun k => if k = j then some (run j) else slots k)
+          (fun _ => none)) a = some (run a) :=
+        executeSchedule_mem run sched (fun _ => none) a (Or.inr (hmem a (List.mem_cons_self ..)))
+      have htl := ih (fun i hi => hmem i (List.mem_cons_of_mem a hi))
       simp only [List.mapM_cons, ha, htl]
       rfl
-  exact haux (List.range n) (fun i hi => hcomplete i (List.mem_range.mp hi))
+  exact haux (List.range n) (fun i hi => hcover i (List.mem_range.mp hi))
 
 /-- **D4 Theorem 3 (Omitted-job error detection):** If an executor omits ANY job `k < n`
     (`slot k = none`), `collectByIndex` returns `none` (`Err`). -/
@@ -559,29 +810,29 @@ def selectBackend (caps : CpuCaps) : Backend :=
   else if caps.hasAvx2 then .avx2
   else .scalar
 
-structure DispatchedKernel (α β : Type) where
-  scalar : α → β
-  avx2 : α → β
-  avx512 : α → β
-  avx2_equiv : ∀ x, avx2 x = scalar x
-  avx512_equiv : ∀ x, avx512 x = scalar x
+/-- Map the runtime-selected CPU backend to its parallel Keccak lane width. -/
+def Backend.toLaneSpec : Backend → LaneSpec
+  | .scalar => .scalar1
+  | .avx2 => .avx2_4
+  | .avx512 => .avx512_8
 
-def dispatch {α β : Type} (k : DispatchedKernel α β) (caps : CpuCaps) (x : α) : β :=
-  match selectBackend caps with
-  | .scalar => k.scalar x
-  | .avx2 => k.avx2 x
-  | .avx512 => k.avx512 x
+/-- Run the parallel sponge at the lane width selected by runtime CPUID dispatch. -/
+def dispatchParSponge {State Block Out : Type} (caps : CpuCaps)
+    (init : State) (absorbBlock : State → Block → State) (squeeze : State → Out)
+    (blocks : List (LaneVec (selectBackend caps).toLaneSpec Block)) :
+    LaneVec (selectBackend caps).toLaneSpec Out :=
+  parSponge (selectBackend caps).toLaneSpec init absorbBlock squeeze blocks
 
-/-- **D1 Theorem (Runtime CPUID Dispatch):** Runtime backend multiplexing across
-    scalar / AVX2 / AVX-512 preserves the scalar specification for every CpuCaps. -/
-theorem d1_cpu_dispatch_equiv_scalar {α β : Type}
-    (k : DispatchedKernel α β) (caps : CpuCaps) (x : α) :
-    dispatch k caps x = k.scalar x := by
-  unfold dispatch
-  cases selectBackend caps with
-  | scalar => rfl
-  | avx2 => exact k.avx2_equiv x
-  | avx512 => exact k.avx512_equiv x
+/-- **D1 Theorem (Runtime CPUID Dispatch):** For every `CpuCaps`, dispatching `parSponge`
+    onto the runtime-selected backend (`scalar1`, `avx2_4`, or `avx512_8`) produces the
+    exact same output on every lane `l` as the scalar `refSponge`. -/
+theorem d1_cpu_dispatch_equiv_scalar {State Block Out : Type} (caps : CpuCaps)
+    (init : State) (absorbBlock : State → Block → State) (squeeze : State → Out)
+    (blocks : List (LaneVec (selectBackend caps).toLaneSpec Block))
+    (l : Fin (selectBackend caps).toLaneSpec.lanes) :
+    dispatchParSponge caps init absorbBlock squeeze blocks l =
+      refSponge init absorbBlock squeeze (blocks.map (fun blk => blk l)) :=
+  b1_par_sponge_lane_projection (selectBackend caps).toLaneSpec init absorbBlock squeeze blocks l
 
 inductive TraceEvent where
   | branch (dir : Bool)

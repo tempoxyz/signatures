@@ -42,7 +42,10 @@ cpufeatures::new!(avx512_cpuid, "avx512f", "avx512bw", "avx512dq", "avx512vl");
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[inline]
 pub(crate) fn has_avx2() -> bool {
-    #[allow(unexpected_cfgs, reason = "compile-time backend override matching RustCrypto/sponges#138")]
+    #[allow(
+        unexpected_cfgs,
+        reason = "compile-time backend override matching RustCrypto/sponges#138"
+    )]
     if cfg!(ml_dsa_backend = "scalar") {
         return false;
     }
@@ -53,7 +56,10 @@ pub(crate) fn has_avx2() -> bool {
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[inline]
 pub(crate) fn has_avx512() -> bool {
-    #[allow(unexpected_cfgs, reason = "compile-time backend override matching RustCrypto/sponges#138")]
+    #[allow(
+        unexpected_cfgs,
+        reason = "compile-time backend override matching RustCrypto/sponges#138"
+    )]
     if cfg!(any(ml_dsa_backend = "scalar", ml_dsa_backend = "avx2")) {
         return false;
     }

@@ -156,7 +156,8 @@ fn sample_in_ball_batch<B: Backend, P: MlDsaParams>(
         Array::from_fn(|_| [0u8; SHAKE256_RATE]);
     xof.squeeze_block(&mut block);
 
-    let mut polys: Array<Polynomial, B::ParLanesSize1600> = Array::from_fn(|_| Polynomial::default());
+    let mut polys: Array<Polynomial, B::ParLanesSize1600> =
+        Array::from_fn(|_| Polynomial::default());
     let mut signs: Array<[u8; 8], B::ParLanesSize1600> = Array::from_fn(|lane| {
         let mut s = [0u8; 8];
         s.copy_from_slice(&block[lane][..8]);
@@ -213,8 +214,11 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     }
 
     // 1. Decode signatures up front; invalid signatures skip all further work.
-    let mut sigs: Array<Option<Signature<P>>, B::ParLanesSize1600> =
-        Array::from_fn(|lane| chunk.get(lane).and_then(|&(_, _, s)| Signature::<P>::decode(s)));
+    let mut sigs: Array<Option<Signature<P>>, B::ParLanesSize1600> = Array::from_fn(|lane| {
+        chunk
+            .get(lane)
+            .and_then(|&(_, _, s)| Signature::<P>::decode(s))
+    });
 
     let active_count = sigs.iter().filter(|s| s.is_some()).count();
     if active_count == 0 {
@@ -268,7 +272,10 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
 
     let mut mus: Array<B64, B::ParLanesSize1600> = Array::from_fn(|_| B64::default());
     if let Some(mlen) = first_msg_len.filter(|_| same_msg_len) {
-        #[allow(clippy::cast_possible_truncation, reason = "ctx.len() <= 255 checked by caller")]
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "ctx.len() <= 255 checked by caller"
+        )]
         let domain = [0u8, module_lattice::Truncate::truncate(ctx.len())];
         let fallback_lane = (0..n).find(|&l| sigs[l].is_some()).unwrap_or(0);
         let mut mu_xof = ParShake256::<B>::new();
@@ -300,14 +307,20 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     //    all active keys in one continuous multi-lane Keccak pool and immediately reduces into w1p.
     let mut w1p_tildes: Array<crate::param::EncodedW1<P>, B::ParLanesSize1600> =
         Array::from_fn(|_| Default::default());
-    #[allow(clippy::type_complexity, reason = "lane-sliced NTT arrays for batch verify")]
+    #[allow(
+        clippy::type_complexity,
+        reason = "lane-sliced NTT arrays for batch verify"
+    )]
     let (mut z_hats, c_hats): (
         Array<Option<NttVector<P::L>>, B::ParLanesSize1600>,
         Array<NttPolynomial, B::ParLanesSize1600>,
     ) = {
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
         if crate::ntt::has_avx512() {
-            #[allow(clippy::type_complexity, reason = "lane-sliced NTT arrays for batch verify")]
+            #[allow(
+                clippy::type_complexity,
+                reason = "lane-sliced NTT arrays for batch verify"
+            )]
             #[target_feature(enable = "avx512f")]
             fn ntt_batch_avx512<B: Backend, P: MlDsaParams>(
                 sigs: &Array<Option<Signature<P>>, B::ParLanesSize1600>,
@@ -319,12 +332,18 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                 let z_hats = Array::from_fn(|lane| {
                     sigs[lane].as_ref().map(|sig| {
                         let mut zh = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
-                        #[allow(unsafe_code, reason = "ntt_ptr writes all 256 Elems of each polynomial")]
+                        #[allow(
+                            unsafe_code,
+                            reason = "ntt_ptr writes all 256 Elems of each polynomial"
+                        )]
                         // SAFETY: every polynomial in `zh` is initialized by `ntt_ptr`.
                         unsafe {
                             let base = zh.as_mut_ptr().cast::<NttPolynomial>();
                             for (idx, src) in sig.z.0.iter().enumerate() {
-                                crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, base.add(idx).cast());
+                                crate::ntt::avx512_ntt::ntt_ptr::<false>(
+                                    &src.0,
+                                    base.add(idx).cast(),
+                                );
                             }
                             zh.assume_init()
                         }
@@ -336,7 +355,10 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                         #[allow(unsafe_code, reason = "ntt_ptr writes all 256 Elems")]
                         // SAFETY: `ntt_ptr` writes all 256 Elems of `ch`.
                         unsafe {
-                            crate::ntt::avx512_ntt::ntt_ptr::<false>(&cs[lane].0, ch.as_mut_ptr().cast());
+                            crate::ntt::avx512_ntt::ntt_ptr::<false>(
+                                &cs[lane].0,
+                                ch.as_mut_ptr().cast(),
+                            );
                             ch.assume_init()
                         }
                     } else {
@@ -354,7 +376,11 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
             (
                 Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
                 Array::from_fn(|lane| {
-                    if sigs[lane].is_some() { cs[lane].ntt() } else { NttPolynomial::default() }
+                    if sigs[lane].is_some() {
+                        cs[lane].ntt()
+                    } else {
+                        NttPolynomial::default()
+                    }
                 }),
             )
         }
@@ -363,7 +389,11 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
             (
                 Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
                 Array::from_fn(|lane| {
-                    if sigs[lane].is_some() { cs[lane].ntt() } else { NttPolynomial::default() }
+                    if sigs[lane].is_some() {
+                        cs[lane].ntt()
+                    } else {
+                        NttPolynomial::default()
+                    }
                 }),
             )
         }
@@ -381,7 +411,11 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     struct BatchRowCtx<'a, B: Backend, P: MlDsaParams> {
         n: usize,
         w1_poly_bytes: usize,
-        chunk: &'a [(&'a EncodedVerifyingKey<P>, &'a [u8], &'a EncodedSignature<P>)],
+        chunk: &'a [(
+            &'a EncodedVerifyingKey<P>,
+            &'a [u8],
+            &'a EncodedSignature<P>,
+        )],
         sigs: &'a Array<Option<Signature<P>>, B::ParLanesSize1600>,
         z_hats: &'a Array<Option<NttVector<P::L>>, B::ParLanesSize1600>,
         c_hats: &'a Array<NttPolynomial, B::ParLanesSize1600>,
@@ -404,7 +438,12 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     expand_a_multi_rho_rows::<B, P::L>(<P::K as Unsigned>::USIZE, &rhos[..n], |r, row_buf| {
         #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
         if use_avx512 {
-            #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+            #[target_feature(
+                enable = "avx512f",
+                enable = "avx512bw",
+                enable = "avx512dq",
+                enable = "avx512vl"
+            )]
             fn reduce_row_avx512<B: Backend, P: MlDsaParams>(
                 ctx: &BatchRowCtx<'_, B, P>,
                 r: usize,
@@ -418,14 +457,16 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                         continue;
                     };
                     let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
-                    #[allow(unsafe_code, reason = "decode_t1_poly_inline and ntt_ptr write all 256 Elems")]
-                    // SAFETY: `decode_t1_poly_inline` writes all 256 elements of `t1_2d`, and
-                    // `ntt_ptr` writes all 256 elements of `t1_i_hat`.
+                    #[allow(
+                        unsafe_code,
+                        reason = "decode_t1_poly_avx512 and ntt_ptr write all 256 Elems"
+                    )]
+                    // SAFETY: `decode_t1_poly_avx512` writes all 256 elements of `t1_2d` via raw
+                    // pointer, and `ntt_ptr` writes all 256 elements of `t1_i_hat`.
                     let t1_hat = unsafe {
-                        let t1_slice = &mut *t1_2d.as_mut_ptr().cast::<[Elem; 256]>();
                         crate::encode::decode_t1_poly_avx512::<13>(
                             &t1_enc[r * 320..(r + 1) * 320],
-                            t1_slice,
+                            t1_2d.as_mut_ptr().cast(),
                         );
                         crate::ntt::avx512_ntt::ntt_ptr::<false>(
                             &t1_2d.assume_init_ref().0,
@@ -433,13 +474,31 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                         );
                         t1_i_hat.assume_init_ref()
                     };
-                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<P::L, P::TwoGamma2>(
+                    let w1_out =
+                        &mut w1p_tildes[lane][r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes];
+                    #[allow(
+                        unsafe_code,
+                        reason = "viewing initialized byte slice as MaybeUninit<u8> for write-only helper"
+                    )]
+                    // SAFETY: `dot_minus_ntt_inverse_use_hint_encode_w1` only writes initialized
+                    // bytes to `w1_out`, so viewing `&mut [u8]` as `&mut [MaybeUninit<u8>]`
+                    // preserves initialization.
+                    let w1_out_uninit = unsafe {
+                        core::slice::from_raw_parts_mut(
+                            w1_out.as_mut_ptr().cast::<core::mem::MaybeUninit<u8>>(),
+                            w1_out.len(),
+                        )
+                    };
+                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                        P::L,
+                        P::TwoGamma2,
+                    >(
                         &row_buf[lane].0,
                         &z_hat.0,
                         &ctx.c_hats[lane],
                         t1_hat,
                         &sig.h.0[r],
-                        &mut w1p_tildes[lane][r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes],
+                        w1_out_uninit,
                     );
                 }
             }
@@ -455,10 +514,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                 continue;
             };
             let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
-            crate::encode::decode_t1_poly::<13>(
-                &t1_enc[r * 320..(r + 1) * 320],
-                t1_2d.0.as_mut(),
-            );
+            crate::encode::decode_t1_poly::<13>(&t1_enc[r * 320..(r + 1) * 320], t1_2d.0.as_mut());
             <BaseField as module_lattice::ntt::NttField>::forward_into(&t1_2d, &mut t1_i_hat);
             dot_minus_ntt_inverse(
                 &row_buf[lane].0,
@@ -512,7 +568,11 @@ pub(super) fn verify_encoded_batch<P: MlDsaParams>(
     }
 
     struct BatchVerify<'a, P: MlDsaParams> {
-        items: &'a [(&'a EncodedVerifyingKey<P>, &'a [u8], &'a EncodedSignature<P>)],
+        items: &'a [(
+            &'a EncodedVerifyingKey<P>,
+            &'a [u8],
+            &'a EncodedSignature<P>,
+        )],
         ctx: &'a [u8],
         results: &'a mut [bool],
     }
@@ -534,10 +594,16 @@ pub(super) fn verify_encoded_batch<P: MlDsaParams>(
 }
 
 #[cfg(test)]
-#[allow(clippy::as_conversions, clippy::cast_possible_truncation, reason = "tests")]
+#[allow(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    reason = "tests"
+)]
 mod tests {
     use super::*;
-    use crate::{B32, Keypair, MlDsa44, MlDsa65, MlDsa87, SigningKey, crypto::H};
+    use crate::crypto::H;
+    #[cfg(feature = "alloc")]
+    use crate::{B32, Keypair, MlDsa44, MlDsa65, MlDsa87, SigningKey};
 
     #[test]
     fn par_shake256_matches_scalar_all_lengths_0_to_410() {
@@ -548,8 +614,7 @@ mod tests {
                 for len in 0..=410 {
                     let inputs: Array<[u8; 410], B::ParLanesSize1600> = Array::from_fn(|lane| {
                         core::array::from_fn(|i| {
-                            ((i as u8).wrapping_mul(37))
-                                .wrapping_add((lane as u8).wrapping_mul(13))
+                            ((i as u8).wrapping_mul(37)).wrapping_add((lane as u8).wrapping_mul(13))
                                 ^ (len as u8)
                         })
                     });
@@ -560,7 +625,8 @@ mod tests {
                     xof.absorb_eq(split, |lane| &inputs[lane][..split]);
                     xof.absorb_eq(len - split, |lane| &inputs[lane][split..len]);
                     xof.finalize();
-                    let mut out: Array<B64, B::ParLanesSize1600> = Array::from_fn(|_| B64::default());
+                    let mut out: Array<B64, B::ParLanesSize1600> =
+                        Array::from_fn(|_| B64::default());
                     xof.squeeze_short(&mut out);
 
                     for lane in 0..w {
@@ -589,8 +655,12 @@ mod tests {
             seed[1] = 0xA5;
             let sk = SigningKey::<P>::from_seed(&seed);
             let vk = sk.verifying_key();
-            let msg: alloc::vec::Vec<u8> = (0..(17 + i * 7)).map(|j| (j as u8) ^ (i as u8)).collect();
-            let sig = sk.expanded_key().sign_deterministic(&msg, ctx_small).unwrap();
+            let msg: alloc::vec::Vec<u8> =
+                (0..(17 + i * 7)).map(|j| (j as u8) ^ (i as u8)).collect();
+            let sig = sk
+                .expanded_key()
+                .sign_deterministic(&msg, ctx_small)
+                .unwrap();
             pks.push(vk.encode());
             sigs.push(sig.encode());
             msgs.push(msg);
@@ -645,7 +715,12 @@ mod tests {
             let expected = verify_one_encoded::<P>(pk, msg, sig, ctx_small);
             assert_eq!(res[i], expected, "failure mode i={i}");
         }
-        assert_eq!(res, [false, false, false, false, false, false, true, true, true, true]);
+        assert_eq!(
+            res,
+            [
+                false, false, false, false, false, false, true, true, true, true
+            ]
+        );
 
         // Wrong context
         let mut wrong_ctx_res = alloc::vec![true; 4];
@@ -654,7 +729,11 @@ mod tests {
 
         // Oversized 256-byte context
         let mut over_ctx_res = alloc::vec![true; 4];
-        VerifyingKey::<P>::verify_encoded_batch(&mixed_items[6..10], &[0u8; 256], &mut over_ctx_res);
+        VerifyingKey::<P>::verify_encoded_batch(
+            &mixed_items[6..10],
+            &[0u8; 256],
+            &mut over_ctx_res,
+        );
         assert_eq!(over_ctx_res, [false, false, false, false]);
 
         // 255-byte context with equal-length messages

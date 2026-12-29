@@ -19,12 +19,12 @@ use core::arch::x86_64::{
     _mm_storel_epi64, _mm_test_epi8_mask, _mm512_add_epi32, _mm512_add_epi64, _mm512_and_si512,
     _mm512_castps_si512, _mm512_castsi512_ps, _mm512_cmpeq_epi32_mask, _mm512_cmplt_epi32_mask,
     _mm512_cmplt_epu32_mask, _mm512_cvtepi32_epi8, _mm512_loadu_si512, _mm512_mask_add_epi32,
-    _mm512_mask_blend_epi32, _mm512_mask_mov_epi32, _mm512_mask_sub_epi32, _mm512_mul_epi32, _mm512_mullo_epi32,
-    _mm512_set1_epi32, _mm512_set1_epi64, _mm512_setzero_si512, _mm512_shuffle_i32x4,
-    _mm512_shuffle_i64x2, _mm512_shuffle_ps, _mm512_srai_epi32, _mm512_srli_epi32,
-    _mm512_srli_epi64, _mm512_storeu_si512, _mm512_sub_epi32, _mm512_sub_epi64,
-    _mm512_ternarylogic_epi32, _mm512_unpackhi_epi32, _mm512_unpackhi_epi64,
-    _mm512_unpacklo_epi32, _mm512_unpacklo_epi64,
+    _mm512_mask_blend_epi32, _mm512_mask_mov_epi32, _mm512_mask_sub_epi32, _mm512_mul_epi32,
+    _mm512_mullo_epi32, _mm512_set1_epi32, _mm512_set1_epi64, _mm512_setzero_si512,
+    _mm512_shuffle_i32x4, _mm512_shuffle_i64x2, _mm512_shuffle_ps, _mm512_srai_epi32,
+    _mm512_srli_epi32, _mm512_srli_epi64, _mm512_storeu_si512, _mm512_sub_epi32, _mm512_sub_epi64,
+    _mm512_ternarylogic_epi32, _mm512_unpackhi_epi32, _mm512_unpackhi_epi64, _mm512_unpacklo_epi32,
+    _mm512_unpacklo_epi64,
 };
 use hybrid_array::typenum::Unsigned;
 use hybrid_array::{Array, typenum::U256};
@@ -227,27 +227,50 @@ pub(crate) fn butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn butterfly_vec_paired(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
+pub(crate) fn butterfly_vec_paired(
+    a: __m512i,
+    b: __m512i,
+    zv: __m512i,
+    zb: __m512i,
+) -> (__m512i, __m512i) {
     let t = mul_vec_paired(b, zv, zb);
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn butterfly_vec(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
+pub(crate) fn butterfly_vec(
+    a: __m512i,
+    b: __m512i,
+    zv: __m512i,
+    zb: __m512i,
+) -> (__m512i, __m512i) {
     let t = mul_vec(b, zv, zb);
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn inv_butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
-    (_mm512_add_epi32(a, b), mul_splat(_mm512_sub_epi32(a, b), z, z_bar))
+pub(crate) fn inv_butterfly_splat(
+    a: __m512i,
+    b: __m512i,
+    z: i32,
+    z_bar: i32,
+) -> (__m512i, __m512i) {
+    (
+        _mm512_add_epi32(a, b),
+        mul_splat(_mm512_sub_epi32(a, b), z, z_bar),
+    )
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
-fn inv_butterfly_vec_paired(a: __m512i, b: __m512i, zv: __m512i, zb: __m512i) -> (__m512i, __m512i) {
+fn inv_butterfly_vec_paired(
+    a: __m512i,
+    b: __m512i,
+    zv: __m512i,
+    zb: __m512i,
+) -> (__m512i, __m512i) {
     (
         _mm512_add_epi32(a, b),
         mul_vec_paired(_mm512_sub_epi32(a, b), zv, zb),
@@ -332,10 +355,26 @@ const fn build_short_tables(inv: bool) -> ShortTables {
             let b6 = 8 * k + z6_blk[l];
             let b7 = 16 * k + z7_blk[l];
 
-            let f4 = if inv { -ZETAS_STD[31 - b4] } else { ZETAS_STD[16 + b4] };
-            let f5 = if inv { -ZETAS_STD[63 - b5] } else { ZETAS_STD[32 + b5] };
-            let f6 = if inv { -ZETAS_STD[127 - b6] } else { ZETAS_STD[64 + b6] };
-            let f7 = if inv { -ZETAS_STD[255 - b7] } else { ZETAS_STD[128 + b7] };
+            let f4 = if inv {
+                -ZETAS_STD[31 - b4]
+            } else {
+                ZETAS_STD[16 + b4]
+            };
+            let f5 = if inv {
+                -ZETAS_STD[63 - b5]
+            } else {
+                ZETAS_STD[32 + b5]
+            };
+            let f6 = if inv {
+                -ZETAS_STD[127 - b6]
+            } else {
+                ZETAS_STD[64 + b6]
+            };
+            let f7 = if inv {
+                -ZETAS_STD[255 - b7]
+            } else {
+                ZETAS_STD[128 + b7]
+            };
 
             z4[k][l] = f4;
             z4q[k][l] = shoup_bar(f4);
@@ -595,7 +634,16 @@ pub(crate) fn ntt_inverse_256_regs(
 ) -> [__m512i; 16] {
     for k in 0..8 {
         (v[2 * k], v[2 * k + 1]) = inv_short_pair_with(
-            v[2 * k], v[2 * k + 1], z4[k], z4q[k], z5[k], z5q[k], z6[k], z6q[k], z7[k], z7q[k],
+            v[2 * k],
+            v[2 * k + 1],
+            z4[k],
+            z4q[k],
+            z5[k],
+            z5q[k],
+            z6[k],
+            z6q[k],
+            z7[k],
+            z7q[k],
         );
     }
     for b in 0..8 {
@@ -626,8 +674,6 @@ pub(crate) fn ntt_inverse_256_regs(
     }
     v
 }
-
-
 
 /// Algorithm 41: single-pass 16-wide AVX-512 `NTT` from raw pointer `src` into `dst`.
 ///
@@ -886,13 +932,16 @@ pub(crate) fn dot_minus_ntt_inverse(
 /// Fused 16-wide AVX-512 `UseHint` + `w1Encode` directly from a ZMM register of 16 canonical
 /// coefficients in `[0, Q)`, avoiding any intermediate polynomial buffer.
 #[inline]
-#[allow(unsafe_code, reason = "bounds checked by caller on 256-coeff polynomial chunks")]
+#[allow(
+    unsafe_code,
+    reason = "bounds checked by caller on 256-coeff polynomial chunks"
+)]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
 fn use_hint_encode_w1_16<TwoGamma2: Unsigned>(
     x: __m512i,
     h: &[bool; 256],
     chunk: usize,
-    out: &mut [u8],
+    out: &mut [core::mem::MaybeUninit<u8>],
 ) {
     const TWO_GAMMA2_44: u32 = 190_464;
     let is_44 = TwoGamma2::U32 == TWO_GAMMA2_44;
@@ -923,8 +972,10 @@ fn use_hint_encode_w1_16<TwoGamma2: Unsigned>(
     let w1 = if hint_mask == 0 {
         r1
     } else {
-        let r0_raw =
-            _mm512_sub_epi32(x, _mm512_mullo_epi32(r1, _mm512_set1_epi32(TwoGamma2::U32 as i32)));
+        let r0_raw = _mm512_sub_epi32(
+            x,
+            _mm512_mullo_epi32(r1, _mm512_set1_epi32(TwoGamma2::U32 as i32)),
+        );
         let neg_mask = _mm512_cmplt_epi32_mask(r0_raw, _mm512_setzero_si512());
         let r0 = _mm512_mask_add_epi32(r0_raw, neg_mask, r0_raw, _mm512_set1_epi32(Q));
         let up_mask = _mm512_cmplt_epu32_mask(
@@ -1021,13 +1072,16 @@ fn dot_minus_montgomery16_fixed<L: module_lattice::ArraySize>(
 /// spills while consuming the final `NTT^-1` outputs directly into `UseHint` + `w1Encode`.
 #[inline(never)]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
-pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<L: module_lattice::ArraySize, TwoGamma2: Unsigned>(
+pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
+    L: module_lattice::ArraySize,
+    TwoGamma2: Unsigned,
+>(
     a: &Array<NttPolynomial, L>,
     b: &Array<NttPolynomial, L>,
     c: &NttPolynomial,
     d: &NttPolynomial,
     h: &Array<bool, U256>,
-    out: &mut [u8],
+    out: &mut [core::mem::MaybeUninit<u8>],
 ) {
     let min_out = if TwoGamma2::U32 == 190_464 { 192 } else { 128 };
     assert!(out.len() >= min_out);
@@ -1068,7 +1122,10 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<L: module_lattice::ArrayS
     let (z1_0, z1_0b) = (-ZETAS_STD[3], -ZETAS_BAR[3]);
     let (z1_1, z1_1b) = (-ZETAS_STD[2], -ZETAS_BAR[2]);
     let ((last, last_b), (scale, scale_b)) = SCALING_R;
-    #[allow(unsafe_code, reason = "every slot tmp[0..16] was initialized in Pass 1")]
+    #[allow(
+        unsafe_code,
+        reason = "every slot tmp[0..16] was initialized in Pass 1"
+    )]
     for i in 0..4 {
         // SAFETY: Pass 1 wrote all 16 elements of `tmp`.
         let (t0, t1, t2, t3) = unsafe {

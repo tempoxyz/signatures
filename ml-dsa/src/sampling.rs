@@ -12,7 +12,11 @@ use zeroize::Zeroize;
 #[path = "sampling/parallel.rs"]
 mod parallel;
 pub(crate) use parallel::expand_a_multi_rho_rows;
-#[cfg(all(feature = "proof-harness", target_arch = "x86_64", target_feature = "sse2"))]
+#[cfg(all(
+    feature = "proof-harness",
+    target_arch = "x86_64",
+    target_feature = "sse2"
+))]
 pub(crate) use parallel::transpose_8x8_regs as parallel_transpose_8x8_regs;
 #[cfg(feature = "proof-harness")]
 pub(crate) use parallel::{
@@ -224,12 +228,11 @@ pub(crate) fn expand_s_pair<L: ArraySize, K: ArraySize>(
 ) -> (Vector<L>, Vector<K>) {
     let mut s1 = Vector::<L>::default();
     let mut s2 = Vector::<K>::default();
-    let entries = s1
-        .0
-        .iter_mut()
-        .chain(s2.0.iter_mut())
-        .zip(0u16..)
-        .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
+    let entries =
+        s1.0.iter_mut()
+            .chain(s2.0.iter_mut())
+            .zip(0u16..)
+            .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
     match eta {
         Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, entries),
         Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, entries),

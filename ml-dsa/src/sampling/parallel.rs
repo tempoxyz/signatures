@@ -197,10 +197,11 @@ fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize, const 
 
     let mut first: Array<[u8; FIRST], B::ParLanesSize1600> = Array::from_fn(|_| [0; FIRST]);
     xof.squeeze(&mut first);
-    let mut counts: Array<usize, B::ParLanesSize1600> = Array::from_fn(|lane| match &mut batch[lane] {
-        Some((coeffs, _)) => rej(coeffs, 0, &first[lane]),
-        None => 256,
-    });
+    let mut counts: Array<usize, B::ParLanesSize1600> =
+        Array::from_fn(|lane| match &mut batch[lane] {
+            Some((coeffs, _)) => rej(coeffs, 0, &first[lane]),
+            None => 256,
+        });
 
     if counts.iter().any(|n| *n < 256) {
         let mut block: Array<[u8; RATE], B::ParLanesSize1600> = Array::from_fn(|_| [0; RATE]);
@@ -357,7 +358,13 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                     }
                     tr_done = true;
                     if let Some(next_entry) = self.entries.next() {
-                        init_ntt_lane::<B>(&mut lanes, 0, &shared_words, self.rho.len(), next_entry.1);
+                        init_ntt_lane::<B>(
+                            &mut lanes,
+                            0,
+                            &shared_words,
+                            self.rho.len(),
+                            next_entry.1,
+                        );
                         active[0] = Some(next_entry);
                         counts[0] = 0;
                     }
@@ -380,7 +387,13 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                         }
                         if active[lane].is_some() && counts[lane] == 256 {
                             if let Some(next_entry) = self.entries.next() {
-                                init_ntt_lane::<B>(&mut lanes, lane, &shared_words, self.rho.len(), next_entry.1);
+                                init_ntt_lane::<B>(
+                                    &mut lanes,
+                                    lane,
+                                    &shared_words,
+                                    self.rho.len(),
+                                    next_entry.1,
+                                );
                                 active[lane] = Some(next_entry);
                                 counts[lane] = 0;
                             } else {
@@ -407,7 +420,13 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                     }
                     if counts[lane] == 256 {
                         if let Some(next_entry) = self.entries.next() {
-                            init_ntt_lane::<B>(&mut lanes, lane, &shared_words, self.rho.len(), next_entry.1);
+                            init_ntt_lane::<B>(
+                                &mut lanes,
+                                lane,
+                                &shared_words,
+                                self.rho.len(),
+                                next_entry.1,
+                            );
                             active[lane] = Some(next_entry);
                             counts[lane] = 0;
                         } else {
@@ -525,9 +544,7 @@ pub(super) fn expand_a_dynamic<'a>(rho: &'a [u8], entries: impl Iterator<Item = 
 pub(crate) fn transpose_8x8_regs(
     rows: [core::arch::x86_64::__m512i; 8],
 ) -> [core::arch::x86_64::__m512i; 8] {
-    use core::arch::x86_64::{
-        _mm512_shuffle_i64x2, _mm512_unpackhi_epi64, _mm512_unpacklo_epi64,
-    };
+    use core::arch::x86_64::{_mm512_shuffle_i64x2, _mm512_unpackhi_epi64, _mm512_unpacklo_epi64};
     let t0 = _mm512_unpacklo_epi64(rows[0], rows[1]);
     let t1 = _mm512_unpackhi_epi64(rows[0], rows[1]);
     let t2 = _mm512_unpacklo_epi64(rows[2], rows[3]);
@@ -562,7 +579,10 @@ pub(crate) fn transpose_8x8_regs(
 /// 8 contiguous words (64 bytes) at byte offset `block_off` of `out_ptr[lane]`.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[inline]
-#[allow(unsafe_code, reason = "AVX-512F 8x8 u64 transpose on valid 192-byte per-lane buffers")]
+#[allow(
+    unsafe_code,
+    reason = "AVX-512F 8x8 u64 transpose on valid 192-byte per-lane buffers"
+)]
 #[target_feature(enable = "avx512f")]
 unsafe fn transpose_8x8_store(
     rows: [core::arch::x86_64::__m512i; 8],
@@ -738,10 +758,16 @@ fn rej_ntt_block_168_avx512(out: &mut [Elem; 256], mut written: usize, buf: &[u8
     let v8 = unsafe {
         let p = buf.as_ptr().add(144);
         let z = _mm512_castsi128_si512(_mm_loadu_si128(p.cast()));
-        _mm512_castsi512_si256(_mm512_inserti32x4::<1>(z, _mm_loadu_si128(p.add(12).cast())))
+        _mm512_castsi512_si256(_mm512_inserti32x4::<1>(
+            z,
+            _mm_loadu_si128(p.add(12).cast()),
+        ))
     };
     let shuf256 = _mm512_castsi512_si256(shuf512);
-    let c8 = _mm256_and_si256(_mm256_shuffle_epi8(v8, shuf256), _mm256_set1_epi32(0x007f_ffff));
+    let c8 = _mm256_and_si256(
+        _mm256_shuffle_epi8(v8, shuf256),
+        _mm256_set1_epi32(0x007f_ffff),
+    );
     let good8 = _mm256_cmplt_epu32_mask(c8, _mm256_set1_epi32(crate::algebra::BaseField::Q as i32));
     let comp8 = _mm256_maskz_compress_epi32(good8, c8);
     let cnt8 = good8.count_ones() as usize;
@@ -766,7 +792,10 @@ fn rej_ntt_block_168_avx512(out: &mut [Elem; 256], mut written: usize, buf: &[u8
 
 /// Extracts all 8 lanes' 168-byte SHAKE128 blocks via three AVX-512 8x8 transposes.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-#[allow(unsafe_code, reason = "AVX-512F/BW/VL detected by caller; B::ParLanesSize1600 == 8")]
+#[allow(
+    unsafe_code,
+    reason = "AVX-512F/BW/VL detected by caller; B::ParLanesSize1600 == 8"
+)]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
 unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8; 192]; 8] {
     use core::arch::x86_64::{_mm512_loadu_si512, _mm512_setzero_si512};
@@ -778,12 +807,30 @@ unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8
     // SAFETY: AVX-512F is enabled; the three transposes initialize all 192 bytes of all 8 lanes.
     unsafe {
         transpose_8x8_store(
-            [load(0), load(1), load(2), load(3), load(4), load(5), load(6), load(7)],
+            [
+                load(0),
+                load(1),
+                load(2),
+                load(3),
+                load(4),
+                load(5),
+                load(6),
+                load(7),
+            ],
             out_ptr,
             0,
         );
         transpose_8x8_store(
-            [load(8), load(9), load(10), load(11), load(12), load(13), load(14), load(15)],
+            [
+                load(8),
+                load(9),
+                load(10),
+                load(11),
+                load(12),
+                load(13),
+                load(14),
+                load(15),
+            ],
             out_ptr,
             64,
         );
@@ -795,8 +842,6 @@ unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8
         bufs.assume_init()
     }
 }
-
-
 
 /// Streams all `num_rows` rows of public `ExpandA` matrices for up to `ParLanesSize1600`
 /// distinct `rho` seeds through a single continuous multi-lane Keccak pool, invoking
@@ -815,14 +860,19 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
     }
 
     // 2-row ring buffer avoids zero-initializing K rows and lets row r+1 expand while row r finishes.
-    let mut ring: [core::mem::MaybeUninit<Array<NttVector<L>, B::ParLanesSize1600>>; 2] =
-        [core::mem::MaybeUninit::uninit(), core::mem::MaybeUninit::uninit()];
+    let mut ring: [core::mem::MaybeUninit<Array<NttVector<L>, B::ParLanesSize1600>>; 2] = [
+        core::mem::MaybeUninit::uninit(),
+        core::mem::MaybeUninit::uninit(),
+    ];
 
     if width < 2 {
         for r in 0..num_rows {
             #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
             let r_u8 = r as u8;
-            #[allow(unsafe_code, reason = "writing every active lane polynomial before callback")]
+            #[allow(
+                unsafe_code,
+                reason = "writing every active lane polynomial before callback"
+            )]
             // SAFETY: active lanes are written before `on_row_done` reads only active lanes.
             unsafe {
                 let row_ptr = ring[0].as_mut_ptr().cast::<NttVector<L>>();
@@ -868,35 +918,36 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
     let mut cur_sig = 0usize;
     let mut cur_s = 0usize;
 
-    let mut next_job = |rem: &mut [usize; 2], slot_row: &mut [usize; 2]| -> Option<(usize, usize, usize, &[u8])> {
-        while cur_r < num_rows {
-            let slot = cur_r & 1;
-            if slot_row[slot] != cur_r {
-                if rem[slot] != 0 {
-                    // Ring slot is still in use by row `cur_r - 2`; pause dispatching until it finishes.
-                    return None;
-                }
-                slot_row[slot] = cur_r;
-                rem[slot] = polys_per_row;
-            }
-            while cur_sig < rhos.len() {
-                if let Some(rho) = rhos[cur_sig] {
-                    let job = (cur_r, cur_sig, cur_s, rho);
-                    cur_s += 1;
-                    if cur_s == l_len {
-                        cur_s = 0;
-                        cur_sig += 1;
+    let mut next_job =
+        |rem: &mut [usize; 2], slot_row: &mut [usize; 2]| -> Option<(usize, usize, usize, &[u8])> {
+            while cur_r < num_rows {
+                let slot = cur_r & 1;
+                if slot_row[slot] != cur_r {
+                    if rem[slot] != 0 {
+                        // Ring slot is still in use by row `cur_r - 2`; pause dispatching until it finishes.
+                        return None;
                     }
-                    return Some(job);
+                    slot_row[slot] = cur_r;
+                    rem[slot] = polys_per_row;
                 }
-                cur_sig += 1;
+                while cur_sig < rhos.len() {
+                    if let Some(rho) = rhos[cur_sig] {
+                        let job = (cur_r, cur_sig, cur_s, rho);
+                        cur_s += 1;
+                        if cur_s == l_len {
+                            cur_s = 0;
+                            cur_sig += 1;
+                        }
+                        return Some(job);
+                    }
+                    cur_sig += 1;
+                }
+                cur_sig = 0;
+                cur_s = 0;
+                cur_r += 1;
             }
-            cur_sig = 0;
-            cur_s = 0;
-            cur_r += 1;
-        }
-        None
-    };
+            None
+        };
 
     // Track (row, raw pointer to [Elem; 256]) for each active Keccak lane.
     let mut active_row: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| usize::MAX);
@@ -904,8 +955,12 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         Array::from_fn(|_| core::ptr::null_mut());
     let mut counts: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| 256);
 
-    #[allow(unsafe_code, reason = "indexing disjoint polynomials inside 2-row ring buffer")]
-    let poly_ptr = |ring: &mut [core::mem::MaybeUninit<Array<NttVector<L>, B::ParLanesSize1600>>; 2],
+    #[allow(
+        unsafe_code,
+        reason = "indexing disjoint polynomials inside 2-row ring buffer"
+    )]
+    let poly_ptr = |ring: &mut [core::mem::MaybeUninit<Array<NttVector<L>, B::ParLanesSize1600>>;
+                             2],
                     r: usize,
                     sig_lane: usize,
                     s: usize|
@@ -947,7 +1002,10 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
             let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
             for lane in 0..8 {
                 if !active_ptr[lane].is_null() {
-                    #[allow(unsafe_code, reason = "each active Keccak lane owns a distinct polynomial slot")]
+                    #[allow(
+                        unsafe_code,
+                        reason = "each active Keccak lane owns a distinct polynomial slot"
+                    )]
                     // SAFETY: active lanes hold distinct `(r, sig_lane, s)` pointers into `ring`; AVX-512 checked above.
                     let next = unsafe {
                         rej_ntt_block_168_avx512(&mut *active_ptr[lane], counts[lane], &bufs[lane])
@@ -963,7 +1021,10 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                     let slot = done_r & 1;
                     rem[slot] -= 1;
                     if rem[slot] == 0 {
-                        #[allow(unsafe_code, reason = "all active polynomials of row done_r are initialized")]
+                        #[allow(
+                            unsafe_code,
+                            reason = "all active polynomials of row done_r are initialized"
+                        )]
                         // SAFETY: every active lane's `L` polynomials in `ring[slot]` were written.
                         let row_ref = unsafe { ring[slot].assume_init_ref() };
                         on_row_done(done_r, row_ref);
@@ -1006,7 +1067,10 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                 let slot = done_r & 1;
                 rem[slot] -= 1;
                 if rem[slot] == 0 {
-                    #[allow(unsafe_code, reason = "all active polynomials of row done_r are initialized")]
+                    #[allow(
+                        unsafe_code,
+                        reason = "all active polynomials of row done_r are initialized"
+                    )]
                     // SAFETY: every active lane's `L` polynomials in `ring[slot]` were written.
                     let row_ref = unsafe { ring[slot].assume_init_ref() };
                     on_row_done(done_r, row_ref);
@@ -1122,7 +1186,8 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
 
     fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
         let mut xof = Shake::<B, SHAKE256_RATE, true>::new(seed, batch);
-        let mut packed: Array<Array<u8, Gamma1::SampleSize>, B::ParLanesSize1600> = Array::default();
+        let mut packed: Array<Array<u8, Gamma1::SampleSize>, B::ParLanesSize1600> =
+            Array::default();
         xof.squeeze(&mut packed);
 
         for (entry, v) in batch.iter_mut().zip(&packed) {

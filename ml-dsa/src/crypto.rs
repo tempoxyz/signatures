@@ -48,8 +48,6 @@ impl<Shake: ExtendableOutput + Default + Clone> ShakeState<Shake> {
         self.squeeze(&mut v);
         v
     }
-
-
 }
 
 pub(crate) type G = ShakeState<Shake128>;

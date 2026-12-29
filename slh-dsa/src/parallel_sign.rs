@@ -1,5 +1,6 @@
 //! Fine-grained parallel SLH-DSA signing backed by optional `rayon`.
 
+use crate::ParameterSet;
 use crate::address::{ForsTree, WotsHash};
 use crate::fors::{ForsMTSig, ForsSignature};
 use crate::hypertree::HypertreeSig;
@@ -7,7 +8,6 @@ use crate::signature_encoding::Signature;
 use crate::signing_key::{SigningKey, SkSeed};
 use crate::util::{base_2b, split_digest};
 use crate::xmss::XmssSig;
-use crate::ParameterSet;
 use alloc::vec::Vec;
 use hybrid_array::Array;
 use rayon::prelude::*;
@@ -45,10 +45,7 @@ enum JobOutput<P: ParameterSet> {
     XmssLowAuth(Vec<Array<u8, P::N>>),
     XmssSubtree(Array<u8, P::N>),
     #[allow(clippy::type_complexity)]
-    WotsTable(
-        Array<[Array<u8, P::N>; 16], P::WotsSigLen>,
-        Array<u8, P::N>,
-    ),
+    WotsTable(Array<[Array<u8, P::N>; 16], P::WotsSigLen>, Array<u8, P::N>),
 }
 
 fn compute_layer_coords<P: ParameterSet>(mut idx_tree: u64, mut idx_leaf: u32) -> Vec<(u64, u32)> {
@@ -65,10 +62,7 @@ fn compute_layer_coords<P: ParameterSet>(mut idx_tree: u64, mut idx_leaf: u32) -
     coords
 }
 
-fn build_jobs<P: ParameterSet>(
-    md: &Array<u8, P::MD>,
-    layer_coords: &[(u64, u32)],
-) -> Vec<Job> {
+fn build_jobs<P: ParameterSet>(md: &Array<u8, P::MD>, layer_coords: &[(u64, u32)]) -> Vec<Job> {
     let indices = base_2b::<P::K, P::A>(md);
     let h_prime = P::HPrime::U32;
     let mut jobs = Vec::new();
@@ -110,6 +104,7 @@ fn build_jobs<P: ParameterSet>(
     jobs
 }
 
+#[allow(clippy::too_many_lines)]
 fn run_job<P: ParameterSet>(
     ht: &P,
     sk_seed: &SkSeed<P::N>,
@@ -121,12 +116,14 @@ fn run_job<P: ParameterSet>(
             tree_idx,
             leaf_in_tree,
         } => {
-            let mut mt = ForsMTSig::<P>::default();
-            mt.sk = ht.fors_sk_gen(
-                sk_seed,
-                fors_adrs,
-                (tree_idx << P::A::U32) + u32::from(leaf_in_tree),
-            );
+            let mut mt = ForsMTSig::<P> {
+                sk: ht.fors_sk_gen(
+                    sk_seed,
+                    fors_adrs,
+                    (tree_idx << P::A::U32) + u32::from(leaf_in_tree),
+                ),
+                ..Default::default()
+            };
             for j in 0..P::A::U32 {
                 let s = (leaf_in_tree >> j) ^ 1;
                 mt.auth[j as usize] = ht.fors_node(
@@ -241,6 +238,7 @@ impl<P: ParameterSet> SigningKey<P> {
     ///
     /// # Errors
     /// Returns an error if `ctx.len() > 255` or `opt_rand` has the wrong length.
+    #[allow(clippy::too_many_lines, clippy::missing_panics_doc)]
     pub fn try_sign_parallel_with_context(
         &self,
         msg: &[u8],
@@ -257,7 +255,7 @@ impl<P: ParameterSet> SigningKey<P> {
         let rand = opt_rand
             .unwrap_or(&self.verifying_key.pk_seed.0)
             .try_into()
-            .unwrap();
+            .map_err(|_| Error::new())?;
 
         let sk_seed = &self.sk_seed;
         let pk_seed = &self.verifying_key.pk_seed;
@@ -343,9 +341,8 @@ impl<P: ParameterSet> SigningKey<P> {
                 auth[auth_height as usize] = level_nodes.pop().ok_or_else(Error::new)?;
             }
 
-            let (wots_table, wots_pk) = match iter.next() {
-                Some(JobOutput::WotsTable(t, pk)) => (t, pk),
-                _ => return Err(Error::new()),
+            let Some(JobOutput::WotsTable(wots_table, wots_pk)) = iter.next() else {
+                return Err(Error::new());
             };
 
             let wots_sig = P::wots_sign_from_table(&root, &wots_table);

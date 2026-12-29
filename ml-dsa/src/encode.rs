@@ -45,7 +45,12 @@ fn unpack_z_coeffs_inline(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]
 }
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+#[target_feature(
+    enable = "avx512f",
+    enable = "avx512bw",
+    enable = "avx512dq",
+    enable = "avx512vl"
+)]
 #[allow(
     unsafe_code,
     clippy::as_conversions,
@@ -108,7 +113,10 @@ fn unpack_z_coeffs_avx512(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]
                     _mm512_inserti32x4::<3>(v, l3)
                 }
             };
-            let vals = _mm512_and_si512(_mm512_srlv_epi32(_mm512_shuffle_epi8(raw, shuf), shifts), mask);
+            let vals = _mm512_and_si512(
+                _mm512_srlv_epi32(_mm512_shuffle_epi8(raw, shuf), shifts),
+                mask,
+            );
             let diff = _mm512_sub_epi32(vb, vals);
             let neg = _mm512_cmplt_epi32_mask(diff, zero);
             let res = _mm512_mask_add_epi32(diff, neg, diff, vq);
@@ -148,7 +156,10 @@ fn unpack_z_coeffs_avx512(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]
                     _mm512_inserti32x4::<3>(v, l3)
                 }
             };
-            let vals = _mm512_and_si512(_mm512_srlv_epi32(_mm512_shuffle_epi8(raw, shuf), shifts), mask);
+            let vals = _mm512_and_si512(
+                _mm512_srlv_epi32(_mm512_shuffle_epi8(raw, shuf), shifts),
+                mask,
+            );
             let diff = _mm512_sub_epi32(vb, vals);
             let neg = _mm512_cmplt_epi32_mask(diff, zero);
             let res = _mm512_mask_add_epi32(diff, neg, diff, vq);
@@ -196,7 +207,12 @@ fn encode_w1_4bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
 
 #[inline(always)]
 fn encode_w1_6bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
-    for (dst, quad) in out.as_chunks_mut::<3>().0.iter_mut().zip(w1.as_chunks::<4>().0) {
+    for (dst, quad) in out
+        .as_chunks_mut::<3>()
+        .0
+        .iter_mut()
+        .zip(w1.as_chunks::<4>().0)
+    {
         let packed = quad[0].0 | (quad[1].0 << 6) | (quad[2].0 << 12) | (quad[3].0 << 18);
         let b = packed.to_le_bytes();
         dst[0] = b[0];
@@ -210,7 +226,12 @@ fn encode_w1_6bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
 pub(crate) fn encode_w1_poly(w1: &[Elem; 256], out: &mut [u8]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
         fn avx512(w1: &[Elem; 256], out: &mut [u8]) {
             if out.len() == 128 {
                 encode_w1_4bit_inline(w1, out);
@@ -251,7 +272,12 @@ pub(crate) fn encode_w1_poly(w1: &[Elem; 256], out: &mut [u8]) {
 
 #[inline(always)]
 pub(crate) fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
-    for (dst, bytes) in out.as_chunks_mut::<4>().0.iter_mut().zip(enc.as_chunks::<5>().0) {
+    for (dst, bytes) in out
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(enc.as_chunks::<5>().0)
+    {
         let v = u64::from(bytes[0])
             | (u64::from(bytes[1]) << 8)
             | (u64::from(bytes[2]) << 16)
@@ -272,11 +298,17 @@ pub(crate) fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Ele
 ///
 /// Unpacks 16 coefficients from 20 bytes per step and writes one 64-byte ZMM store directly,
 /// eliminating store-to-load forwarding stalls before the AVX-512 forward NTT.
+///
+/// # Safety
+/// `out` must be valid for writes of 256 contiguous `Elem` values (1024 bytes).
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[inline]
-#[allow(unsafe_code, reason = "enc.len() >= 320 and out has 256 Elems (1024 bytes)")]
+#[allow(
+    unsafe_code,
+    reason = "enc.len() >= 320 and caller guarantees out has 256 Elems (1024 bytes)"
+)]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
-pub(crate) fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
+pub(crate) unsafe fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: *mut Elem) {
     use core::arch::x86_64::{
         _mm_loadu_si128, _mm512_and_si512, _mm512_broadcast_i32x4, _mm512_inserti32x4,
         _mm512_loadu_si512, _mm512_set1_epi32, _mm512_setr_epi32, _mm512_shuffle_epi8,
@@ -285,10 +317,9 @@ pub(crate) fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Ele
     assert!(enc.len() >= 320);
     // Lane 0..2 come from lo = enc[20*g..20*g+16]; lane 3 comes from hi = enc[20*g+4..20*g+20].
     const SHUF: [i8; 64] = [
-        0, 1, -1, -1, 1, 2, -1, -1, 2, 3, -1, -1, 3, 4, -1, -1,
-        5, 6, -1, -1, 6, 7, -1, -1, 7, 8, -1, -1, 8, 9, -1, -1,
-        10, 11, -1, -1, 11, 12, -1, -1, 12, 13, -1, -1, 13, 14, -1, -1,
-        11, 12, -1, -1, 12, 13, -1, -1, 13, 14, -1, -1, 14, 15, -1, -1,
+        0, 1, -1, -1, 1, 2, -1, -1, 2, 3, -1, -1, 3, 4, -1, -1, 5, 6, -1, -1, 6, 7, -1, -1, 7, 8,
+        -1, -1, 8, 9, -1, -1, 10, 11, -1, -1, 11, 12, -1, -1, 12, 13, -1, -1, 13, 14, -1, -1, 11,
+        12, -1, -1, 12, 13, -1, -1, 13, 14, -1, -1, 14, 15, -1, -1,
     ];
     // SAFETY: SHUF is 64 bytes.
     let shuf = unsafe { _mm512_loadu_si512(SHUF.as_ptr().cast()) };
@@ -309,7 +340,7 @@ pub(crate) fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Ele
             } else {
                 _mm512_slli_epi32::<SHIFT>(shifted)
             };
-            _mm512_storeu_si512(out.as_mut_ptr().add(16 * g).cast(), scaled);
+            _mm512_storeu_si512(out.add(16 * g).cast(), scaled);
         }
         g += 1;
     }
@@ -320,9 +351,21 @@ pub(crate) fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Ele
 pub(crate) fn decode_t1_poly<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512dq", enable = "avx512vl")]
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
         fn avx512<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
-            decode_t1_poly_avx512::<SHIFT>(enc, out);
+            #[allow(
+                unsafe_code,
+                reason = "out is a valid 256-Elem mutable array reference"
+            )]
+            // SAFETY: `out` is valid for writes of 256 contiguous `Elem` values.
+            unsafe {
+                decode_t1_poly_avx512::<SHIFT>(enc, out.as_mut_ptr());
+            }
         }
         #[allow(unsafe_code)]
         // SAFETY: AVX-512 support was detected above.

@@ -132,14 +132,20 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
             adrs.tree_adrs_low.set(idx_tree);
             adrs.key_pair_adrs.set(idx_leaf);
 
-            let (xmss_sig, expected_root) =
-                if let Some((auth, cached_root)) = cache.lookup_auth_and_root(j, idx_tree, idx_leaf)
-                {
-                    let wots_sig = self.wots_sign(&root, sk_seed, &adrs);
-                    (XmssSig { sig: wots_sig, auth }, Some(cached_root))
-                } else {
-                    (self.xmss_sign(&root, sk_seed, idx_leaf, &adrs), None)
-                };
+            let (xmss_sig, expected_root) = if let Some((auth, cached_root)) =
+                cache.lookup_auth_and_root(j, idx_tree, idx_leaf)
+            {
+                let wots_sig = self.wots_sign(&root, sk_seed, &adrs);
+                (
+                    XmssSig {
+                        sig: wots_sig,
+                        auth,
+                    },
+                    Some(cached_root),
+                )
+            } else {
+                (self.xmss_sign(&root, sk_seed, idx_leaf, &adrs), None)
+            };
 
             let is_top = j + 1 == Self::D::USIZE;
             if let Some(cached_root) = expected_root {

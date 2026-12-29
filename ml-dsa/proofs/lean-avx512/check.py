@@ -3,12 +3,15 @@
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
+VERIFY_STATEMENTS = ROOT.parent / "scripts" / "verify_statements.py"
+STATEMENTS_SPEC = ROOT / "statements.json"
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 FORBIDDEN = [
     r"\bsorry\b",
@@ -95,27 +98,34 @@ def run_build() -> None:
 
 
 def audit_axioms() -> None:
-    script = "import MlDsaAvx512\n" + "\n".join(f"#print axioms {t}" for t in THEOREMS) + "\n"
-    res = subprocess.run(
-        ["lake", "env", "lean", "--stdin"],
-        cwd=ROOT,
-        input=script,
-        text=True,
-        capture_output=True,
-    )
+    if not STATEMENTS_SPEC.is_file():
+        raise SystemExit(f"FAIL: missing pinned statements spec: {STATEMENTS_SPEC}")
+    if not VERIFY_STATEMENTS.is_file():
+        raise SystemExit(f"FAIL: missing statement verifier: {VERIFY_STATEMENTS}")
+    spec = json.loads(STATEMENTS_SPEC.read_text(encoding="utf-8"))
+    pinned = set(spec.get("theorems", {}).keys())
+    missing = [t for t in THEOREMS if t not in pinned]
+    if missing:
+        raise SystemExit(f"FAIL: statements.json missing headline theorems: {missing}")
+    cmd = [
+        sys.executable,
+        "-I",
+        "-B",
+        str(VERIFY_STATEMENTS),
+        "--project",
+        str(ROOT),
+        "--module",
+        "MlDsaAvx512",
+        "--spec",
+        str(STATEMENTS_SPEC),
+    ]
+    for ax in sorted(ALLOWED_AXIOMS):
+        cmd.extend(["--allow-axiom", ax])
+    res = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
     if res.returncode != 0:
         sys.stderr.write(res.stdout + res.stderr)
-        raise SystemExit("FAIL: axiom audit lean invocation failed")
-    out = res.stdout + res.stderr
-    for t in THEOREMS:
-        m = re.search(rf"'{re.escape(t)}' depends on axioms: \[(.*?)\]", out)
-        if not m:
-            raise SystemExit(f"FAIL: missing axiom line for {t}\n{out}")
-        axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
-        extra = axioms - ALLOWED_AXIOMS
-        if extra:
-            raise SystemExit(f"FAIL: {t} uses disallowed axioms: {sorted(extra)}")
-    print(f"PASS axiom audit: all {len(THEOREMS)} theorems use only {sorted(ALLOWED_AXIOMS)}")
+        raise SystemExit("FAIL: statement-pinning and axiom audit failed")
+    print(f"PASS statement-pinning & axiom audit: all {len(THEOREMS)} theorems pinned and use only {sorted(ALLOWED_AXIOMS)}")
 
 
 def main() -> None:

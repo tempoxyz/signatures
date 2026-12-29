@@ -4,8 +4,8 @@
     python3 -I -B check.py
 
 1. Verifies host CPU exposes AVX-512F/BW/VL/DQ (AMD EPYC 9554 Zen 4);
-2. Verifies the compiled ELF `mldsa_shoup_butterfly_avx512` (111 bytes at 0x201250) and
-   .rodata constants (16 bytes at 0x2001b8) match `../mldsa-avx512-x86/MldsaAvx512X86/Code.lean`;
+2. Verifies the compiled ELF `mldsa_shoup_butterfly_avx512` (111 bytes at 0x204dd0) and
+   .rodata section (11136 bytes at 0x200180) match `../mldsa-avx512-x86/MldsaAvx512X86/Code.lean`;
 3. Compiles and runs `silicon_harness.c` on real Zen 4 silicon to execute the exact
    compiled ELF machine code across 1,500 edge-case + randomized 512-bit vectors (plus
    128 standalone `vpbroadcastq` and `vpternlogd 0xF8` EVEX probe vectors);
@@ -50,11 +50,22 @@ def run(cmd, **kw):
     return subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True, **kw)
 
 
+def parse_lean_nat(src, def_name):
+    m = re.search(rf"def\s+{re.escape(def_name)}\s*:\s*Nat\s*:=\s*(0x[0-9a-fA-F]+|\d+)", src)
+    if not m:
+        raise ValueError(f"Could not find Nat {def_name} in Code.lean")
+    return int(m.group(1), 0)
+
+
 def parse_lean_byte_list(src, def_name):
     m = re.search(rf"def\s+{re.escape(def_name)}\s*:\s*List\s+Nat\s*:=\s*\[(.*?)\]", src, re.S)
-    if not m:
-        raise ValueError(f"Could not find {def_name} in Code.lean")
-    return bytes(int(x, 16) for x in re.findall(r"0x[0-9a-fA-F]+", m.group(1)))
+    if m:
+        return bytes(int(x, 16) for x in re.findall(r"0x[0-9a-fA-F]+", m.group(1)))
+    m_cat = re.search(rf"def\s+{re.escape(def_name)}\s*:\s*List\s+Nat\s*:=\s*([^\n]+)", src)
+    if m_cat and "++" in m_cat.group(1):
+        parts = [p.strip() for p in m_cat.group(1).split("++")]
+        return b"".join(parse_lean_byte_list(src, p) for p in parts)
+    raise ValueError(f"Could not find {def_name} in Code.lean")
 
 
 def extract_elf_bytes(elf_data, vaddr, length):
@@ -90,14 +101,18 @@ def main():
         sys.exit(1)
     elf_data = open(ELF_PATH, "rb").read()
     code_src = open(CODE_LEAN, "r", encoding="utf-8").read()
+    code_base = parse_lean_nat(code_src, "base")
+    code_len = parse_lean_nat(code_src, "codeLen")
+    ro_base = parse_lean_nat(code_src, "roBase")
+    ro_len = parse_lean_nat(code_src, "roLen")
     lean_code = parse_lean_byte_list(code_src, "code")
     lean_ro = parse_lean_byte_list(code_src, "roBytes")
-    elf_code = extract_elf_bytes(elf_data, 0x201340, 111)
-    elf_ro = extract_elf_bytes(elf_data, 0x200158, 24)
+    elf_code = extract_elf_bytes(elf_data, code_base, code_len)
+    elf_ro = extract_elf_bytes(elf_data, ro_base, ro_len)
     step(
         "ELF vs Code.lean",
-        elf_code == lean_code and elf_ro == lean_ro,
-        f"text={len(elf_code)}B rodata={len(elf_ro)}B exact match",
+        elf_code == lean_code and elf_ro == lean_ro and len(lean_code) == code_len and len(lean_ro) == ro_len,
+        f"text={len(elf_code)}B@{hex(code_base)} rodata={len(elf_ro)}B@{hex(ro_base)} exact match",
     )
 
     # 3. Build C silicon harness

@@ -17,9 +17,12 @@
 3. Runs `lake build`;
 4. Audits `#print axioms` and non-trivial type statements for all 20 headline theorems.
 """
-import hashlib, os, re, struct, subprocess, sys
+import hashlib, json, os, re, struct, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+EXPECTED_ELF_SHA256 = 'ffa169546008e3291c1ca04041905eabf116a82ada36987f6f09e4273321157f'
+VERIFY_STATEMENTS = os.path.normpath(os.path.join(HERE, '..', '..', 'scripts', 'verify_statements.py'))
+STATEMENTS_SPEC = os.path.join(HERE, 'statements.json')
 HEADLINE = [
     'MldsaAvx512X86.shoupMul_int_eq',
     'MldsaAvx512X86.canonicalCenteredLane_spec',
@@ -99,9 +102,12 @@ def main():
             if extract_elf(va, n) != parse_bytes(name, chunks):
                 mismatches.append(name)
         h = hashlib.sha256(elf_data).hexdigest()
+        step('ELF sha256 pinned', h == EXPECTED_ELF_SHA256,
+             h if h == EXPECTED_ELF_SHA256 else f'got {h}, expected {EXPECTED_ELF_SHA256}')
         step('ELF vs Code.lean byte-for-byte', not mismatches,
              f'7 text symbols (6174B) + rodata (11136B) exact match; sha256={h[:16]}...' if not mismatches else f'mismatch: {mismatches}')
     else:
+        step('ELF sha256 pinned', False, f'missing {elf}')
         step('ELF vs Code.lean byte-for-byte', False, f'missing {elf} or {code_lean}')
 
     bad = []
@@ -119,29 +125,25 @@ def main():
     r = run(['lake', 'build'])
     step('lake build', r.returncode == 0, r.stderr.strip().splitlines()[-1] if r.returncode else 'ok')
 
-    script = 'import MldsaAvx512X86\n' + '\n'.join(f'#check @{t}\n#print axioms {t}' for t in HEADLINE) + '\n'
-    r = run(['lake', 'env', 'lean', '--stdin'], input=script)
-    ok_ax = (r.returncode == 0)
-    details = []
-    for t in HEADLINE:
-        m = re.search(rf"'{re.escape(t)}' depends on axioms: \[([^\]]*)\]", r.stdout)
-        if not m:
-            ok_ax = False
-            details.append(f'{t}:MISSING')
+    if not os.path.isfile(STATEMENTS_SPEC) or not os.path.isfile(VERIFY_STATEMENTS):
+        step('statement-pinning & axiom audit', False, f'missing {STATEMENTS_SPEC} or {VERIFY_STATEMENTS}')
+    else:
+        spec = json.load(open(STATEMENTS_SPEC, encoding='utf-8'))
+        pinned = set(spec.get('theorems', {}).keys())
+        missing = [t for t in HEADLINE if t not in pinned]
+        if missing:
+            step('statement-pinning & axiom audit', False, f'statements.json missing: {missing}')
         else:
-            axs = {a.strip() for a in m.group(1).split(',') if a.strip()}
-            extra = axs - ALLOWED_AXIOMS
-            if extra:
-                ok_ax = False
-                details.append(f'{t}:EXTRA({extra})')
-            # Reject trivial True statements
-            cm = re.search(rf"{re.escape(t)}\s*:\s*True\b", r.stdout)
-            if cm:
-                ok_ax = False
-                details.append(f'{t}:TRIVIAL_TRUE')
-            else:
-                details.append(f'{t.split(".")[-1]}:{sorted(axs)}')
-    step('axiom & statement audit', ok_ax, f'{len(HEADLINE)}/{len(HEADLINE)} standard axioms only' if ok_ax else '; '.join(details))
+            cmd = [
+                sys.executable, '-I', '-B', VERIFY_STATEMENTS,
+                '--project', HERE, '--module', 'MldsaAvx512X86', '--spec', STATEMENTS_SPEC,
+            ]
+            for ax in sorted(ALLOWED_AXIOMS):
+                cmd.extend(['--allow-axiom', ax])
+            r = run(cmd)
+            ok_ax = (r.returncode == 0)
+            detail = f'{len(HEADLINE)}/{len(HEADLINE)} pinned statements & standard axioms only' if ok_ax else (r.stdout + r.stderr).strip()
+            step('statement-pinning & axiom audit', ok_ax, detail)
 
     sys.exit(1 if failures else 0)
 
