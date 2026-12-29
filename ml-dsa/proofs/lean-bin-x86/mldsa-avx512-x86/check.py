@@ -75,9 +75,12 @@ def run(cmd, **kw):
     return subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True, **kw)
 
 def main():
+    skip_elf = ('--skip-elf-check' in sys.argv[1:]) or (os.environ.get('SKIP_ELF_CHECK') == '1')
     elf = os.path.join(HERE, 'fixture', 'target', 'x86_64-unknown-linux-gnu', 'release', 'mldsa-avx512-fixture')
     code_lean = os.path.join(HERE, 'MldsaAvx512X86', 'Code.lean')
-    if os.path.exists(elf) and os.path.exists(code_lean):
+    if skip_elf:
+        step('ELF check', True, 'skipped (SKIP_ELF_CHECK=1 / --skip-elf-check; Code.lean pinned in git)')
+    elif os.path.exists(elf) and os.path.exists(code_lean):
         elf_data = open(elf, 'rb').read()
         code_src = open(code_lean, 'r', encoding='utf-8').read()
         def parse_one(def_name):

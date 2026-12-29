@@ -1141,20 +1141,20 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
 
         let (lo0, hi0) = inv_butterfly_splat(v0, v2, last, last_b);
         use_hint_encode_w1_16::<TwoGamma2>(
-            canonical_centered(mul_splat(lo0, scale, scale_b)),
+            canonical(mul_splat(lo0, scale, scale_b)),
             h_arr,
             i,
             out,
         );
-        use_hint_encode_w1_16::<TwoGamma2>(canonical_centered(hi0), h_arr, i + 8, out);
+        use_hint_encode_w1_16::<TwoGamma2>(canonical(hi0), h_arr, i + 8, out);
 
         let (lo1, hi1) = inv_butterfly_splat(v1, v3, last, last_b);
         use_hint_encode_w1_16::<TwoGamma2>(
-            canonical_centered(mul_splat(lo1, scale, scale_b)),
+            canonical(mul_splat(lo1, scale, scale_b)),
             h_arr,
             i + 4,
             out,
         );
-        use_hint_encode_w1_16::<TwoGamma2>(canonical_centered(hi1), h_arr, i + 12, out);
+        use_hint_encode_w1_16::<TwoGamma2>(canonical(hi1), h_arr, i + 12, out);
     }
 }

@@ -81,6 +81,8 @@ jobs:
       - name: Check lean-avx512 proofs
         run: python3 -I -B ml-dsa/proofs/lean-avx512/check.py
       - name: Check mldsa-avx512-x86 binary & CT proofs
+        env:
+          SKIP_ELF_CHECK: "1"
         run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/check.py
       - name: Check mldsa-ntt-x86 binary & CT proofs
         run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py

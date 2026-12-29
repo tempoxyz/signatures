@@ -803,3 +803,41 @@ fn boundary_avx2_verifier_paths_mldsa65() {
 fn boundary_avx2_verifier_paths_mldsa87() {
     test_avx2_verifier_boundary_inputs::<MlDsa87>(&LAYOUT_87);
 }
+
+#[test]
+fn regression_avx512_fused_inv_ntt_canonical_range_mldsa44() {
+    // Regression vector from proptest_mldsa44::deterministic_roundtrip_and_api_consistency:
+    // After 8 unreduced inverse-NTT layers + mul_splat floor division, a lane in
+    // dot_minus_ntt_inverse_use_hint_encode_w1 can land in [q, 2q). Using canonical()
+    // rather than canonical_centered() maps (-q, 2q) -> [0, q) and avoids false-negative
+    // signature verification rejections on AVX-512 CPUs.
+    let seed = Seed::from([
+        170, 32, 119, 221, 55, 218, 13, 85, 235, 46, 130, 169, 191, 141, 126, 57, 182, 41, 47, 208,
+        156, 52, 88, 76, 123, 102, 12, 227, 246, 31, 46, 1,
+    ]);
+    let rnd = [
+        40, 229, 95, 230, 67, 149, 54, 24, 199, 58, 192, 237, 162, 66, 114, 244, 21, 215, 122, 31,
+        165, 40, 228, 219, 20, 118, 217, 132, 12, 48, 98, 85,
+    ];
+    let msg = [11u8; 1];
+
+    let sk = SigningKey::<MlDsa44>::from_seed(&seed);
+    let vk_enc = sk.verifying_key().encode();
+    let vk = VerifyingKey::<MlDsa44>::decode(&vk_enc);
+    let sig = sk.expanded_key().sign_internal(&[&msg], &rnd.into());
+    let sig_enc = sig.encode();
+    let sig_dec = Signature::<MlDsa44>::try_from(sig_enc.as_slice()).unwrap();
+
+    assert!(vk.verify_internal(&msg, &sig));
+    assert!(vk.verify_internal(&msg, &sig_dec));
+
+    let sig_det = sk.expanded_key().sign_deterministic(&msg, b"").unwrap();
+    let sig_det_enc = sig_det.encode();
+    assert!(vk.verify_with_context(&msg, b"", &sig_det));
+    assert!(VerifyingKey::<MlDsa44>::verify_encoded_with_context(
+        &vk_enc,
+        &msg,
+        b"",
+        &sig_det_enc
+    ));
+}
