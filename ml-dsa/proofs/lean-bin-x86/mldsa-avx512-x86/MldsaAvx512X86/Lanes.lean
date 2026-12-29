@@ -320,4 +320,217 @@ theorem elem32_ternlog_248_hi32mask (a b : Nat) (ha : a < 2 ^ 512) (hb : b < 2 ^
     · simp [hev, show j % 2 = 1 by omega, hk, testBit_elem, Nat.testBit_or]
   · split <;> simp [testBit_elem, Nat.testBit_or, hk]
 
+/-- `readLE` of an 8-byte lane inside a 64-byte read equals `elem (readLE P 64) 64 k`. -/
+theorem elem64_readLE64 (m : Memory) (P : Nat) {k : Nat} (hk : k < 8) :
+    elem (m.readLE P 64) 64 k = m.readLE (P + 8 * k) 8 := by
+  have h1 : m.readLE P 64 = m.readLE P (8 * k) + 256 ^ (8 * k) * m.readLE (P + 8 * k) (64 - 8 * k) := by
+    have := readLE_add m P (8 * k) (64 - 8 * k)
+    rw [show 8 * k + (64 - 8 * k) = 64 by omega] at this
+    exact this
+  have h2 : m.readLE (P + 8 * k) (64 - 8 * k) =
+      m.readLE (P + 8 * k) 8 + 256 ^ 8 * m.readLE (P + 8 * k + 8) (64 - 8 * k - 8) := by
+    have := readLE_add m (P + 8 * k) 8 (64 - 8 * k - 8)
+    rw [show 8 + (64 - 8 * k - 8) = 64 - 8 * k by omega] at this
+    exact this
+  have hpow1 : 256 ^ (8 * k) = 2 ^ (64 * k) := by
+    have h8 : (256 : Nat) = 2 ^ 8 := by decide
+    have hmul : (2 ^ 8) ^ (8 * k) = 2 ^ (8 * (8 * k)) := (Nat.pow_mul 2 8 (8 * k)).symm
+    have hexp : 8 * (8 * k) = 64 * k := by omega
+    rw [h8, hmul, hexp]
+  have hpow2 : (256 : Nat) ^ 8 = 2 ^ 64 := by
+    have h8 : (256 : Nat) = 2 ^ 8 := by decide
+    have hmul : (2 ^ 8) ^ 8 = 2 ^ (8 * 8) := (Nat.pow_mul 2 8 8).symm
+    rw [h8, hmul]
+  have hlt1 : m.readLE P (8 * k) < 2 ^ (64 * k) := by
+    have := readLE_lt m P (8 * k); rwa [hpow1] at this
+  have hlt2 : m.readLE (P + 8 * k) 8 < 2 ^ 64 := by
+    have := readLE_lt m (P + 8 * k) 8; rwa [hpow2] at this
+  unfold elem
+  rw [h1, h2, hpow1, hpow2]
+  rw [Nat.add_comm (m.readLE P (8 * k)), Nat.mul_add_div (Nat.two_pow_pos (64 * k)),
+      Nat.div_eq_of_lt hlt1, Nat.add_zero]
+  rw [Nat.add_comm (m.readLE (P + 8 * k) 8), Nat.mul_add_mod, Nat.mod_eq_of_lt hlt2]
+
+theorem elem_lt' (x e j : Nat) : elem x e j < 2 ^ e :=
+  Nat.mod_lt _ (Nat.two_pow_pos e)
+
+theorem elem64_repl64 (x : Nat) {k : Nat} (hk : k < 8) :
+    elem (ExecEVEX.repl 64 512 x) 64 k = x % 2 ^ 64 :=
+  elem_ofElems (by decide) hk (fun _ => x)
+
+theorem elem32_even_repl64 (x : Nat) {k : Nat} (hk : k < 8) :
+    elem (ExecEVEX.repl 64 512 x) 32 (2 * k) = x % 2 ^ 32 := by
+  have h := elem32_elem64 (ExecEVEX.repl 64 512 x) k 0 (by decide)
+  rw [show 2 * k + 0 = 2 * k by omega] at h
+  rw [← h, elem64_repl64 x hk]
+  unfold elem
+  simp only [Nat.mul_zero, Nat.pow_zero, Nat.div_one]
+  exact Nat.mod_mod_of_dvd x ⟨2 ^ 32, by rw [← Nat.pow_add]⟩
+
+theorem elem64_unpckl64 (old a b : Nat) {k : Nat} (hk : k < 8) :
+    elem (ExecEVEX.evalOp (.pint (.unpckl 64)) 64 512 old a b) 64 k =
+      if k % 2 = 0 then elem a 64 (2 * (k / 2)) else elem b 64 (2 * (k / 2)) := by
+  dsimp only [ExecEVEX.evalOp, ExecAVX.pintV, ExecAVX.countOp]
+  simp only [Bool.false_eq_true, ↓reduceIte, ExecSSE.pintOp]
+  rw [elem64_perLane512_lanes64 _ _ _ hk]
+  have hmod : k % 2 % 2 = k % 2 := by omega
+  have hdiv : k % 2 / 2 = 0 := by omega
+  rw [hmod, hdiv]
+  split <;> rw [elem64_elem128 _ _ _ (by decide), Nat.add_zero, Nat.mod_eq_of_lt (elem_lt' _ _ _)]
+
+theorem elem64_unpckh64 (old a b : Nat) {k : Nat} (hk : k < 8) :
+    elem (ExecEVEX.evalOp (.pint (.unpckh 64)) 64 512 old a b) 64 k =
+      if k % 2 = 0 then elem a 64 (2 * (k / 2) + 1) else elem b 64 (2 * (k / 2) + 1) := by
+  dsimp only [ExecEVEX.evalOp, ExecAVX.pintV, ExecAVX.countOp]
+  simp only [Bool.false_eq_true, ↓reduceIte, ExecSSE.pintOp]
+  rw [elem64_perLane512_lanes64 _ _ _ hk]
+  have hmod : k % 2 % 2 = k % 2 := by omega
+  have hdiv : 64 / 64 + k % 2 / 2 = 1 := by omega
+  rw [hmod, hdiv]
+  split <;> rw [elem64_elem128 _ _ _ (by decide), Nat.mod_eq_of_lt (elem_lt' _ _ _)]
+
+theorem elem32_unpckl64 (old a b : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp (.pint (.unpckl 64)) 64 512 old a b) 32 j =
+      let q := j / 2
+      if q % 2 = 0 then elem a 32 (4 * (q / 2) + j % 2) else elem b 32 (4 * (q / 2) + j % 2) := by
+  have hj2 : j = 2 * (j / 2) + j % 2 := by omega
+  rw [hj2, ← elem32_elem64 _ (j / 2) (j % 2) (by omega), elem64_unpckl64 _ _ _ (by omega)]
+  dsimp only
+  simp only [show (2 * (j / 2) + j % 2) / 2 = j / 2 by omega,
+             show (2 * (j / 2) + j % 2) % 2 = j % 2 by omega]
+  split <;> rw [elem32_elem64 _ _ _ (by omega)] <;> congr 1 <;> omega
+
+theorem elem32_unpckh64 (old a b : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp (.pint (.unpckh 64)) 64 512 old a b) 32 j =
+      let q := j / 2
+      if q % 2 = 0 then elem a 32 (4 * (q / 2) + 2 + j % 2) else elem b 32 (4 * (q / 2) + 2 + j % 2) := by
+  have hj2 : j = 2 * (j / 2) + j % 2 := by omega
+  rw [hj2, ← elem32_elem64 _ (j / 2) (j % 2) (by omega), elem64_unpckh64 _ _ _ (by omega)]
+  dsimp only
+  simp only [show (2 * (j / 2) + j % 2) / 2 = j / 2 by omega,
+             show (2 * (j / 2) + j % 2) % 2 = j % 2 by omega]
+  split <;> rw [elem32_elem64 _ _ _ (by omega)] <;> congr 1 <;> omega
+
+theorem elem64_shuf128 (imm e old a b : Nat) {k : Nat} (hk : k < 8) :
+    elem (ExecEVEX.evalOp (.shuf128 imm) e 512 old a b) 64 k =
+      let c := k / 2
+      let sel := imm / 2 ^ (2 * c) % 4
+      elem (if c < 2 then a else b) 64 (2 * sel + k % 2) := by
+  have hk2 : k = 2 * (k / 2) + k % 2 := by omega
+  rw [hk2, ← elem64_elem128 _ (k / 2) (k % 2) (by omega)]
+  dsimp only [ExecEVEX.evalOp]
+  simp only [show 512 / 128 = 4 from rfl, ↓reduceIte, show 4 / 2 = 2 from rfl,
+             show 2 ^ 2 = 4 from rfl]
+  rw [elem_ofElems (by decide) (by omega), Nat.mod_eq_of_lt (elem_lt' _ _ _),
+      elem64_elem128 _ _ _ (by omega)]
+  simp only [show (2 * (k / 2) + k % 2) / 2 = k / 2 by omega,
+             show (2 * (k / 2) + k % 2) % 2 = k % 2 by omega]
+
+theorem elem32_shuf128 (imm e old a b : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp (.shuf128 imm) e 512 old a b) 32 j =
+      let c := j / 4
+      let sel := imm / 2 ^ (2 * c) % 4
+      elem (if c < 2 then a else b) 32 (4 * sel + j % 4) := by
+  have hj4 : j = 4 * (j / 4) + j % 4 := by omega
+  rw [hj4, ← elem32_elem128 _ (j / 4) (j % 4) (by omega)]
+  dsimp only [ExecEVEX.evalOp]
+  simp only [show 512 / 128 = 4 from rfl, ↓reduceIte, show 4 / 2 = 2 from rfl,
+             show 2 ^ 2 = 4 from rfl]
+  rw [elem_ofElems (by decide) (by omega), Nat.mod_eq_of_lt (elem_lt' _ _ _),
+      elem32_elem128 _ _ _ (by omega)]
+  simp only [show (4 * (j / 4) + j % 4) / 4 = j / 4 by omega,
+             show (4 * (j / 4) + j % 4) % 4 = j % 4 by omega]
+
+theorem elem32_elem256 (x l k : Nat) (hk : k < 8) :
+    elem (elem x 256 l) 32 k = elem x 32 (8 * l + k) := by
+  apply Nat.eq_of_testBit_eq; intro i
+  rw [testBit_elem, testBit_elem, testBit_elem]
+  by_cases hi : i < 32
+  · have hlt : 32 * k + i < 256 := by omega
+    have heq : 256 * l + (32 * k + i) = 32 * (8 * l + k) + i := by omega
+    simp [hi, hlt, heq]
+  · simp [hi]
+
+theorem elem32_insert256_1 (a b : Nat) {j : Nat} (hj : j < 16) :
+    elem (ofElems 256 2 fun c => if c = 1 then b % 2 ^ 256 else elem a 256 c) 32 j =
+      if j < 8 then elem a 32 j else elem b 32 (j - 8) := by
+  have hj8 : j = 8 * (j / 8) + j % 8 := by omega
+  have h1 : elem (ofElems 256 2 fun c => if c = 1 then b % 2 ^ 256 else elem a 256 c) 32 j =
+      elem (elem (ofElems 256 2 fun c => if c = 1 then b % 2 ^ 256 else elem a 256 c) 256 (j / 8)) 32 (j % 8) := by
+    rw [elem32_elem256 _ _ _ (by omega), ← hj8]
+  rw [h1, elem_ofElems (by decide) (by omega)]
+  by_cases hlt : j < 8
+  · have hq : j / 8 = 0 := by omega
+    have hr : j % 8 = j := by omega
+    simp only [hq, hr, hlt, show (0 : Nat) ≠ 1 by decide, ↓reduceIte,
+      Nat.mod_eq_of_lt (elem_lt' _ _ _), elem32_elem256 _ _ _ (by omega), Nat.mul_zero, Nat.zero_add]
+  · have hq : j / 8 = 1 := by omega
+    have hr : j % 8 = j - 8 := by omega
+    simp only [hq, hr, hlt, ↓reduceIte, Nat.mod_mod]
+    have h0 : b % 2 ^ 256 = elem b 256 0 := by unfold elem; simp
+    rw [h0, elem32_elem256 _ _ _ (by omega), Nat.mul_zero, Nat.zero_add]
+
+theorem elem32_shufps (imm old a b : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp (.shufps imm) 32 512 old a b) 32 j =
+      let lane := j / 4
+      let k := j % 4
+      let sel := imm / 4 ^ k % 4
+      if k < 2 then elem a 32 (4 * lane + sel) else elem b 32 (4 * lane + sel) := by
+  dsimp only [ExecEVEX.evalOp, ExecAVX.pimmV, ExecAVX.laneImm]
+  have hli : ∀ c, (if c = 0 then imm else imm) = imm := fun c => by split <;> rfl
+  simp only [hli, ExecSSE.pimmOp]
+  rw [elem32_perLane512_lanes32 _ _ _ hj]
+  split
+  · rw [elem32_elem128 _ _ _ (by omega), Nat.mod_eq_of_lt (elem_lt' _ _ _)]
+  · rw [elem32_elem128 _ _ _ (by omega), Nat.mod_eq_of_lt (elem_lt' _ _ _)]
+
+theorem elem32_permt2d (d idx src2 : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp .permt2 32 512 d idx src2) 32 j =
+      let sel := elem idx 32 j % 32
+      if sel < 16 then elem d 32 sel else elem src2 32 (sel - 16) := by
+  dsimp only [ExecEVEX.evalOp]
+  simp only [show 512 / 32 = 16 from rfl, show 2 * 16 = 32 from rfl]
+  rw [elem_ofElems (by decide) hj]
+  split <;> exact Nat.mod_eq_of_lt (elem_lt' _ _ _)
+
+theorem elem64_permt2q (d idx src2 : Nat) {k : Nat} (hk : k < 8) :
+    elem (ExecEVEX.evalOp .permt2 64 512 d idx src2) 64 k =
+      let sel := elem idx 64 k % 16
+      if sel < 8 then elem d 64 sel else elem src2 64 (sel - 8) := by
+  dsimp only [ExecEVEX.evalOp]
+  simp only [show 512 / 64 = 8 from rfl, show 2 * 8 = 16 from rfl]
+  rw [elem_ofElems (by decide) hk]
+  split <;> exact Nat.mod_eq_of_lt (elem_lt' _ _ _)
+
+theorem elem32_permt2q (d idx src2 : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp .permt2 64 512 d idx src2) 32 j =
+      let sel := elem idx 64 (j / 2) % 16
+      if sel < 8 then elem d 32 (2 * sel + j % 2) else elem src2 32 (2 * (sel - 8) + j % 2) := by
+  have hj2 : j = 2 * (j / 2) + j % 2 := by omega
+  rw [hj2, ← elem32_elem64 _ (j / 2) (j % 2) (by omega), elem64_permt2q _ _ _ (by omega)]
+  dsimp only
+  simp only [show (2 * (j / 2) + j % 2) / 2 = j / 2 by omega,
+             show (2 * (j / 2) + j % 2) % 2 = j % 2 by omega]
+  split <;> rw [elem32_elem64 _ _ _ (by omega)]
+
+theorem elem32_minu32 (old a b : Nat) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.evalOp (.pint (.minu 32)) 32 512 old a b) 32 j =
+      min (elem a 32 j) (elem b 32 j) := by
+  dsimp only [ExecEVEX.evalOp, ExecAVX.pintV, ExecAVX.countOp]
+  simp only [Bool.false_eq_true, ↓reduceIte, ExecSSE.pintOp]
+  rw [elem32_perLane512_lanes32 _ _ _ hj,
+      elem32_elem128 _ _ _ (by omega), elem32_elem128 _ _ _ (by omega),
+      show 4 * (j / 4) + j % 4 = j by omega]
+  have h1 := elem_lt' a 32 j
+  have h2 := elem_lt' b 32 j
+  exact Nat.mod_eq_of_lt (by omega)
+
+theorem elem32_merge_masked (s : State) (d k r : Nat) (hk : k ≠ 0) {j : Nat} (hj : j < 16) :
+    elem (ExecEVEX.merge s 32 512 d k false r) 32 j =
+      if ExecEVEX.kb s k j then elem r 32 j else elem (s.zmm d) 32 j := by
+  unfold ExecEVEX.merge ExecEVEX.getZ
+  simp only [hk, Bool.false_eq_true, ↓reduceIte, show 512 / 32 = 16 from rfl]
+  rw [elem_ofElems (by decide) hj]
+  split <;> exact Nat.mod_eq_of_lt (elem_lt' _ _ _)
+
 end MldsaAvx512X86

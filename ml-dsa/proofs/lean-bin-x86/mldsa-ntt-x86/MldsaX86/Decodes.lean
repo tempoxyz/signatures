@@ -1,11 +1,11 @@
 /-
-Verified Janus x86-64 decodes of all 109 instructions across all 6 ML-DSA ELF kernels:
+Verified Janus x86-64 decodes for the 5 manually stepped ML-DSA ELF kernels:
 - mldsa_butterfly (19 instructions, 73 bytes)
 - mldsa_high_bits_44 (10 instructions, 35 bytes)
 - mldsa_high_bits_6587 (9 instructions, 25 bytes)
 - mldsa_use_hint_44 (27 instructions, 90 bytes)
 - mldsa_use_hint_6587 (26 instructions, 82 bytes)
-- mldsa_mod_plus_minus (18 instructions, 69 bytes)
+(Live-linked proof_harness kernels and mldsa_norm_reaches are proved via `janus64_run`.)
 -/
 import MldsaX86.Code
 
@@ -112,25 +112,5 @@ theorem decode_uh6587_22 : decode (window_useHint6587 73) = some (.cmov 5 32 0 (
 theorem decode_uh6587_23 : decode (window_useHint6587 76) = some (.alu .add 32 (.reg 0) (.loc (.reg 1)), 2) := by decide +kernel
 theorem decode_uh6587_24 : decode (window_useHint6587 78) = some (.alu .and 32 (.reg 0) (.imm 15), 3) := by decide +kernel
 theorem decode_uh6587_25 : decode (window_useHint6587 81) = some (.ret 0, 1) := by decide +kernel
-
-/-! ## mldsa_mod_plus_minus (18 instructions, 69 bytes) -/
-theorem decode_mpm_0 : decode (window_modPlusMinus 0) = some (.alu .and 32 (.reg 7) (.imm 8191), 6) := by decide +kernel
-theorem decode_mpm_1 : decode (window_modPlusMinus 6) = some (.mov 8 (.mem { base := some 4, index := none, scale := 0, disp := 0xffffffffffffffff, rip := false, fs := false }) (.imm 1), 5) := by decide +kernel
-theorem decode_mpm_2 : decode (window_modPlusMinus 11) = some (.lea 64 0 { base := some 4, index := none, scale := 0, disp := 0xffffffffffffffff, rip := false, fs := false }, 5) := by decide +kernel
-theorem decode_mpm_3 : decode (window_modPlusMinus 16) = some (.movx false 32 8 0 (.mem { base := some 4, index := none, scale := 0, disp := 0xffffffffffffffff, rip := false, fs := false }), 5) := by decide +kernel
-theorem decode_mpm_4 : decode (window_modPlusMinus 21) = some (.mov 32 (.reg 1) (.imm 8380417), 5) := by decide +kernel
-theorem decode_mpm_5 : decode (window_modPlusMinus 26) = some (.alu .xor 32 (.reg 2) (.loc (.reg 2)), 2) := by decide +kernel
-theorem decode_mpm_6 : decode (window_modPlusMinus 28) = some (.test 8 (.reg 0) (.loc (.reg 0)), 2) := by decide +kernel
-theorem decode_mpm_7 : decode (window_modPlusMinus 30) = some (.cmov 5 32 1 (.reg 2), 3) := by decide +kernel
-theorem decode_mpm_8 : decode (window_modPlusMinus 33) = some (.mov 32 (.reg 0) (.loc (.reg 7)), 2) := by decide +kernel
-theorem decode_mpm_9 : decode (window_modPlusMinus 35) = some (.alu .sub 32 (.reg 0) (.loc (.reg 1)), 2) := by decide +kernel
-theorem decode_mpm_10 : decode (window_modPlusMinus 37) = some (.alu .add 32 (.reg 0) (.imm 8372225), 5) := by decide +kernel
-theorem decode_mpm_11 : decode (window_modPlusMinus 42) = some (.alu .cmp 32 (.reg 7) (.imm 4097), 6) := by decide +kernel
-theorem decode_mpm_12 : decode (window_modPlusMinus 48) = some (.setcc 2 (.mem { base := some 4, index := none, scale := 0, disp := 0xfffffffffffffffe, rip := false, fs := false }), 5) := by decide +kernel
-theorem decode_mpm_13 : decode (window_modPlusMinus 53) = some (.lea 64 1 { base := some 4, index := none, scale := 0, disp := 0xfffffffffffffffe, rip := false, fs := false }, 5) := by decide +kernel
-theorem decode_mpm_14 : decode (window_modPlusMinus 58) = some (.movx false 32 8 1 (.mem { base := some 4, index := none, scale := 0, disp := 0xfffffffffffffffe, rip := false, fs := false }), 5) := by decide +kernel
-theorem decode_mpm_15 : decode (window_modPlusMinus 63) = some (.test 8 (.reg 1) (.loc (.reg 1)), 2) := by decide +kernel
-theorem decode_mpm_16 : decode (window_modPlusMinus 65) = some (.cmov 5 32 0 (.reg 7), 3) := by decide +kernel
-theorem decode_mpm_17 : decode (window_modPlusMinus 68) = some (.ret 0, 1) := by decide +kernel
 
 end MldsaX86

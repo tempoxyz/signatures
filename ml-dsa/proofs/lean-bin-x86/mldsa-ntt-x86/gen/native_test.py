@@ -82,6 +82,23 @@ def norm_reaches_ref(x, bound):
     upper = u32(Q - bound + 1)
     return u32(bound - 1 - x) & u32(x - upper)
 
+def elem_infinity_norm_ref(x):
+    return x if x <= (Q - 1) // 2 else u32(Q - x)
+
+def fips204_decompose_ref(r, two_gamma2):
+    # FIPS 204 Algorithm 36 (canonical r in [0, Q))
+    gamma2 = two_gamma2 // 2
+    r_plus = r % Q
+    r0_raw = r_plus % two_gamma2
+    r0_signed = r0_raw if r0_raw <= gamma2 else r0_raw - two_gamma2
+    if r_plus - r0_signed == Q - 1:
+        r1 = 0
+        r0_signed -= 1
+    else:
+        r1 = (r_plus - r0_signed) // two_gamma2
+    r0 = r0_signed if r0_signed >= 0 else r0_signed + Q
+    return (r0 << 32) | r1
+
 def load_fn(code, ctype):
     buf = mmap.mmap(-1, 4096, prot=mmap.PROT_READ | mmap.PROT_WRITE | mmap.PROT_EXEC)
     buf.write(code)
@@ -104,7 +121,10 @@ def main():
     b6, fn_mpm = load_fn(syms['mldsa_mod_plus_minus']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32))
     b7, fn_p2r = load_fn(syms['mldsa_power2round']['code'], ctypes.CFUNCTYPE(ctypes.c_uint64, ctypes.c_uint32))
     b8, fn_nr = load_fn(syms['mldsa_norm_reaches']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32))
-    _keepalive = (b1, b2, b3, b4, b5, b6, b7, b8)
+    b9, fn_inorm = load_fn(syms['mldsa_elem_infinity_norm']['code'], ctypes.CFUNCTYPE(ctypes.c_uint32, ctypes.c_uint32))
+    b10, fn_dec44 = load_fn(syms['mldsa_elem_decompose_44']['code'], ctypes.CFUNCTYPE(ctypes.c_uint64, ctypes.c_uint32))
+    b11, fn_dec6587 = load_fn(syms['mldsa_elem_decompose_65_87']['code'], ctypes.CFUNCTYPE(ctypes.c_uint64, ctypes.c_uint32))
+    _keepalive = (b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11)
 
     rng = random.Random(0x204_8380417)
     edge_bf = [
@@ -133,13 +153,29 @@ def main():
     for x in list(range(POW2D)) + samples:
         assert fn_mpm(x) == mod_plus_minus_ref(x), f"mpm mismatch at {x}"
 
-    for x in samples:
+    canonical_samples = [x for x in samples if x < Q] + [
+        0, 1, 4095, 4096, 4097, 8191, 8192,
+        GAMMA2_44 - 1, GAMMA2_44, GAMMA2_44 + 1, TWO_GAMMA2_44 - 1, TWO_GAMMA2_44,
+        GAMMA2_6587 - 1, GAMMA2_6587, GAMMA2_6587 + 1, TWO_GAMMA2_6587 - 1, TWO_GAMMA2_6587,
+        (Q - 1) // 2 - 1, (Q - 1) // 2, (Q - 1) // 2 + 1,
+        Q - GAMMA2_44 - 1, Q - GAMMA2_44, Q - GAMMA2_6587 - 1, Q - GAMMA2_6587,
+        Q - 4097, Q - 4096, Q - 4095, Q - 2, Q - 1,
+    ]
+    for x in canonical_samples:
         assert fn_p2r(x) == power2round_ref(x), f"p2r mismatch at {x}"
+        assert fn_dec44(x) == fips204_decompose_ref(x, TWO_GAMMA2_44), f"dec44 mismatch at {x}"
+        assert fn_dec6587(x) == fips204_decompose_ref(x, TWO_GAMMA2_6587), f"dec6587 mismatch at {x}"
+        # Also check agreement with fast HighBits on canonical field elements:
+        assert (fn_dec44(x) & 0xffffffff) == fn_hb44(x), f"dec44.r1 != hb44 at {x}"
+        assert (fn_dec6587(x) & 0xffffffff) == fn_hb6587(x), f"dec6587.r1 != hb6587 at {x}"
+    for x in samples:
+        assert fn_inorm(x) == elem_infinity_norm_ref(x), f"inorm mismatch at {x}"
         for b in (1, 131072 - 78, 95232 - 78, 261888 - 196, Q // 2):
             assert fn_nr(x, b) == norm_reaches_ref(x, b), f"nr mismatch at ({x}, {b})"
 
-    total = len(edge_bf) + n + 2 * len(samples) + 2 * 5 * len(samples) + POW2D + 2 * len(samples) + 5 * len(samples)
-    print(f"native_test: 8 kernels, {total} cases matched FIPS 204 reference")
+    total = (len(edge_bf) + n + 2 * len(samples) + 2 * 5 * len(samples) + POW2D + len(samples)
+             + 3 * len(canonical_samples) + 6 * len(samples))
+    print(f"native_test: 11 kernels, {total} cases matched FIPS 204 reference")
 
 if __name__ == '__main__':
     main()

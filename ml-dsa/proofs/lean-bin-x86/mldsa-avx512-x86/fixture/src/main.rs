@@ -67,6 +67,27 @@ pub unsafe extern "C" fn mldsa_canonical_centered_avx512(a_ptr: *mut i32) {
     }
 }
 
+/// Live AVX-512F 8x8 u64 lane-slice transpose from `ml_dsa::proof_harness`.
+#[unsafe(no_mangle)]
+#[target_feature(enable = "avx512f")]
+pub unsafe extern "C" fn mldsa_transpose_8x8_avx512(in_ptr: *const u64, out_ptr: *mut u64) {
+    unsafe { ml_dsa::proof_harness::avx512_transpose_8x8(in_ptr, out_ptr) };
+}
+
+/// Live full 8-layer 256-coefficient forward AVX-512F NTT from `ml_dsa::proof_harness`.
+#[unsafe(no_mangle)]
+#[target_feature(enable = "avx512f")]
+pub unsafe extern "C" fn mldsa_ntt_avx512(in_ptr: *const i32, out_ptr: *mut i32) {
+    unsafe { ml_dsa::proof_harness::avx512_ntt(in_ptr, out_ptr) };
+}
+
+/// Live full 8-layer 256-coefficient inverse AVX-512F NTT from `ml_dsa::proof_harness`.
+#[unsafe(no_mangle)]
+#[target_feature(enable = "avx512f")]
+pub unsafe extern "C" fn mldsa_ntt_inverse_avx512(in_ptr: *const i32, out_ptr: *mut i32) {
+    unsafe { ml_dsa::proof_harness::avx512_ntt_inverse(in_ptr, out_ptr) };
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     loop {}
@@ -80,3 +101,9 @@ static KEEP_INV: unsafe extern "C" fn(*mut i32, *mut i32, i32, i32) = mldsa_inv_
 static KEEP_RED: unsafe extern "C" fn(*mut i32) = mldsa_reduce_avx512;
 #[used]
 static KEEP_CAN: unsafe extern "C" fn(*mut i32) = mldsa_canonical_centered_avx512;
+#[used]
+static KEEP_TRANS: unsafe extern "C" fn(*const u64, *mut u64) = mldsa_transpose_8x8_avx512;
+#[used]
+static KEEP_NTT: unsafe extern "C" fn(*const i32, *mut i32) = mldsa_ntt_avx512;
+#[used]
+static KEEP_NTT_INV: unsafe extern "C" fn(*const i32, *mut i32) = mldsa_ntt_inverse_avx512;

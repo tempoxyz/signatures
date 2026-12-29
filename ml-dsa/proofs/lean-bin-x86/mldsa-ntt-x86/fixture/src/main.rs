@@ -2,10 +2,9 @@
 #![no_main]
 
 use core::panic::PanicInfo;
-use ctutils::{CtGt, CtSelect};
-use ml_dsa::{KeySizeUser, MlDsa44, MlDsa65, MlDsa87, common::typenum::Unsigned};
+use ml_dsa::{KeySizeUser, MlDsa44, MlDsa65, MlDsa87, common::typenum::Unsigned, proof_harness};
 use module_lattice::{
-    Elem, Field,
+    Field,
     montgomery::{self, MontgomeryField, Params},
 };
 
@@ -29,7 +28,6 @@ const TWO_GAMMA2_44: u32 = 190_464;
 const TWO_GAMMA2_65_87: u32 = 523_776;
 const GAMMA2_44: u32 = TWO_GAMMA2_44 / 2;
 const GAMMA2_65_87: u32 = TWO_GAMMA2_65_87 / 2;
-const POW2D: u32 = 1 << 13;
 
 impl MontgomeryField for BaseField {
     type Lane = i32;
@@ -126,37 +124,54 @@ pub extern "C" fn mldsa_use_hint_6587(h: u32, r: u32) -> u32 {
     moved.wrapping_sub(montgomery::wrapping_mul_u32(16, u32::from(moved >= 16)))
 }
 
-/// 6. ML-DSA centered reduction `mod_plus_minus<2^13>` (`ml-dsa/src/algebra.rs:233-241`).
+/// 6. Live ML-DSA centered reduction `mod_plus_minus<2^13>` via `ml_dsa::proof_harness::elem_power2round`.
+/// (`Elem::power2round` returns `(r1, self.mod_plus_minus::<Pow2D>())`, so `.1` is the live
+/// `mod_plus_minus::<Pow2D>` kernel from `ml-dsa/src/algebra.rs`.)
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn mldsa_mod_plus_minus(x: u32) -> u32 {
-    let raw_mod = Elem::<BaseField>::new(x & (POW2D - 1));
-    let in_lower_half = !raw_mod.0.ct_gt(&(POW2D >> 1));
-    u32::ct_select(
-        &(raw_mod - Elem::<BaseField>::new(POW2D)).0,
-        &raw_mod.0,
-        in_lower_half,
-    )
+    proof_harness::elem_power2round(x).1
 }
 
-/// 7. ML-DSA Power2Round kernel (`ml-dsa/src/algebra.rs:311-325`, D = 13).
+/// 7. Live ML-DSA Power2Round kernel (`ml_dsa::proof_harness::elem_power2round`, FIPS 204 Alg. 35).
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn mldsa_power2round(x: u32) -> u64 {
-    const D: u32 = 13;
-    let r1 = x.wrapping_add((1 << (D - 1)) - 1) >> D;
-    let r0 = x.wrapping_sub(r1 << D);
-    let neg = (r0.cast_signed() >> 31).cast_unsigned();
-    let r0c = r0.wrapping_add(neg & BaseField::Q);
-    (u64::from(r0c) << 32) | u64::from(r1)
+    let (r1, r0) = proof_harness::elem_power2round(x);
+    (u64::from(r0) << 32) | u64::from(r1)
 }
 
-/// 8. ML-DSA constant-time infinity-norm predicate (`ml-dsa/src/algebra.rs:235-243`).
+/// 8. ML-DSA constant-time infinity-norm predicate (`ml-dsa/src/algebra.rs:235-243`, not exported in `proof_harness`).
 #[unsafe(no_mangle)]
 #[inline(never)]
 pub extern "C" fn mldsa_norm_reaches(x: u32, bound: u32) -> u32 {
     let upper = BaseField::Q.wrapping_sub(bound).wrapping_add(1);
     bound.wrapping_sub(1).wrapping_sub(x) & x.wrapping_sub(upper)
+}
+
+/// 9. Live ML-DSA scalar infinity norm (`ml_dsa::proof_harness::elem_infinity_norm`).
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn mldsa_elem_infinity_norm(x: u32) -> u32 {
+    proof_harness::elem_infinity_norm(x)
+}
+
+/// 10. Live ML-DSA-44 Decompose kernel (`ml_dsa::proof_harness::elem_decompose_44`, returns `(r0 << 32) | r1`,
+/// covering both `elem_high_bits_44` = `r1` and `elem_low_bits_44` = `r0`).
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn mldsa_elem_decompose_44(x: u32) -> u64 {
+    let (r1, r0) = proof_harness::elem_decompose_44(x);
+    (u64::from(r0) << 32) | u64::from(r1)
+}
+
+/// 11. Live ML-DSA-65/87 Decompose kernel (`ml_dsa::proof_harness::elem_decompose_65_87`, returns `(r0 << 32) | r1`,
+/// covering both `elem_high_bits_65_87` = `r1` and `elem_low_bits_65_87` = `r0`).
+#[unsafe(no_mangle)]
+#[inline(never)]
+pub extern "C" fn mldsa_elem_decompose_65_87(x: u32) -> u64 {
+    let (r1, r0) = proof_harness::elem_decompose_65_87(x);
+    (u64::from(r0) << 32) | u64::from(r1)
 }
 
 #[unsafe(no_mangle)]
@@ -170,5 +185,8 @@ pub extern "C" fn mldsa_ntt_entry(u: i32, v: i32, zeta: i32, out: &mut [i32; 2])
     let f = mldsa_mod_plus_minus(a);
     let g = mldsa_power2round(a) as u32;
     let h = mldsa_norm_reaches(a, b);
-    a ^ b ^ c ^ d ^ e ^ f ^ g ^ h
+    let i = mldsa_elem_infinity_norm(a);
+    let j = mldsa_elem_decompose_44(a) as u32;
+    let k = mldsa_elem_decompose_65_87(a) as u32;
+    a ^ b ^ c ^ d ^ e ^ f ^ g ^ h ^ i ^ j ^ k
 }

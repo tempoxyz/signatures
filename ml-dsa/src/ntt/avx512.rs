@@ -629,42 +629,66 @@ pub(crate) fn ntt_inverse_256_regs(
 
 
 
-/// Algorithm 41: single-pass 16-wide AVX-512 `NTT` writing into an uninitialized buffer.
+/// Algorithm 41: single-pass 16-wide AVX-512 `NTT` from raw pointer `src` into `dst`.
 ///
 /// When `REDUCE` is `false`, skips the final Barrett + canonical reduction (outputs lie in
 /// `(-9q, 9q)`, which is exact when feeding directly into `dot_minus_montgomery16` with `L <= 7`).
+///
+/// # Safety
+/// - `src` must be valid for reads of 256 initialized `Elem`s.
+/// - `dst` must be valid for writes of 256 `Elem`s.
+/// - Either `src` and `dst` must not overlap, or `src == dst` (in-place transform). Partial
+///   overlap is forbidden. For `src == dst`, both pointers must be derived from a provenance
+///   permitting both reads and writes (e.g., from a single `*mut Elem`, never from a shared `&`
+///   reference).
 #[inline(never)]
-#[allow(unsafe_code, reason = "valid 256-Elem pointer write")]
+#[allow(unsafe_code, reason = "valid 256-Elem raw pointer read/write")]
 #[target_feature(enable = "avx512f")]
-pub(crate) unsafe fn ntt_ptr<const REDUCE: bool>(input: &Array<Elem, U256>, out_ptr: *mut Elem) {
+unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut Elem) {
+    const {
+        assert!(size_of::<Elem>() == size_of::<i32>());
+        assert!(align_of::<Elem>() == align_of::<i32>());
+    }
     // Pass 1 (radix-4): Layers 0 (len = 128) and 1 (len = 64), 4 ZMMs live per iteration.
+    // Each iteration `i` loads all four 16-Elem blocks (i, i+4, i+8, i+12) before writing
+    // back to the same four blocks, so `src == dst` is sound without aliasing a shared ref.
     let (z0, z0b) = (ZETAS_STD[1], ZETAS_BAR[1]);
     let (z1_0, z1_0b) = (ZETAS_STD[2], ZETAS_BAR[2]);
     let (z1_1, z1_1b) = (ZETAS_STD[3], ZETAS_BAR[3]);
     for i in 0..4 {
-        let (v0, v2) = butterfly_splat(load16(input, i), load16(input, i + 8), z0, z0b);
-        let (v1, v3) = butterfly_splat(load16(input, i + 4), load16(input, i + 12), z0, z0b);
+        // SAFETY: caller guarantees `src` is valid for 256 initialized Elem reads.
+        let (s0, s1, s2, s3) = unsafe {
+            (
+                _mm512_loadu_si512(src.add(16 * i).cast()),
+                _mm512_loadu_si512(src.add(16 * (i + 4)).cast()),
+                _mm512_loadu_si512(src.add(16 * (i + 8)).cast()),
+                _mm512_loadu_si512(src.add(16 * (i + 12)).cast()),
+            )
+        };
+        let (v0, v2) = butterfly_splat(s0, s2, z0, z0b);
+        let (v1, v3) = butterfly_splat(s1, s3, z0, z0b);
         let (v0, v1) = butterfly_splat(v0, v1, z1_0, z1_0b);
         let (v2, v3) = butterfly_splat(v2, v3, z1_1, z1_1b);
-        // SAFETY: caller guarantees `out_ptr` is valid for 256 Elem writes and does not alias `input`.
+        // SAFETY: caller guarantees `dst` is valid for 256 Elem writes and either disjoint from
+        // `src` or identical to `src` with read-write provenance.
         unsafe {
-            _mm512_storeu_si512(out_ptr.add(16 * i).cast(), v0);
-            _mm512_storeu_si512(out_ptr.add(16 * (i + 4)).cast(), v1);
-            _mm512_storeu_si512(out_ptr.add(16 * (i + 8)).cast(), v2);
-            _mm512_storeu_si512(out_ptr.add(16 * (i + 12)).cast(), v3);
+            _mm512_storeu_si512(dst.add(16 * i).cast(), v0);
+            _mm512_storeu_si512(dst.add(16 * (i + 4)).cast(), v1);
+            _mm512_storeu_si512(dst.add(16 * (i + 8)).cast(), v2);
+            _mm512_storeu_si512(dst.add(16 * (i + 12)).cast(), v3);
         }
     }
 
     // Pass 2 (radix-4): Layers 2..7 (len = 32, 16, 8, 4, 2, 1), 4 ZMMs live per quarter.
     for q in 0..4 {
         let base = 4 * q;
-        // SAFETY: Pass 1 initialized all 256 Elems of `out_ptr`.
+        // SAFETY: Pass 1 initialized all 256 Elems of `dst`.
         let (a0, a1, a2, a3) = unsafe {
             (
-                _mm512_loadu_si512(out_ptr.add(16 * base).cast()),
-                _mm512_loadu_si512(out_ptr.add(16 * (base + 1)).cast()),
-                _mm512_loadu_si512(out_ptr.add(16 * (base + 2)).cast()),
-                _mm512_loadu_si512(out_ptr.add(16 * (base + 3)).cast()),
+                _mm512_loadu_si512(dst.add(16 * base).cast()),
+                _mm512_loadu_si512(dst.add(16 * (base + 1)).cast()),
+                _mm512_loadu_si512(dst.add(16 * (base + 2)).cast()),
+                _mm512_loadu_si512(dst.add(16 * (base + 3)).cast()),
             )
         };
         let (z2, z2b) = (ZETAS_STD[4 + q], ZETAS_BAR[4 + q]);
@@ -689,14 +713,45 @@ pub(crate) unsafe fn ntt_ptr<const REDUCE: bool>(input: &Array<Elem, U256>, out_
             (a2, a3)
         };
 
-        // SAFETY: caller guarantees `out_ptr` is valid for 256 Elem writes.
+        // SAFETY: caller guarantees `dst` is valid for 256 Elem writes.
         unsafe {
-            _mm512_storeu_si512(out_ptr.add(16 * base).cast(), a0);
-            _mm512_storeu_si512(out_ptr.add(16 * (base + 1)).cast(), a1);
-            _mm512_storeu_si512(out_ptr.add(16 * (base + 2)).cast(), a2);
-            _mm512_storeu_si512(out_ptr.add(16 * (base + 3)).cast(), a3);
+            _mm512_storeu_si512(dst.add(16 * base).cast(), a0);
+            _mm512_storeu_si512(dst.add(16 * (base + 1)).cast(), a1);
+            _mm512_storeu_si512(dst.add(16 * (base + 2)).cast(), a2);
+            _mm512_storeu_si512(dst.add(16 * (base + 3)).cast(), a3);
         }
     }
+}
+
+/// Algorithm 41: single-pass 16-wide AVX-512 `NTT` writing into an uninitialized buffer.
+///
+/// When `REDUCE` is `false`, skips the final Barrett + canonical reduction (outputs lie in
+/// `(-9q, 9q)`, which is exact when feeding directly into `dot_minus_montgomery16` with `L <= 7`).
+///
+/// # Safety
+/// `out_ptr` must be valid for writes of 256 `Elem`s and must not alias `input`.
+/// For an in-place transform, use [`ntt_in_place_ptr`] instead.
+#[inline]
+#[allow(unsafe_code, reason = "valid 256-Elem pointer write")]
+#[target_feature(enable = "avx512f")]
+pub(crate) unsafe fn ntt_ptr<const REDUCE: bool>(input: &Array<Elem, U256>, out_ptr: *mut Elem) {
+    // SAFETY: `input` is a valid 256-Elem array; caller guarantees `out_ptr` is valid for 256
+    // Elem writes and does not alias `input`.
+    unsafe { ntt_raw_ptr::<REDUCE>(input.as_ptr(), out_ptr) };
+}
+
+/// Algorithm 41: single-pass 16-wide AVX-512 in-place `NTT` operating on a raw pointer.
+///
+/// # Safety
+/// `ptr` must be valid for reads and writes of 256 initialized `Elem`s, with no aliasing
+/// references active during the call.
+#[inline]
+#[allow(unsafe_code, reason = "valid 256-Elem in-place pointer read/write")]
+#[target_feature(enable = "avx512f")]
+pub(crate) unsafe fn ntt_in_place_ptr<const REDUCE: bool>(ptr: *mut Elem) {
+    // SAFETY: caller guarantees `ptr` is valid for 256 initialized Elem reads and writes;
+    // both `src` and `dst` derive from `ptr` without creating an aliasing shared reference.
+    unsafe { ntt_raw_ptr::<REDUCE>(ptr.cast_const(), ptr) };
 }
 
 /// Algorithm 41: single-pass 16-wide AVX-512 `NTT`.

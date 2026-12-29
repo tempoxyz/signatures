@@ -17,14 +17,15 @@ jobs:
     name: Security Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: stable
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin
           key: ${{ runner.os }}-cargo-audit-v0.22.0
-      - uses: rustsec/audit-check@v2
+      - uses: tempoxyz/gh-actions/vendor/taiki-e/install-action@a87061e366aced461485d8b32588c5574a8716b9
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          tool: cargo-audit
+      - run: cargo audit

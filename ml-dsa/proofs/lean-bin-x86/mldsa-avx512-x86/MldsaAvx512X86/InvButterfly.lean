@@ -24,9 +24,9 @@ private theorem fetch_windowInv {off : Nat} (hoff : off < codeInvLen) :
   simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, codeInvLen, windowInv] at hoff ⊢
   have hlenCan : codeCan.length = 36 := by decide
   have hlenInv : codeInv.length = 111 := by decide
-  have h1 : ¬ (0x201260 ≤ 0x201290 + off ∧ 0x201290 + off < 0x201260 + codeCan.length) := by omega
-  have hle : 0x201290 ≤ 0x201290 + off := Nat.le_add_right _ _
-  have hlt : 0x201290 + off < 0x201290 + codeInv.length := by omega
+  have h1 : ¬ (0x203e50 ≤ 0x203e80 + off ∧ 0x203e80 + off < 0x203e50 + codeCan.length) := by omega
+  have hle : 0x203e80 ≤ 0x203e80 + off := Nat.le_add_right _ _
+  have hlt : 0x203e80 + off < 0x203e80 + codeInv.length := by omega
   simp [h1, hle, hlt]
 
 private theorem stub_none (a : Nat) : program.stubAt a = none := rfl
@@ -54,12 +54,12 @@ private theorem eaNat_reg0 (s : State) (next : W64) (r : Nat) (P : Nat)
 
 private theorem eaNat_inv_hi32mask (s : State) :
     eaNat s (BitVec.ofNat 64 (baseInv + 73))
-      { base := none, index := none, scale := 0, disp := 18446744073709547151, rip := true, fs := false } = 0x200168 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709536679, rip := true, fs := false } = 0x200470 := by
   simp only [eaNat, ea, eaOff, baseInv, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem eaNat_inv_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseInv + 83))
-      { base := none, index := none, scale := 0, disp := 18446744073709547129, rip := true, fs := false } = 0x20015c := by
+      { base := none, index := none, scale := 0, disp := 18446744073709535977, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, baseInv, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem next_ripInv_eq (off len : Nat) (hoff : off + len ≤ codeInvLen) :
@@ -210,10 +210,10 @@ theorem mldsa_inv_butterfly_avx512_correct
     (hdisj_ab : Pa + 64 ≤ Pb ∨ Pb + 64 ≤ Pa)
     (hdisj_a_sp : Pa + 64 ≤ SP ∨ SP + 8 ≤ Pa)
     (hdisj_b_sp : Pb + 64 ≤ SP ∨ SP + 8 ≤ Pb)
-    (hRoMask_r : s0.mem.accessible 0x200168 8 false = true)
-    (hRoNegQ_r : s0.mem.accessible 0x20015c 4 false = true)
-    (hRoMask_val : s0.mem.readLE 0x200168 8 = 0xFFFFFFFF00000000)
-    (hRoNegQ_val : s0.mem.readLE 0x20015c 4 = 0xff801fff)
+    (hRoMask_r : s0.mem.accessible 0x200470 8 false = true)
+    (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
+    (hRoMask_val : s0.mem.readLE 0x200470 8 = 0xFFFFFFFF00000000)
+    (hRoNegQ_val : s0.mem.readLE 0x2001bc 4 = 0xff801fff)
     (ha : ∀ j < 16, s0.mem.readLE (Pa + 4 * j) 4 = (a j).toNat)
     (hb : ∀ j < 16, s0.mem.readLE (Pb + 4 * j) 4 = (b j).toNat)
     (hra : s0.mem.readLE SP 8 = 0) :
@@ -321,16 +321,16 @@ theorem mldsa_inv_butterfly_avx512_correct
     run_stepInv_zmm (n := 8) (off := 62) (len := 11) (d := 4) (v := v10) (by decide) (by decide) hrip10 (by
       rw [step_of_decode decodeInv_10]
       simp only [exec, hrip10, next_ripInv_eq 62 11 (by decide), ExecEVEX.exec, ExecEVEX.rdV,
-        ExecEVEX.EOp.count, eaNat_inv_hi32mask, load, show ¬(0x200168 + 8 > 2 ^ 47) by decide,
+        ExecEVEX.EOp.count, eaNat_inv_hi32mask, load, show ¬(0x200470 + 8 > 2 ^ 47) by decide,
         hs10_mem, hRoMask_r, hRoMask_val, Bool.false_eq_true, ↓reduceIte, ExecEVEX.getZ,
         hz10_4, hs10_z3, ExecEVEX.done, ExecEVEX.merge, v10]; rfl)
-  -- Step 11: vpmulld 0x20015c(%rip){1to16}, %zmm4, %zmm3
+  -- Step 11: vpmulld 0x2001bc(%rip){1to16}, %zmm4, %zmm3
   let v11 := ExecEVEX.evalOp (.pint (.mull 32)) 32 512 (s11.zmm 3) (v10 % 2 ^ 512) (ExecEVEX.repl 32 512 0xff801fff)
   obtain ⟨s12, h11, hrip12, hmem12, hregs12, hz12_3, hz12_ne⟩ :=
     run_stepInv_zmm (n := 7) (off := 73) (len := 10) (d := 3) (v := v11) (by decide) (by decide) hrip11 (by
       rw [step_of_decode decodeInv_11]
       simp only [exec, hrip11, next_ripInv_eq 73 10 (by decide), ExecEVEX.exec, ExecEVEX.rdV,
-        ExecEVEX.EOp.count, ExecAVX.countOp, eaNat_inv_negQ, load, show ¬(0x20015c + 4 > 2 ^ 47) by decide,
+        ExecEVEX.EOp.count, ExecAVX.countOp, eaNat_inv_negQ, load, show ¬(0x2001bc + 4 > 2 ^ 47) by decide,
         hmem11, hs10_mem, hRoNegQ_r, hRoNegQ_val, Bool.false_eq_true, ↓reduceIte, ExecEVEX.getZ,
         hz11_4, ExecEVEX.done, ExecEVEX.merge, v11]; rfl)
   have hs12_z0 : s12.zmm 0 = v3 % 2 ^ 512 := by

@@ -476,6 +476,233 @@ pub mod proof_harness {
         crate::sampling::parallel_transpose_8x8_regs(rows)
     }
 
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(unsafe_code, reason = "valid 64-u64 (512-byte) input/output pointers for ELF proof fixture")]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_transpose_8x8(input: *const u64, out: *mut u64) {
+        use core::arch::x86_64::{__m512i, _mm512_loadu_si512, _mm512_storeu_si512};
+        let rows: [__m512i; 8] = core::array::from_fn(|i| unsafe {
+            _mm512_loadu_si512(input.add(8 * i).cast())
+        });
+        let transposed = crate::sampling::parallel_transpose_8x8_regs(rows);
+        for i in 0..8 {
+            unsafe {
+                _mm512_storeu_si512(out.add(8 * i).cast(), transposed[i]);
+            }
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(unsafe_code, reason = "valid 256-i32 input/output pointers for ELF proof fixture")]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt(input: *const i32, out: *mut i32) {
+        const {
+            assert!(size_of::<Elem>() == size_of::<i32>());
+            assert!(align_of::<Elem>() == align_of::<i32>());
+        }
+        unsafe {
+            let inp = &*input.cast::<hybrid_array::Array<Elem, hybrid_array::typenum::U256>>();
+            let dst = &mut *out.cast::<hybrid_array::Array<Elem, hybrid_array::typenum::U256>>();
+            crate::ntt::avx512_ntt::ntt(inp, dst);
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(
+        unsafe_code,
+        clippy::as_conversions,
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_sign_loss,
+        clippy::integer_division_remainder_used,
+        reason = "compile-time FIPS 204 twiddle tables and valid 256-i32 pointers for ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt_inverse(input: *const i32, out: *mut i32) {
+        use core::arch::x86_64::{__m512i, _mm512_loadu_si512, _mm512_storeu_si512};
+        use module_lattice::montgomery::{MontgomeryField, Zetas};
+
+        const Q: i32 = crate::algebra::BaseField::MONTGOMERY.q();
+        const QINV: i32 = 58_728_449;
+        const INVERSE_256: u64 = 8_347_681;
+        const ZETAS: [i32; 256] = *Zetas::<i32, 256>::new(crate::algebra::BaseField::MONTGOMERY, 1753).values();
+
+        const fn center_mod_q(x: i32) -> i32 {
+            let mut r = x % Q;
+            if r > (Q - 1) / 2 {
+                r -= Q;
+            } else if r < -(Q - 1) / 2 {
+                r += Q;
+            }
+            r
+        }
+
+        const fn from_montgomery_centered(z_mont: i32) -> i32 {
+            let m = z_mont.wrapping_mul(QINV) as i64;
+            let r = ((z_mont as i64 - m * Q as i64) >> 32) as i32;
+            center_mod_q(r)
+        }
+
+        const fn shoup_bar(z: i32) -> i32 {
+            let q64 = Q as i64;
+            let res = if z >= 0 {
+                (((z as i64) << 32) + (q64 / 2)) / q64
+            } else {
+                -((((-(z as i64)) << 32) + (q64 / 2)) / q64)
+            };
+            res as i32
+        }
+
+        const fn build_std_zetas() -> ([i32; 256], [i32; 256]) {
+            let mut z = [0i32; 256];
+            let mut zb = [0i32; 256];
+            let mut i = 0;
+            while i < 256 {
+                let s = from_montgomery_centered(ZETAS[i]);
+                z[i] = s;
+                zb[i] = shoup_bar(s);
+                i += 1;
+            }
+            (z, zb)
+        }
+
+        const ZETAS_STD_PAIR: ([i32; 256], [i32; 256]) = build_std_zetas();
+        const ZETAS_STD: [i32; 256] = ZETAS_STD_PAIR.0;
+        const ZETAS_BAR: [i32; 256] = ZETAS_STD_PAIR.1;
+
+        const fn build_long() -> ([i32; 16], [i32; 16]) {
+            let mut z = [0i32; 16];
+            let mut zb = [0i32; 16];
+            let mut i = 0;
+            while i < 16 {
+                z[i] = ZETAS_STD[i];
+                zb[i] = ZETAS_BAR[i];
+                i += 1;
+            }
+            (z, zb)
+        }
+        const LONG_PAIR: ([i32; 16], [i32; 16]) = build_long();
+
+        #[repr(C, align(64))]
+        struct InvShort {
+            z4: [[i32; 16]; 8],
+            z4q: [[i32; 16]; 8],
+            z5: [[i32; 16]; 8],
+            z5q: [[i32; 16]; 8],
+            z6: [[i32; 16]; 8],
+            z6q: [[i32; 16]; 8],
+            z7: [[i32; 16]; 8],
+            z7q: [[i32; 16]; 8],
+        }
+
+        const fn build_inv_short() -> InvShort {
+            let mut z4 = [[0i32; 16]; 8];
+            let mut z4q = [[0i32; 16]; 8];
+            let mut z5 = [[0i32; 16]; 8];
+            let mut z5q = [[0i32; 16]; 8];
+            let mut z6 = [[0i32; 16]; 8];
+            let mut z6q = [[0i32; 16]; 8];
+            let mut z7 = [[0i32; 16]; 8];
+            let mut z7q = [[0i32; 16]; 8];
+            let z4_blk: [usize; 16] = [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1];
+            let z5_blk: [usize; 16] = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
+            let z6_blk: [usize; 16] = [0, 0, 4, 4, 1, 1, 5, 5, 2, 2, 6, 6, 3, 3, 7, 7];
+            let z7_blk: [usize; 16] = [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15];
+            let mut k = 0;
+            while k < 8 {
+                let mut l = 0;
+                while l < 16 {
+                    let b4 = 2 * k + z4_blk[l];
+                    let b5 = 4 * k + z5_blk[l];
+                    let b6 = 8 * k + z6_blk[l];
+                    let b7 = 16 * k + z7_blk[l];
+                    let f4 = -ZETAS_STD[31 - b4];
+                    let f5 = -ZETAS_STD[63 - b5];
+                    let f6 = -ZETAS_STD[127 - b6];
+                    let f7 = -ZETAS_STD[255 - b7];
+                    z4[k][l] = f4;
+                    z4q[k][l] = shoup_bar(f4);
+                    z5[k][l] = f5;
+                    z5q[k][l] = shoup_bar(f5);
+                    z6[k][l] = f6;
+                    z6q[k][l] = shoup_bar(f6);
+                    z7[k][l] = f7;
+                    z7q[k][l] = shoup_bar(f7);
+                    l += 1;
+                }
+                k += 1;
+            }
+            InvShort { z4, z4q, z5, z5q, z6, z6q, z7, z7q }
+        }
+        static INV_SHORT: InvShort = build_inv_short();
+
+        const fn scaling(scale: u64) -> ((i32, i32), (i32, i32)) {
+            let zeta = Q as u64 - module_lattice::montgomery::powers::<256>(Q as u64, 1753)[1];
+            let last = center_mod_q((zeta * scale % Q as u64) as i32);
+            let sc = center_mod_q((scale % Q as u64) as i32);
+            ((last, shoup_bar(last)), (sc, shoup_bar(sc)))
+        }
+        const SCALING: ((i32, i32), (i32, i32)) = scaling(INVERSE_256);
+
+        let v: [__m512i; 16] = unsafe {
+            [
+                _mm512_loadu_si512(input.add(0).cast()),
+                _mm512_loadu_si512(input.add(16).cast()),
+                _mm512_loadu_si512(input.add(32).cast()),
+                _mm512_loadu_si512(input.add(48).cast()),
+                _mm512_loadu_si512(input.add(64).cast()),
+                _mm512_loadu_si512(input.add(80).cast()),
+                _mm512_loadu_si512(input.add(96).cast()),
+                _mm512_loadu_si512(input.add(112).cast()),
+                _mm512_loadu_si512(input.add(128).cast()),
+                _mm512_loadu_si512(input.add(144).cast()),
+                _mm512_loadu_si512(input.add(160).cast()),
+                _mm512_loadu_si512(input.add(176).cast()),
+                _mm512_loadu_si512(input.add(192).cast()),
+                _mm512_loadu_si512(input.add(208).cast()),
+                _mm512_loadu_si512(input.add(224).cast()),
+                _mm512_loadu_si512(input.add(240).cast()),
+            ]
+        };
+        let res = unsafe {
+            crate::ntt::avx512_ntt::ntt_inverse_256_regs(
+                v,
+                &LONG_PAIR.0,
+                &LONG_PAIR.1,
+                &*core::ptr::from_ref(&INV_SHORT.z4).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z4q).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z5).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z5q).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z6).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z6q).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z7).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z7q).cast::<[__m512i; 8]>(),
+                SCALING.0.0,
+                SCALING.0.1,
+                SCALING.1.0,
+                SCALING.1.1,
+            )
+        };
+        unsafe {
+            _mm512_storeu_si512(out.add(0).cast(), res[0]);
+            _mm512_storeu_si512(out.add(16).cast(), res[1]);
+            _mm512_storeu_si512(out.add(32).cast(), res[2]);
+            _mm512_storeu_si512(out.add(48).cast(), res[3]);
+            _mm512_storeu_si512(out.add(64).cast(), res[4]);
+            _mm512_storeu_si512(out.add(80).cast(), res[5]);
+            _mm512_storeu_si512(out.add(96).cast(), res[6]);
+            _mm512_storeu_si512(out.add(112).cast(), res[7]);
+            _mm512_storeu_si512(out.add(128).cast(), res[8]);
+            _mm512_storeu_si512(out.add(144).cast(), res[9]);
+            _mm512_storeu_si512(out.add(160).cast(), res[10]);
+            _mm512_storeu_si512(out.add(176).cast(), res[11]);
+            _mm512_storeu_si512(out.add(192).cast(), res[12]);
+            _mm512_storeu_si512(out.add(208).cast(), res[13]);
+            _mm512_storeu_si512(out.add(224).cast(), res[14]);
+            _mm512_storeu_si512(out.add(240).cast(), res[15]);
+        }
+    }
+
     pub fn parallel_shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
         crate::sampling::parallel_shake128_init_8_lanes(rho, nonces)
     }

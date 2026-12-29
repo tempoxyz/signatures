@@ -134,4 +134,186 @@ theorem canonicalCenteredLane_spec (a : BitVec 32) (hlo : -(Q : Int) < a.toInt) 
   · rename_i hnn
     refine ⟨by omega, hhi, rfl⟩
 
+/-- Single-lane canonical reduction `(-Q, 2Q) -> [0, Q)` matching `ml-dsa::ntt::avx512::canonical`. -/
+def canonicalLane (a : BitVec 32) : BitVec 32 :=
+  let nonneg := canonicalCenteredLane a
+  if BitVec.ult (BitVec.ofNat 32 (Q - 1)) nonneg then nonneg - posQ32 else nonneg
+
+/-- Exact algebraic equivalence between `canonicalLane` and LLVM's branchless lowering
+    `minu(nonneg, nonneg + negQ32)` (`vpaddd -Q; vpminud`) — holds for ALL `2^32` values! -/
+theorem canonicalLane_eq_minu (a : BitVec 32) :
+    let nonneg := canonicalCenteredLane a
+    BitVec.ofNat 32 (min nonneg.toNat (nonneg + negQ32).toNat) = canonicalLane a := by
+  intro nonneg
+  unfold canonicalLane
+  change BitVec.ofNat 32 (min nonneg.toNat (nonneg + negQ32).toNat) =
+    if BitVec.ult (BitVec.ofNat 32 (Q - 1)) nonneg then nonneg - posQ32 else nonneg
+  apply BitVec.eq_of_toNat_eq
+  have hQ : posQ32.toNat = Q := by decide
+  have hnegQ : negQ32.toNat = 2 ^ 32 - Q := by decide
+  have hQ1 : (BitVec.ofNat 32 (Q - 1)).toNat = 8380416 := by decide
+  have hlt := nonneg.isLt
+  have hadd : (nonneg + negQ32).toNat = (nonneg.toNat + (2 ^ 32 - Q)) % 2 ^ 32 := by
+    rw [BitVec.toNat_add, hnegQ]
+  have hsub : (nonneg - posQ32).toNat = (2 ^ 32 - Q + nonneg.toNat) % 2 ^ 32 := by
+    rw [BitVec.toNat_sub, hQ]
+  simp only [BitVec.ult, hQ1, BitVec.toNat_ofNat]
+  unfold Q at *
+  by_cases h : 8380416 < nonneg.toNat
+  · have hadd_eq : (nonneg + negQ32).toNat = nonneg.toNat - 8380417 := by omega
+    have hsub_eq : (nonneg - posQ32).toNat = nonneg.toNat - 8380417 := by omega
+    have hdec : decide (8380416 < nonneg.toNat) = true := decide_eq_true h
+    simp only [hdec, ↓reduceIte, hadd_eq, hsub_eq]
+    have hmin : min nonneg.toNat (nonneg.toNat - 8380417) = nonneg.toNat - 8380417 := by omega
+    rw [hmin, Nat.mod_eq_of_lt (by omega)]
+  · have hadd_eq : (nonneg + negQ32).toNat = nonneg.toNat + (2 ^ 32 - 8380417) := by omega
+    have hdec : decide (8380416 < nonneg.toNat) = false := decide_eq_false h
+    simp only [hdec, Bool.false_eq_true, ↓reduceIte, hadd_eq]
+    have hmin : min nonneg.toNat (nonneg.toNat + (2 ^ 32 - 8380417)) = nonneg.toNat := by omega
+    rw [hmin, Nat.mod_eq_of_lt hlt]
+
+/-- Range and congruence of `canonicalLane`: maps `(-Q, 2Q)` into `[0, Q)` preserving residue mod `Q`. -/
+theorem canonicalLane_spec (a : BitVec 32) (hlo : -(Q : Int) < a.toInt) (hhi : a.toInt < 2 * (Q : Int)) :
+    0 ≤ (canonicalLane a).toInt ∧
+    (canonicalLane a).toInt < (Q : Int) ∧
+    (canonicalLane a).toInt % (Q : Int) = a.toInt % (Q : Int) := by
+  unfold canonicalLane canonicalCenteredLane
+  have hposQ : posQ32.toInt = (Q : Int) := by decide
+  have hposQ_nat : posQ32.toNat = Q := by decide
+  have hQ1 : (BitVec.ofNat 32 (Q - 1)).toNat = Q - 1 := by decide
+  by_cases hneg : a.toInt < 0
+  · have hadd_int : (a + posQ32).toInt = a.toInt + (Q : Int) := by
+      rw [BitVec.toInt_add, hposQ]; unfold Int.bmod Q at *; dsimp only; split <;> omega
+    have hadd_nat : (a + posQ32).toNat < Q := by
+      have h1 := BitVec.toInt_eq_toNat_cond (a + posQ32)
+      have h2 := (a + posQ32).isLt
+      rw [hadd_int] at h1; unfold Q at *; split at h1 <;> omega
+    simp only [hneg, ↓reduceIte, BitVec.ult, hQ1, show ¬(Q - 1 < (a + posQ32).toNat) by unfold Q at *; omega,
+      decide_false, Bool.false_eq_true]
+    rw [hadd_int]
+    refine ⟨by omega, by omega, Int.add_emod_right a.toInt (Q : Int)⟩
+  · simp only [hneg, ↓reduceIte, BitVec.ult, hQ1]
+    have ha_nat : (a.toNat : Int) = a.toInt := by
+      have h1 := BitVec.toInt_eq_toNat_cond a
+      have h2 := a.isLt
+      unfold Q at *; split at h1 <;> omega
+    by_cases hge : Q - 1 < a.toNat
+    · simp only [hge, decide_true, ↓reduceIte]
+      have hsub_int : (a - posQ32).toInt = a.toInt - (Q : Int) := by
+        rw [BitVec.toInt_sub, hposQ]; unfold Int.bmod Q at *; dsimp only; split <;> omega
+      rw [hsub_int]
+      refine ⟨by omega, by omega, ?_⟩
+      rw [show a.toInt - (Q : Int) = a.toInt + (Q : Int) * (-1) by omega]
+      exact Int.add_mul_emod_self_left a.toInt (Q : Int) (-1)
+    · simp only [hge, decide_false, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨by omega, by unfold Q at *; omega, trivial⟩
+
+/-! ## 8x8 `u64` lane-slice transpose specification -/
+
+/-- Mathematical specification of the AVX-512F 8×8 `u64` lane-slice transpose:
+    output word `w` of lane `lane` equals lane `lane` of input row `w`. -/
+def transpose8x8Spec (rows : Nat → Nat → BitVec 64) (lane w : Nat) : BitVec 64 :=
+  rows w lane
+
+/-! ## FIPS 204 ML-DSA twiddle factors (primitive 512th root `zeta = 1753 mod Q`) -/
+
+/-- 8-bit bit-reversal matching FIPS 204 `BitRev8`. -/
+def mlDsaBitRev8 (i : Nat) : Nat :=
+  ((i % 2) * 128) + ((i / 2 % 2) * 64) + ((i / 4 % 2) * 32) + ((i / 8 % 2) * 16) +
+  ((i / 16 % 2) * 8) + ((i / 32 % 2) * 4) + ((i / 64 % 2) * 2) + (i / 128 % 2)
+
+/-- Modular exponentiation `base^exp mod Q`. -/
+def mlDsaPowMod (base : Nat) : Nat → Nat
+  | 0 => 1
+  | e + 1 => (mlDsaPowMod base e * base) % Q
+
+/-- Centered representative modulo `Q` in `[-(Q-1)/2, (Q-1)/2]`. -/
+def mlDsaCenterModQ (x : Nat) : Int :=
+  let r : Int := (x % Q : Nat)
+  if r > (Q - 1) / 2 then r - (Q : Int) else r
+
+/-- Shoup quotient multiplier `round(z * 2^32 / Q)` for a centered twiddle `z`. -/
+def mlDsaShoupBarInt (z : Int) : Int :=
+  if z ≥ 0 then ((z * (2 ^ 32 : Int)) + (Q / 2 : Int)) / (Q : Int)
+  else -((((-z) * (2 ^ 32 : Int)) + (Q / 2 : Int)) / (Q : Int))
+
+/-- Standard centered ML-DSA twiddle `ZETAS_STD[i]` as a 32-bit two's-complement word. -/
+def mlDsaZetaStdInt (i : Nat) : Int :=
+  mlDsaCenterModQ (mlDsaPowMod 1753 (mlDsaBitRev8 i))
+
+def mlDsaZetaStd (i : Nat) : BitVec 32 := BitVec.ofInt 32 (mlDsaZetaStdInt i)
+
+/-- Shoup quotient multiplier `ZETAS_BAR[i]` as a 32-bit two's-complement word. -/
+def mlDsaZetaBar (i : Nat) : BitVec 32 := BitVec.ofInt 32 (mlDsaShoupBarInt (mlDsaZetaStdInt i))
+
+/-- Negated standard centered ML-DSA twiddle `-ZETAS_STD[i]` for inverse NTT. -/
+def mlDsaNegZetaStd (i : Nat) : BitVec 32 := BitVec.ofInt 32 (-(mlDsaZetaStdInt i))
+
+/-- Negated Shoup quotient multiplier `-ZETAS_BAR[i]` for inverse NTT. -/
+def mlDsaNegZetaBar (i : Nat) : BitVec 32 := BitVec.ofInt 32 (mlDsaShoupBarInt (-(mlDsaZetaStdInt i)))
+
+/-- Inverse NTT final scaling constant `256^{-1} mod Q = 8347681`. -/
+def mlDsaInv256 : Nat := 8347681
+
+/-- Folded last-layer inverse NTT twiddle `(-zeta_1 * 256^{-1}) mod Q` (centered = `46690`). -/
+def mlDsaScalingLastInt : Int :=
+  mlDsaCenterModQ (((Q - mlDsaPowMod 1753 (mlDsaBitRev8 1)) * mlDsaInv256) % Q)
+
+def mlDsaScalingLast : BitVec 32 := BitVec.ofInt 32 mlDsaScalingLastInt
+def mlDsaScalingLastBar : BitVec 32 := BitVec.ofInt 32 (mlDsaShoupBarInt mlDsaScalingLastInt)
+
+/-- Folded inverse NTT scale factor `256^{-1} mod Q` (centered = `-32736`). -/
+def mlDsaScalingScaleInt : Int := mlDsaCenterModQ mlDsaInv256
+def mlDsaScalingScale : BitVec 32 := BitVec.ofInt 32 mlDsaScalingScaleInt
+def mlDsaScalingScaleBar : BitVec 32 := BitVec.ofInt 32 (mlDsaShoupBarInt mlDsaScalingScaleInt)
+
+/-! ## Full 8-layer 256-coefficient scalar NTT and inverse NTT specifications -/
+
+/-- One scalar forward Cooley-Tukey Shoup NTT layer of half-stride `len`. -/
+def scalarFwdLayer (len : Nat) (z zb : Nat → BitVec 32) (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
+  let blk := i / (2 * len)
+  let pos := i % (2 * len)
+  if pos < len then
+    f i + shoupMul (f (i + len)) (z blk) (zb blk)
+  else
+    f (i - len) - shoupMul (f i) (z blk) (zb blk)
+
+/-- One scalar inverse Gentleman-Sande Shoup NTT layer of half-stride `len`. -/
+def scalarInvLayer (len : Nat) (z zb : Nat → BitVec 32) (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
+  let blk := i / (2 * len)
+  let pos := i % (2 * len)
+  if pos < len then
+    f i + f (i + len)
+  else
+    shoupMul (f (i - len) - f i) (z blk) (zb blk)
+
+/-- Full 8-layer 256-coefficient forward ML-DSA NTT (FIPS 204 Algorithm 41) with Shoup butterflies
+    and final Barrett + canonical reduction to `[0, Q)`. -/
+def scalarFwdNtt256 (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
+  let l0 := scalarFwdLayer 128 (fun b => mlDsaZetaStd (1 + b))   (fun b => mlDsaZetaBar (1 + b))   f
+  let l1 := scalarFwdLayer 64  (fun b => mlDsaZetaStd (2 + b))   (fun b => mlDsaZetaBar (2 + b))   l0
+  let l2 := scalarFwdLayer 32  (fun b => mlDsaZetaStd (4 + b))   (fun b => mlDsaZetaBar (4 + b))   l1
+  let l3 := scalarFwdLayer 16  (fun b => mlDsaZetaStd (8 + b))   (fun b => mlDsaZetaBar (8 + b))   l2
+  let l4 := scalarFwdLayer 8   (fun b => mlDsaZetaStd (16 + b))  (fun b => mlDsaZetaBar (16 + b))  l3
+  let l5 := scalarFwdLayer 4   (fun b => mlDsaZetaStd (32 + b))  (fun b => mlDsaZetaBar (32 + b))  l4
+  let l6 := scalarFwdLayer 2   (fun b => mlDsaZetaStd (64 + b))  (fun b => mlDsaZetaBar (64 + b))  l5
+  let l7 := scalarFwdLayer 1   (fun b => mlDsaZetaStd (128 + b)) (fun b => mlDsaZetaBar (128 + b)) l6
+  canonicalLane (reduceLane (l7 i))
+
+/-- Full 8-layer 256-coefficient inverse ML-DSA NTT (FIPS 204 Algorithm 42) with Gentleman-Sande
+    Shoup butterflies, folded `256^{-1}` final scaling on layer 0, and canonical reduction. -/
+def scalarInvNtt256 (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
+  let l7 := scalarInvLayer 1   (fun b => mlDsaNegZetaStd (255 - b)) (fun b => mlDsaNegZetaBar (255 - b)) f
+  let l6 := scalarInvLayer 2   (fun b => mlDsaNegZetaStd (127 - b)) (fun b => mlDsaNegZetaBar (127 - b)) l7
+  let l5 := scalarInvLayer 4   (fun b => mlDsaNegZetaStd (63 - b))  (fun b => mlDsaNegZetaBar (63 - b))  l6
+  let l4 := scalarInvLayer 8   (fun b => mlDsaNegZetaStd (31 - b))  (fun b => mlDsaNegZetaBar (31 - b))  l5
+  let l3 := scalarInvLayer 16  (fun b => mlDsaNegZetaStd (15 - b))  (fun b => mlDsaNegZetaBar (15 - b))  l4
+  let l2 := scalarInvLayer 32  (fun b => mlDsaNegZetaStd (7 - b))   (fun b => mlDsaNegZetaBar (7 - b))   l3
+  let l1 := scalarInvLayer 64  (fun b => mlDsaNegZetaStd (3 - b))   (fun b => mlDsaNegZetaBar (3 - b))   l2
+  let l0 := scalarInvLayer 128 (fun _ => mlDsaScalingLast)          (fun _ => mlDsaScalingLastBar)       l1
+  if i < 128 then
+    canonicalLane (shoupMul (l0 i) mlDsaScalingScale mlDsaScalingScaleBar)
+  else
+    canonicalLane (l0 i)
+
 end MldsaAvx512X86

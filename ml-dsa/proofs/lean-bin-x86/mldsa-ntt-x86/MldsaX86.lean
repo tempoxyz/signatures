@@ -8,4 +8,5 @@ import MldsaX86.UseHint
 import MldsaX86.ModPlusMinus
 import MldsaX86.Example
 import MldsaX86.Power2RoundNorm
+import MldsaX86.Decompose
 import MldsaX86.CtTrace

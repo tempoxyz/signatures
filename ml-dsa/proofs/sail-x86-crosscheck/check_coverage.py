@@ -42,6 +42,7 @@ THEOREMS = [
     'SailX86Crosscheck.janus_eq_sail_test',
     'SailX86Crosscheck.janus_eq_sail_test_imm',
     'SailX86Crosscheck.janus_eq_sail_dec',
+    'SailX86Crosscheck.janus_eq_sail_not',
     'SailX86Crosscheck.janus_eq_sail_imul',
     'SailX86Crosscheck.janus_eq_sail_imul_imm',
     'SailX86Crosscheck.janus_eq_sail_shl',
@@ -97,6 +98,8 @@ PROVEN_FORMS = {
     'TEST.64(reg,imm)': 'janus_eq_sail_test_imm',
     'DEC.32(reg)': 'janus_eq_sail_dec',
     'DEC.64(reg)': 'janus_eq_sail_dec',
+    'NOT.32(reg)': 'janus_eq_sail_not',
+    'NOT.64(reg)': 'janus_eq_sail_not',
     'IMUL.32(reg,reg,reg)': 'janus_eq_sail_imul',
     'IMUL.64(reg,reg,reg)': 'janus_eq_sail_imul',
     'IMUL.32(reg,reg,imm)': 'janus_eq_sail_imul_imm',
@@ -229,6 +232,7 @@ def fmtSh : ShOp → String
 
 def fmtUn : UnOp → String
   | .dec => "DEC"
+  | .not => "NOT"
   | op => reprStr op
 
 def classifyForm : Instr → String
@@ -277,7 +281,7 @@ def classifyForm : Instr → String
     audited_short = {t.split('.')[-1] for t in THEOREMS}
     missing_audit = [f'{c}->{PROVEN_FORMS[c]}' for c in covered if PROVEN_FORMS[c] not in audited_short]
     step('100% Code.lean operand-form instruction coverage',
-         r.returncode == 0 and len(uncovered) == 0 and len(missing_audit) == 0 and total_insns == 109,
+         r.returncode == 0 and len(uncovered) == 0 and len(missing_audit) == 0 and total_insns == 128,
          f'{total_insns}/{total_insns} instructions across {len(covered)}/{len(seen)} exact (mnemonic, width, operand-form) classes; uncovered={uncovered}; missing_audit={missing_audit}')
 
     print()

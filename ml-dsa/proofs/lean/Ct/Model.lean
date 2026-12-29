@@ -6,9 +6,10 @@ Rust MIR or compiled machine code. Binary constant-time trace proofs over pinned
 # Constant-Time Leakage Model for ML-DSA
 
 Models microarchitectural side-channel observations (control-flow branch decisions,
-memory access indices, and variable-time instruction operands) as an explicit `LeakTrace`.
+memory load/store addresses, and loop trip counts) as an explicit `LeakTrace`.
 A computation `f : Pub → Sec → CtM α` is constant-time (`CtIndep f`) iff its emitted
-`LeakTrace` is completely independent of the secret input `Sec`.
+`LeakTrace` is completely independent of the secret input `Sec`, while its return value
+genuinely computes over the secret inputs via constant-time ALU and branchless selection ops.
 -/
 
 namespace MlDsa.Ct
@@ -17,8 +18,10 @@ namespace MlDsa.Ct
 inductive LeakEvent where
   /-- Conditional branch outcome. -/
   | branch (cond : Bool)
-  /-- Memory load/store index. -/
+  /-- Memory load index. -/
   | memIdx (idx : Nat)
+  /-- Memory store index. -/
+  | memWrite (idx : Nat)
   /-- Loop iteration marker (public trip count). -/
   | loopTick (iter : Nat)
   deriving Repr, DecidableEq
@@ -57,9 +60,32 @@ def pubIf {α : Type} (c : Bool) (t e : CtM α) : CtM α :=
 def ctSelect {α : Type} (a b : α) (choice : Bool) : CtM α :=
   pure (if choice then b else a)
 
-/-- Public-index array read: records the accessed index in the trace. -/
+/-- Constant-time fixed-latency ALU operation (add, sub, mul, bitwise): emits NO branch event. -/
+def ctOp {α β γ : Type} (op : α → β → γ) (a : α) (b : β) : CtM γ :=
+  pure (op a b)
+
+/-- Constant-time bitwise mask (`0` or `x`): emits NO branch event. -/
+def ctMask (cond : Bool) (x : Nat) : CtM Nat :=
+  ctSelect 0 x cond
+
+/-- Constant-time modular addition in `[0, q)` using branchless `ctSelect`:
+    computes `a + b` and conditionally subtracts `q` without emitting a branch event. -/
+def ctAddModQ (q a b : Nat) : CtM Nat :=
+  let s := a + b
+  ctSelect s (s - q) (decide (q ≤ s))
+
+/-- Constant-time modular subtraction in `[0, q)` using branchless `ctSelect`:
+    computes `a - b (mod q)` by selecting `a - b` vs `a + q - b` without branching. -/
+def ctSubModQ (q a b : Nat) : CtM Nat :=
+  ctSelect (a - b) (a + q - b) (decide (a < b))
+
+/-- Public-index array read: records the accessed load index in the trace. -/
 def memRead {α : Type} (idx : Nat) (v : α) : CtM α :=
   bind (emit (.memIdx idx)) fun () => pure v
+
+/-- Public-index array write: records the accessed store index in the trace. -/
+def memWrite {α : Type} (idx : Nat) (v : α) : CtM α :=
+  bind (emit (.memWrite idx)) fun () => pure v
 
 /-- Fixed-bound loop over `0 .. n - 1`, executing `body i` sequentially. -/
 def forRange {σ : Type} (n : Nat) (init : σ) (body : Nat → σ → CtM σ) : CtM σ :=
@@ -91,8 +117,28 @@ theorem ctIndep_ctSelect {P S α : Type} (a b : P → S → α) (c : P → S →
     CtIndep (fun p s => CtM.ctSelect (a p s) (b p s) (c p s)) := by
   intro _ _ _; rfl
 
+theorem ctIndep_ctOp {P S α β γ : Type} (op : α → β → γ) (a : P → S → α) (b : P → S → β) :
+    CtIndep (fun p s => CtM.ctOp op (a p s) (b p s)) := by
+  intro _ _ _; rfl
+
+theorem ctIndep_ctMask {P S : Type} (c : P → S → Bool) (x : P → S → Nat) :
+    CtIndep (fun p s => CtM.ctMask (c p s) (x p s)) := by
+  intro _ _ _; rfl
+
+theorem ctIndep_ctAddModQ {P S : Type} (q : P → Nat) (a b : P → S → Nat) :
+    CtIndep (fun p s => CtM.ctAddModQ (q p) (a p s) (b p s)) := by
+  intro _ _ _; rfl
+
+theorem ctIndep_ctSubModQ {P S : Type} (q : P → Nat) (a b : P → S → Nat) :
+    CtIndep (fun p s => CtM.ctSubModQ (q p) (a p s) (b p s)) := by
+  intro _ _ _; rfl
+
 theorem ctIndep_memRead {P S α : Type} (idx : P → Nat) (v : P → S → α) :
     CtIndep (fun p s => CtM.memRead (idx p) (v p s)) := by
+  intro _ _ _; rfl
+
+theorem ctIndep_memWrite {P S α : Type} (idx : P → Nat) (v : P → S → α) :
+    CtIndep (fun p s => CtM.memWrite (idx p) (v p s)) := by
   intro _ _ _; rfl
 
 theorem ctIndep_bind {P S α β : Type}
@@ -131,5 +177,88 @@ theorem ctIndep_forRange {P S σ : Type}
     intro start a₁ a₂
     simp only [CtM.forRange.go, CtM.bind, CtM.emit]
     rw [hbody p start s₁ s₂ a₁ a₂, ih (start + 1)]
+
+theorem val_bind {α β : Type} (m : CtM α) (f : α → CtM β) :
+    (CtM.bind m f).val = (f m.val).val := rfl
+theorem val_pure {α : Type} (a : α) : (CtM.pure a).val = a := rfl
+theorem val_memRead {α : Type} (i : Nat) (v : α) : (CtM.memRead i v).val = v := rfl
+theorem val_memWrite {α : Type} (i : Nat) (v : α) : (CtM.memWrite i v).val = v := rfl
+theorem val_ctOp {α β γ : Type} (op : α → β → γ) (a : α) (b : β) :
+    (CtM.ctOp op a b).val = op a b := rfl
+theorem val_ctSelect {α : Type} (a b : α) (c : Bool) :
+    (CtM.ctSelect a b c).val = if c then b else a := rfl
+theorem val_pubIf_false {α : Type} (t e : CtM α) :
+    (CtM.pubIf false t e).val = e.val := rfl
+theorem val_pubIf_true {α : Type} (t e : CtM α) :
+    (CtM.pubIf true t e).val = t.val := rfl
+theorem val_forRange_one {σ : Type} (init : σ) (body : Nat → σ → CtM σ) :
+    (CtM.forRange 1 init body).val = (body 0 init).val := rfl
+
+theorem forRange_preserves {σ : Type} (P : σ → Prop) (n : Nat) (init : σ)
+    (body : Nat → σ → CtM σ)
+    (hinit : P init) (hstep : ∀ i a, i < n → P a → P (body i a).val) :
+    P (CtM.forRange n init body).val := by
+  unfold CtM.forRange
+  suffices ∀ k start a, start + k ≤ n → P a → P (CtM.forRange.go body start k a).val by
+    exact this n 0 init (by omega) hinit
+  intro k
+  induction k with
+  | zero => intro _ a _ ha; exact ha
+  | succ k ih =>
+    intro start a hle ha
+    simp only [CtM.forRange.go, val_bind]
+    exact ih (start + 1) _ (by omega) (hstep start a (by omega) ha)
+
+theorem forRange_rel_preserves {σ : Type} (R : σ → σ → Prop) (n : Nat)
+    (body : Nat → σ → CtM σ)
+    (hstep : ∀ i a b, i < n → R a b → R (body i a).val (body i b).val)
+    (a₀ b₀ : σ) (h0 : R a₀ b₀) :
+    R (CtM.forRange n a₀ body).val (CtM.forRange n b₀ body).val := by
+  unfold CtM.forRange
+  suffices ∀ k start a b, start + k ≤ n → R a b →
+      R (CtM.forRange.go body start k a).val (CtM.forRange.go body start k b).val from
+    this n 0 a₀ b₀ (by omega) h0
+  intro k; induction k with
+  | zero => intro _ _ _ _ h; exact h
+  | succ k ih =>
+    intro start a b hle h
+    simp only [CtM.forRange.go, val_bind]
+    exact ih (start + 1) _ _ (by omega) (hstep start a b (by omega) h)
+
+theorem forRange_val_congr {σ : Type} (n : Nat) (init : σ) (b₁ b₂ : Nat → σ → CtM σ)
+    (h : ∀ i a, i < n → (b₁ i a).val = (b₂ i a).val) :
+    (CtM.forRange n init b₁).val = (CtM.forRange n init b₂).val := by
+  unfold CtM.forRange
+  suffices ∀ k start a, start + k ≤ n →
+      (CtM.forRange.go b₁ start k a).val = (CtM.forRange.go b₂ start k a).val from
+    this n 0 init (by omega)
+  intro k; induction k with
+  | zero => intro _ _ _; rfl
+  | succ k ih =>
+    intro start a hle
+    simp only [CtM.forRange.go, val_bind, h start a (by omega)]
+    exact ih (start + 1) _ (by omega)
+
+theorem forRange_inv_step {σ : Type} (Inv : Nat → σ → Prop) (n : Nat) (init : σ)
+    (body : Nat → σ → CtM σ)
+    (h0 : Inv 0 init) (hstep : ∀ i a, i < n → Inv i a → Inv (i + 1) (body i a).val) :
+    Inv n (CtM.forRange n init body).val := by
+  unfold CtM.forRange
+  suffices ∀ k start a, start + k = n → Inv start a → Inv n (CtM.forRange.go body start k a).val from
+    this n 0 init (Nat.zero_add n) h0
+  intro k; induction k with
+  | zero => intro start a hsum hinv; subst hsum; exact hinv
+  | succ k ih =>
+    intro start a hsum hinv
+    simp only [CtM.forRange.go, val_bind]
+    exact ih (start + 1) _ (by omega) (hstep start a (by omega) hinv)
+
+/-- Non-vacuity of the leakage model: branching on a secret bit via `pubIf` provably
+    violates `CtIndep`. -/
+theorem pubIf_secret_not_ctIndep :
+    ¬ CtIndep (fun (_ : Unit) (s : Bool) => CtM.pubIf s (CtM.pure 1) (CtM.pure 0)) := by
+  intro h
+  have heq := h () true false
+  simp [CtM.pubIf, CtM.bind, CtM.emit, CtM.pure] at heq
 
 end MlDsa.Ct

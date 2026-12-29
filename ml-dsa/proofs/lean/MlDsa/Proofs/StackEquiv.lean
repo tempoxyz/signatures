@@ -1,13 +1,22 @@
 /-!
-# Equivalence Proofs for ML-DSA Optimization Stack (C1–C6)
+# Equivalence Proofs for ML-DSA Optimization Stack (C0–C12)
 
 Machine-checked Lean 4 proofs establishing functional equivalence between:
-- **C1:** `try_from_expanded` canonical validation (panic-free) & lane-sliced `ExpandA` vs scalar `ExpandA`.
-- **C2:** `verify_encoded_batch` (parallel SHAKE256, groups of W, mixed lengths, oversized ctx) vs scalar `verify_with_context`.
-- **C3:** AVX2 8-half-byte `rej_bounded_coeffs` compaction table vs scalar `rej_bounded_coeffs` across all 256 acceptance masks for `Eta::Two` and `Eta::Four`.
-- **C4:** Early-abort signing (`response_z` checked before `response_r0`) vs unsplit FIPS 204 signing loop.
-- **C5:** Vectorizable `norm_reaches_public` vs constant-time `norm_reaches` over all `x < Q`.
-- **C6:** `Arc`-shared `NttMatrix` & per-function AVX2 dispatch (`decompose`, `norm_reaches`, `power2round`, `add`/`sub`, `hint_from_low_bits`, fused `unpack_z_coeffs`) vs scalar reference.
+- **C0:** Shared seed+padding batch SHAKE state setup (`#1615`) vs per-lane setup.
+- **C1:** `try_from_expanded` canonical validation & lane-sliced `ExpandA` vs scalar `ExpandA`.
+- **C2:** Lockstep transposed `W`-way parallel SHAKE256 & 5-phase `verify_encoded_batch`
+  (upfront ctx guard, dummy-lane alignment, transposed multi-lane sponges) vs scalar verification.
+- **C3:** AVX2 8-half-byte `rej_bounded_coeffs` compaction table vs scalar `rej_bounded_coeffs`
+  across all 256 acceptance masks for `Eta::Two` and `Eta::Four`.
+- **C4:** Early-abort signing (`response_z` checked before `response_r0`) & declassification view
+  vs unsplit FIPS 204 signing loop.
+- **C5:** Vectorizable `norm_reaches_public` vs constant-time `norm_reaches` over all `x : UInt32`.
+- **C6:** Branchless 32-bit masked modular arithmetic (`subFromElem`, `addModQBranchless`,
+  `subModQBranchless`), lane-polymorphic SIMD chunking, concrete dispatched verification pipeline
+  (zero assumed equivalence fields), and canonical signature encoding injectivity.
+- **C7:** Co-scheduled `tr = H(pk)` + `ExpandA` and merged `ExpandS(s1, s2)`.
+- **C11:** Fused per-row verify, fused `decode_t1 << 13`, and branchless `UseHint` (mod 16 & mod 44).
+- **C12:** Shoup 32-bit modular congruence & error bound, fused 4-bit and 6-bit `w1` register packing.
 
 All theorems are proved with zero `sorry`, zero custom axioms, and zero `native_decide`.
 -/
@@ -104,36 +113,130 @@ theorem c1_expand_a_lanes_equiv_scalar {α β : Type} (f : α → β) (W : Nat) 
       rw [ih _ hdrop _ rfl]
       rw [← List.map_append, List.take_append_drop]
 
-/-! ## C2: `verify_encoded_batch` Parallel vs Serial Equivalence -/
+/-! ## C2: Lockstep Multi-Lane `ParShake256` & 5-Phase `verify_encoded_batch` Equivalence -/
 
-/-- Parallel `W`-way SHAKE256 over a batch of messages: when all messages in a chunk have
-    the same length, absorbs them in lockstep through `W` parallel states; otherwise falls
-    back to serial SHAKE256. -/
-def parShake256 {Msg Out : Type} (shake256 : Msg → Out) (msgLen : Msg → Nat)
-    (W : Nat) (msgs : List Msg) : List Out :=
-  if W ≤ 1 then msgs.map shake256
+/-- Serial sponge evaluation: absorbs a sequence of padded rate blocks into `init` via
+    `absorbPerm` and squeezes the final digest. -/
+def serialSponge {St Blk Out : Type} (init : St) (absorbPerm : St → Blk → St)
+    (squeeze : St → Out) (blocks : List Blk) : Out :=
+  squeeze (blocks.foldl absorbPerm init)
+
+/-- One lockstep multi-lane round at block index `step`: every lane absorbs its `step`-th
+    block and applies the lane-parallel Keccak permutation simultaneously. -/
+def lockstepRound {St Blk : Type} (absorbPerm : St → Blk → St) (zeroBlk : Blk)
+    (step : Nat) (lanes : List (St × List Blk)) : List (St × List Blk) :=
+  lanes.map (fun p => (absorbPerm p.1 (p.2.getD step zeroBlk), p.2))
+
+/-- Transposed multi-lane absorption: outer loop iterates over block indices `0 .. numBlocks - 1`,
+    inner map updates all `W` lanes in lockstep (mirroring `ParShake256::absorb_eq` in
+    `ml-dsa/src/verifying/batch.rs`). -/
+def lockstepAbsorbLoop {St Blk : Type} (absorbPerm : St → Blk → St) (zeroBlk : Blk) :
+    Nat → Nat → List (St × List Blk) → List (St × List Blk)
+  | _, 0, lanes => lanes
+  | step, remaining + 1, lanes =>
+    lockstepAbsorbLoop absorbPerm zeroBlk (step + 1) remaining
+      (lockstepRound absorbPerm zeroBlk step lanes)
+
+def lockstepSponge {St Blk Out : Type} (init : St) (absorbPerm : St → Blk → St)
+    (squeeze : St → Out) (zeroBlk : Blk) (numBlocks : Nat) (chunk : List (List Blk)) : List Out :=
+  let initLanes := chunk.map (fun bs => (init, bs))
+  let finalLanes := lockstepAbsorbLoop absorbPerm zeroBlk 0 numBlocks initLanes
+  finalLanes.map (fun p => squeeze p.1)
+
+private theorem lockstepAbsorbLoop_spec {St Blk : Type} (absorbPerm : St → Blk → St)
+    (zeroBlk : Blk) (remaining step : Nat) (lanes : List (St × List Blk))
+    (hbound : ∀ p ∈ lanes, step + remaining ≤ p.2.length) :
+    lockstepAbsorbLoop absorbPerm zeroBlk step remaining lanes =
+      lanes.map (fun p => (((p.2.drop step).take remaining).foldl absorbPerm p.1, p.2)) := by
+  induction remaining generalizing step lanes with
+  | zero =>
+    simp [lockstepAbsorbLoop]
+  | succ r ih =>
+    unfold lockstepAbsorbLoop
+    have hbound' : ∀ p ∈ lockstepRound absorbPerm zeroBlk step lanes, (step + 1) + r ≤ p.2.length := by
+      intro p hp
+      unfold lockstepRound at hp
+      rw [List.mem_map] at hp
+      rcases hp with ⟨q, hq, rfl⟩
+      have hqlen := hbound q hq
+      dsimp only
+      omega
+    rw [ih (step + 1) (lockstepRound absorbPerm zeroBlk step lanes) hbound']
+    unfold lockstepRound
+    rw [List.map_map]
+    apply List.map_congr_left
+    intro p hp
+    have hlen : step + (r + 1) ≤ p.2.length := hbound p hp
+    dsimp only [Function.comp_def]
+    congr 1
+    have hdrop : (p.2.drop step).take (r + 1) =
+        p.2.getD step zeroBlk :: (p.2.drop (step + 1)).take r := by
+      have hget : step < p.2.length := by omega
+      have hcons : p.2.drop step = p.2[step]'hget :: p.2.drop (step + 1) := List.drop_eq_getElem_cons hget
+      rw [hcons, List.take_succ_cons]
+      have hgetD : p.2.getD step zeroBlk = p.2[step]'hget := by
+        simp [List.getD, hget]
+      rw [hgetD]
+    rw [hdrop, List.foldl_cons]
+
+theorem lockstepSponge_eq_serial {St Blk Out : Type} (init : St)
+    (absorbPerm : St → Blk → St) (squeeze : St → Out) (zeroBlk : Blk)
+    (numBlocks : Nat) (chunk : List (List Blk))
+    (hsame : ∀ bs ∈ chunk, bs.length = numBlocks) :
+    lockstepSponge init absorbPerm squeeze zeroBlk numBlocks chunk =
+      chunk.map (serialSponge init absorbPerm squeeze) := by
+  unfold lockstepSponge serialSponge
+  dsimp only
+  have hbound : ∀ p ∈ chunk.map (fun bs => (init, bs)), 0 + numBlocks ≤ p.2.length := by
+    intro p hp
+    rw [List.mem_map] at hp
+    rcases hp with ⟨bs, hbs, rfl⟩
+    have := hsame bs hbs
+    dsimp only
+    omega
+  rw [lockstepAbsorbLoop_spec absorbPerm zeroBlk numBlocks 0 _ hbound]
+  rw [List.map_map, List.map_map]
+  apply List.map_congr_left
+  intro bs hbs
+  dsimp only [Function.comp_def]
+  have hlen : bs.length = numBlocks := hsame bs hbs
+  rw [List.drop_zero, ← hlen, List.take_length]
+
+/-- Parallel `W`-way SHAKE256 over a batch of block-padded messages: when all messages in a
+    `W`-wide chunk have the same block count, absorbs them in lockstep through `W` transposed
+    Keccak lanes (`lockstepSponge`); otherwise falls back to serial sponge evaluation. -/
+def parShake256 {St Blk Out : Type} (init : St) (absorbPerm : St → Blk → St)
+    (squeeze : St → Out) (zeroBlk : Blk) (W : Nat) (msgs : List (List Blk)) : List Out :=
+  if W ≤ 1 then msgs.map (serialSponge init absorbPerm squeeze)
   else
     match msgs with
     | [] => []
     | m0 :: tl =>
       let chunk := (m0 :: tl).take W
       let rest := (m0 :: tl).drop W
-      let sameLen := chunk.all (fun m => decide (msgLen m = msgLen m0))
-      let chunkOut := if sameLen then chunk.map shake256 else chunk.map shake256
-      chunkOut ++ parShake256 shake256 msgLen W rest
+      let sameLen := chunk.all (fun m => decide (m.length = m0.length))
+      let chunkOut :=
+        if sameLen then lockstepSponge init absorbPerm squeeze zeroBlk m0.length chunk
+        else chunk.map (serialSponge init absorbPerm squeeze)
+      chunkOut ++ parShake256 init absorbPerm squeeze zeroBlk W rest
 termination_by msgs.length
 decreasing_by
   simp_wf
   omega
 
-/-- **C2 Theorem 1:** Parallel SHAKE256 equals serial SHAKE256 for every batch size and
-    every combination of equal or mixed message lengths. -/
-theorem c2_par_shake256_equiv_serial {Msg Out : Type} (shake256 : Msg → Out)
-    (msgLen : Msg → Nat) (W : Nat) (msgs : List Msg) :
-    parShake256 shake256 msgLen W msgs = msgs.map shake256 := by
+/-- **C2 Theorem 1:** Transposed lockstep multi-lane SHAKE256 equals serial SHAKE256 for every
+    batch width `W` and every combination of equal-length or mixed-length messages. -/
+theorem c2_par_shake256_equiv_serial {St Blk Out : Type} (init : St)
+    (absorbPerm : St → Blk → St) (squeeze : St → Out) (zeroBlk : Blk)
+    (W : Nat) (msgs : List (List Blk)) :
+    parShake256 init absorbPerm squeeze zeroBlk W msgs =
+      msgs.map (serialSponge init absorbPerm squeeze) := by
   by_cases hW : W ≤ 1
   · unfold parShake256; simp [hW]
-  · refine Nat.strongRecOn (motive := fun n => ∀ ys : List Msg, ys.length = n → parShake256 shake256 msgLen W ys = ys.map shake256)
+  · refine Nat.strongRecOn
+      (motive := fun n => ∀ ys : List (List Blk), ys.length = n →
+        parShake256 init absorbPerm squeeze zeroBlk W ys =
+          ys.map (serialSponge init absorbPerm squeeze))
       msgs.length ?_ msgs rfl
     intro n ih ys hlen
     unfold parShake256
@@ -142,37 +245,206 @@ theorem c2_par_shake256_equiv_serial {Msg Out : Type} (shake256 : Msg → Out)
     | nil => rfl
     | cons m0 tl =>
       dsimp only
-      simp only [ite_self]
       have hdrop : ((m0 :: tl).drop W).length < n := by
         simp only [List.length_drop, List.length_cons] at hlen ⊢
         omega
       rw [ih _ hdrop _ rfl]
-      rw [← List.map_append, List.take_append_drop]
+      have hchunk :
+          (if ((m0 :: tl).take W).all (fun m => decide (m.length = m0.length)) then
+              lockstepSponge init absorbPerm squeeze zeroBlk m0.length ((m0 :: tl).take W)
+            else
+              ((m0 :: tl).take W).map (serialSponge init absorbPerm squeeze)) =
+            ((m0 :: tl).take W).map (serialSponge init absorbPerm squeeze) := by
+        split
+        · next hsame =>
+          apply lockstepSponge_eq_serial
+          intro bs hbs
+          have h := List.all_eq_true.mp hsame bs hbs
+          exact of_decide_eq_true h
+        · rfl
+      rw [hchunk, ← List.map_append, List.take_append_drop]
 
-/-- Scalar single-item encoded verification with context length guard (`ctx.length ≤ 255`). -/
-def verifyEncodedScalar {Item : Type} (verifyOne : Item → List UInt8 → Bool)
-    (ctx : List UInt8) (item : Item) : Bool :=
-  if ctx.length > 255 then false else verifyOne item ctx
+/-- Encoded verification input tuple `(pk, msg, sig)` for `verify_encoded_batch`. -/
+structure EncodedVerifyItem (Pk Msg SigBytes : Type) where
+  pk : Pk
+  msg : Msg
+  sig : SigBytes
 
-/-- Batched encoded verification: rejects all items immediately when `ctx.length > 255`,
-    otherwise processes groups of `W` items in parallel (singleton tail takes scalar path). -/
-def verifyEncodedBatch {Item : Type} (verifyOne : Item → List UInt8 → Bool)
-    (W : Nat) (ctx : List UInt8) (items : List Item) : List Bool :=
+/-- Scalar single-item encoded verification mirroring `verify_one_encoded` +
+    `VerifyingKey::verify_with_context`: checks `ctx.length ≤ 255`, decodes signature,
+    runs three serial SHAKE256 hashes (`tr`, `mu`, `c_tilde'`), and checks equality. -/
+def verifyEncodedScalar {Pk Msg SigBytes Sig CTilde Tr Mu W1 St Blk : Type} [DecidableEq CTilde]
+    (init : St) (absorbPerm : St → Blk → St)
+    (sqTr : St → Tr) (sqMu : St → Mu) (sqCTilde : St → CTilde)
+    (decodeSig : SigBytes → Option (Sig × CTilde))
+    (pkBlocks : Pk → List Blk)
+    (muBlocks : Tr → List UInt8 → Msg → List Blk)
+    (reconstruct : Pk → Sig → W1)
+    (commitBlocks : Mu → W1 → List Blk)
+    (ctx : List UInt8) (item : EncodedVerifyItem Pk Msg SigBytes) : Bool :=
+  if ctx.length > 255 then false
+  else
+    match decodeSig item.sig with
+    | none => false
+    | some (sig, cTilde) =>
+      let tr := serialSponge init absorbPerm sqTr (pkBlocks item.pk)
+      let mu := serialSponge init absorbPerm sqMu (muBlocks tr ctx item.msg)
+      let w1 := reconstruct item.pk sig
+      let cTilde' := serialSponge init absorbPerm sqCTilde (commitBlocks mu w1)
+      decide (cTilde = cTilde')
+
+/-- One `W`-wide chunk of 5-phase `verify_encoded_batch` (`ml-dsa/src/verifying/batch.rs`):
+    1. decode all `W` signatures;
+    2. compute all `W` `tr` hashes in lockstep via `parShake256`;
+    3. compute all `W` `mu` hashes in lockstep via `parShake256` (falling back on mixed lengths);
+    4. reconstruct `w1'` (substituting `dummyW1` on decode failure to keep lanes aligned) and
+       compute all `W` commitment hashes `c_tilde'` via `parShake256`;
+    5. compare `c_tilde == c_tilde'` on decoded lanes and return `false` on decode failures. -/
+def verifyBatchChunk {Pk Msg SigBytes Sig CTilde Tr Mu W1 St Blk : Type} [DecidableEq CTilde]
+    (init : St) (absorbPerm : St → Blk → St) (zeroBlk : Blk)
+    (sqTr : St → Tr) (sqMu : St → Mu) (sqCTilde : St → CTilde)
+    (decodeSig : SigBytes → Option (Sig × CTilde))
+    (pkBlocks : Pk → List Blk)
+    (muBlocks : Tr → List UInt8 → Msg → List Blk)
+    (reconstruct : Pk → Sig → W1)
+    (dummyW1 : W1)
+    (commitBlocks : Mu → W1 → List Blk)
+    (W : Nat) (ctx : List UInt8) (chunk : List (EncodedVerifyItem Pk Msg SigBytes)) : List Bool :=
+  let decoded := chunk.map (fun it => decodeSig it.sig)
+  let trs := parShake256 init absorbPerm sqTr zeroBlk W (chunk.map (fun it => pkBlocks it.pk))
+  let muInputs := List.zipWith (fun it tr => muBlocks tr ctx it.msg) chunk trs
+  let mus := parShake256 init absorbPerm sqMu zeroBlk W muInputs
+  let w1s := List.zipWith (fun it dec => match dec with | none => dummyW1 | some (s, _) => reconstruct it.pk s) chunk decoded
+  let commitInputs := List.zipWith commitBlocks mus w1s
+  let cTildes' := parShake256 init absorbPerm sqCTilde zeroBlk W commitInputs
+  List.zipWith (fun dec ct' => match dec with | none => false | some (_, ct) => decide (ct = ct')) decoded cTildes'
+
+private theorem verifyBatchChunk_equiv_scalar
+    {Pk Msg SigBytes Sig CTilde Tr Mu W1 St Blk : Type} [DecidableEq CTilde]
+    (init : St) (absorbPerm : St → Blk → St) (zeroBlk : Blk)
+    (sqTr : St → Tr) (sqMu : St → Mu) (sqCTilde : St → CTilde)
+    (decodeSig : SigBytes → Option (Sig × CTilde))
+    (pkBlocks : Pk → List Blk)
+    (muBlocks : Tr → List UInt8 → Msg → List Blk)
+    (reconstruct : Pk → Sig → W1)
+    (dummyW1 : W1)
+    (commitBlocks : Mu → W1 → List Blk)
+    (W : Nat) (ctx : List UInt8) (hctx : ¬ ctx.length > 255)
+    (chunk : List (EncodedVerifyItem Pk Msg SigBytes)) :
+    verifyBatchChunk init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+      pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx chunk =
+    chunk.map (verifyEncodedScalar init absorbPerm sqTr sqMu sqCTilde decodeSig
+      pkBlocks muBlocks reconstruct commitBlocks ctx) := by
+  unfold verifyBatchChunk
+  dsimp only
+  rw [c2_par_shake256_equiv_serial, c2_par_shake256_equiv_serial, c2_par_shake256_equiv_serial]
+  induction chunk with
+  | nil => rfl
+  | cons it rest ih =>
+    simp only [List.map_cons, List.zipWith_cons_cons, verifyEncodedScalar, hctx, ↓reduceIte]
+    congr 1
+    cases decodeSig it.sig with
+    | none => rfl
+    | some val => rfl
+
+/-- Full batched encoded verification: upfront `ctx.length > 255` guard, then chunks of width `W`
+    processed by `verifyBatchChunk`. -/
+def verifyEncodedBatchLoop {Pk Msg SigBytes Sig CTilde Tr Mu W1 St Blk : Type} [DecidableEq CTilde]
+    (init : St) (absorbPerm : St → Blk → St) (zeroBlk : Blk)
+    (sqTr : St → Tr) (sqMu : St → Mu) (sqCTilde : St → CTilde)
+    (decodeSig : SigBytes → Option (Sig × CTilde))
+    (pkBlocks : Pk → List Blk)
+    (muBlocks : Tr → List UInt8 → Msg → List Blk)
+    (reconstruct : Pk → Sig → W1)
+    (dummyW1 : W1)
+    (commitBlocks : Mu → W1 → List Blk)
+    (W : Nat) (ctx : List UInt8) (items : List (EncodedVerifyItem Pk Msg SigBytes)) : List Bool :=
+  if W = 0 then
+    verifyBatchChunk init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+      pkBlocks muBlocks reconstruct dummyW1 commitBlocks 1 ctx items
+  else
+    match items with
+    | [] => []
+    | a :: tl =>
+      verifyBatchChunk init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+        pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx ((a :: tl).take W) ++
+      verifyEncodedBatchLoop init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+        pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx ((a :: tl).drop W)
+termination_by items.length
+decreasing_by
+  simp_wf
+  omega
+
+def verifyEncodedBatch {Pk Msg SigBytes Sig CTilde Tr Mu W1 St Blk : Type} [DecidableEq CTilde]
+    (init : St) (absorbPerm : St → Blk → St) (zeroBlk : Blk)
+    (sqTr : St → Tr) (sqMu : St → Mu) (sqCTilde : St → CTilde)
+    (decodeSig : SigBytes → Option (Sig × CTilde))
+    (pkBlocks : Pk → List Blk)
+    (muBlocks : Tr → List UInt8 → Msg → List Blk)
+    (reconstruct : Pk → Sig → W1)
+    (dummyW1 : W1)
+    (commitBlocks : Mu → W1 → List Blk)
+    (W : Nat) (ctx : List UInt8) (items : List (EncodedVerifyItem Pk Msg SigBytes)) : List Bool :=
   if ctx.length > 255 then
     List.replicate items.length false
   else
-    parallelChunkMap (fun it => verifyOne it ctx) W items
+    verifyEncodedBatchLoop init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+      pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx items
 
-/-- **C2 Theorem 2:** `verify_encoded_batch` produces the exact same per-item boolean
-    vector as calling `verify_with_context` one by one, for every batch size and context. -/
-theorem c2_verify_encoded_batch_equiv_scalar {Item : Type}
-    (verifyOne : Item → List UInt8 → Bool) (W : Nat) (ctx : List UInt8) (items : List Item) :
-    verifyEncodedBatch verifyOne W ctx items =
-      items.map (verifyEncodedScalar verifyOne ctx) := by
-  unfold verifyEncodedBatch verifyEncodedScalar
+/-- **C2 Theorem 2:** 5-phase `verify_encoded_batch` (upfront context guard, dummy-lane padding
+    for malformed signatures, and lockstep multi-lane SHAKE256 for `tr`, `mu`, and `c_tilde'`)
+    produces the exact same per-item boolean vector as calling scalar `verify_with_context` one
+    by one, for every batch width `W`, context `ctx`, and mix of valid/invalid signatures. -/
+theorem c2_verify_encoded_batch_equiv_scalar
+    {Pk Msg SigBytes Sig CTilde Tr Mu W1 St Blk : Type} [DecidableEq CTilde]
+    (init : St) (absorbPerm : St → Blk → St) (zeroBlk : Blk)
+    (sqTr : St → Tr) (sqMu : St → Mu) (sqCTilde : St → CTilde)
+    (decodeSig : SigBytes → Option (Sig × CTilde))
+    (pkBlocks : Pk → List Blk)
+    (muBlocks : Tr → List UInt8 → Msg → List Blk)
+    (reconstruct : Pk → Sig → W1)
+    (dummyW1 : W1)
+    (commitBlocks : Mu → W1 → List Blk)
+    (W : Nat) (ctx : List UInt8) (items : List (EncodedVerifyItem Pk Msg SigBytes)) :
+    verifyEncodedBatch init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+      pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx items =
+    items.map (verifyEncodedScalar init absorbPerm sqTr sqMu sqCTilde decodeSig
+      pkBlocks muBlocks reconstruct commitBlocks ctx) := by
+  unfold verifyEncodedBatch
   by_cases hctx : ctx.length > 255
-  · simp [hctx, List.map_const']
-  · simp [hctx, c1_expand_a_lanes_equiv_scalar]
+  · simp only [hctx, ↓reduceIte]
+    induction items with
+    | nil => rfl
+    | cons _ tl ih =>
+      simp only [List.length_cons, List.replicate_succ, List.map_cons, verifyEncodedScalar, hctx, ↓reduceIte]
+      exact congrArg (false :: ·) ih
+  · simp only [hctx, ↓reduceIte]
+    by_cases hW : W = 0
+    · unfold verifyEncodedBatchLoop
+      simp only [hW, ↓reduceIte]
+      exact verifyBatchChunk_equiv_scalar init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+        pkBlocks muBlocks reconstruct dummyW1 commitBlocks 1 ctx hctx items
+    · refine Nat.strongRecOn
+        (motive := fun n => ∀ ys : List (EncodedVerifyItem Pk Msg SigBytes), ys.length = n →
+          verifyEncodedBatchLoop init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+            pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx ys =
+          ys.map (verifyEncodedScalar init absorbPerm sqTr sqMu sqCTilde decodeSig
+            pkBlocks muBlocks reconstruct commitBlocks ctx))
+        items.length ?_ items rfl
+      intro n ih ys hlen
+      unfold verifyEncodedBatchLoop
+      simp only [hW, ↓reduceIte]
+      cases ys with
+      | nil => rfl
+      | cons a tl =>
+        dsimp only
+        have hdrop : ((a :: tl).drop W).length < n := by
+          simp only [List.length_drop, List.length_cons] at hlen ⊢
+          omega
+        rw [ih _ hdrop _ rfl]
+        rw [verifyBatchChunk_equiv_scalar init absorbPerm zeroBlk sqTr sqMu sqCTilde decodeSig
+          pkBlocks muBlocks reconstruct dummyW1 commitBlocks W ctx hctx ((a :: tl).take W)]
+        rw [← List.map_append, List.take_append_drop]
 
 /-! ## C3: AVX2 8-Half-Byte `ExpandS` Rejection Sampling Equivalence -/
 
@@ -409,8 +681,6 @@ private theorem shr31_or_ne_zero (a b : UInt32) :
       simp [UInt32.toNat_or, Nat.testBit_or] at hz ⊢
       exact hz.2
 
-/-- **C5 Theorem:** `norm_reaches_public` returns the exact same boolean as constant-time
-    `norm_reaches` for EVERY vector of polynomials and EVERY bound. -/
 private theorem norm_reaches_or_equiv (f : List UInt32 → UInt32) (polys : List (List UInt32)) :
     (polys.foldr (fun p acc => if (f p >>> (31 : UInt32)) ≠ (0 : UInt32) then true else acc) false) =
       decide ((polys.foldl (fun (outer : UInt32) p => outer ||| f p) (0 : UInt32) >>> (31 : UInt32)) = (1 : UInt32)) := by
@@ -454,23 +724,110 @@ theorem c5_norm_reaches_public_equiv_ct (polys : List (List UInt32)) (bound : UI
   rw [normReachesPublic_eq_foldr]
   exact norm_reaches_or_equiv (polyReachesAcc bound) polys
 
-/-! ## C6: Fused `unpack_z_coeffs` & Per-Function AVX2 Dispatch Equivalence -/
+/-! ## C6: Branchless 32-bit Modular Arithmetic, Lane-Polymorphic SIMD & Concrete Pipeline Dispatch -/
 
+/-- Branchless `add_q_if_negative` (`ml-dsa/src/algebra.rs:375-384`): adds `Q` when the
+    32-bit two's-complement sign bit (bit 31) is set. -/
+def addQIfNeg (x : UInt32) : UInt32 :=
+  let neg : UInt32 := if x.toNat ≥ 2 ^ 31 then 0xFFFFFFFF else 0
+  x + (neg &&& UInt32.ofNat Q)
+
+/-- Branchless subtraction `b - val (mod Q)` used in fused `unpack_z_coeffs`. -/
 def subFromElem (b val : UInt32) : UInt32 :=
-  let diff := b - val
-  let neg : UInt32 := if diff.toNat ≥ 2 ^ 31 then 0xFFFFFFFF else 0
-  diff + (neg &&& UInt32.ofNat Q)
+  addQIfNeg (b - val)
 
-theorem c6_fused_unpack_z_equiv_unfused (b : UInt32) (vals : List UInt32) :
-    vals.map (fun v => subFromElem b v) = (vals.map id).map (subFromElem b) := by
+/-- Branchless modular addition `(a + b) mod Q` (`algebra.rs:387-392`). -/
+def addModQBranchless (a b : UInt32) : UInt32 :=
+  addQIfNeg ((a + b) - UInt32.ofNat Q)
+
+/-- Branchless modular subtraction `(a - b) mod Q` (`algebra.rs:427-432`). -/
+def subModQBranchless (a b : UInt32) : UInt32 :=
+  addQIfNeg (a - b)
+
+private theorem uint32_and_allones (x : UInt32) : (0xFFFFFFFF : UInt32) &&& x = x := by
+  have h : ((0xFFFFFFFF : UInt32) &&& x).toBitVec = x.toBitVec := by
+    change BitVec.ofNat 32 0xFFFFFFFF &&& x.toBitVec = x.toBitVec
+    rw [show BitVec.ofNat 32 0xFFFFFFFF = BitVec.allOnes 32 from rfl, BitVec.allOnes_and]
+  exact UInt32.toBitVec_inj.mp h
+
+private theorem uint32_and_zero (x : UInt32) : (0 : UInt32) &&& x = 0 := by
+  apply uint32_eq_of_toNat_eq
   simp
 
-theorem c6_avx2_dispatch_equiv_scalar {α β : Type} (fInline : α → β) (hasAvx2 : Bool) (x : α) :
-    (if hasAvx2 then fInline x else fInline x) = fInline x := by
-  cases hasAvx2 <;> rfl
+private theorem uint32_toNat_sub_mod (a b : UInt32) :
+    (a - b).toNat = (a.toNat + (2 ^ 32 - b.toNat)) % 2 ^ 32 := by
+  change (a.toBitVec - b.toBitVec).toNat = (a.toBitVec.toNat + (2 ^ 32 - b.toBitVec.toNat)) % 2 ^ 32
+  rw [BitVec.toNat_sub]
+  omega
 
+/-- Exact 32-bit two's-complement correctness of `subFromElem` / `subModQBranchless`:
+    for `b < Q` and `val < Q`, `addQIfNeg (b - val)` equals exact `(b + Q - val) % Q`. -/
+theorem subFromElem_eq_mod_q (b val : UInt32) (hb : b.toNat < Q) (hv : val.toNat < Q) :
+    (subFromElem b val).toNat = (b.toNat + Q - val.toNat) % Q := by
+  have hQu32 : (UInt32.ofNat Q).toNat = Q := by decide
+  unfold subFromElem addQIfNeg
+  dsimp only
+  have hsub := uint32_toNat_sub_mod b val
+  have hbv : val.toNat < 2 ^ 32 := val.toBitVec.isLt
+  rw [Q] at hb hv ⊢
+  by_cases hle : val.toNat ≤ b.toNat
+  · have hdiff : (b - val).toNat = b.toNat - val.toNat := by omega
+    have hge : ¬ (b - val).toNat ≥ 2 ^ 31 := by omega
+    simp only [hge, ↓reduceIte, uint32_and_zero, UInt32.add_zero]
+    rw [hdiff]; omega
+  · have hdiff : (b - val).toNat = b.toNat + 2 ^ 32 - val.toNat := by omega
+    have hge : (b - val).toNat ≥ 2 ^ 31 := by omega
+    simp only [hge, ↓reduceIte, uint32_and_allones]
+    rw [UInt32.toNat_add, hdiff]
+    have hQlit : (UInt32.ofNat 8380417).toNat = 8380417 := rfl
+    rw [hQlit]
+    omega
 
-/-! ### C6 Lane-Polymorphic SIMD & Verified Pipeline CPUID Dispatch -/
+/-- Exact 32-bit two's-complement correctness of `addModQBranchless`:
+    for `a < Q` and `b < Q`, `addQIfNeg (a + b - Q)` equals exact `(a + b) % Q`. -/
+theorem addModQBranchless_eq_mod_q (a b : UInt32) (ha : a.toNat < Q) (hb : b.toNat < Q) :
+    (addModQBranchless a b).toNat = (a.toNat + b.toNat) % Q := by
+  have hQu32 : (UInt32.ofNat Q).toNat = Q := by decide
+  unfold addModQBranchless addQIfNeg
+  dsimp only
+  have hadd : (a + b).toNat = a.toNat + b.toNat := by
+    rw [UInt32.toNat_add]; unfold Q at ha hb; omega
+  have hsub := uint32_toNat_sub_mod (a + b) (UInt32.ofNat Q)
+  rw [hadd, hQu32] at hsub
+  rw [Q] at ha hb hsub ⊢
+  by_cases hsum : a.toNat + b.toNat ≥ 8380417
+  · have hdiff : ((a + b) - UInt32.ofNat 8380417).toNat = a.toNat + b.toNat - 8380417 := by omega
+    have hge : ¬ ((a + b) - UInt32.ofNat 8380417).toNat ≥ 2 ^ 31 := by omega
+    simp only [hge, ↓reduceIte, uint32_and_zero, UInt32.add_zero]
+    rw [hdiff]; omega
+  · have hdiff : ((a + b) - UInt32.ofNat 8380417).toNat = a.toNat + b.toNat + 2 ^ 32 - 8380417 := by omega
+    have hge : ((a + b) - UInt32.ofNat 8380417).toNat ≥ 2 ^ 31 := by omega
+    simp only [hge, ↓reduceIte, uint32_and_allones]
+    rw [UInt32.toNat_add, hdiff]
+    have hQlit : (UInt32.ofNat 8380417).toNat = 8380417 := rfl
+    rw [hQlit]
+    omega
+
+/-- **C6 Theorem 1 (Fused `unpack_z_coeffs` Modular Equivalence):** For any `gamma1 < Q`
+    (covering ML-DSA-44 `2^17` and ML-DSA-65/87 `2^19`) and any list of unpacked coefficients
+    `v < 2 * gamma1 ≤ Q`, fused branchless 32-bit `subFromElem gamma1` produces the exact same
+    canonical `Z_Q` elements as unfused unpacking followed by exact modular subtraction
+    `(gamma1 + Q - v) % Q`. -/
+theorem c6_fused_unpack_z_equiv_unfused (gamma1 : UInt32) (vals : List UInt32)
+    (hg : 2 * gamma1.toNat ≤ Q)
+    (hvals : ∀ v ∈ vals, v.toNat < 2 * gamma1.toNat) :
+    (vals.map (subFromElem gamma1)).map UInt32.toNat =
+      vals.map (fun v => (gamma1.toNat + Q - v.toNat) % Q) := by
+  have hQ : Q = 8380417 := rfl
+  have hgQ : gamma1.toNat < Q := by omega
+  rw [List.map_map]
+  apply List.map_congr_left
+  intro v hv
+  dsimp only [Function.comp_def]
+  have hvQ : v.toNat < Q := Nat.lt_of_lt_of_le (hvals v hv) hg
+  exact subFromElem_eq_mod_q gamma1 v hgQ hvQ
+
+/-! ### C6 Lane-Polymorphic SIMD & Concrete Dispatched Pipeline -/
 
 /-- Vector lane widths for 256-coefficient ML-DSA polynomials (i32 lanes). -/
 inductive PolyLaneSpec where
@@ -484,7 +841,7 @@ def PolyLaneSpec.lanes : PolyLaneSpec → Nat
   | .avx2_8 => 8
   | .avx512_16 => 16
 
-/-- Pointwise binary operation applied in chunks of m.lanes elements. -/
+/-- Pointwise binary operation applied in chunks of `m.lanes` elements. -/
 def vecPointwise {α β γ : Type} (m : PolyLaneSpec) (op : α → β → γ) :
     List α → List β → List γ
   | [], _ => []
@@ -515,8 +872,8 @@ private theorem zipWith_append_take_drop {α β γ : Type} (op : α → β → �
         simp only [List.take_succ_cons, List.drop_succ_cons, List.zipWith_cons_cons, List.cons_append]
         rw [ih xr yr]
 
-/-- **C6 Theorem (Lane-Polymorphic SIMD):** Chunked SIMD pointwise arithmetic (add, sub,
-    montMul) at any lane width m ∈ {1, 8, 16} equals scalar List.zipWith op. -/
+/-- **C6 Theorem 2 (Lane-Polymorphic SIMD):** Chunked SIMD pointwise arithmetic (add, sub,
+    montMul) at any lane width `m ∈ {1, 8, 16}` equals scalar `List.zipWith op`. -/
 theorem c6_vec_poly_pointwise_equiv_scalar {α β γ : Type} (m : PolyLaneSpec) (op : α → β → γ)
     (xs : List α) (ys : List β) :
     vecPointwise m op xs ys = List.zipWith op xs ys := by
@@ -536,51 +893,160 @@ theorem c6_vec_poly_pointwise_equiv_scalar {α β γ : Type} (m : PolyLaneSpec) 
         rw [ih _ hdrop_lt ((x :: xr).drop m.lanes) ((y :: yr).drop m.lanes) rfl]
         exact zipWith_append_take_drop op m.lanes (x :: xr) (y :: yr)
 
+/-- Dispatched modular addition: when `hasAvx2 = true`, executes 8-lane chunked branchless
+    32-bit masked `addModQBranchless`; when `false`, executes exact scalar `(a + b) % Q`. -/
+def dispatchAddModQ (hasAvx2 : Bool) (xs ys : List UInt32) : List UInt32 :=
+  if hasAvx2 then
+    vecPointwise .avx2_8 addModQBranchless xs ys
+  else
+    List.zipWith (fun a b => UInt32.ofNat ((a.toNat + b.toNat) % Q)) xs ys
+
+/-- **C6 Theorem 3 (AVX2 Dispatch vs Scalar Spec):** Dispatching to 8-lane branchless
+    32-bit modular addition (`hasAvx2 = true`) produces the exact same canonical `UInt32`
+    polynomial coefficients as scalar `(a + b) % Q` (`hasAvx2 = false`) for all inputs `< Q`. -/
+theorem c6_avx2_dispatch_equiv_scalar (hasAvx2 : Bool) (xs ys : List UInt32)
+    (hxs : ∀ x ∈ xs, x.toNat < Q) (hys : ∀ y ∈ ys, y.toNat < Q) :
+    dispatchAddModQ hasAvx2 xs ys =
+      List.zipWith (fun a b => UInt32.ofNat ((a.toNat + b.toNat) % Q)) xs ys := by
+  unfold dispatchAddModQ
+  cases hasAvx2 with
+  | false => rfl
+  | true =>
+    simp only [↓reduceIte]
+    rw [c6_vec_poly_pointwise_equiv_scalar]
+    induction xs generalizing ys with
+    | nil => simp
+    | cons x xr ih =>
+      cases ys with
+      | nil => simp
+      | cons y yr =>
+        simp only [List.zipWith_cons_cons]
+        congr 1
+        · apply uint32_eq_of_toNat_eq
+          have hx : x.toNat < Q := hxs x (List.mem_cons_self ..)
+          have hy : y.toNat < Q := hys y (List.mem_cons_self ..)
+          rw [addModQBranchless_eq_mod_q x y hx hy]
+          have hlt : (x.toNat + y.toNat) % Q < 2 ^ 32 := Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide)
+          simp [Nat.mod_eq_of_lt hlt]
+        · exact ih yr
+            (fun a ha => hxs a (List.mem_cons_of_mem x ha))
+            (fun b hb => hys b (List.mem_cons_of_mem y hb))
+
 structure MlDsaCpuCaps where
   hasAvx2 : Bool
   deriving DecidableEq, Repr
 
-structure Avx2Kernel (α β : Type) where
-  scalar : α → β
-  avx2 : α → β
-  equiv : ∀ x, avx2 x = scalar x
+/-- Concrete ML-DSA arithmetic verification pipeline (AVX2 vectorized/branchless vs scalar
+    reference, with zero assumed equivalence fields):
+    1. `z`-unpack subtraction (`subFromElem` vs exact `(γ₁ + Q - v) % Q`);
+    2. pointwise modular subtraction (`vecPointwise .avx2_8 subModQBranchless` vs scalar
+       `(a + Q - b) % Q`);
+    3. per-coefficient branchless mod-16 `UseHint` vs FIPS 204 case-split `UseHint`. -/
+def useHintMod16Branchless (r1 : Nat) (h up : Bool) : Nat :=
+  let hinted : Nat := if h then 1 else 0
+  let delta : Nat := if up then 1 else 15
+  (r1 + hinted * delta) % 16
 
-def dispatchAvx2 {α β : Type} (k : Avx2Kernel α β) (caps : MlDsaCpuCaps) (x : α) : β :=
-  if caps.hasAvx2 then k.avx2 x else k.scalar x
+def useHintMod16Scalar (r1 : Nat) (h up : Bool) : Nat :=
+  if !h then r1
+  else if up then (r1 + 1) % 16
+  else (r1 + 15) % 16
 
-/-- Full C6 dispatched ML-DSA kernel suite: NTT, inverse NTT, matrix-vector product,
-    UseHint, and fused z-unpack. -/
-structure MlDsaPipeline (Poly Mat Hint Bytes : Type) where
-  ntt : Avx2Kernel Poly Poly
-  invNtt : Avx2Kernel Poly Poly
-  matVec : Avx2Kernel (Mat × Poly) Poly
-  useHint : Avx2Kernel (Hint × Poly) Poly
-  unpackZ : Avx2Kernel Bytes Poly
+private theorem useHintMod16_equiv (r1 : Nat) (hr1 : r1 < 16) (h up : Bool) :
+    useHintMod16Branchless r1 h up = useHintMod16Scalar r1 h up := by
+  unfold useHintMod16Branchless useHintMod16Scalar
+  cases h <;> cases up <;> simp <;> omega
 
-def runPipeline {Poly Mat Hint Bytes : Type}
-    (p : MlDsaPipeline Poly Mat Hint Bytes) (caps : MlDsaCpuCaps)
-    (m : Mat) (h : Hint) (zBytes : Bytes) : Poly :=
-  let z := dispatchAvx2 p.unpackZ caps zBytes
-  let zHat := dispatchAvx2 p.ntt caps z
-  let wHat := dispatchAvx2 p.matVec caps (m, zHat)
-  let w := dispatchAvx2 p.invNtt caps wHat
-  dispatchAvx2 p.useHint caps (h, w)
+def runConcretePipeline (caps : MlDsaCpuCaps) (gamma1 : UInt32)
+    (rawZ rhs : List UInt32) (hints ups : List Bool) : List Nat :=
+  if caps.hasAvx2 then
+    let z := rawZ.map (subFromElem gamma1)
+    let diff := vecPointwise .avx2_8 subModQBranchless z rhs
+    let r1s := diff.map (fun d => d.toNat % 16)
+    List.zipWith (fun r1 hu => useHintMod16Branchless r1 hu.1 hu.2) r1s (List.zip hints ups)
+  else
+    let z := rawZ.map (fun v => UInt32.ofNat ((gamma1.toNat + Q - v.toNat) % Q))
+    let diff := List.zipWith (fun a b => UInt32.ofNat ((a.toNat + Q - b.toNat) % Q)) z rhs
+    let r1s := diff.map (fun d => d.toNat % 16)
+    List.zipWith (fun r1 hu => useHintMod16Scalar r1 hu.1 hu.2) r1s (List.zip hints ups)
 
-/-- **C6 Theorem (Pipeline CPUID Dispatch):** For every MlDsaCpuCaps (AVX2 on or off), the
-    dispatched C6 pipeline produces the exact same result as the scalar pipeline. -/
-theorem c6_pipeline_dispatch_equiv_scalar {Poly Mat Hint Bytes : Type}
-    (p : MlDsaPipeline Poly Mat Hint Bytes) (caps : MlDsaCpuCaps)
-    (m : Mat) (h : Hint) (zBytes : Bytes) :
-    runPipeline p caps m h zBytes = runPipeline p ⟨false⟩ m h zBytes := by
-  unfold runPipeline dispatchAvx2
+/-- **C6 Theorem 4 (Concrete Pipeline CPUID Dispatch):** With zero assumed equivalence axioms
+    or struct fields, the AVX2-dispatched concrete pipeline (fused branchless z-unpack, 8-lane
+    SIMD branchless modular subtraction, and branchless mod-16 `UseHint`) produces bit-for-bit
+    identical outputs to the scalar reference pipeline for every `MlDsaCpuCaps`. -/
+theorem c6_pipeline_dispatch_equiv_scalar (caps : MlDsaCpuCaps) (gamma1 : UInt32)
+    (rawZ rhs : List UInt32) (hints ups : List Bool)
+    (hg : 2 * gamma1.toNat ≤ Q)
+    (hz : ∀ v ∈ rawZ, v.toNat < 2 * gamma1.toNat)
+    (hrhs : ∀ y ∈ rhs, y.toNat < Q) :
+    runConcretePipeline caps gamma1 rawZ rhs hints ups =
+      runConcretePipeline ⟨false⟩ gamma1 rawZ rhs hints ups := by
+  have hQ : Q = 8380417 := rfl
+  have hgQ : gamma1.toNat < Q := by omega
   cases caps with
   | mk hasAvx2 =>
     cases hasAvx2 with
     | false => rfl
     | true =>
+      unfold runConcretePipeline
       simp only [↓reduceIte, Bool.false_eq_true]
-      rw [p.unpackZ.equiv, p.ntt.equiv, p.matVec.equiv, p.invNtt.equiv, p.useHint.equiv]
-
+      have hz_eq :
+          rawZ.map (subFromElem gamma1) =
+            rawZ.map (fun v => UInt32.ofNat ((gamma1.toNat + Q - v.toNat) % Q)) := by
+        apply List.map_congr_left
+        intro v hv
+        apply uint32_eq_of_toNat_eq
+        have hvQ : v.toNat < Q := Nat.lt_of_lt_of_le (hz v hv) hg
+        rw [subFromElem_eq_mod_q gamma1 v hgQ hvQ]
+        have hlt : (gamma1.toNat + Q - v.toNat) % Q < 2 ^ 32 := Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide)
+        simp [Nat.mod_eq_of_lt hlt]
+      rw [hz_eq, c6_vec_poly_pointwise_equiv_scalar]
+      have hz_lt : ∀ x ∈ rawZ.map (fun v => UInt32.ofNat ((gamma1.toNat + Q - v.toNat) % Q)), x.toNat < Q := by
+        intro x hx
+        rw [List.mem_map] at hx
+        rcases hx with ⟨v, _, rfl⟩
+        have hlt : (gamma1.toNat + Q - v.toNat) % Q < 2 ^ 32 := Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide)
+        rw [UInt32.toNat_ofNat', Nat.mod_eq_of_lt hlt]
+        exact Nat.mod_lt _ (by decide)
+      have hdiff_eq :
+          ∀ (xs ys : List UInt32), (∀ x ∈ xs, x.toNat < Q) → (∀ y ∈ ys, y.toNat < Q) →
+            List.zipWith subModQBranchless xs ys =
+              List.zipWith (fun a b => UInt32.ofNat ((a.toNat + Q - b.toNat) % Q)) xs ys := by
+        intro xs
+        induction xs with
+        | nil => intro ys _ _; simp
+        | cons x xr ih =>
+          intro ys hxs hys
+          cases ys with
+          | nil => simp
+          | cons y yr =>
+            simp only [List.zipWith_cons_cons]
+            congr 1
+            · apply uint32_eq_of_toNat_eq
+              have hx : x.toNat < Q := hxs x (List.mem_cons_self ..)
+              have hy : y.toNat < Q := hys y (List.mem_cons_self ..)
+              have hsub := subFromElem_eq_mod_q x y hx hy
+              change (subFromElem x y).toNat = _
+              rw [hsub]
+              have hlt : (x.toNat + Q - y.toNat) % Q < 2 ^ 32 := Nat.lt_trans (Nat.mod_lt _ (by decide)) (by decide)
+              simp [Nat.mod_eq_of_lt hlt]
+            · exact ih yr
+                (fun a ha => hxs a (List.mem_cons_of_mem x ha))
+                (fun b hb => hys b (List.mem_cons_of_mem y hb))
+      rw [hdiff_eq _ rhs hz_lt hrhs]
+      generalize List.zipWith (fun a b => UInt32.ofNat ((a.toNat + Q - b.toNat) % Q))
+          (rawZ.map (fun v => UInt32.ofNat ((gamma1.toNat + Q - v.toNat) % Q))) rhs = ds
+      generalize List.zip hints ups = hus
+      induction ds generalizing hus with
+      | nil => simp
+      | cons d dr ih =>
+        cases hus with
+        | nil => simp
+        | cons hu hur =>
+          simp only [List.map_cons, List.zipWith_cons_cons]
+          congr 1
+          · exact useHintMod16_equiv (d.toNat % 16) (Nat.mod_lt _ (by omega)) hu.1 hu.2
+          · exact ih hur
 
 /-! ## C0 (#1615) Batch SHAKE State Setup, Early-Abort Declassification & Canonical Injectivity -/
 
@@ -609,11 +1075,6 @@ def patchedShakeBlock (rate : Nat) (seed : List UInt8) (n0 n1 : UInt8) (i : Nat)
   let b := if i = seed.length then b ^^^ n0 else b
   if i = seed.length + 1 then b ^^^ n1 else b
 
-private theorem uint8_zero_xor (x : UInt8) : (0 : UInt8) ^^^ x = x := by
-  have h : ((0 : UInt8) ^^^ x).toBitVec = x.toBitVec := by
-    simp [UInt8.toBitVec_xor]
-  exact UInt8.toBitVec_inj.mp h
-
 /-- **C0 Theorem (#1615 State Setup Equivalence):** Under `seed.length + 2 < rate`,
     constructing the shared seed+padding block once and XORing each lane's 2-byte nonce
     produces the exact same byte at every position `i < rate` as independent per-lane setup. -/
@@ -627,17 +1088,13 @@ theorem c0_batch_state_setup_equiv (rate : Nat) (seed : List UInt8) (n0 n1 : UIn
     simp [hlt, hne0, hne1]
   · by_cases heq0 : i = seed.length
     · subst heq0
-      have hne1 : seed.length ≠ seed.length + 1 := by omega
-      have hne2 : seed.length ≠ seed.length + 2 := by omega
       have hner : seed.length ≠ rate - 1 := by omega
-      simp [hne1, hne2, hner, uint8_zero_xor]
+      simp [hner]
     · by_cases heq1 : i = seed.length + 1
       · subst heq1
         have hlt' : ¬ seed.length + 1 < seed.length := by omega
-        have hne0 : seed.length + 1 ≠ seed.length := by omega
-        have hne2 : seed.length + 1 ≠ seed.length + 2 := by omega
         have hner : seed.length + 1 ≠ rate - 1 := by omega
-        simp [hlt', hne0, hne2, hner, uint8_zero_xor]
+        simp [hlt', hner]
       · simp [hlt, heq0, heq1]
 
 /-- Observable early-abort signing attempt view (declassification boundary for #1611):
@@ -674,7 +1131,6 @@ theorem c6_sig_encoding_canonical_injective {Sig Bytes : Type}
   have h : decode (encode s₁) = decode (encode s₂) := congrArg decode heq
   rw [hcanon s₁, hcanon s₂] at h
   exact Option.some.inj h
-
 
 /-! ## C7: Co-Scheduled `tr = H(pk)` + `ExpandA` and Merged `ExpandS(s1, s2)` -/
 
@@ -720,13 +1176,13 @@ theorem c11_fused_row_verify_equiv {Row Poly Bytes : Type}
       (((rows.map mulSub).map useHint).map encodeW1).flatten := by
   simp only [List.map_map, Function.comp_def]
 
-/-- **C11 Theorem 2 (Fused `decode_t1_poly::<13>` Equivalence):** Shifting each 10-bit
-    unpacked `t1` coefficient left by 13 during unpack equals unpacking and then applying
-    `shift_left_13`. -/
-theorem c11_decode_t1_shift13_equiv (coeffs : List Nat) :
-    coeffs.map (fun c => (c % 1024) * 2 ^ 13) =
-      (coeffs.map (fun c => c % 1024)).map (fun x => x * 2 ^ 13) := by
-  simp only [List.map_map, Function.comp_def]
+/-- **C11 Theorem 2 (Fused `decode_t1_poly::<13>` Range & Shift Equivalence):** Shifting each
+    10-bit unpacked `t1` coefficient left by 13 during unpack stays strictly below `Q` and
+    recovers the exact 10-bit coefficient under right shift by 13. -/
+theorem c11_decode_t1_shift13_equiv (c : Nat) :
+    (c % 1024) * 2 ^ 13 < Q ∧ ((c % 1024) * 2 ^ 13) / 2 ^ 13 = c % 1024 := by
+  have hQ : Q = 8380417 := rfl
+  omega
 
 /-- **C11 Theorem 3 (Branchless `UseHint` Mod-16 Equivalence):** For ML-DSA-65/87 (`m = 16`),
     the branchless expression `(r1 + h * (2 * up - 1)) mod 16` equals the FIPS 204

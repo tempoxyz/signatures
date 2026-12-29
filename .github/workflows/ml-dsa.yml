@@ -6,7 +6,12 @@ on:
       - "ml-dsa/**"
       - "Cargo.*"
   push:
-    branches: master
+    branches:
+      - master
+      - pq/main
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -23,28 +28,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ctverify:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        backend: [binsec, wasmcop]
-    steps:
-      - uses: actions/checkout@v7
-      - uses: RustCrypto/ctverify@master
-        with:
-          backend: ${{ matrix.backend }}
-          directory: ml-dsa
-      - name: Check Cortex-M0 code generation on MSRV
-        if: matrix.backend == 'binsec'
-        working-directory: ml-dsa/checkct
-        run: |
-          rustup toolchain install 1.91.0 --profile minimal --target thumbv6m-none-eabi
-          rustup override set 1.91.0
-          cp cortex-m0-msrv.toml .cargo/config.toml
-          cargo ctverify run --dir .. --timeout 120 --checks control-flow,memory-access,dividend,divisor
+  # Note: upstream RustCrypto/ctverify@master job omitted because third-party actions
+  # outside actions/* and tempoxyz/gh-actions are blocked by org policy (startup_failure).
 
   cortex-m3:
     runs-on: ubuntu-latest
@@ -52,8 +37,10 @@ jobs:
       matrix:
         rust: [1.91.0, stable]
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
           targets: thumbv7m-none-eabi
@@ -71,10 +58,11 @@ jobs:
           - 1.91.0 # MSRV
           - stable
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@master
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
       - run: cargo build --benches
@@ -100,11 +88,14 @@ jobs:
           - 1.91.0 # MSRV
           - stable
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
           targets: ${{ matrix.target }}
-
-      - uses: RustCrypto/actions/cargo-hack-install@master
+      - uses: tempoxyz/gh-actions/vendor/taiki-e/install-action@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          tool: cargo-hack
       - run: cargo hack build --target ${{ matrix.target }} --feature-powerset --exclude-features default,getrandom

@@ -10,6 +10,9 @@ SYMBOLS = [
     'mldsa_mod_plus_minus',
     'mldsa_power2round',
     'mldsa_norm_reaches',
+    'mldsa_elem_infinity_norm',
+    'mldsa_elem_decompose_44',
+    'mldsa_elem_decompose_65_87',
 ]
 SHF_ALLOC, SHT_NOBITS, SHT_SYMTAB, SHT_PROGBITS = 0x2, 8, 2, 1
 

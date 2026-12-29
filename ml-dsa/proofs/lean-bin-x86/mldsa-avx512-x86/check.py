@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Fail-closed check of the 4 live-linked ML-DSA AVX-512 x86-64 EVEX binary & CT trace proofs.
+"""Fail-closed check of the 7 live-linked ML-DSA AVX-512 x86-64 EVEX binary & CT trace proofs.
 
     python3 -I -B check.py
 
-1. Verifies all 4 compiled ELF symbols in `mldsa-avx512-fixture` (linked directly against
-   `ml-dsa` with `features = ["proof-harness"]`) and the 24-byte .rodata constant block
-   at 0x200158 match MldsaAvx512X86/Code.lean byte-for-byte:
-     - mldsa_canonical_centered_avx512 (36B  @ 0x201260)
-     - mldsa_inv_butterfly_avx512      (111B @ 0x201290)
-     - mldsa_reduce_avx512             (49B  @ 0x201300)
-     - mldsa_shoup_butterfly_avx512    (111B @ 0x201340)
+1. Verifies all 7 compiled ELF symbols in `mldsa-avx512-fixture` (linked directly against
+   `ml-dsa` with `features = ["proof-harness"]`) and the 11,136-byte .rodata constant block
+   at 0x200180 match MldsaAvx512X86/Code.lean byte-for-byte:
+     - mldsa_canonical_centered_avx512 (36B   @ 0x203e50)
+     - mldsa_inv_butterfly_avx512      (111B  @ 0x203e80)
+     - mldsa_ntt_avx512                (5B    @ 0x203ef0 + 1870B @ 0x204f60)
+     - mldsa_ntt_inverse_avx512        (3718B @ 0x203f00)
+     - mldsa_reduce_avx512             (49B   @ 0x204d90)
+     - mldsa_shoup_butterfly_avx512    (111B  @ 0x204dd0)
+     - mldsa_transpose_8x8_avx512      (274B  @ 0x204e40)
 2. Scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
 3. Runs `lake build`;
-4. Audits `#print axioms` for all 10 headline theorems (strictly standard axioms).
+4. Audits `#print axioms` and non-trivial type statements for all 20 headline theorems.
 """
 import hashlib, os, re, struct, subprocess, sys
 
@@ -28,13 +31,27 @@ HEADLINE = [
     'MldsaAvx512X86.mldsa_inv_butterfly_avx512_ct_trace',
     'MldsaAvx512X86.mldsa_reduce_avx512_ct_trace',
     'MldsaAvx512X86.mldsa_canonical_centered_avx512_ct_trace',
+    'MldsaAvx512X86.mldsa_shoup_butterfly_avx512_ct_noninterference',
+    'MldsaAvx512X86.mldsa_inv_butterfly_avx512_ct_noninterference',
+    'MldsaAvx512X86.mldsa_reduce_avx512_ct_noninterference',
+    'MldsaAvx512X86.mldsa_canonical_centered_avx512_ct_noninterference',
+    'MldsaAvx512X86.mldsa_transpose_8x8_avx512_correct',
+    'MldsaAvx512X86.mldsa_transpose_8x8_avx512_ct_trace',
+    'MldsaAvx512X86.mldsa_ntt_avx512_correct',
+    'MldsaAvx512X86.mldsa_ntt_avx512_ct_trace',
+    'MldsaAvx512X86.mldsa_ntt_inverse_avx512_correct',
+    'MldsaAvx512X86.mldsa_ntt_inverse_avx512_ct_trace',
 ]
 SECTIONS = [
-    ('codeCan', 0x201260, 36),
-    ('codeInv', 0x201290, 111),
-    ('codeRed', 0x201300, 49),
-    ('code',    0x201340, 111),
-    ('roBytes', 0x200158, 24),
+    ('codeCan',    0x203e50, 36,    None),
+    ('codeInv',    0x203e80, 111,   None),
+    ('codeNtt',    0x203ef0, 5,     None),
+    ('codeInvNtt', 0x203f00, 3718,  59),
+    ('codeRed',    0x204d90, 49,    None),
+    ('code',       0x204dd0, 111,   None),
+    ('codeTrans',  0x204e40, 274,   5),
+    ('codeNttPtr', 0x204f60, 1870,  30),
+    ('roBytes',    0x200180, 11136, 22),
 ]
 ALLOWED_AXIOMS = {'propext', 'Quot.sound', 'Classical.choice'}
 FORBIDDEN = re.compile(
@@ -60,11 +77,15 @@ def main():
     if os.path.exists(elf) and os.path.exists(code_lean):
         elf_data = open(elf, 'rb').read()
         code_src = open(code_lean, 'r', encoding='utf-8').read()
-        def parse_bytes(def_name):
+        def parse_one(def_name):
             m = re.search(rf'def\s+{re.escape(def_name)}\s*:\s*List\s+Nat\s*:=\s*\[(.*?)\]', code_src, re.S)
             if not m:
                 raise ValueError(f'missing {def_name}')
             return bytes(int(x, 16) for x in re.findall(r'0x[0-9a-fA-F]+', m.group(1)))
+        def parse_bytes(def_name, chunks):
+            if chunks is None:
+                return parse_one(def_name)
+            return b''.join(parse_one(f'{def_name}_{i}') for i in range(chunks))
         def extract_elf(vaddr, length):
             e_phoff = struct.unpack_from('<Q', elf_data, 32)[0]
             e_phentsize, e_phnum = struct.unpack_from('<HH', elf_data, 54)
@@ -74,29 +95,31 @@ def main():
                     return elf_data[p_offset + (vaddr - p_vaddr):p_offset + (vaddr - p_vaddr) + length]
             raise ValueError(f'vaddr {hex(vaddr)} not mapped')
         mismatches = []
-        for name, va, n in SECTIONS:
-            if extract_elf(va, n) != parse_bytes(name):
+        for name, va, n, chunks in SECTIONS:
+            if extract_elf(va, n) != parse_bytes(name, chunks):
                 mismatches.append(name)
         h = hashlib.sha256(elf_data).hexdigest()
         step('ELF vs Code.lean byte-for-byte', not mismatches,
-             f'4 text symbols (307B) + rodata (24B) exact match; sha256={h[:16]}...' if not mismatches else f'mismatch: {mismatches}')
+             f'7 text symbols (6174B) + rodata (11136B) exact match; sha256={h[:16]}...' if not mismatches else f'mismatch: {mismatches}')
     else:
         step('ELF vs Code.lean byte-for-byte', False, f'missing {elf} or {code_lean}')
 
     bad = []
+    nfiles = 0
     for root, _, files in os.walk(os.path.join(HERE, 'MldsaAvx512X86')):
         for fn in sorted(files):
             if fn.endswith('.lean'):
+                nfiles += 1
                 p = os.path.join(root, fn)
                 m = FORBIDDEN.search(open(p).read())
                 if m:
                     bad.append(f'{fn}:{m.group(0)}')
-    step('forbidden token scan', not bad, ', '.join(bad) if bad else 'clean (8 files)')
+    step('forbidden token scan', not bad, ', '.join(bad) if bad else f'clean ({nfiles} files)')
 
     r = run(['lake', 'build'])
     step('lake build', r.returncode == 0, r.stderr.strip().splitlines()[-1] if r.returncode else 'ok')
 
-    script = 'import MldsaAvx512X86\n' + '\n'.join(f'#print axioms {t}' for t in HEADLINE) + '\n'
+    script = 'import MldsaAvx512X86\n' + '\n'.join(f'#check @{t}\n#print axioms {t}' for t in HEADLINE) + '\n'
     r = run(['lake', 'env', 'lean', '--stdin'], input=script)
     ok_ax = (r.returncode == 0)
     details = []
@@ -111,9 +134,14 @@ def main():
             if extra:
                 ok_ax = False
                 details.append(f'{t}:EXTRA({extra})')
+            # Reject trivial True statements
+            cm = re.search(rf"{re.escape(t)}\s*:\s*True\b", r.stdout)
+            if cm:
+                ok_ax = False
+                details.append(f'{t}:TRIVIAL_TRUE')
             else:
                 details.append(f'{t.split(".")[-1]}:{sorted(axs)}')
-    step('axiom audit', ok_ax, f'{len(HEADLINE)}/10 standard axioms only' if ok_ax else '; '.join(details))
+    step('axiom & statement audit', ok_ax, f'{len(HEADLINE)}/{len(HEADLINE)} standard axioms only' if ok_ax else '; '.join(details))
 
     sys.exit(1 if failures else 0)
 

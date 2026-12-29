@@ -6,3 +6,6 @@ import MldsaAvx512X86.Main
 import MldsaAvx512X86.Siblings
 import MldsaAvx512X86.InvButterfly
 import MldsaAvx512X86.CtTrace
+import MldsaAvx512X86.Transpose
+import MldsaAvx512X86.Ntt
+import MldsaAvx512X86.InvNtt

@@ -87,6 +87,31 @@ def normReachesSpec (x bound : BitVec 32) : BitVec 32 :=
   let upper := BitVec.ofNat 32 q - bound + 1#32
   (bound - 1#32 - x) &&& (x - upper)
 
+/-- 9. Exact specification of `mldsa_elem_infinity_norm(x)` (`ml_dsa::proof_harness::elem_infinity_norm`).
+Matches centered infinity norm `min(x, q - x)` for all canonical `x < q`. -/
+def elemInfinityNormSpec (x : BitVec 32) : BitVec 32 :=
+  if x.toNat < 4190209 then x else BitVec.ofNat 32 q - x
+
+/-- Exact FIPS 204 Algorithm 36 `Decompose` specification for canonical `r < q` and `alpha = 2 * gamma2`.
+Returns `(r0.setWidth 64 <<< 32) ||| r1.setWidth 64`, where `r1 = high_bits` and `r0 = low_bits ∈ [0, q)`. -/
+def fips204DecomposeSpec (twoGamma2 : Nat) (x : BitVec 32) : BitVec 64 :=
+  let r := x.toNat
+  let gamma2 := twoGamma2 / 2
+  let rem := r % twoGamma2
+  let r0 : Nat := if rem ≤ gamma2 then rem else rem + q - twoGamma2
+  let r1Num : Nat := if r ≥ r0 then r - r0 else r + q - r0
+  let r1 : Nat := if r1Num = q - 1 then 0 else r1Num / twoGamma2
+  let r0Final : Nat := if r1Num = q - 1 then (if r0 = 0 then q - 1 else r0 - 1) else r0
+  ((BitVec.ofNat 32 r0Final).setWidth 64 <<< 32) ||| (BitVec.ofNat 32 r1).setWidth 64
+
+/-- 10. Exact FIPS 204 Algorithm 36 `Decompose` spec for ML-DSA-44 (`2 * gamma2 = 190464`). -/
+def elemDecompose44Spec (x : BitVec 32) : BitVec 64 :=
+  fips204DecomposeSpec 190464 x
+
+/-- 11. Exact FIPS 204 Algorithm 36 `Decompose` spec for ML-DSA-65/87 (`2 * gamma2 = 523776`). -/
+def elemDecompose6587Spec (x : BitVec 32) : BitVec 64 :=
+  fips204DecomposeSpec 523776 x
+
 /-- Modular congruence check: `q * 58728449 ≡ 1 (mod 2^32)`. -/
 theorem q_mul_qinv_mod : (q * 58728449) % (2 ^ 32) = 1 := by decide
 

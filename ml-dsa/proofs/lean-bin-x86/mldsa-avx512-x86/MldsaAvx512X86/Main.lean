@@ -22,17 +22,21 @@ set_option linter.unusedVariables false
 
 private theorem fetch_window {off : Nat} (hoff : off < codeLen) :
     program.fetch (base + off) = some (window off) := by
-  simp only [program, Program.fetch, Program.fetchIn, base, baseCan, baseInv, baseRed, codeLen, window] at hoff ⊢
+  simp only [program, Program.fetch, Program.fetchIn, base, baseCan, baseInv, baseNtt, baseInvNtt, baseRed, codeLen, window] at hoff ⊢
   have hlenCan : codeCan.length = 36 := by decide
   have hlenInv : codeInv.length = 111 := by decide
+  have hlenNtt : codeNtt.length = 5 := by decide
+  have hlenInvNtt : codeInvNtt.length = 3718 := codeInvNtt_length
   have hlenRed : codeRed.length = 49 := by decide
   have hlen : code.length = 111 := by decide
-  have h1 : ¬ (0x201260 ≤ 0x201340 + off ∧ 0x201340 + off < 0x201260 + codeCan.length) := by omega
-  have h2 : ¬ (0x201290 ≤ 0x201340 + off ∧ 0x201340 + off < 0x201290 + codeInv.length) := by omega
-  have h3 : ¬ (0x201300 ≤ 0x201340 + off ∧ 0x201340 + off < 0x201300 + codeRed.length) := by omega
-  have hle : 0x201340 ≤ 0x201340 + off := Nat.le_add_right _ _
-  have hlt : 0x201340 + off < 0x201340 + code.length := by omega
-  simp [h1, h2, h3, hle, hlt]
+  have h1 : ¬ (0x203e50 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203e50 + codeCan.length) := by omega
+  have h2 : ¬ (0x203e80 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203e80 + codeInv.length) := by omega
+  have h3 : ¬ (0x203ef0 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203ef0 + codeNtt.length) := by omega
+  have h4 : ¬ (0x203f00 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203f00 + codeInvNtt.length) := by omega
+  have h5 : ¬ (0x204d90 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x204d90 + codeRed.length) := by omega
+  have hle : 0x204dd0 ≤ 0x204dd0 + off := Nat.le_add_right _ _
+  have hlt : 0x204dd0 + off < 0x204dd0 + code.length := by omega
+  simp [h1, h2, h3, h4, h5, hle, hlt]
 
 private theorem stub_none (a : Nat) : program.stubAt a = none := rfl
 
@@ -59,13 +63,13 @@ private theorem eaNat_reg0 (s : State) (next : W64) (r : Nat) (P : Nat)
 
 private theorem eaNat_rip_hi32mask (s : State) :
     eaNat s (BitVec.ofNat 64 (base + 61))
-      { base := none, index := none, scale := 0, disp := 18446744073709546987, rip := true, fs := false } = 0x200168 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709532771, rip := true, fs := false } = 0x200470 := by
   simp only [eaNat, ea, eaOff, base, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat,
     BitVec.toNat_zero]
 
 private theorem eaNat_rip_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (base + 77))
-      { base := none, index := none, scale := 0, disp := 18446744073709546959, rip := true, fs := false } = 0x20015c := by
+      { base := none, index := none, scale := 0, disp := 18446744073709532063, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, base, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat,
     BitVec.toNat_zero]
 
@@ -244,10 +248,10 @@ theorem mldsa_shoup_butterfly_avx512_correct
     (hPa_w : s0.mem.accessible Pa 64 true = true)
     (hPb_w : s0.mem.accessible Pb 64 true = true)
     (hSP_r : s0.mem.accessible SP 8 false = true)
-    (hRoMask_r : s0.mem.accessible 0x200168 8 false = true)
-    (hRoNegQ_r : s0.mem.accessible 0x20015c 4 false = true)
-    (hRoMask_val : s0.mem.readLE 0x200168 8 = 0xFFFFFFFF00000000)
-    (hRoNegQ_val : s0.mem.readLE 0x20015c 4 = 0xff801fff)
+    (hRoMask_r : s0.mem.accessible 0x200470 8 false = true)
+    (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
+    (hRoMask_val : s0.mem.readLE 0x200470 8 = 0xFFFFFFFF00000000)
+    (hRoNegQ_val : s0.mem.readLE 0x2001bc 4 = 0xff801fff)
     (hdisj_ab : Pa + 64 ≤ Pb ∨ Pb + 64 ≤ Pa)
     (hdisj_a_sp : Pa + 64 ≤ SP ∨ SP + 8 ≤ Pa)
     (hdisj_b_sp : Pb + 64 ≤ SP ∨ SP + 8 ≤ Pb)

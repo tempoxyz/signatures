@@ -133,8 +133,9 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 let mut z_hat = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
                 #[allow(unsafe_code, reason = "initializing z_hat via ntt_ptr and transforming c in-place")]
                 // SAFETY: `ntt_ptr` writes all 256 `Elem`s of each `NttPolynomial` in `z_hat`,
-                // supports in-place `src == dst` on `c`, and `Polynomial` / `NttPolynomial` are
-                // both `#[repr(transparent)]` wrappers over `Array<Elem, U256>`.
+                // `ntt_in_place_ptr` transforms `c` in-place via a single `*mut Elem` without
+                // aliasing a shared reference, and `Polynomial` / `NttPolynomial` are both
+                // `#[repr(transparent)]` wrappers over `Array<Elem, U256>`.
                 let (z_hat, c_hat) = unsafe {
                     let z_base = z_hat.as_mut_ptr().cast::<NttPolynomial>();
                     for (idx, src) in z.0.iter().enumerate() {
@@ -144,7 +145,7 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                         );
                     }
                     let c_ptr = c.0.as_mut_ptr();
-                    crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_ptr);
+                    crate::ntt::avx512_ntt::ntt_in_place_ptr::<false>(c_ptr);
                     (z_hat.assume_init_ref(), &*core::ptr::from_ref(c).cast::<NttPolynomial>())
                 };
                 for (i, w1_dst) in w1p_tilde.chunks_exact_mut(w1_poly_bytes).enumerate() {

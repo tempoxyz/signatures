@@ -176,15 +176,19 @@ private theorem lane_muldq_ev (v1 zbar_v old : Nat) (b : Nat → BitVec 32) (zba
 
 private theorem fetch_windowRed {off : Nat} (hoff : off < codeRedLen) :
     program.fetch (baseRed + off) = some (windowRed off) := by
-  simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, baseRed, codeRedLen, windowRed] at hoff ⊢
+  simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, baseNtt, baseInvNtt, baseRed, codeRedLen, windowRed] at hoff ⊢
   have hlenCan : codeCan.length = 36 := by decide
   have hlenInv : codeInv.length = 111 := by decide
+  have hlenNtt : codeNtt.length = 5 := by decide
+  have hlenInvNtt : codeInvNtt.length = 3718 := codeInvNtt_length
   have hlenRed : codeRed.length = 49 := by decide
-  have h1 : ¬ (0x201260 ≤ 0x201300 + off ∧ 0x201300 + off < 0x201260 + codeCan.length) := by omega
-  have h2 : ¬ (0x201290 ≤ 0x201300 + off ∧ 0x201300 + off < 0x201290 + codeInv.length) := by omega
-  have hle : 0x201300 ≤ 0x201300 + off := Nat.le_add_right _ _
-  have hlt : 0x201300 + off < 0x201300 + codeRed.length := by omega
-  simp [h1, h2, hle, hlt]
+  have h1 : ¬ (0x203e50 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203e50 + codeCan.length) := by omega
+  have h2 : ¬ (0x203e80 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203e80 + codeInv.length) := by omega
+  have h3 : ¬ (0x203ef0 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203ef0 + codeNtt.length) := by omega
+  have h4 : ¬ (0x203f00 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203f00 + codeInvNtt.length) := by omega
+  have hle : 0x204d90 ≤ 0x204d90 + off := Nat.le_add_right _ _
+  have hlt : 0x204d90 + off < 0x204d90 + codeRed.length := by omega
+  simp [h1, h2, h3, h4, hle, hlt]
 
 private theorem ripRed_toNat {off : Nat} (hoff : off ≤ codeRedLen) :
     (BitVec.ofNat 64 (baseRed + off)).toNat = baseRed + off := by
@@ -204,12 +208,12 @@ private theorem next_ripRed_eq (off len : Nat) (hoff : off + len ≤ codeRedLen)
 
 private theorem eaNat_red_half23 (s : State) :
     eaNat s (BitVec.ofNat 64 (baseRed + 16))
-      { base := none, index := none, scale := 0, disp := 18446744073709547080, rip := true, fs := false } = 0x200158 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709532136, rip := true, fs := false } = 0x200188 := by
   simp only [eaNat, ea, eaOff, baseRed, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem eaNat_red_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseRed + 33))
-      { base := none, index := none, scale := 0, disp := 18446744073709547067, rip := true, fs := false } = 0x20015c := by
+      { base := none, index := none, scale := 0, disp := 18446744073709532171, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, baseRed, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem run_stepRed_zmm {n off len d : Nat} {s : State} {v : Nat}
@@ -242,10 +246,10 @@ theorem mldsa_reduce_avx512_correct
     (hPa_w : s0.mem.accessible Pa 64 true = true)
     (hSP_r : s0.mem.accessible SP 8 false = true)
     (hSP_disj : SP + 8 ≤ Pa ∨ Pa + 64 ≤ SP)
-    (hRoHalf_r : s0.mem.accessible 0x200158 4 false = true)
-    (hRoNegQ_r : s0.mem.accessible 0x20015c 4 false = true)
-    (hRoHalf_val : s0.mem.readLE 0x200158 4 = 0x00400000)
-    (hRoNegQ_val : s0.mem.readLE 0x20015c 4 = 0xff801fff)
+    (hRoHalf_r : s0.mem.accessible 0x200188 4 false = true)
+    (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
+    (hRoHalf_val : s0.mem.readLE 0x200188 4 = 0x00400000)
+    (hRoNegQ_val : s0.mem.readLE 0x2001bc 4 = 0xff801fff)
     (ha : ∀ j < 16, s0.mem.readLE (Pa + 4 * j) 4 = (a j).toNat)
     (hret : s0.mem.readLE SP 8 = 0) :
     ∃ sF, program.run 9 s0 = .ok (.returned sF) ∧
@@ -275,7 +279,7 @@ theorem mldsa_reduce_avx512_correct
     rw [step_of_decode decodeRed_1]
     simp only [exec, hs1_rip, next_ripRed_eq 6 10 (by decide), ExecEVEX.exec, ExecEVEX.rdV,
       ExecEVEX.EOp.count, ExecAVX.countOp, eaNat_red_half23, load,
-      show ¬(0x200158 + 4 > 2 ^ 47) by decide, hs1_mem, hRoHalf_r, hRoHalf_val,
+      show ¬(0x200188 + 4 > 2 ^ 47) by decide, hs1_mem, hRoHalf_r, hRoHalf_val,
       Bool.false_eq_true, ↓reduceIte, ExecEVEX.getZ, hs1_z0, ExecEVEX.done, ExecEVEX.merge, v1]
     rfl
   obtain ⟨s2, hrun2, hs2_rip, hs2_mem, hs2_regs, hs2_z1, hs2_other⟩ :=
@@ -296,7 +300,7 @@ theorem mldsa_reduce_avx512_correct
     rw [step_of_decode decodeRed_3]
     simp only [exec, hs3_rip, next_ripRed_eq 23 10 (by decide), ExecEVEX.exec, ExecEVEX.rdV,
       ExecEVEX.EOp.count, ExecAVX.countOp, eaNat_red_negQ, load,
-      show ¬(0x20015c + 4 > 2 ^ 47) by decide, hs3_mem, hs2_mem, hs1_mem,
+      show ¬(0x2001bc + 4 > 2 ^ 47) by decide, hs3_mem, hs2_mem, hs1_mem,
       hRoNegQ_r, hRoNegQ_val, Bool.false_eq_true, ↓reduceIte, ExecEVEX.getZ, hs3_z1,
       ExecEVEX.done, ExecEVEX.merge, v3]
     rfl
@@ -404,8 +408,8 @@ private theorem fetch_windowCan {off : Nat} (hoff : off < codeCanLen) :
     program.fetch (baseCan + off) = some (windowCan off) := by
   simp only [program, Program.fetch, Program.fetchIn, baseCan, codeCanLen, windowCan] at hoff ⊢
   have hlenCan : codeCan.length = 36 := by decide
-  have hle : 0x201260 ≤ 0x201260 + off := Nat.le_add_right _ _
-  have hlt : 0x201260 + off < 0x201260 + codeCan.length := by omega
+  have hle : 0x203e50 ≤ 0x203e50 + off := Nat.le_add_right _ _
+  have hlt : 0x203e50 + off < 0x203e50 + codeCan.length := by omega
   simp [hle, hlt]
 
 private theorem ripCan_toNat {off : Nat} (hoff : off ≤ codeCanLen) :
@@ -426,7 +430,7 @@ private theorem next_ripCan_eq (off len : Nat) (hoff : off + len ≤ codeCanLen)
 
 private theorem eaNat_can_posQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseCan + 26))
-      { base := none, index := none, scale := 0, disp := 18446744073709547238, rip := true, fs := false } = 0x200160 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709536102, rip := true, fs := false } = 0x2001d0 := by
   simp only [eaNat, ea, eaOff, baseCan, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem bit_maskN (n : Nat) (p : Nat → Bool) {j : Nat} (hj : j < n) :
@@ -542,8 +546,8 @@ theorem mldsa_canonical_centered_avx512_correct
     (hPa_w : s0.mem.accessible Pa 64 true = true)
     (hSP_r : s0.mem.accessible SP 8 false = true)
     (hSP_disj : SP + 8 ≤ Pa ∨ Pa + 64 ≤ SP)
-    (hRoPosQ_r : s0.mem.accessible 0x200160 4 false = true)
-    (hRoPosQ_val : s0.mem.readLE 0x200160 4 = 0x007fe001)
+    (hRoPosQ_r : s0.mem.accessible 0x2001d0 4 false = true)
+    (hRoPosQ_val : s0.mem.readLE 0x2001d0 4 = 0x007fe001)
     (ha : ∀ j < 16, s0.mem.readLE (Pa + 4 * j) 4 = (a j).toNat)
     (hret : s0.mem.readLE SP 8 = 0) :
     ∃ sF, program.run 8 s0 = .ok (.returned sF) ∧
@@ -603,7 +607,7 @@ theorem mldsa_canonical_centered_avx512_correct
     rw [step_of_decode decodeCan_3]
     simp only [exec, show s3.rip = BitVec.ofNat 64 (baseCan + 16) from rfl,
       next_ripCan_eq 16 10 (by decide), ExecEVEX.exec, ExecEVEX.rdV, ExecEVEX.EOp.count,
-      ExecAVX.countOp, eaNat_can_posQ, load, show ¬(0x200160 + 4 > 2 ^ 47) by decide,
+      ExecAVX.countOp, eaNat_can_posQ, load, show ¬(0x2001d0 + 4 > 2 ^ 47) by decide,
       show s3.mem = s0.mem from rfl, hRoPosQ_r, hRoPosQ_val, Bool.false_eq_true, ↓reduceIte,
       ExecEVEX.getZ, show s3.zmm 0 = v0 % 2 ^ 512 from hs2_z0, ExecEVEX.done, ExecEVEX.merge, s4, v3]
     rfl

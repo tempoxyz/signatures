@@ -1,0 +1,77 @@
+name: proofs
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/proofs.yml"
+      - "ml-dsa/**"
+      - "slh-dsa/**"
+  push:
+    branches:
+      - master
+      - pq/main
+    paths:
+      - ".github/workflows/proofs.yml"
+      - "ml-dsa/**"
+      - "slh-dsa/**"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: "-Dwarnings"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  proof-harness-and-audit:
+    name: Proof harness tests & Lean source audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: 1.100.1
+      - name: Run ml-dsa proof-harness unit tests
+        run: cargo test -p ml-dsa --features proof-harness --lib
+      - name: Audit Lean sources for forbidden tokens
+        run: python3 -I ml-dsa/proofs/scripts/audit-lean-source.py ml-dsa/proofs/lean
+      - name: Run Lean audit negative self-tests
+        run: sh ml-dsa/proofs/scripts/test-lean-audit-negative.sh
+
+  lean-proofs:
+    name: Lean 4 formal proof checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: 1.100.1
+          targets: x86_64-unknown-linux-gnu
+      - name: Install Lean v4.36.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Setup pinned Lean proof dependencies
+        run: |
+          sh ml-dsa/proofs/scripts/setup-vcvio.sh
+          sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+          sh ml-dsa/proofs/scripts/setup-janus.sh
+          sh ml-dsa/proofs/scripts/setup-sail-x86.sh
+          cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
+      - name: Check lean-avx512 proofs
+        run: python3 -I -B ml-dsa/proofs/lean-avx512/check.py
+      - name: Check mldsa-avx512-x86 binary & CT proofs
+        run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/check.py
+      - name: Check mldsa-ntt-x86 binary & CT proofs
+        run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py
+      - name: Check sail-x86 operand-form coverage
+        run: python3 -I -B ml-dsa/proofs/sail-x86-crosscheck/check_coverage.py

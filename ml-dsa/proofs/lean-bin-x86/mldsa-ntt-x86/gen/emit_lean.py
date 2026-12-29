@@ -21,6 +21,9 @@ SHORT_NAMES = {
     'mldsa_mod_plus_minus': 'modPlusMinus',
     'mldsa_power2round': 'power2round',
     'mldsa_norm_reaches': 'normReaches',
+    'mldsa_elem_infinity_norm': 'elemInfinityNorm',
+    'mldsa_elem_decompose_44': 'elemDecompose44',
+    'mldsa_elem_decompose_65_87': 'elemDecompose6587',
 }
 
 
@@ -69,7 +72,7 @@ def main():
         'abbrev codeLen : Nat := codeLen_butterfly',
         'abbrev window (off : Nat) : List Nat := window_butterfly off',
         '',
-        '/-- All 6 verified ML-DSA kernels loaded at their exact ELF virtual addresses. -/',
+        '/-- All 11 verified ML-DSA kernels loaded at their exact ELF virtual addresses. -/',
         'def program : Program :=',
         '  { segments := [',
         '      ' + ',\n      '.join(seg_entries),

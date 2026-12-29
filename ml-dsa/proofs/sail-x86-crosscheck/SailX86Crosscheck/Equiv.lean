@@ -182,6 +182,19 @@ theorem janus_eq_sail_dec (s : State) (len w dst : Nat) (hw : w = 32 ∨ w = 64)
   · simp only [exec, execUnary, readLocRW, writeLoc, State.setRip, State.setFlags,
       sailDec, subFlags, a]; rw [hsub]
 
+/-- 12b. NOT (32/64-bit) result and flag-preservation agree with sailNot (insn_groups.sail:173-174). -/
+theorem janus_eq_sail_not (s : State) (len w dst : Nat) (hw : w = 32 ∨ w = 64) :
+    let a := s.getReg w dst
+    let r := sailNot a
+    ∃ s', exec (.unary .not w (.reg dst)) len s = .ok s' ∧
+      s'.regs dst = sailWriteGPR w (s.regs dst) r ∧
+      s'.flags = s.flags ∧ s'.mem = s.mem := by
+  refine ⟨_, rfl, ?_, rfl, ?_⟩
+  · simp only [exec, execUnary, readLocRW, writeLoc, State.setRip, State.setFlags,
+      State.putReg, State.setReg, sailWriteGPR, sailNot]
+    rcases hw with rfl | rfl <;> simp
+  · simp only [exec, execUnary, readLocRW, writeLoc, State.setRip, State.setFlags, putReg_mem]
+
 /-- 13. IMUL (2/3-operand, 32/64-bit) agrees with sailImul (insn_baseline.sail). -/
 theorem janus_eq_sail_imul (s : State) (len w dst a b : Nat) (hw : w = 32 ∨ w = 64) :
     let (r, cf, of) := sailImul (s.getReg w a) (s.getReg w b)
