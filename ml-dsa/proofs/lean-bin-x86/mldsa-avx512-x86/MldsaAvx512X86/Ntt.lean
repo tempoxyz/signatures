@@ -1,8 +1,8 @@
 /-
 Binary-level functional correctness and coupled live `execTrace` constant-time non-interference
 proofs for live-linked `mldsa_ntt_avx512` (full 8-layer 256-coefficient AVX-512F forward
-NTT ELF binary: 5-byte JMP trampoline at `0x203ef0` to `ntt_ptr` at `0x204f60`, 1,870 bytes,
-277 static instructions, 1,049 dynamic instructions).
+NTT ELF binary: 5-byte JMP trampoline at `0x203ef0` to `ntt_ptr` at `0x204f60`, 1,838 bytes,
+270 static instructions, 1,021 dynamic instructions).
 -/
 import MldsaAvx512X86.Code
 import MldsaAvx512X86.DecodesNtt
@@ -281,216 +281,211 @@ private theorem coeff_eq_of_memArray32 {m : Memory} {base : Nat} {f : Nat → Bi
 def nttPrologueTrace : List StepObs :=
   [ { rip := baseNtt,          mem := [] },
     { rip := baseNttPtr,       mem := [] },
-    { rip := baseNttPtr + 2,   mem := [.read (roBase + 656) 8] },
-    { rip := baseNttPtr + 12,  mem := [.read (roBase + 752) 8] },
-    { rip := baseNttPtr + 22,  mem := [.read (roBase + 4) 4] },
-    { rip := baseNttPtr + 32,  mem := [.read (roBase + 60) 4] },
-    { rip := baseNttPtr + 42,  mem := [.read (roBase + 664) 8] },
-    { rip := baseNttPtr + 52,  mem := [.read (roBase + 36) 4] },
-    { rip := baseNttPtr + 62,  mem := [.read (roBase + 736) 8] },
-    { rip := baseNttPtr + 72,  mem := [.read (roBase + 24) 4] },
-    { rip := baseNttPtr + 82,  mem := [] } ]
+    { rip := baseNttPtr + 7,   mem := [.read (roBase + 656) 8] },
+    { rip := baseNttPtr + 17,  mem := [.read (roBase + 752) 8] },
+    { rip := baseNttPtr + 27,  mem := [.read (roBase + 4) 4] },
+    { rip := baseNttPtr + 37,  mem := [.read (roBase + 60) 4] },
+    { rip := baseNttPtr + 47,  mem := [.read (roBase + 664) 8] },
+    { rip := baseNttPtr + 57,  mem := [.read (roBase + 36) 4] },
+    { rip := baseNttPtr + 67,  mem := [.read (roBase + 736) 8] },
+    { rip := baseNttPtr + 77,  mem := [.read (roBase + 24) 4] },
+    { rip := baseNttPtr + 87,  mem := [] } ]
 
 def nttPass1IterTrace (Pin Pout k : Nat) : List StepObs :=
   [ { rip := baseNttPtr + 96,  mem := [.read (Pin + 64 * k) 64] },
-    { rip := baseNttPtr + 103, mem := [] },
-    { rip := baseNttPtr + 106, mem := [] },
-    { rip := baseNttPtr + 113, mem := [.read (Pin + 64 * k + 512) 64] },
-    { rip := baseNttPtr + 120, mem := [] }, { rip := baseNttPtr + 126, mem := [] },
-    { rip := baseNttPtr + 133, mem := [] }, { rip := baseNttPtr + 139, mem := [] },
-    { rip := baseNttPtr + 146, mem := [] }, { rip := baseNttPtr + 153, mem := [] },
-    { rip := baseNttPtr + 159, mem := [] }, { rip := baseNttPtr + 165, mem := [] },
-    { rip := baseNttPtr + 171, mem := [] }, { rip := baseNttPtr + 177, mem := [] },
-    { rip := baseNttPtr + 183, mem := [] }, { rip := baseNttPtr + 186, mem := [] },
-    { rip := baseNttPtr + 193, mem := [.read (Pin + 64 * k + 256) 64] },
-    { rip := baseNttPtr + 200, mem := [] }, { rip := baseNttPtr + 203, mem := [] },
-    { rip := baseNttPtr + 210, mem := [.read (Pin + 64 * k + 768) 64] },
-    { rip := baseNttPtr + 217, mem := [] }, { rip := baseNttPtr + 223, mem := [] },
+    { rip := baseNttPtr + 104, mem := [.read (Pin + 64 * k + 256) 64] },
+    { rip := baseNttPtr + 112, mem := [.read (Pin + 64 * k + 512) 64] },
+    { rip := baseNttPtr + 120, mem := [.read (Pin + 64 * k + 768) 64] },
+    { rip := baseNttPtr + 128, mem := [] }, { rip := baseNttPtr + 134, mem := [] },
+    { rip := baseNttPtr + 141, mem := [] }, { rip := baseNttPtr + 147, mem := [] },
+    { rip := baseNttPtr + 154, mem := [] }, { rip := baseNttPtr + 161, mem := [] },
+    { rip := baseNttPtr + 167, mem := [] }, { rip := baseNttPtr + 173, mem := [] },
+    { rip := baseNttPtr + 179, mem := [] }, { rip := baseNttPtr + 185, mem := [] },
+    { rip := baseNttPtr + 191, mem := [] }, { rip := baseNttPtr + 197, mem := [] },
+    { rip := baseNttPtr + 204, mem := [] }, { rip := baseNttPtr + 210, mem := [] },
+    { rip := baseNttPtr + 217, mem := [] }, { rip := baseNttPtr + 224, mem := [] },
     { rip := baseNttPtr + 230, mem := [] }, { rip := baseNttPtr + 236, mem := [] },
-    { rip := baseNttPtr + 243, mem := [] }, { rip := baseNttPtr + 250, mem := [] },
-    { rip := baseNttPtr + 256, mem := [] }, { rip := baseNttPtr + 262, mem := [] },
-    { rip := baseNttPtr + 268, mem := [] }, { rip := baseNttPtr + 274, mem := [] },
-    { rip := baseNttPtr + 280, mem := [] }, { rip := baseNttPtr + 286, mem := [] },
+    { rip := baseNttPtr + 242, mem := [] }, { rip := baseNttPtr + 248, mem := [] },
+    { rip := baseNttPtr + 254, mem := [] }, { rip := baseNttPtr + 260, mem := [] },
+    { rip := baseNttPtr + 267, mem := [] }, { rip := baseNttPtr + 273, mem := [] },
+    { rip := baseNttPtr + 280, mem := [] }, { rip := baseNttPtr + 287, mem := [] },
     { rip := baseNttPtr + 293, mem := [] }, { rip := baseNttPtr + 299, mem := [] },
-    { rip := baseNttPtr + 306, mem := [] }, { rip := baseNttPtr + 313, mem := [] },
-    { rip := baseNttPtr + 319, mem := [] }, { rip := baseNttPtr + 325, mem := [] },
-    { rip := baseNttPtr + 331, mem := [] }, { rip := baseNttPtr + 337, mem := [] },
-    { rip := baseNttPtr + 343, mem := [] }, { rip := baseNttPtr + 349, mem := [] },
+    { rip := baseNttPtr + 305, mem := [] }, { rip := baseNttPtr + 311, mem := [] },
+    { rip := baseNttPtr + 317, mem := [] }, { rip := baseNttPtr + 323, mem := [] },
+    { rip := baseNttPtr + 330, mem := [] }, { rip := baseNttPtr + 336, mem := [] },
+    { rip := baseNttPtr + 343, mem := [] }, { rip := baseNttPtr + 350, mem := [] },
     { rip := baseNttPtr + 356, mem := [] }, { rip := baseNttPtr + 362, mem := [] },
-    { rip := baseNttPtr + 369, mem := [] }, { rip := baseNttPtr + 376, mem := [] },
-    { rip := baseNttPtr + 382, mem := [] }, { rip := baseNttPtr + 388, mem := [] },
-    { rip := baseNttPtr + 394, mem := [] }, { rip := baseNttPtr + 400, mem := [] },
-    { rip := baseNttPtr + 406, mem := [.write (Pout + 64 * k) 64] },
-    { rip := baseNttPtr + 413, mem := [.write (Pout + 64 * k + 256) 64] },
-    { rip := baseNttPtr + 420, mem := [.write (Pout + 64 * k + 512) 64] },
-    { rip := baseNttPtr + 427, mem := [.write (Pout + 64 * k + 768) 64] },
-    { rip := baseNttPtr + 434, mem := [] },
-    { rip := baseNttPtr + 438, mem := [] },
-    { rip := baseNttPtr + 444, mem := [] } ]
+    { rip := baseNttPtr + 368, mem := [] }, { rip := baseNttPtr + 374, mem := [] },
+    { rip := baseNttPtr + 380, mem := [.write (Pout + 64 * k) 64] },
+    { rip := baseNttPtr + 388, mem := [.write (Pout + 64 * k + 256) 64] },
+    { rip := baseNttPtr + 396, mem := [.write (Pout + 64 * k + 512) 64] },
+    { rip := baseNttPtr + 404, mem := [.write (Pout + 64 * k + 768) 64] },
+    { rip := baseNttPtr + 412, mem := [] },
+    { rip := baseNttPtr + 416, mem := [] } ]
 
 def nttPass2PrologueTrace : List StepObs :=
-  [ { rip := baseNttPtr + 450, mem := [] },
-    { rip := baseNttPtr + 452, mem := [.read (roBase + 512) 64] },
-    { rip := baseNttPtr + 462, mem := [.read (roBase + 576) 64] },
-    { rip := baseNttPtr + 472, mem := [.read (roBase + 8) 4] },
-    { rip := baseNttPtr + 482, mem := [] },
-    { rip := baseNttPtr + 486, mem := [.read (roBase + 80) 4] },
-    { rip := baseNttPtr + 496, mem := [] },
-    { rip := baseNttPtr + 498, mem := [] } ]
+  [ { rip := baseNttPtr + 422, mem := [] },
+    { rip := baseNttPtr + 424, mem := [.read (roBase + 512) 64] },
+    { rip := baseNttPtr + 434, mem := [.read (roBase + 576) 64] },
+    { rip := baseNttPtr + 444, mem := [.read (roBase + 8) 4] },
+    { rip := baseNttPtr + 454, mem := [] },
+    { rip := baseNttPtr + 458, mem := [.read (roBase + 80) 4] },
+    { rip := baseNttPtr + 468, mem := [] },
+    { rip := baseNttPtr + 470, mem := [] } ]
 
 def nttPass2L2L3aTrace (Pout k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 512, mem := [.read (Pout + 256 * k) 64] },
-    { rip := baseNttPtr + 519, mem := [.read (Pout + 256 * k + 64) 64] },
-    { rip := baseNttPtr + 527, mem := [.read (Pout + 256 * k + 128) 64] },
-    { rip := baseNttPtr + 535, mem := [.read (roBase + 872 + 4 * k) 4] },
-    { rip := baseNttPtr + 545, mem := [.read (Pout + 256 * k + 192) 64] },
-    { rip := baseNttPtr + 553, mem := [.read (roBase + 1896 + 4 * k) 4] },
-    { rip := baseNttPtr + 563, mem := [] }, { rip := baseNttPtr + 569, mem := [] },
-    { rip := baseNttPtr + 576, mem := [] }, { rip := baseNttPtr + 582, mem := [] },
-    { rip := baseNttPtr + 589, mem := [] }, { rip := baseNttPtr + 596, mem := [] },
-    { rip := baseNttPtr + 602, mem := [] }, { rip := baseNttPtr + 608, mem := [] },
-    { rip := baseNttPtr + 614, mem := [] }, { rip := baseNttPtr + 620, mem := [] },
-    { rip := baseNttPtr + 626, mem := [] }, { rip := baseNttPtr + 632, mem := [] },
-    { rip := baseNttPtr + 639, mem := [] }, { rip := baseNttPtr + 645, mem := [] },
-    { rip := baseNttPtr + 652, mem := [] }, { rip := baseNttPtr + 659, mem := [] },
-    { rip := baseNttPtr + 665, mem := [] }, { rip := baseNttPtr + 671, mem := [] },
-    { rip := baseNttPtr + 677, mem := [] },
-    { rip := baseNttPtr + 683, mem := [.read (roBase + 1912 + 8 * k) 4] },
-    { rip := baseNttPtr + 694, mem := [] }, { rip := baseNttPtr + 700, mem := [] },
-    { rip := baseNttPtr + 706, mem := [] }, { rip := baseNttPtr + 713, mem := [] },
-    { rip := baseNttPtr + 719, mem := [] }, { rip := baseNttPtr + 726, mem := [] },
-    { rip := baseNttPtr + 733, mem := [.read (roBase + 888 + 8 * k) 4] },
-    { rip := baseNttPtr + 744, mem := [] }, { rip := baseNttPtr + 750, mem := [] },
-    { rip := baseNttPtr + 756, mem := [] }, { rip := baseNttPtr + 762, mem := [] } ]
+  [ { rip := baseNttPtr + 480, mem := [.read (Pout + 256 * k) 64] },
+    { rip := baseNttPtr + 487, mem := [.read (Pout + 256 * k + 64) 64] },
+    { rip := baseNttPtr + 495, mem := [.read (Pout + 256 * k + 128) 64] },
+    { rip := baseNttPtr + 503, mem := [.read (roBase + 872 + 4 * k) 4] },
+    { rip := baseNttPtr + 513, mem := [.read (Pout + 256 * k + 192) 64] },
+    { rip := baseNttPtr + 521, mem := [.read (roBase + 1896 + 4 * k) 4] },
+    { rip := baseNttPtr + 531, mem := [] }, { rip := baseNttPtr + 537, mem := [] },
+    { rip := baseNttPtr + 544, mem := [] }, { rip := baseNttPtr + 550, mem := [] },
+    { rip := baseNttPtr + 557, mem := [] }, { rip := baseNttPtr + 564, mem := [] },
+    { rip := baseNttPtr + 570, mem := [] }, { rip := baseNttPtr + 576, mem := [] },
+    { rip := baseNttPtr + 582, mem := [] }, { rip := baseNttPtr + 588, mem := [] },
+    { rip := baseNttPtr + 594, mem := [] }, { rip := baseNttPtr + 600, mem := [] },
+    { rip := baseNttPtr + 607, mem := [] }, { rip := baseNttPtr + 613, mem := [] },
+    { rip := baseNttPtr + 620, mem := [] }, { rip := baseNttPtr + 627, mem := [] },
+    { rip := baseNttPtr + 633, mem := [] }, { rip := baseNttPtr + 639, mem := [] },
+    { rip := baseNttPtr + 645, mem := [] },
+    { rip := baseNttPtr + 651, mem := [.read (roBase + 1912 + 8 * k) 4] },
+    { rip := baseNttPtr + 662, mem := [] }, { rip := baseNttPtr + 668, mem := [] },
+    { rip := baseNttPtr + 674, mem := [] }, { rip := baseNttPtr + 681, mem := [] },
+    { rip := baseNttPtr + 687, mem := [] }, { rip := baseNttPtr + 694, mem := [] },
+    { rip := baseNttPtr + 701, mem := [.read (roBase + 888 + 8 * k) 4] },
+    { rip := baseNttPtr + 712, mem := [] }, { rip := baseNttPtr + 718, mem := [] },
+    { rip := baseNttPtr + 724, mem := [] }, { rip := baseNttPtr + 730, mem := [] } ]
 
 def nttPass2Short0ATrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 768,  mem := [.read (roBase + 3416 + 128 * k) 64] },
-    { rip := baseNttPtr + 778,  mem := [.read (roBase + 4440 + 128 * k) 64] },
-    { rip := baseNttPtr + 788,  mem := [.read (roBase + 5464 + 128 * k) 64] },
-    { rip := baseNttPtr + 798,  mem := [.read (roBase + 6488 + 128 * k) 64] },
-    { rip := baseNttPtr + 808,  mem := [] }, { rip := baseNttPtr + 815,  mem := [] },
-    { rip := baseNttPtr + 822,  mem := [] }, { rip := baseNttPtr + 828,  mem := [] },
-    { rip := baseNttPtr + 835,  mem := [] }, { rip := baseNttPtr + 841,  mem := [] },
-    { rip := baseNttPtr + 848,  mem := [.read (roBase + 2904 + 128 * k) 64] },
-    { rip := baseNttPtr + 858,  mem := [] }, { rip := baseNttPtr + 865,  mem := [] },
-    { rip := baseNttPtr + 871,  mem := [] }, { rip := baseNttPtr + 877,  mem := [] },
-    { rip := baseNttPtr + 883,  mem := [] }, { rip := baseNttPtr + 889,  mem := [] },
-    { rip := baseNttPtr + 896,  mem := [] }, { rip := baseNttPtr + 903,  mem := [] },
-    { rip := baseNttPtr + 909,  mem := [] }, { rip := baseNttPtr + 916,  mem := [] },
-    { rip := baseNttPtr + 922,  mem := [] }, { rip := baseNttPtr + 929,  mem := [] },
-    { rip := baseNttPtr + 936,  mem := [.read (roBase + 3928 + 128 * k) 64] },
-    { rip := baseNttPtr + 946,  mem := [] }, { rip := baseNttPtr + 952,  mem := [] },
-    { rip := baseNttPtr + 958,  mem := [] }, { rip := baseNttPtr + 964,  mem := [] } ]
+  [ { rip := baseNttPtr + 736,  mem := [.read (roBase + 3416 + 128 * k) 64] },
+    { rip := baseNttPtr + 746,  mem := [.read (roBase + 4440 + 128 * k) 64] },
+    { rip := baseNttPtr + 756,  mem := [.read (roBase + 5464 + 128 * k) 64] },
+    { rip := baseNttPtr + 766,  mem := [.read (roBase + 6488 + 128 * k) 64] },
+    { rip := baseNttPtr + 776,  mem := [] }, { rip := baseNttPtr + 783,  mem := [] },
+    { rip := baseNttPtr + 790,  mem := [] }, { rip := baseNttPtr + 796,  mem := [] },
+    { rip := baseNttPtr + 803,  mem := [] }, { rip := baseNttPtr + 809,  mem := [] },
+    { rip := baseNttPtr + 816,  mem := [.read (roBase + 2904 + 128 * k) 64] },
+    { rip := baseNttPtr + 826,  mem := [] }, { rip := baseNttPtr + 833,  mem := [] },
+    { rip := baseNttPtr + 839,  mem := [] }, { rip := baseNttPtr + 845,  mem := [] },
+    { rip := baseNttPtr + 851,  mem := [] }, { rip := baseNttPtr + 857,  mem := [] },
+    { rip := baseNttPtr + 864,  mem := [] }, { rip := baseNttPtr + 871,  mem := [] },
+    { rip := baseNttPtr + 877,  mem := [] }, { rip := baseNttPtr + 884,  mem := [] },
+    { rip := baseNttPtr + 890,  mem := [] }, { rip := baseNttPtr + 897,  mem := [] },
+    { rip := baseNttPtr + 904,  mem := [.read (roBase + 3928 + 128 * k) 64] },
+    { rip := baseNttPtr + 914,  mem := [] }, { rip := baseNttPtr + 920,  mem := [] },
+    { rip := baseNttPtr + 926,  mem := [] }, { rip := baseNttPtr + 932,  mem := [] } ]
 
 def nttPass2Short0BTrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 970,  mem := [] }, { rip := baseNttPtr + 976,  mem := [] },
-    { rip := baseNttPtr + 982,  mem := [] }, { rip := baseNttPtr + 988,  mem := [] },
-    { rip := baseNttPtr + 995,  mem := [] }, { rip := baseNttPtr + 1001, mem := [] },
-    { rip := baseNttPtr + 1008, mem := [] },
-    { rip := baseNttPtr + 1015, mem := [.read (roBase + 4952 + 128 * k) 64] },
-    { rip := baseNttPtr + 1025, mem := [] }, { rip := baseNttPtr + 1031, mem := [] },
-    { rip := baseNttPtr + 1037, mem := [] }, { rip := baseNttPtr + 1043, mem := [] },
-    { rip := baseNttPtr + 1049, mem := [] }, { rip := baseNttPtr + 1056, mem := [] },
-    { rip := baseNttPtr + 1062, mem := [] }, { rip := baseNttPtr + 1069, mem := [] },
-    { rip := baseNttPtr + 1076, mem := [] }, { rip := baseNttPtr + 1082, mem := [] },
-    { rip := baseNttPtr + 1089, mem := [] },
-    { rip := baseNttPtr + 1096, mem := [.read (roBase + 5976 + 128 * k) 64] },
-    { rip := baseNttPtr + 1106, mem := [] }, { rip := baseNttPtr + 1112, mem := [] },
-    { rip := baseNttPtr + 1118, mem := [] }, { rip := baseNttPtr + 1125, mem := [] },
-    { rip := baseNttPtr + 1131, mem := [] }, { rip := baseNttPtr + 1137, mem := [] },
-    { rip := baseNttPtr + 1143, mem := [] }, { rip := baseNttPtr + 1149, mem := [] },
-    { rip := baseNttPtr + 1155, mem := [] }, { rip := baseNttPtr + 1161, mem := [] },
-    { rip := baseNttPtr + 1168, mem := [] }, { rip := baseNttPtr + 1174, mem := [] },
-    { rip := baseNttPtr + 1180, mem := [] }, { rip := baseNttPtr + 1186, mem := [] },
-    { rip := baseNttPtr + 1192, mem := [] }, { rip := baseNttPtr + 1198, mem := [] },
-    { rip := baseNttPtr + 1204, mem := [] }, { rip := baseNttPtr + 1210, mem := [] },
-    { rip := baseNttPtr + 1217, mem := [] }, { rip := baseNttPtr + 1223, mem := [] },
-    { rip := baseNttPtr + 1229, mem := [] }, { rip := baseNttPtr + 1235, mem := [] },
-    { rip := baseNttPtr + 1241, mem := [] }, { rip := baseNttPtr + 1247, mem := [] } ]
+  [ { rip := baseNttPtr + 938,  mem := [] }, { rip := baseNttPtr + 944,  mem := [] },
+    { rip := baseNttPtr + 950,  mem := [] }, { rip := baseNttPtr + 956,  mem := [] },
+    { rip := baseNttPtr + 963,  mem := [] }, { rip := baseNttPtr + 969, mem := [] },
+    { rip := baseNttPtr + 976, mem := [] },
+    { rip := baseNttPtr + 983, mem := [.read (roBase + 4952 + 128 * k) 64] },
+    { rip := baseNttPtr + 993, mem := [] }, { rip := baseNttPtr + 999, mem := [] },
+    { rip := baseNttPtr + 1005, mem := [] }, { rip := baseNttPtr + 1011, mem := [] },
+    { rip := baseNttPtr + 1017, mem := [] }, { rip := baseNttPtr + 1024, mem := [] },
+    { rip := baseNttPtr + 1030, mem := [] }, { rip := baseNttPtr + 1037, mem := [] },
+    { rip := baseNttPtr + 1044, mem := [] }, { rip := baseNttPtr + 1050, mem := [] },
+    { rip := baseNttPtr + 1057, mem := [] },
+    { rip := baseNttPtr + 1064, mem := [.read (roBase + 5976 + 128 * k) 64] },
+    { rip := baseNttPtr + 1074, mem := [] }, { rip := baseNttPtr + 1080, mem := [] },
+    { rip := baseNttPtr + 1086, mem := [] }, { rip := baseNttPtr + 1093, mem := [] },
+    { rip := baseNttPtr + 1099, mem := [] }, { rip := baseNttPtr + 1105, mem := [] },
+    { rip := baseNttPtr + 1111, mem := [] }, { rip := baseNttPtr + 1117, mem := [] },
+    { rip := baseNttPtr + 1123, mem := [] }, { rip := baseNttPtr + 1129, mem := [] },
+    { rip := baseNttPtr + 1136, mem := [] }, { rip := baseNttPtr + 1142, mem := [] },
+    { rip := baseNttPtr + 1148, mem := [] }, { rip := baseNttPtr + 1154, mem := [] },
+    { rip := baseNttPtr + 1160, mem := [] }, { rip := baseNttPtr + 1166, mem := [] },
+    { rip := baseNttPtr + 1172, mem := [] }, { rip := baseNttPtr + 1178, mem := [] },
+    { rip := baseNttPtr + 1185, mem := [] }, { rip := baseNttPtr + 1191, mem := [] },
+    { rip := baseNttPtr + 1197, mem := [] }, { rip := baseNttPtr + 1203, mem := [] },
+    { rip := baseNttPtr + 1209, mem := [] }, { rip := baseNttPtr + 1215, mem := [] } ]
 
 def nttPass2Short0Trace (k : Nat) : List StepObs :=
   nttPass2Short0ATrace k ++ nttPass2Short0BTrace k
 
 def nttPass2L3bTrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1253, mem := [.read (roBase + 1916 + 8 * k) 4] },
-    { rip := baseNttPtr + 1264, mem := [] }, { rip := baseNttPtr + 1270, mem := [] },
-    { rip := baseNttPtr + 1277, mem := [] }, { rip := baseNttPtr + 1283, mem := [] },
-    { rip := baseNttPtr + 1290, mem := [.read (roBase + 892 + 8 * k) 4] },
-    { rip := baseNttPtr + 1301, mem := [] }, { rip := baseNttPtr + 1308, mem := [] },
-    { rip := baseNttPtr + 1314, mem := [] }, { rip := baseNttPtr + 1320, mem := [] },
-    { rip := baseNttPtr + 1326, mem := [] } ]
+  [ { rip := baseNttPtr + 1221, mem := [.read (roBase + 1916 + 8 * k) 4] },
+    { rip := baseNttPtr + 1232, mem := [] }, { rip := baseNttPtr + 1238, mem := [] },
+    { rip := baseNttPtr + 1245, mem := [] }, { rip := baseNttPtr + 1251, mem := [] },
+    { rip := baseNttPtr + 1258, mem := [.read (roBase + 892 + 8 * k) 4] },
+    { rip := baseNttPtr + 1269, mem := [] }, { rip := baseNttPtr + 1276, mem := [] },
+    { rip := baseNttPtr + 1282, mem := [] }, { rip := baseNttPtr + 1288, mem := [] },
+    { rip := baseNttPtr + 1294, mem := [] } ]
 
 def nttPass2Short1ATrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1332, mem := [.read (roBase + 3480 + 128 * k) 64] },
-    { rip := baseNttPtr + 1342, mem := [.read (roBase + 4504 + 128 * k) 64] },
-    { rip := baseNttPtr + 1352, mem := [.read (roBase + 5528 + 128 * k) 64] },
-    { rip := baseNttPtr + 1362, mem := [.read (roBase + 6552 + 128 * k) 64] },
-    { rip := baseNttPtr + 1372, mem := [] }, { rip := baseNttPtr + 1379, mem := [] },
-    { rip := baseNttPtr + 1386, mem := [] }, { rip := baseNttPtr + 1392, mem := [] },
-    { rip := baseNttPtr + 1399, mem := [] }, { rip := baseNttPtr + 1405, mem := [] },
-    { rip := baseNttPtr + 1412, mem := [] },
-    { rip := baseNttPtr + 1419, mem := [.read (roBase + 2968 + 128 * k) 64] },
-    { rip := baseNttPtr + 1429, mem := [] }, { rip := baseNttPtr + 1435, mem := [] },
-    { rip := baseNttPtr + 1441, mem := [] }, { rip := baseNttPtr + 1447, mem := [] },
-    { rip := baseNttPtr + 1453, mem := [] }, { rip := baseNttPtr + 1460, mem := [] },
-    { rip := baseNttPtr + 1467, mem := [] }, { rip := baseNttPtr + 1473, mem := [] },
-    { rip := baseNttPtr + 1480, mem := [] }, { rip := baseNttPtr + 1486, mem := [] },
-    { rip := baseNttPtr + 1493, mem := [] },
-    { rip := baseNttPtr + 1500, mem := [.read (roBase + 3992 + 128 * k) 64] },
-    { rip := baseNttPtr + 1510, mem := [] }, { rip := baseNttPtr + 1516, mem := [] },
-    { rip := baseNttPtr + 1522, mem := [] }, { rip := baseNttPtr + 1528, mem := [] } ]
+  [ { rip := baseNttPtr + 1300, mem := [.read (roBase + 3480 + 128 * k) 64] },
+    { rip := baseNttPtr + 1310, mem := [.read (roBase + 4504 + 128 * k) 64] },
+    { rip := baseNttPtr + 1320, mem := [.read (roBase + 5528 + 128 * k) 64] },
+    { rip := baseNttPtr + 1330, mem := [.read (roBase + 6552 + 128 * k) 64] },
+    { rip := baseNttPtr + 1340, mem := [] }, { rip := baseNttPtr + 1347, mem := [] },
+    { rip := baseNttPtr + 1354, mem := [] }, { rip := baseNttPtr + 1360, mem := [] },
+    { rip := baseNttPtr + 1367, mem := [] }, { rip := baseNttPtr + 1373, mem := [] },
+    { rip := baseNttPtr + 1380, mem := [] },
+    { rip := baseNttPtr + 1387, mem := [.read (roBase + 2968 + 128 * k) 64] },
+    { rip := baseNttPtr + 1397, mem := [] }, { rip := baseNttPtr + 1403, mem := [] },
+    { rip := baseNttPtr + 1409, mem := [] }, { rip := baseNttPtr + 1415, mem := [] },
+    { rip := baseNttPtr + 1421, mem := [] }, { rip := baseNttPtr + 1428, mem := [] },
+    { rip := baseNttPtr + 1435, mem := [] }, { rip := baseNttPtr + 1441, mem := [] },
+    { rip := baseNttPtr + 1448, mem := [] }, { rip := baseNttPtr + 1454, mem := [] },
+    { rip := baseNttPtr + 1461, mem := [] },
+    { rip := baseNttPtr + 1468, mem := [.read (roBase + 3992 + 128 * k) 64] },
+    { rip := baseNttPtr + 1478, mem := [] }, { rip := baseNttPtr + 1484, mem := [] },
+    { rip := baseNttPtr + 1490, mem := [] }, { rip := baseNttPtr + 1496, mem := [] } ]
 
 def nttPass2L3bShort1ATrace (k : Nat) : List StepObs :=
   nttPass2L3bTrace k ++ nttPass2Short1ATrace k
 
 def nttPass2L3bShort1BTrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1534, mem := [] }, { rip := baseNttPtr + 1540, mem := [] },
-    { rip := baseNttPtr + 1546, mem := [] }, { rip := baseNttPtr + 1552, mem := [] },
-    { rip := baseNttPtr + 1559, mem := [] }, { rip := baseNttPtr + 1565, mem := [] },
-    { rip := baseNttPtr + 1572, mem := [] },
-    { rip := baseNttPtr + 1579, mem := [.read (roBase + 5016 + 128 * k) 64] },
-    { rip := baseNttPtr + 1589, mem := [] }, { rip := baseNttPtr + 1595, mem := [] },
-    { rip := baseNttPtr + 1601, mem := [] }, { rip := baseNttPtr + 1607, mem := [] },
-    { rip := baseNttPtr + 1613, mem := [] }, { rip := baseNttPtr + 1620, mem := [] },
-    { rip := baseNttPtr + 1626, mem := [] }, { rip := baseNttPtr + 1633, mem := [] },
-    { rip := baseNttPtr + 1640, mem := [] }, { rip := baseNttPtr + 1646, mem := [] },
-    { rip := baseNttPtr + 1653, mem := [.read (roBase + 6040 + 128 * k) 64] },
-    { rip := baseNttPtr + 1663, mem := [] }, { rip := baseNttPtr + 1670, mem := [] },
-    { rip := baseNttPtr + 1676, mem := [] }, { rip := baseNttPtr + 1682, mem := [] },
-    { rip := baseNttPtr + 1689, mem := [] }, { rip := baseNttPtr + 1695, mem := [] },
-    { rip := baseNttPtr + 1701, mem := [] }, { rip := baseNttPtr + 1707, mem := [] },
-    { rip := baseNttPtr + 1713, mem := [] }, { rip := baseNttPtr + 1719, mem := [] },
-    { rip := baseNttPtr + 1725, mem := [] }, { rip := baseNttPtr + 1732, mem := [] },
-    { rip := baseNttPtr + 1738, mem := [] }, { rip := baseNttPtr + 1744, mem := [] },
-    { rip := baseNttPtr + 1750, mem := [] }, { rip := baseNttPtr + 1756, mem := [] },
-    { rip := baseNttPtr + 1762, mem := [] }, { rip := baseNttPtr + 1768, mem := [] },
-    { rip := baseNttPtr + 1774, mem := [] }, { rip := baseNttPtr + 1781, mem := [] },
-    { rip := baseNttPtr + 1787, mem := [] }, { rip := baseNttPtr + 1793, mem := [] },
-    { rip := baseNttPtr + 1799, mem := [] }, { rip := baseNttPtr + 1805, mem := [] },
-    { rip := baseNttPtr + 1811, mem := [] } ]
+  [ { rip := baseNttPtr + 1502, mem := [] }, { rip := baseNttPtr + 1508, mem := [] },
+    { rip := baseNttPtr + 1514, mem := [] }, { rip := baseNttPtr + 1520, mem := [] },
+    { rip := baseNttPtr + 1527, mem := [] }, { rip := baseNttPtr + 1533, mem := [] },
+    { rip := baseNttPtr + 1540, mem := [] },
+    { rip := baseNttPtr + 1547, mem := [.read (roBase + 5016 + 128 * k) 64] },
+    { rip := baseNttPtr + 1557, mem := [] }, { rip := baseNttPtr + 1563, mem := [] },
+    { rip := baseNttPtr + 1569, mem := [] }, { rip := baseNttPtr + 1575, mem := [] },
+    { rip := baseNttPtr + 1581, mem := [] }, { rip := baseNttPtr + 1588, mem := [] },
+    { rip := baseNttPtr + 1594, mem := [] }, { rip := baseNttPtr + 1601, mem := [] },
+    { rip := baseNttPtr + 1608, mem := [] }, { rip := baseNttPtr + 1614, mem := [] },
+    { rip := baseNttPtr + 1621, mem := [.read (roBase + 6040 + 128 * k) 64] },
+    { rip := baseNttPtr + 1631, mem := [] }, { rip := baseNttPtr + 1638, mem := [] },
+    { rip := baseNttPtr + 1644, mem := [] }, { rip := baseNttPtr + 1650, mem := [] },
+    { rip := baseNttPtr + 1657, mem := [] }, { rip := baseNttPtr + 1663, mem := [] },
+    { rip := baseNttPtr + 1669, mem := [] }, { rip := baseNttPtr + 1675, mem := [] },
+    { rip := baseNttPtr + 1681, mem := [] }, { rip := baseNttPtr + 1687, mem := [] },
+    { rip := baseNttPtr + 1693, mem := [] }, { rip := baseNttPtr + 1700, mem := [] },
+    { rip := baseNttPtr + 1706, mem := [] }, { rip := baseNttPtr + 1712, mem := [] },
+    { rip := baseNttPtr + 1718, mem := [] }, { rip := baseNttPtr + 1724, mem := [] },
+    { rip := baseNttPtr + 1730, mem := [] }, { rip := baseNttPtr + 1736, mem := [] },
+    { rip := baseNttPtr + 1742, mem := [] }, { rip := baseNttPtr + 1749, mem := [] },
+    { rip := baseNttPtr + 1755, mem := [] }, { rip := baseNttPtr + 1761, mem := [] },
+    { rip := baseNttPtr + 1767, mem := [] }, { rip := baseNttPtr + 1773, mem := [] },
+    { rip := baseNttPtr + 1779, mem := [] } ]
 
 def nttPass2L3bShort1Trace (k : Nat) : List StepObs :=
   nttPass2L3bShort1ATrace k ++ nttPass2L3bShort1BTrace k
 
 def nttPass2StoresBranchTrace (Pout k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1817, mem := [.write (Pout + 256 * k) 64] },
-    { rip := baseNttPtr + 1824, mem := [.write (Pout + 256 * k + 64) 64] },
-    { rip := baseNttPtr + 1832, mem := [.write (Pout + 256 * k + 128) 64] },
-    { rip := baseNttPtr + 1840, mem := [.write (Pout + 256 * k + 192) 64] },
-    { rip := baseNttPtr + 1848, mem := [] },
-    { rip := baseNttPtr + 1852, mem := [] },
-    { rip := baseNttPtr + 1856, mem := [] },
-    { rip := baseNttPtr + 1860, mem := [] } ]
+  [ { rip := baseNttPtr + 1785, mem := [.write (Pout + 256 * k) 64] },
+    { rip := baseNttPtr + 1792, mem := [.write (Pout + 256 * k + 64) 64] },
+    { rip := baseNttPtr + 1800, mem := [.write (Pout + 256 * k + 128) 64] },
+    { rip := baseNttPtr + 1808, mem := [.write (Pout + 256 * k + 192) 64] },
+    { rip := baseNttPtr + 1816, mem := [] },
+    { rip := baseNttPtr + 1820, mem := [] },
+    { rip := baseNttPtr + 1824, mem := [] },
+    { rip := baseNttPtr + 1828, mem := [] } ]
 
 def nttPass2IterTrace (Pout k : Nat) : List StepObs :=
   nttPass2L2L3aTrace Pout k ++ nttPass2Short0Trace k ++
     nttPass2L3bShort1Trace k ++ nttPass2StoresBranchTrace Pout k
 
 def nttEpilogueTrace (SP : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1866, mem := [] },
-    { rip := baseNttPtr + 1869, mem := [.read SP 8] } ]
+  [ { rip := baseNttPtr + 1834, mem := [] },
+    { rip := baseNttPtr + 1837, mem := [.read SP 8] } ]
 
-/-- Full 1,049-step constant-time observation trace of `mldsa_ntt_avx512`,
+/-- Full 1,021-step constant-time observation trace of `mldsa_ntt_avx512`,
     depending only on `Pin`, `Pout`, and `SP` (independent of all 256 input coefficients). -/
 def fwdNttExpectedTrace (Pin Pout SP : Nat) : List StepObs :=
   nttPrologueTrace ++
@@ -515,7 +510,18 @@ private theorem ntt_trampoline
       (fetch_windowNtt 0) decodeNtt_0 (by decide)
   exact ⟨s1, ht, hrip1, hm1, hr1, hk1, hz1⟩
 
-/-! ## Pass-1 prologue: xor eax,eax + 8 twiddle broadcasts + nop (10 steps) -/
+/-! ## Pass-1 prologue: mov rax,-256 + 8 twiddle broadcasts + nop (10 steps) -/
+
+private theorem eaNat_base_idx_neg256 (s : State) (next : W64) (rb ri P k disp : Nat)
+    (hrb : s.regs rb = BitVec.ofNat 64 P)
+    (hri : s.regs ri = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * k))
+    (hk : k < 4) (hdisp : 256 ≤ disp) (hlt : P + 64 * k + disp < 2 ^ 64) :
+    eaNat s next { base := some rb, index := some ri, scale := 0, disp := disp, rip := false, fs := false } =
+      P + 64 * k + (disp - 256) := by
+  unfold eaNat ea eaOff
+  simp only [hrb, hri, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_shiftLeft,
+    BitVec.toNat_ofNat, Nat.shiftLeft_zero]
+  omega
 
 set_option maxHeartbeats 400000 in
 private theorem ntt_pass1_prologue
@@ -524,17 +530,17 @@ private theorem ntt_pass1_prologue
     (hro : RodataLoaded s0.mem) :
     ∃ s1, ExecTo 10 s0 s1
       [ { rip := baseNttPtr,        mem := [] },
-        { rip := baseNttPtr + 2,    mem := [.read (roBase + 656) 8] },
-        { rip := baseNttPtr + 12,   mem := [.read (roBase + 752) 8] },
-        { rip := baseNttPtr + 22,   mem := [.read (roBase + 4) 4] },
-        { rip := baseNttPtr + 32,   mem := [.read (roBase + 60) 4] },
-        { rip := baseNttPtr + 42,   mem := [.read (roBase + 664) 8] },
-        { rip := baseNttPtr + 52,   mem := [.read (roBase + 36) 4] },
-        { rip := baseNttPtr + 62,   mem := [.read (roBase + 736) 8] },
-        { rip := baseNttPtr + 72,   mem := [.read (roBase + 24) 4] },
-        { rip := baseNttPtr + 82,   mem := [] } ] ∧
+        { rip := baseNttPtr + 7,    mem := [.read (roBase + 656) 8] },
+        { rip := baseNttPtr + 17,   mem := [.read (roBase + 752) 8] },
+        { rip := baseNttPtr + 27,   mem := [.read (roBase + 4) 4] },
+        { rip := baseNttPtr + 37,   mem := [.read (roBase + 60) 4] },
+        { rip := baseNttPtr + 47,   mem := [.read (roBase + 664) 8] },
+        { rip := baseNttPtr + 57,   mem := [.read (roBase + 36) 4] },
+        { rip := baseNttPtr + 67,   mem := [.read (roBase + 736) 8] },
+        { rip := baseNttPtr + 77,   mem := [.read (roBase + 24) 4] },
+        { rip := baseNttPtr + 87,   mem := [] } ] ∧
       s1.rip = BitVec.ofNat 64 (baseNttPtr + 96) ∧ s1.mem = s0.mem ∧
-      s1.regs 0 = BitVec.ofNat 64 0 ∧ (∀ r, r ≠ 0 → s1.regs r = s0.regs r) ∧ s1.kreg = s0.kreg ∧
+      s1.regs 0 = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * 0) ∧ (∀ r, r ≠ 0 → s1.regs r = s0.regs r) ∧ s1.kreg = s0.kreg ∧
       ZmmHi32Mask s1 0 ∧
       Zmm32 s1 1 (fun _ => negQ32) ∧
       ZmmEven32 s1 2 (fun _ => mlDsaZetaBar 1) ∧
@@ -544,41 +550,41 @@ private theorem ntt_pass1_prologue
       ZmmEven32 s1 6 (fun _ => mlDsaZetaBar 3) ∧
       Zmm32 s1 7 (fun _ => mlDsaZetaStd 3) := by
   obtain ⟨t0, ht0, hrip0, hm0, hk0, hr0_0, hr0_ne, hz0⟩ :=
-    exec_xor32_self (by decide) (by decide) hrip (fetch_windowNttPtr 0) decodeNttPtr_0
+    exec_mov64_imm (by decide) (by decide) hrip (fetch_windowNttPtr 0) decodeNttPtr_0
   obtain ⟨t1, ht1, hrip1, hm1, hr1, hk1, hz1_2, hz1_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) hrip0 (fetch_windowNttPtr 2) decodeNttPtr_1
-      (eaNat_rip _ (baseNttPtr + 12) 18446744073709532324 (roBase + 656) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) hrip0 (fetch_windowNttPtr 7) decodeNttPtr_1
+      (eaNat_rip _ (baseNttPtr + 17) 18446744073709532319 (roBase + 656) (by decide))
       (by decide) (by rw [hm0]; exact hro.accessible (by decide))
   obtain ⟨t2, ht2, hrip2, hm2, hr2, hk2, hz2_0, hz2_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip1) (fetch_windowNttPtr 12) decodeNttPtr_2
-      (eaNat_rip _ (baseNttPtr + 22) 18446744073709532410 (roBase + 752) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip1) (fetch_windowNttPtr 17) decodeNttPtr_2
+      (eaNat_rip _ (baseNttPtr + 27) 18446744073709532405 (roBase + 752) (by decide))
       (by decide) (by rw [hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t3, ht3, hrip3, hm3, hr3, hk3, hz3_3, hz3_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip2) (fetch_windowNttPtr 22) decodeNttPtr_3
-      (eaNat_rip _ (baseNttPtr + 32) 18446744073709531652 (roBase + 4) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip2) (fetch_windowNttPtr 27) decodeNttPtr_3
+      (eaNat_rip _ (baseNttPtr + 37) 18446744073709531647 (roBase + 4) (by decide))
       (by decide) (by rw [hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t4, ht4, hrip4, hm4, hr4, hk4, hz4_1, hz4_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip3) (fetch_windowNttPtr 32) decodeNttPtr_4
-      (eaNat_rip _ (baseNttPtr + 42) 18446744073709531698 (roBase + 60) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip3) (fetch_windowNttPtr 37) decodeNttPtr_4
+      (eaNat_rip _ (baseNttPtr + 47) 18446744073709531693 (roBase + 60) (by decide))
       (by decide) (by rw [hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t5, ht5, hrip5, hm5, hr5, hk5, hz5_4, hz5_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip4) (fetch_windowNttPtr 42) decodeNttPtr_5
-      (eaNat_rip _ (baseNttPtr + 52) 18446744073709532292 (roBase + 664) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip4) (fetch_windowNttPtr 47) decodeNttPtr_5
+      (eaNat_rip _ (baseNttPtr + 57) 18446744073709532287 (roBase + 664) (by decide))
       (by decide) (by rw [hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t6, ht6, hrip6, hm6, hr6, hk6, hz6_5, hz6_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip5) (fetch_windowNttPtr 52) decodeNttPtr_6
-      (eaNat_rip _ (baseNttPtr + 62) 18446744073709531654 (roBase + 36) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip5) (fetch_windowNttPtr 57) decodeNttPtr_6
+      (eaNat_rip _ (baseNttPtr + 67) 18446744073709531649 (roBase + 36) (by decide))
       (by decide) (by rw [hm5, hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t7, ht7, hrip7, hm7, hr7, hk7, hz7_6, hz7_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip6) (fetch_windowNttPtr 62) decodeNttPtr_7
-      (eaNat_rip _ (baseNttPtr + 72) 18446744073709532344 (roBase + 736) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip6) (fetch_windowNttPtr 67) decodeNttPtr_7
+      (eaNat_rip _ (baseNttPtr + 77) 18446744073709532339 (roBase + 736) (by decide))
       (by decide) (by rw [hm6, hm5, hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t8, ht8, hrip8, hm8, hr8, hk8, hz8_7, hz8_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip7) (fetch_windowNttPtr 72) decodeNttPtr_8
-      (eaNat_rip _ (baseNttPtr + 82) 18446744073709531622 (roBase + 24) (by decide))
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip7) (fetch_windowNttPtr 77) decodeNttPtr_8
+      (eaNat_rip _ (baseNttPtr + 87) 18446744073709531617 (roBase + 24) (by decide))
       (by decide) (by rw [hm7, hm6, hm5, hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t9, ht9, hrip9, hm9, hr9, hk9, hz9⟩ :=
-    exec_nop (by decide) (by decide) (rip_norm hrip8) (fetch_windowNttPtr 82) decodeNttPtr_9
+    exec_nop (by decide) (by decide) (rip_norm hrip8) (fetch_windowNttPtr 87) decodeNttPtr_9
   refine ⟨t9, ?_, rip_norm hrip9, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ht0.trans ht1 |>.trans ht2 |>.trans ht3 |>.trans ht4 |>.trans ht5
       |>.trans ht6 |>.trans ht7 |>.trans ht8 |>.trans ht9
@@ -619,14 +625,14 @@ private theorem ntt_pass1_prologue
     rw [hz9 7, hz8_7, hm7, hm6, hm5, hm4, hm3, hm2, hm1, hm0]
     exact rodata_bcast32_zmm32 hro (by decide) ro_z3 j hj
 
-/-! ## Pass-1 loop iteration (layers 0 and 1, 57 steps per iteration, k = 0..3) -/
+/-! ## Pass-1 loop iteration (layers 0 and 1, 50 steps per iteration, k = 0..3) -/
 
 set_option maxHeartbeats 800000 in
 set_option maxRecDepth 4000 in
 private theorem ntt_pass1_iter
     (s0 : State) (Pin Pout k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
     (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 96))
-    (hr0 : s0.regs 0 = BitVec.ofNat 64 (64 * k))
+    (hr0 : s0.regs 0 = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * k))
     (hrdi : s0.regs 7 = BitVec.ofNat 64 Pin)
     (hrsi : s0.regs 6 = BitVec.ofNat 64 Pout)
     (hPin_hi : Pin + 1024 ≤ 2 ^ 47)
@@ -645,346 +651,314 @@ private theorem ntt_pass1_iter
     (hz7 : Zmm32 s0 7 (fun _ => mlDsaZetaStd 3))
     (hIn : ∀ c < 16, k ≤ c % 4 → MemChunk32 s0.mem Pin c (fun j => f (16 * c + j)))
     (hOut : ∀ c < 16, c % 4 < k → MemChunk32 s0.mem Pout c (fun j => fwdL1 f (16 * c + j))) :
-    ∃ s1, ExecTo 57 s0 s1 (nttPass1IterTrace Pin Pout k) ∧
-      s1.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 96 else baseNttPtr + 450) ∧
+    ∃ s1, ExecTo 50 s0 s1 (nttPass1IterTrace Pin Pout k) ∧
+      s1.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 96 else baseNttPtr + 422) ∧
       OutOnlyMod s0.mem s1.mem Pout ∧
-      s1.regs 0 = BitVec.ofNat 64 (64 * (k + 1)) ∧
-      (∀ r, r ≠ 0 → r ≠ 1 → r ≠ 2 → r ≠ 8 → s1.regs r = s0.regs r) ∧
+      s1.regs 0 = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * (k + 1)) ∧
+      (∀ r, r ≠ 0 → s1.regs r = s0.regs r) ∧
       (∀ m < 8, s1.zmm m = s0.zmm m) ∧
       (∀ c < 16, k + 1 ≤ c % 4 → MemChunk32 s1.mem Pin c (fun j => f (16 * c + j))) ∧
       (∀ c < 16, c % 4 < k + 1 → MemChunk32 s1.mem Pout c (fun j => fwdL1 f (16 * c + j))) := by
-  -- 10: load zmm8 from [Pin + 64*k]
+  -- 10-13: load zmm8..zmm11 from [Pin + 64*k + {0, 256, 512, 768}]
   obtain ⟨t10, ht10, hrip10, hm10, hr10, hk10, hz10_8, hz10_ne⟩ :=
-    exec_evex_load64 (by decide) (by decide) hrip (fetch_windowNttPtr 96) decodeNttPtr_10
-      (eaNat_base_idx_scale0 s0 _ 7 0 Pin (64 * k) hrdi hr0 (by omega)) (fun h => by cases h) (by omega)
-      (accessible_sub _ hPin_r (by omega) (by omega))
+    exec_evex_load64 (addrVal := Pin + 64 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 96) decodeNttPtr_10
+      (eaNat_base_idx_neg256 s0 _ 7 0 Pin k 256 hrdi hr0 hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (accessible_sub _ hPin_r (by omega) (by omega))
   have hZ8_0 : Zmm32 t10 8 (fun j => f (16 * k + j)) := by
     rw [Zmm32, hz10_8]; exact zmm32_of_load64 (hIn k (by omega) (by omega))
-  -- 11-12: mov r1, r0; or r1, 512
-  obtain ⟨t11, ht11, hrip11, hm11, hk11, hr11_1, hr11_ne, hz11⟩ :=
-    exec_mov64_rr (by decide) (by decide) (rip_norm hrip10) (fetch_windowNttPtr 103) decodeNttPtr_11
-  obtain ⟨t12, ht12, hrip12, hm12, hk12, hr12_1, hr12_ne, hz12⟩ :=
-    exec_or64_imm (by decide) (by decide) (rip_norm hrip11) (fetch_windowNttPtr 106) decodeNttPtr_12
-  have hr12_1v : t12.regs 1 = BitVec.ofNat 64 (64 * k + 512) := by
-    rw [hr12_1, hr11_1, hr10, hr0]; exact bv64_or_chunk k 512 hk (Or.inr (Or.inl rfl))
-  -- 13: load zmm9 from [Pin + 64*k + 512]
-  obtain ⟨t13, ht13, hrip13, hm13, hr13, hk13, hz13_9, hz13_ne⟩ :=
-    exec_evex_load64 (by decide) (by decide) (rip_norm hrip12) (fetch_windowNttPtr 113) decodeNttPtr_13
-      (eaNat_base_idx_scale0 t12 _ 7 1 Pin (64 * k + 512) (by rw [hr12_ne 7 (by decide), hr11_ne 7 (by decide), hr10, hrdi]) hr12_1v (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm12, hm11, hm10]; exact accessible_sub _ hPin_r (by omega) (by omega))
-  have hZ9_0 : Zmm32 t13 9 (fun j => f (16 * (k + 8) + j)) := by
-    rw [Zmm32, hz13_9, hm12, hm11, hm10]
+  obtain ⟨t11, ht11, hrip11, hm11, hr11, hk11, hz11_9, hz11_ne⟩ :=
+    exec_evex_load64 (addrVal := Pin + 64 * k + 256) (by decide) (by decide) (rip_norm hrip10) (fetch_windowNttPtr 104) decodeNttPtr_11
+      (eaNat_base_idx_neg256 t10 _ 7 0 Pin k 512 (by rw [hr10, hrdi]) (by rw [hr10, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm10]; exact accessible_sub _ hPin_r (by omega) (by omega))
+  have hZ9_0 : Zmm32 t11 9 (fun j => f (16 * (k + 4) + j)) := by
+    rw [Zmm32, hz11_9, hm10]
+    have h := zmm32_of_load64 (hIn (k + 4) (by omega) (by omega))
+    simpa only [show 64 * (k + 4) = 64 * k + 256 by omega, ← Nat.add_assoc] using h
+  obtain ⟨t12, ht12, hrip12, hm12, hr12, hk12, hz12_10, hz12_ne⟩ :=
+    exec_evex_load64 (addrVal := Pin + 64 * k + 512) (by decide) (by decide) (rip_norm hrip11) (fetch_windowNttPtr 112) decodeNttPtr_12
+      (eaNat_base_idx_neg256 t11 _ 7 0 Pin k 768 (by rw [hr11, hr10, hrdi]) (by rw [hr11, hr10, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm11, hm10]; exact accessible_sub _ hPin_r (by omega) (by omega))
+  have hZ10_0 : Zmm32 t12 10 (fun j => f (16 * (k + 8) + j)) := by
+    rw [Zmm32, hz12_10, hm11, hm10]
     have h := zmm32_of_load64 (hIn (k + 8) (by omega) (by omega))
-    simpa only [show 64 * (k + 8) = 64 * k + 512 by omega] using h
-  -- 14-18: qhat5 (zmm9 * zb1 -> zmm10)
+    simpa only [show 64 * (k + 8) = 64 * k + 512 by omega, ← Nat.add_assoc] using h
+  obtain ⟨t13, ht13, hrip13, hm13, hr13, hk13, hz13_11, hz13_ne⟩ :=
+    exec_evex_load64 (addrVal := Pin + 64 * k + 768) (by decide) (by decide) (rip_norm hrip12) (fetch_windowNttPtr 120) decodeNttPtr_13
+      (eaNat_base_idx_neg256 t12 _ 7 0 Pin k 1024 (by rw [hr12, hr11, hr10, hrdi]) (by rw [hr12, hr11, hr10, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm12, hm11, hm10]; exact accessible_sub _ hPin_r (by omega) (by omega))
+  have hZ11_0 : Zmm32 t13 11 (fun j => f (16 * (k + 12) + j)) := by
+    rw [Zmm32, hz13_11, hm12, hm11, hm10]
+    have h := zmm32_of_load64 (hIn (k + 12) (by omega) (by omega))
+    simpa only [show 64 * (k + 12) = 64 * k + 768 by omega, ← Nat.add_assoc] using h
+  have hz13_lt8 : ∀ m < 8, t13.zmm m = s0.zmm m := by
+    intro m hm
+    rw [hz13_ne m (by omega), hz12_ne m (by omega), hz11_ne m (by omega), hz10_ne m (by omega)]
+  have hZ8_at13 : Zmm32 t13 8 (fun j => f (16 * k + j)) :=
+    Zmm32.of_zmm_eq hZ8_0 (by rw [hz13_ne 8 (by decide), hz12_ne 8 (by decide), hz11_ne 8 (by decide)])
+  have hZ9_at13 : Zmm32 t13 9 (fun j => f (16 * (k + 4) + j)) :=
+    Zmm32.of_zmm_eq hZ9_0 (by rw [hz13_ne 9 (by decide), hz12_ne 9 (by decide)])
+  have hZ10_at13 : Zmm32 t13 10 (fun j => f (16 * (k + 8) + j)) :=
+    Zmm32.of_zmm_eq hZ10_0 (hz13_ne 10 (by decide))
+  -- 14-18: qhat5 (zmm10 * zb1 -> zmm12, tmp zmm13)
   obtain ⟨t18, ht18, hrip18, hm18, hr18, hk18, hQ18, hz18_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar 1) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip13)
-      (fetch_windowNttPtr 120) decodeNttPtr_14 (fetch_windowNttPtr 126) decodeNttPtr_15
-      (fetch_windowNttPtr 133) decodeNttPtr_16 (fetch_windowNttPtr 139) decodeNttPtr_17
-      (fetch_windowNttPtr 146) decodeNttPtr_18
+      (fetch_windowNttPtr 128) decodeNttPtr_14 (fetch_windowNttPtr 134) decodeNttPtr_15
+      (fetch_windowNttPtr 141) decodeNttPtr_16 (fetch_windowNttPtr 147) decodeNttPtr_17
+      (fetch_windowNttPtr 154) decodeNttPtr_18
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      hZ9_0 (ZmmEven32.of_zmm_eq hz2 (by rw [hz13_ne 2 (by decide), hz12 2, hz11 2, hz10_ne 2 (by decide)]))
-      (fun _ _ => rfl)
-      (by unfold ZmmHi32Mask; rw [hz13_ne 0 (by decide), hz12 0, hz11 0, hz10_ne 0 (by decide)]; exact hz0)
-  -- 19-21: tail3_rr (zmm9 * z1 + zmm10 * negQ -> zmm9)
+      hZ10_at13 (ZmmEven32.of_zmm_eq hz2 (hz13_lt8 2 (by decide))) (fun _ _ => rfl)
+      (by unfold ZmmHi32Mask; rw [hz13_lt8 0 (by decide)]; exact hz0)
+  -- 19-21: tail3_rr (zmm10 * z1 + zmm12 * negQ -> zmm10)
   obtain ⟨t21, ht21, hrip21, hm21, hr21, hk21, hT21, hz21_ne⟩ :=
     exec_shoup_tail3_rr (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip18)
-      (fetch_windowNttPtr 153) decodeNttPtr_19 (fetch_windowNttPtr 159) decodeNttPtr_20
-      (fetch_windowNttPtr 165) decodeNttPtr_21
+      (fetch_windowNttPtr 161) decodeNttPtr_19 (fetch_windowNttPtr 167) decodeNttPtr_20
+      (fetch_windowNttPtr 173) decodeNttPtr_21
       (Or.inl ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
-      (Zmm32.of_zmm_eq hZ9_0 (hz18_ne 9 (by decide) (by decide) (by decide)))
-      (Zmm32.of_zmm_eq hz3 (by rw [hz18_ne 3 (by decide) (by decide) (by decide), hz13_ne 3 (by decide), hz12 3, hz11 3, hz10_ne 3 (by decide)]))
+      (Zmm32.of_zmm_eq hZ10_at13 (hz18_ne 10 (by decide) (by decide) (by decide)))
+      (Zmm32.of_zmm_eq hz3 (by rw [hz18_ne 3 (by decide) (by decide) (by decide), hz13_lt8 3 (by decide)]))
       hQ18
-      (Zmm32.of_zmm_eq hz1 (by rw [hz18_ne 1 (by decide) (by decide) (by decide), hz13_ne 1 (by decide), hz12 1, hz11 1, hz10_ne 1 (by decide)]))
-  -- 22-23: add zmm10, zmm9, zmm8; sub zmm8, zmm8, zmm9
-  obtain ⟨t22, ht22, hrip22, hm22, hr22, hk22, hz22_10, hz22_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip21) (fetch_windowNttPtr 171) decodeNttPtr_22 rfl
+      (Zmm32.of_zmm_eq hz1 (by rw [hz18_ne 1 (by decide) (by decide) (by decide), hz13_lt8 1 (by decide)]))
+  -- 22-23: add zmm12, zmm10, zmm8; sub zmm8, zmm8, zmm10
+  obtain ⟨t22, ht22, hrip22, hm22, hr22, hk22, hz22_12, hz22_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip21) (fetch_windowNttPtr 179) decodeNttPtr_22 rfl
   obtain ⟨t23, ht23, hrip23, hm23, hr23, hk23, hz23_8, hz23_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip22) (fetch_windowNttPtr 177) decodeNttPtr_23 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip22) (fetch_windowNttPtr 185) decodeNttPtr_23 rfl
   have hZ8_at21 : Zmm32 t21 8 (fun j => f (16 * k + j)) :=
-    Zmm32.of_zmm_eq hZ8_0 (by rw [hz21_ne 8 (by decide) (by decide) (by decide), hz18_ne 8 (by decide) (by decide) (by decide), hz13_ne 8 (by decide), hz12 8, hz11 8])
-  have hL0_k : Zmm32 t23 10 (fun j => fwdL0 f (16 * k + j)) := by
+    Zmm32.of_zmm_eq hZ8_at13 (by rw [hz21_ne 8 (by decide) (by decide) (by decide), hz18_ne 8 (by decide) (by decide) (by decide)])
+  have hL0_k : Zmm32 t23 12 (fun j => fwdL0 f (16 * k + j)) := by
     intro j hj
-    rw [hz23_ne 10 (by decide), hz22_10]
-    have hadd := lane32_add (t21.zmm 10) (t21.zmm 9) (t21.zmm 8) _ _ hT21 hZ8_at21 j hj
+    rw [hz23_ne 12 (by decide), hz22_12]
+    have hadd := lane32_add (t21.zmm 12) (t21.zmm 10) (t21.zmm 8) _ _ hT21 hZ8_at21 j hj
     rw [hadd]; congr 1
     rw [BitVec.add_comm]; unfold fwdL0
     dsimp only; rw [scalarFwdLayer_lo (by omega)]; simp [show 16 * k + j + 128 = 16 * (k + 8) + j by omega, show (16 * k + j) / 256 = 0 by omega]
   have hL0_k8 : Zmm32 t23 8 (fun j => fwdL0 f (16 * (k + 8) + j)) := by
     intro j hj
     rw [hz23_8]
-    have hsub := lane32_sub (t22.zmm 8) (t22.zmm 8) (t22.zmm 9) _ _
+    have hsub := lane32_sub (t22.zmm 8) (t22.zmm 8) (t22.zmm 10) _ _
       (Zmm32.of_zmm_eq hZ8_at21 (hz22_ne 8 (by decide)))
-      (Zmm32.of_zmm_eq hT21 (hz22_ne 9 (by decide))) j hj
+      (Zmm32.of_zmm_eq hT21 (hz22_ne 10 (by decide))) j hj
     rw [hsub]; congr 1; unfold fwdL0
     dsimp only; rw [scalarFwdLayer_hi (by omega)]
     simp [show 16 * (k + 8) + j - 128 = 16 * k + j by omega, show (16 * (k + 8) + j) / 256 = 0 by omega]
-  -- 24-26: mov r2, r0; or r2, 256; load zmm9 from [Pin + 64*k + 256]
-  obtain ⟨t24, ht24, hrip24, hm24, hk24, hr24_2, hr24_ne, hz24⟩ :=
-    exec_mov64_rr (by decide) (by decide) (rip_norm hrip23) (fetch_windowNttPtr 183) decodeNttPtr_24
-  obtain ⟨t25, ht25, hrip25, hm25, hk25, hr25_2, hr25_ne, hz25⟩ :=
-    exec_or64_imm (by decide) (by decide) (rip_norm hrip24) (fetch_windowNttPtr 186) decodeNttPtr_25
-  have hr25_2v : t25.regs 2 = BitVec.ofNat 64 (64 * k + 256) := by
-    rw [hr25_2, hr24_2, hr23, hr22, hr21, hr18, hr13, hr12_ne 0 (by decide), hr11_ne 0 (by decide), hr10, hr0]
-    exact bv64_or_chunk k 256 hk (Or.inl rfl)
-  obtain ⟨t26, ht26, hrip26, hm26, hr26, hk26, hz26_9, hz26_ne⟩ :=
-    exec_evex_load64 (by decide) (by decide) (rip_norm hrip25) (fetch_windowNttPtr 193) decodeNttPtr_26
-      (eaNat_base_idx_scale0 t25 _ 7 2 Pin (64 * k + 256)
-        (by rw [hr25_ne 7 (by decide), hr24_ne 7 (by decide), hr23, hr22, hr21, hr18, hr13, hr12_ne 7 (by decide), hr11_ne 7 (by decide), hr10, hrdi])
-        hr25_2v (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm25, hm24, hm23, hm22, hm21, hm18, hm13, hm12, hm11, hm10]; exact accessible_sub _ hPin_r (by omega) (by omega))
-  have hZ9_1 : Zmm32 t26 9 (fun j => f (16 * (k + 4) + j)) := by
-    rw [Zmm32, hz26_9, hm25, hm24, hm23, hm22, hm21, hm18, hm13, hm12, hm11, hm10]
-    have h := zmm32_of_load64 (hIn (k + 4) (by omega) (by omega))
-    simpa only [show 64 * (k + 4) = 64 * k + 256 by omega] using h
-  -- 27-29: mov r8, r0; or r8, 768; load zmm11 from [Pin + 64*k + 768]
-  obtain ⟨t27, ht27, hrip27, hm27, hk27, hr27_8, hr27_ne, hz27⟩ :=
-    exec_mov64_rr (by decide) (by decide) (rip_norm hrip26) (fetch_windowNttPtr 200) decodeNttPtr_27
-  obtain ⟨t28, ht28, hrip28, hm28, hk28, hr28_8, hr28_ne, hz28⟩ :=
-    exec_or64_imm (by decide) (by decide) (rip_norm hrip27) (fetch_windowNttPtr 203) decodeNttPtr_28
-  have hr28_8v : t28.regs 8 = BitVec.ofNat 64 (64 * k + 768) := by
-    rw [hr28_8, hr27_8, hr26, hr25_ne 0 (by decide), hr24_ne 0 (by decide), hr23, hr22, hr21, hr18, hr13, hr12_ne 0 (by decide), hr11_ne 0 (by decide), hr10, hr0]
-    exact bv64_or_chunk k 768 hk (Or.inr (Or.inr rfl))
-  obtain ⟨t29, ht29, hrip29, hm29, hr29, hk29, hz29_11, hz29_ne⟩ :=
-    exec_evex_load64 (by decide) (by decide) (rip_norm hrip28) (fetch_windowNttPtr 210) decodeNttPtr_29
-      (eaNat_base_idx_scale0 t28 _ 7 8 Pin (64 * k + 768)
-        (by rw [hr28_ne 7 (by decide), hr27_ne 7 (by decide), hr26, hr25_ne 7 (by decide), hr24_ne 7 (by decide), hr23, hr22, hr21, hr18, hr13, hr12_ne 7 (by decide), hr11_ne 7 (by decide), hr10, hrdi])
-        hr28_8v (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm28, hm27, hm26, hm25, hm24, hm23, hm22, hm21, hm18, hm13, hm12, hm11, hm10]; exact accessible_sub _ hPin_r (by omega) (by omega))
-  have hZ11_1 : Zmm32 t29 11 (fun j => f (16 * (k + 12) + j)) := by
-    rw [Zmm32, hz29_11, hm28, hm27, hm26, hm25, hm24, hm23, hm22, hm21, hm18, hm13, hm12, hm11, hm10]
-    have h := zmm32_of_load64 (hIn (k + 12) (by omega) (by omega))
-    simpa only [show 64 * (k + 12) = 64 * k + 768 by omega] using h
-  have hz29_lt8 : ∀ m < 8, t29.zmm m = s0.zmm m := by
+  have hz23_lt8 : ∀ m < 8, t23.zmm m = s0.zmm m := by
     intro m hm
-    rw [hz29_ne m (by omega), hz28 m, hz27 m, hz26_ne m (by omega), hz25 m, hz24 m,
-        hz23_ne m (by omega), hz22_ne m (by omega), hz21_ne m (by omega) (by omega) (by omega),
-        hz18_ne m (by omega) (by omega) (by omega), hz13_ne m (by omega), hz12 m, hz11 m, hz10_ne m (by omega)]
-  -- 30-34: qhat5 (zmm11 * zb1 -> zmm12)
-  obtain ⟨t34, ht34, hrip34, hm34, hr34, hk34, hQ34, hz34_ne⟩ :=
+    rw [hz23_ne m (by omega), hz22_ne m (by omega), hz21_ne m (by omega) (by omega) (by omega),
+        hz18_ne m (by omega) (by omega) (by omega), hz13_lt8 m hm]
+  have hZ11_at23 : Zmm32 t23 11 (fun j => f (16 * (k + 12) + j)) :=
+    Zmm32.of_zmm_eq hZ11_0 (by rw [hz23_ne 11 (by decide), hz22_ne 11 (by decide), hz21_ne 11 (by decide) (by decide) (by decide), hz18_ne 11 (by decide) (by decide) (by decide)])
+  have hZ9_at23 : Zmm32 t23 9 (fun j => f (16 * (k + 4) + j)) :=
+    Zmm32.of_zmm_eq hZ9_at13 (by rw [hz23_ne 9 (by decide), hz22_ne 9 (by decide), hz21_ne 9 (by decide) (by decide) (by decide), hz18_ne 9 (by decide) (by decide) (by decide)])
+  -- 24-28: qhat5 (zmm11 * zb1 -> zmm10, tmp zmm13)
+  obtain ⟨t28, ht28, hrip28, hm28, hr28, hk28, hQ28, hz28_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar 1) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (rip_norm hrip29)
-      (fetch_windowNttPtr 217) decodeNttPtr_30 (fetch_windowNttPtr 223) decodeNttPtr_31
-      (fetch_windowNttPtr 230) decodeNttPtr_32 (fetch_windowNttPtr 236) decodeNttPtr_33
-      (fetch_windowNttPtr 243) decodeNttPtr_34
+      (rip_norm hrip23)
+      (fetch_windowNttPtr 191) decodeNttPtr_24 (fetch_windowNttPtr 197) decodeNttPtr_25
+      (fetch_windowNttPtr 204) decodeNttPtr_26 (fetch_windowNttPtr 210) decodeNttPtr_27
+      (fetch_windowNttPtr 217) decodeNttPtr_28
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      hZ11_1 (ZmmEven32.of_zmm_eq hz2 (hz29_lt8 2 (by decide))) (fun _ _ => rfl)
-      (by unfold ZmmHi32Mask; rw [hz29_lt8 0 (by decide)]; exact hz0)
-  -- 35-37: tail3_rr (zmm11 * z1 + zmm12 * negQ -> zmm11)
-  obtain ⟨t37, ht37, hrip37, hm37, hr37, hk37, hT37, hz37_ne⟩ :=
+      hZ11_at23 (ZmmEven32.of_zmm_eq hz2 (hz23_lt8 2 (by decide))) (fun _ _ => rfl)
+      (by unfold ZmmHi32Mask; rw [hz23_lt8 0 (by decide)]; exact hz0)
+  -- 29-31: tail3_rr (zmm11 * z1 + zmm10 * negQ -> zmm10)
+  obtain ⟨t31, ht31, hrip31, hm31, hr31, hk31, hT31, hz31_ne⟩ :=
     exec_shoup_tail3_rr (by decide) (by decide) (by decide) (by decide)
-      (rip_norm hrip34)
-      (fetch_windowNttPtr 250) decodeNttPtr_35 (fetch_windowNttPtr 256) decodeNttPtr_36
-      (fetch_windowNttPtr 262) decodeNttPtr_37
+      (rip_norm hrip28)
+      (fetch_windowNttPtr 224) decodeNttPtr_29 (fetch_windowNttPtr 230) decodeNttPtr_30
+      (fetch_windowNttPtr 236) decodeNttPtr_31
       (Or.inl ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
-      (Zmm32.of_zmm_eq hZ11_1 (hz34_ne 11 (by decide) (by decide) (by decide)))
-      (Zmm32.of_zmm_eq hz3 (by rw [hz34_ne 3 (by decide) (by decide) (by decide), hz29_lt8 3 (by decide)]))
-      hQ34
-      (Zmm32.of_zmm_eq hz1 (by rw [hz34_ne 1 (by decide) (by decide) (by decide), hz29_lt8 1 (by decide)]))
-  -- 38-39: add zmm12, zmm11, zmm9; sub zmm9, zmm9, zmm11
-  obtain ⟨t38, ht38, hrip38, hm38, hr38, hk38, hz38_12, hz38_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip37) (fetch_windowNttPtr 268) decodeNttPtr_38 rfl
-  obtain ⟨t39, ht39, hrip39, hm39, hr39, hk39, hz39_9, hz39_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip38) (fetch_windowNttPtr 274) decodeNttPtr_39 rfl
-  have hZ9_at37 : Zmm32 t37 9 (fun j => f (16 * (k + 4) + j)) :=
-    Zmm32.of_zmm_eq hZ9_1 (by rw [hz37_ne 9 (by decide) (by decide) (by decide), hz34_ne 9 (by decide) (by decide) (by decide), hz29_ne 9 (by decide), hz28 9, hz27 9])
-  have hL0_k4 : Zmm32 t39 12 (fun j => fwdL0 f (16 * (k + 4) + j)) := by
+      (Zmm32.of_zmm_eq hZ11_at23 (hz28_ne 11 (by decide) (by decide) (by decide)))
+      (Zmm32.of_zmm_eq hz3 (by rw [hz28_ne 3 (by decide) (by decide) (by decide), hz23_lt8 3 (by decide)]))
+      hQ28
+      (Zmm32.of_zmm_eq hz1 (by rw [hz28_ne 1 (by decide) (by decide) (by decide), hz23_lt8 1 (by decide)]))
+  -- 32-33: add zmm11, zmm10, zmm9; sub zmm9, zmm9, zmm10
+  obtain ⟨t32, ht32, hrip32, hm32, hr32, hk32, hz32_11, hz32_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip31) (fetch_windowNttPtr 242) decodeNttPtr_32 rfl
+  obtain ⟨t33, ht33, hrip33, hm33, hr33, hk33, hz33_9, hz33_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip32) (fetch_windowNttPtr 248) decodeNttPtr_33 rfl
+  have hZ9_at31 : Zmm32 t31 9 (fun j => f (16 * (k + 4) + j)) :=
+    Zmm32.of_zmm_eq hZ9_at23 (by rw [hz31_ne 9 (by decide) (by decide) (by decide), hz28_ne 9 (by decide) (by decide) (by decide)])
+  have hL0_k4 : Zmm32 t33 11 (fun j => fwdL0 f (16 * (k + 4) + j)) := by
     intro j hj
-    rw [hz39_ne 12 (by decide), hz38_12]
-    have hadd := lane32_add (t37.zmm 12) (t37.zmm 11) (t37.zmm 9) _ _ hT37 hZ9_at37 j hj
+    rw [hz33_ne 11 (by decide), hz32_11]
+    have hadd := lane32_add (t31.zmm 11) (t31.zmm 10) (t31.zmm 9) _ _ hT31 hZ9_at31 j hj
     rw [hadd]; congr 1
     rw [BitVec.add_comm]; unfold fwdL0
     dsimp only; rw [scalarFwdLayer_lo (by omega)]; simp [show 16 * (k + 4) + j + 128 = 16 * (k + 12) + j by omega, show (16 * (k + 4) + j) / 256 = 0 by omega]
-  have hL0_k12 : Zmm32 t39 9 (fun j => fwdL0 f (16 * (k + 12) + j)) := by
+  have hL0_k12 : Zmm32 t33 9 (fun j => fwdL0 f (16 * (k + 12) + j)) := by
     intro j hj
-    rw [hz39_9]
-    have hsub := lane32_sub (t38.zmm 9) (t38.zmm 9) (t38.zmm 11) _ _
-      (Zmm32.of_zmm_eq hZ9_at37 (hz38_ne 9 (by decide)))
-      (Zmm32.of_zmm_eq hT37 (hz38_ne 11 (by decide))) j hj
+    rw [hz33_9]
+    have hsub := lane32_sub (t32.zmm 9) (t32.zmm 9) (t32.zmm 10) _ _
+      (Zmm32.of_zmm_eq hZ9_at31 (hz32_ne 9 (by decide)))
+      (Zmm32.of_zmm_eq hT31 (hz32_ne 10 (by decide))) j hj
     rw [hsub]; congr 1; unfold fwdL0
     dsimp only; rw [scalarFwdLayer_hi (by omega)]
     simp [show 16 * (k + 12) + j - 128 = 16 * (k + 4) + j by omega, show (16 * (k + 12) + j) / 256 = 0 by omega]
-  have hz39_lt8 : ∀ m < 8, t39.zmm m = s0.zmm m := by
+  have hz33_lt8 : ∀ m < 8, t33.zmm m = s0.zmm m := by
     intro m hm
-    rw [hz39_ne m (by omega), hz38_ne m (by omega), hz37_ne m (by omega) (by omega) (by omega),
-        hz34_ne m (by omega) (by omega) (by omega), hz29_lt8 m hm]
-  -- 40-44: qhat5 (zmm12 * zb2 -> zmm11)
-  obtain ⟨t44, ht44, hrip44, hm44, hr44, hk44, hQ44, hz44_ne⟩ :=
+    rw [hz33_ne m (by omega), hz32_ne m (by omega), hz31_ne m (by omega) (by omega) (by omega),
+        hz28_ne m (by omega) (by omega) (by omega), hz23_lt8 m hm]
+  -- 34-38: qhat5 (zmm11 * zb2 -> zmm10, tmp zmm13)
+  obtain ⟨t38, ht38, hrip38, hm38, hr38, hk38, hQ38, hz38_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar 2) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (rip_norm hrip39)
-      (fetch_windowNttPtr 280) decodeNttPtr_40 (fetch_windowNttPtr 286) decodeNttPtr_41
-      (fetch_windowNttPtr 293) decodeNttPtr_42 (fetch_windowNttPtr 299) decodeNttPtr_43
-      (fetch_windowNttPtr 306) decodeNttPtr_44
+      (rip_norm hrip33)
+      (fetch_windowNttPtr 254) decodeNttPtr_34 (fetch_windowNttPtr 260) decodeNttPtr_35
+      (fetch_windowNttPtr 267) decodeNttPtr_36 (fetch_windowNttPtr 273) decodeNttPtr_37
+      (fetch_windowNttPtr 280) decodeNttPtr_38
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      hL0_k4 (ZmmEven32.of_zmm_eq hz4 (hz39_lt8 4 (by decide))) (fun _ _ => rfl)
-      (by unfold ZmmHi32Mask; rw [hz39_lt8 0 (by decide)]; exact hz0)
-  -- 45-47: tail3_rr (zmm12 * z2 + zmm11 * negQ -> zmm11)
-  obtain ⟨t47, ht47, hrip47, hm47, hr47, hk47, hT47, hz47_ne⟩ :=
+      hL0_k4 (ZmmEven32.of_zmm_eq hz4 (hz33_lt8 4 (by decide))) (fun _ _ => rfl)
+      (by unfold ZmmHi32Mask; rw [hz33_lt8 0 (by decide)]; exact hz0)
+  -- 39-41: tail3_rr (zmm11 * z2 + zmm10 * negQ -> zmm10)
+  obtain ⟨t41, ht41, hrip41, hm41, hr41, hk41, hT41, hz41_ne⟩ :=
     exec_shoup_tail3_rr (by decide) (by decide) (by decide) (by decide)
-      (rip_norm hrip44)
-      (fetch_windowNttPtr 313) decodeNttPtr_45 (fetch_windowNttPtr 319) decodeNttPtr_46
-      (fetch_windowNttPtr 325) decodeNttPtr_47
+      (rip_norm hrip38)
+      (fetch_windowNttPtr 287) decodeNttPtr_39 (fetch_windowNttPtr 293) decodeNttPtr_40
+      (fetch_windowNttPtr 299) decodeNttPtr_41
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
-      (Zmm32.of_zmm_eq hL0_k4 (hz44_ne 12 (by decide) (by decide) (by decide)))
-      (Zmm32.of_zmm_eq hz5 (by rw [hz44_ne 5 (by decide) (by decide) (by decide), hz39_lt8 5 (by decide)]))
-      hQ44
-      (Zmm32.of_zmm_eq hz1 (by rw [hz44_ne 1 (by decide) (by decide) (by decide), hz39_lt8 1 (by decide)]))
-  -- 48-49: add zmm12, zmm11, zmm10; sub zmm10, zmm10, zmm11
-  obtain ⟨t48, ht48, hrip48, hm48, hr48, hk48, hz48_12, hz48_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip47) (fetch_windowNttPtr 331) decodeNttPtr_48 rfl
-  obtain ⟨t49, ht49, hrip49, hm49, hr49, hk49, hz49_10, hz49_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip48) (fetch_windowNttPtr 337) decodeNttPtr_49 rfl
-  have hZ10_at47 : Zmm32 t47 10 (fun j => fwdL0 f (16 * k + j)) :=
-    Zmm32.of_zmm_eq hL0_k (by rw [hz47_ne 10 (by decide) (by decide) (by decide), hz44_ne 10 (by decide) (by decide) (by decide),
-      hz39_ne 10 (by decide), hz38_ne 10 (by decide), hz37_ne 10 (by decide) (by decide) (by decide),
-      hz34_ne 10 (by decide) (by decide) (by decide), hz29_ne 10 (by decide), hz28 10, hz27 10, hz26_ne 10 (by decide), hz25 10, hz24 10])
-  have hL1_k : Zmm32 t49 12 (fun j => fwdL1 f (16 * k + j)) := by
+      (Zmm32.of_zmm_eq hL0_k4 (hz38_ne 11 (by decide) (by decide) (by decide)))
+      (Zmm32.of_zmm_eq hz5 (by rw [hz38_ne 5 (by decide) (by decide) (by decide), hz33_lt8 5 (by decide)]))
+      hQ38
+      (Zmm32.of_zmm_eq hz1 (by rw [hz38_ne 1 (by decide) (by decide) (by decide), hz33_lt8 1 (by decide)]))
+  -- 42-43: add zmm11, zmm10, zmm12; sub zmm10, zmm12, zmm10
+  obtain ⟨t42, ht42, hrip42, hm42, hr42, hk42, hz42_11, hz42_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip41) (fetch_windowNttPtr 305) decodeNttPtr_42 rfl
+  obtain ⟨t43, ht43, hrip43, hm43, hr43, hk43, hz43_10, hz43_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip42) (fetch_windowNttPtr 311) decodeNttPtr_43 rfl
+  have hZ12_at41 : Zmm32 t41 12 (fun j => fwdL0 f (16 * k + j)) :=
+    Zmm32.of_zmm_eq hL0_k (by rw [hz41_ne 12 (by decide) (by decide) (by decide), hz38_ne 12 (by decide) (by decide) (by decide),
+      hz33_ne 12 (by decide), hz32_ne 12 (by decide), hz31_ne 12 (by decide) (by decide) (by decide),
+      hz28_ne 12 (by decide) (by decide) (by decide)])
+  have hL1_k : Zmm32 t43 11 (fun j => fwdL1 f (16 * k + j)) := by
     intro j hj
-    rw [hz49_ne 12 (by decide), hz48_12]
-    have hadd := lane32_add (t47.zmm 12) (t47.zmm 11) (t47.zmm 10) _ _ hT47 hZ10_at47 j hj
+    rw [hz43_ne 11 (by decide), hz42_11]
+    have hadd := lane32_add (t41.zmm 11) (t41.zmm 10) (t41.zmm 12) _ _ hT41 hZ12_at41 j hj
     rw [hadd]; congr 1; rw [BitVec.add_comm]; unfold fwdL1
     dsimp only; rw [scalarFwdLayer_lo (by omega)]; simp [show 16 * k + j + 64 = 16 * (k + 4) + j by omega, show (16 * k + j) / 128 = 0 by omega]
-  have hL1_k4 : Zmm32 t49 10 (fun j => fwdL1 f (16 * (k + 4) + j)) := by
+  have hL1_k4 : Zmm32 t43 10 (fun j => fwdL1 f (16 * (k + 4) + j)) := by
     intro j hj
-    rw [hz49_10]
-    have hsub := lane32_sub (t48.zmm 10) (t48.zmm 10) (t48.zmm 11) _ _
-      (Zmm32.of_zmm_eq hZ10_at47 (hz48_ne 10 (by decide)))
-      (Zmm32.of_zmm_eq hT47 (hz48_ne 11 (by decide))) j hj
+    rw [hz43_10]
+    have hsub := lane32_sub (t42.zmm 10) (t42.zmm 12) (t42.zmm 10) _ _
+      (Zmm32.of_zmm_eq hZ12_at41 (hz42_ne 12 (by decide)))
+      (Zmm32.of_zmm_eq hT41 (hz42_ne 10 (by decide))) j hj
     rw [hsub]; congr 1; unfold fwdL1
     dsimp only; rw [scalarFwdLayer_hi (by omega)]
     simp [show 16 * (k + 4) + j - 64 = 16 * k + j by omega, show (16 * (k + 4) + j) / 128 = 0 by omega]
-  have hz49_lt8 : ∀ m < 8, t49.zmm m = s0.zmm m := by
+  have hz43_lt8 : ∀ m < 8, t43.zmm m = s0.zmm m := by
     intro m hm
-    rw [hz49_ne m (by omega), hz48_ne m (by omega), hz47_ne m (by omega) (by omega) (by omega),
-        hz44_ne m (by omega) (by omega) (by omega), hz39_lt8 m hm]
-  have hZ9_at49 : Zmm32 t49 9 (fun j => fwdL0 f (16 * (k + 12) + j)) :=
-    Zmm32.of_zmm_eq hL0_k12 (by rw [hz49_ne 9 (by decide), hz48_ne 9 (by decide), hz47_ne 9 (by decide) (by decide) (by decide), hz44_ne 9 (by decide) (by decide) (by decide)])
-  -- 50-54: qhat5 (zmm9 * zb3 -> zmm11)
-  obtain ⟨t54, ht54, hrip54, hm54, hr54, hk54, hQ54, hz54_ne⟩ :=
+    rw [hz43_ne m (by omega), hz42_ne m (by omega), hz41_ne m (by omega) (by omega) (by omega),
+        hz38_ne m (by omega) (by omega) (by omega), hz33_lt8 m hm]
+  have hZ9_at43 : Zmm32 t43 9 (fun j => fwdL0 f (16 * (k + 12) + j)) :=
+    Zmm32.of_zmm_eq hL0_k12 (by rw [hz43_ne 9 (by decide), hz42_ne 9 (by decide), hz41_ne 9 (by decide) (by decide) (by decide), hz38_ne 9 (by decide) (by decide) (by decide)])
+  -- 44-48: qhat5 (zmm9 * zb3 -> zmm12, tmp zmm13)
+  obtain ⟨t48, ht48, hrip48, hm48, hr48, hk48, hQ48, hz48_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar 3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (rip_norm hrip49)
-      (fetch_windowNttPtr 343) decodeNttPtr_50 (fetch_windowNttPtr 349) decodeNttPtr_51
-      (fetch_windowNttPtr 356) decodeNttPtr_52 (fetch_windowNttPtr 362) decodeNttPtr_53
-      (fetch_windowNttPtr 369) decodeNttPtr_54
+      (rip_norm hrip43)
+      (fetch_windowNttPtr 317) decodeNttPtr_44 (fetch_windowNttPtr 323) decodeNttPtr_45
+      (fetch_windowNttPtr 330) decodeNttPtr_46 (fetch_windowNttPtr 336) decodeNttPtr_47
+      (fetch_windowNttPtr 343) decodeNttPtr_48
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      hZ9_at49 (ZmmEven32.of_zmm_eq hz6 (hz49_lt8 6 (by decide))) (fun _ _ => rfl)
-      (by unfold ZmmHi32Mask; rw [hz49_lt8 0 (by decide)]; exact hz0)
-  -- 55-57: tail3_rr (zmm9 * z3 + zmm11 * negQ -> zmm9)
-  obtain ⟨t57, ht57, hrip57, hm57, hr57, hk57, hT57, hz57_ne⟩ :=
+      hZ9_at43 (ZmmEven32.of_zmm_eq hz6 (hz43_lt8 6 (by decide))) (fun _ _ => rfl)
+      (by unfold ZmmHi32Mask; rw [hz43_lt8 0 (by decide)]; exact hz0)
+  -- 49-51: tail3_rr (zmm9 * z3 + zmm12 * negQ -> zmm9)
+  obtain ⟨t51, ht51, hrip51, hm51, hr51, hk51, hT51, hz51_ne⟩ :=
     exec_shoup_tail3_rr (by decide) (by decide) (by decide) (by decide)
-      (rip_norm hrip54)
-      (fetch_windowNttPtr 376) decodeNttPtr_55 (fetch_windowNttPtr 382) decodeNttPtr_56
-      (fetch_windowNttPtr 388) decodeNttPtr_57
+      (rip_norm hrip48)
+      (fetch_windowNttPtr 350) decodeNttPtr_49 (fetch_windowNttPtr 356) decodeNttPtr_50
+      (fetch_windowNttPtr 362) decodeNttPtr_51
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
-      (Zmm32.of_zmm_eq hZ9_at49 (hz54_ne 9 (by decide) (by decide) (by decide)))
-      (Zmm32.of_zmm_eq hz7 (by rw [hz54_ne 7 (by decide) (by decide) (by decide), hz49_lt8 7 (by decide)]))
-      hQ54
-      (Zmm32.of_zmm_eq hz1 (by rw [hz54_ne 1 (by decide) (by decide) (by decide), hz49_lt8 1 (by decide)]))
-  -- 58-59: add zmm11, zmm9, zmm8; sub zmm8, zmm8, zmm9
-  obtain ⟨t58, ht58, hrip58, hm58, hr58, hk58, hz58_11, hz58_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip57) (fetch_windowNttPtr 394) decodeNttPtr_58 rfl
-  obtain ⟨t59, ht59, hrip59, hm59, hr59, hk59, hz59_8, hz59_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip58) (fetch_windowNttPtr 400) decodeNttPtr_59 rfl
-  have hZ8_at57 : Zmm32 t57 8 (fun j => fwdL0 f (16 * (k + 8) + j)) :=
-    Zmm32.of_zmm_eq hL0_k8 (by rw [hz57_ne 8 (by decide) (by decide) (by decide), hz54_ne 8 (by decide) (by decide) (by decide),
-      hz49_ne 8 (by decide), hz48_ne 8 (by decide), hz47_ne 8 (by decide) (by decide) (by decide),
-      hz44_ne 8 (by decide) (by decide) (by decide), hz39_ne 8 (by decide), hz38_ne 8 (by decide),
-      hz37_ne 8 (by decide) (by decide) (by decide), hz34_ne 8 (by decide) (by decide) (by decide),
-      hz29_ne 8 (by decide), hz28 8, hz27 8, hz26_ne 8 (by decide), hz25 8, hz24 8])
-  have hL1_k8 : Zmm32 t59 11 (fun j => fwdL1 f (16 * (k + 8) + j)) := by
+      (Zmm32.of_zmm_eq hZ9_at43 (hz48_ne 9 (by decide) (by decide) (by decide)))
+      (Zmm32.of_zmm_eq hz7 (by rw [hz48_ne 7 (by decide) (by decide) (by decide), hz43_lt8 7 (by decide)]))
+      hQ48
+      (Zmm32.of_zmm_eq hz1 (by rw [hz48_ne 1 (by decide) (by decide) (by decide), hz43_lt8 1 (by decide)]))
+  -- 52-53: add zmm12, zmm9, zmm8; sub zmm8, zmm8, zmm9
+  obtain ⟨t52, ht52, hrip52, hm52, hr52, hk52, hz52_12, hz52_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip51) (fetch_windowNttPtr 368) decodeNttPtr_52 rfl
+  obtain ⟨t53, ht53, hrip53, hm53, hr53, hk53, hz53_8, hz53_ne⟩ :=
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip52) (fetch_windowNttPtr 374) decodeNttPtr_53 rfl
+  have hZ8_at51 : Zmm32 t51 8 (fun j => fwdL0 f (16 * (k + 8) + j)) :=
+    Zmm32.of_zmm_eq hL0_k8 (by rw [hz51_ne 8 (by decide) (by decide) (by decide), hz48_ne 8 (by decide) (by decide) (by decide),
+      hz43_ne 8 (by decide), hz42_ne 8 (by decide), hz41_ne 8 (by decide) (by decide) (by decide),
+      hz38_ne 8 (by decide) (by decide) (by decide), hz33_ne 8 (by decide), hz32_ne 8 (by decide),
+      hz31_ne 8 (by decide) (by decide) (by decide), hz28_ne 8 (by decide) (by decide) (by decide)])
+  have hL1_k8 : Zmm32 t53 12 (fun j => fwdL1 f (16 * (k + 8) + j)) := by
     intro j hj
-    rw [hz59_ne 11 (by decide), hz58_11]
-    have hadd := lane32_add (t57.zmm 11) (t57.zmm 9) (t57.zmm 8) _ _ hT57 hZ8_at57 j hj
+    rw [hz53_ne 12 (by decide), hz52_12]
+    have hadd := lane32_add (t51.zmm 12) (t51.zmm 9) (t51.zmm 8) _ _ hT51 hZ8_at51 j hj
     rw [hadd]; congr 1; rw [BitVec.add_comm]; unfold fwdL1
     dsimp only; rw [scalarFwdLayer_lo (by omega)]; simp [show 16 * (k + 8) + j + 64 = 16 * (k + 12) + j by omega, show (16 * (k + 8) + j) / 128 = 1 by omega]
-  have hL1_k12 : Zmm32 t59 8 (fun j => fwdL1 f (16 * (k + 12) + j)) := by
+  have hL1_k12 : Zmm32 t53 8 (fun j => fwdL1 f (16 * (k + 12) + j)) := by
     intro j hj
-    rw [hz59_8]
-    have hsub := lane32_sub (t58.zmm 8) (t58.zmm 8) (t58.zmm 9) _ _
-      (Zmm32.of_zmm_eq hZ8_at57 (hz58_ne 8 (by decide)))
-      (Zmm32.of_zmm_eq hT57 (hz58_ne 9 (by decide))) j hj
+    rw [hz53_8]
+    have hsub := lane32_sub (t52.zmm 8) (t52.zmm 8) (t52.zmm 9) _ _
+      (Zmm32.of_zmm_eq hZ8_at51 (hz52_ne 8 (by decide)))
+      (Zmm32.of_zmm_eq hT51 (hz52_ne 9 (by decide))) j hj
     rw [hsub]; congr 1; unfold fwdL1
     dsimp only; rw [scalarFwdLayer_hi (by omega)]
     simp [show 16 * (k + 12) + j - 64 = 16 * (k + 8) + j by omega, show (16 * (k + 12) + j) / 128 = 1 by omega]
-  have hL1_k_at59 : Zmm32 t59 12 (fun j => fwdL1 f (16 * k + j)) :=
-    Zmm32.of_zmm_eq hL1_k (by rw [hz59_ne 12 (by decide), hz58_ne 12 (by decide), hz57_ne 12 (by decide) (by decide) (by decide), hz54_ne 12 (by decide) (by decide) (by decide)])
-  have hL1_k4_at59 : Zmm32 t59 10 (fun j => fwdL1 f (16 * (k + 4) + j)) :=
-    Zmm32.of_zmm_eq hL1_k4 (by rw [hz59_ne 10 (by decide), hz58_ne 10 (by decide), hz57_ne 10 (by decide) (by decide) (by decide), hz54_ne 10 (by decide) (by decide) (by decide)])
-  have hm59_eq : t59.mem = s0.mem := by
-    rw [hm59, hm58, hm57, hm54, hm49, hm48, hm47, hm44, hm39, hm38, hm37, hm34, hm29, hm28, hm27, hm26, hm25, hm24, hm23, hm22, hm21, hm18, hm13, hm12, hm11, hm10]
-  have hr59_eq : ∀ r, t59.regs r = t28.regs r := fun r => by
-    rw [hr59, hr58, hr57, hr54, hr49, hr48, hr47, hr44, hr39, hr38, hr37, hr34, hr29]
-  have hr59_6 : t59.regs 6 = BitVec.ofNat 64 Pout := by
-    rw [hr59_eq 6, hr28_ne 6 (by decide), hr27_ne 6 (by decide), hr26, hr25_ne 6 (by decide), hr24_ne 6 (by decide), hr23, hr22, hr21, hr18, hr13, hr12_ne 6 (by decide), hr11_ne 6 (by decide), hr10, hrsi]
-  have hr59_0 : t59.regs 0 = BitVec.ofNat 64 (64 * k) := by
-    rw [hr59_eq 0, hr28_ne 0 (by decide), hr27_ne 0 (by decide), hr26, hr25_ne 0 (by decide), hr24_ne 0 (by decide), hr23, hr22, hr21, hr18, hr13, hr12_ne 0 (by decide), hr11_ne 0 (by decide), hr10, hr0]
-  have hr59_1 : t59.regs 1 = BitVec.ofNat 64 (64 * k + 512) := by
-    rw [hr59_eq 1, hr28_ne 1 (by decide), hr27_ne 1 (by decide), hr26, hr25_ne 1 (by decide), hr24_ne 1 (by decide), hr23, hr22, hr21, hr18, hr13, hr12_1v]
-  have hr59_2 : t59.regs 2 = BitVec.ofNat 64 (64 * k + 256) := by
-    rw [hr59_eq 2, hr28_ne 2 (by decide), hr27_ne 2 (by decide), hr26, hr25_2v]
-  have hr59_8 : t59.regs 8 = BitVec.ofNat 64 (64 * k + 768) := by
-    rw [hr59_eq 8, hr28_8v]
-  -- 60-63: stores to Pout + {0, 256, 512, 768} + 64*k
-  obtain ⟨t60, ht60, hrip60, hm60, hr60, hk60, hz60⟩ :=
-    exec_evex_store64 (by decide) (by decide) (rip_norm hrip59) (fetch_windowNttPtr 406) decodeNttPtr_60
-      (eaNat_base_idx_scale0 t59 _ 6 0 Pout (64 * k) hr59_6 hr59_0 (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm59_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm59_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
-  obtain ⟨t61, ht61, hrip61, hm61, hr61, hk61, hz61⟩ :=
-    exec_evex_store64 (by decide) (by decide) (rip_norm hrip60) (fetch_windowNttPtr 413) decodeNttPtr_61
-      (eaNat_base_idx_scale0 t60 _ 6 2 Pout (64 * k + 256) (by rw [hr60, hr59_6]) (by rw [hr60, hr59_2]) (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm60, accessible_writeLE, hm59_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm60, accessible_writeLE, hm59_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
-  obtain ⟨t62, ht62, hrip62, hm62, hr62, hk62, hz62⟩ :=
-    exec_evex_store64 (by decide) (by decide) (rip_norm hrip61) (fetch_windowNttPtr 420) decodeNttPtr_62
-      (eaNat_base_idx_scale0 t61 _ 6 1 Pout (64 * k + 512) (by rw [hr61, hr60, hr59_6]) (by rw [hr61, hr60, hr59_1]) (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm61, accessible_writeLE, hm60, accessible_writeLE, hm59_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm61, accessible_writeLE, hm60, accessible_writeLE, hm59_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
-  obtain ⟨t63, ht63, hrip63, hm63, hr63, hk63, hz63⟩ :=
-    exec_evex_store64 (by decide) (by decide) (rip_norm hrip62) (fetch_windowNttPtr 427) decodeNttPtr_63
-      (eaNat_base_idx_scale0 t62 _ 6 8 Pout (64 * k + 768) (by rw [hr62, hr61, hr60, hr59_6]) (by rw [hr62, hr61, hr60, hr59_8]) (by omega))
-      (fun h => by cases h) (by omega) (by rw [hm62, accessible_writeLE, hm61, accessible_writeLE, hm60, accessible_writeLE, hm59_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm62, accessible_writeLE, hm61, accessible_writeLE, hm60, accessible_writeLE, hm59_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
-  -- 64: add r0, 64
-  obtain ⟨t64, ht64, hrip64, hm64, hk64, hr64_0, hr64_ne, hz64⟩ :=
-    exec_add64_imm (by decide) (by decide) (rip_norm hrip63) (fetch_windowNttPtr 434) decodeNttPtr_64
-  have hr64_0v : t64.regs 0 = BitVec.ofNat 64 (64 * (k + 1)) := by
-    rw [hr64_0, hr63, hr62, hr61, hr60, hr59_0]
-    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-  -- 65-66: cmp r0, 256; jne -354
-  obtain ⟨t66, ht66, hrip66, hm66, hr66, hk66, hz66⟩ :=
-    exec_cmp64_jne (target := baseNttPtr + 96) (by decide) (by decide) (by decide)
-      (rip_norm hrip64) (fetch_windowNttPtr 438) decodeNttPtr_65 (fetch_windowNttPtr 444) decodeNttPtr_66
+  have hL1_k_at53 : Zmm32 t53 11 (fun j => fwdL1 f (16 * k + j)) :=
+    Zmm32.of_zmm_eq hL1_k (by rw [hz53_ne 11 (by decide), hz52_ne 11 (by decide), hz51_ne 11 (by decide) (by decide) (by decide), hz48_ne 11 (by decide) (by decide) (by decide)])
+  have hL1_k4_at53 : Zmm32 t53 10 (fun j => fwdL1 f (16 * (k + 4) + j)) :=
+    Zmm32.of_zmm_eq hL1_k4 (by rw [hz53_ne 10 (by decide), hz52_ne 10 (by decide), hz51_ne 10 (by decide) (by decide) (by decide), hz48_ne 10 (by decide) (by decide) (by decide)])
+  have hm53_eq : t53.mem = s0.mem := by
+    rw [hm53, hm52, hm51, hm48, hm43, hm42, hm41, hm38, hm33, hm32, hm31, hm28, hm23, hm22, hm21, hm18, hm13, hm12, hm11, hm10]
+  have hr53_eq : ∀ r, t53.regs r = s0.regs r := fun r => by
+    rw [hr53, hr52, hr51, hr48, hr43, hr42, hr41, hr38, hr33, hr32, hr31, hr28, hr23, hr22, hr21, hr18, hr13, hr12, hr11, hr10]
+  -- 54-57: stores to Pout + {0, 256, 512, 768} + 64*k
+  obtain ⟨t54, ht54, hrip54, hm54, hr54, hk54, hz54⟩ :=
+    exec_evex_store64 (addrVal := Pout + 64 * k) (by decide) (by decide) (rip_norm hrip53) (fetch_windowNttPtr 380) decodeNttPtr_54
+      (eaNat_base_idx_neg256 t53 _ 6 0 Pout k 256 (by rw [hr53_eq 6, hrsi]) (by rw [hr53_eq 0, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm53_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm53_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
+  obtain ⟨t55, ht55, hrip55, hm55, hr55, hk55, hz55⟩ :=
+    exec_evex_store64 (addrVal := Pout + 64 * k + 256) (by decide) (by decide) (rip_norm hrip54) (fetch_windowNttPtr 388) decodeNttPtr_55
+      (eaNat_base_idx_neg256 t54 _ 6 0 Pout k 512 (by rw [hr54, hr53_eq 6, hrsi]) (by rw [hr54, hr53_eq 0, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm54, accessible_writeLE, hm53_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm54, accessible_writeLE, hm53_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
+  obtain ⟨t56, ht56, hrip56, hm56, hr56, hk56, hz56⟩ :=
+    exec_evex_store64 (addrVal := Pout + 64 * k + 512) (by decide) (by decide) (rip_norm hrip55) (fetch_windowNttPtr 396) decodeNttPtr_56
+      (eaNat_base_idx_neg256 t55 _ 6 0 Pout k 768 (by rw [hr55, hr54, hr53_eq 6, hrsi]) (by rw [hr55, hr54, hr53_eq 0, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm55, accessible_writeLE, hm54, accessible_writeLE, hm53_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm55, accessible_writeLE, hm54, accessible_writeLE, hm53_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
+  obtain ⟨t57, ht57, hrip57, hm57, hr57, hk57, hz57⟩ :=
+    exec_evex_store64 (addrVal := Pout + 64 * k + 768) (by decide) (by decide) (rip_norm hrip56) (fetch_windowNttPtr 404) decodeNttPtr_57
+      (eaNat_base_idx_neg256 t56 _ 6 0 Pout k 1024 (by rw [hr56, hr55, hr54, hr53_eq 6, hrsi]) (by rw [hr56, hr55, hr54, hr53_eq 0, hr0]) hk (by decide) (by omega) |>.trans (by omega))
+      (fun h => by cases h) (by omega) (by rw [hm56, accessible_writeLE, hm55, accessible_writeLE, hm54, accessible_writeLE, hm53_eq]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm56, accessible_writeLE, hm55, accessible_writeLE, hm54, accessible_writeLE, hm53_eq]; exact accessible_sub _ hPout_w (by omega) (by omega))
+  -- 58-59: add r0, 64; jne baseNttPtr + 96
+  obtain ⟨t59, ht59, hrip59, hm59, hr59_0, hr59_ne, hk59, hz59⟩ :=
+    exec_add64_jne (target := baseNttPtr + 96) (by decide) (by decide) (by decide)
+      (rip_norm hrip57) (fetch_windowNttPtr 412) decodeNttPtr_58 (fetch_windowNttPtr 416) decodeNttPtr_59
       (by decide)
-  have hrip66_eq : t66.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 96 else baseNttPtr + 450) := by
-    rw [hrip66, hr64_0v]
+  have hr57_0 : t57.regs 0 = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * k) := by
+    rw [hr57, hr56, hr55, hr54, hr53_eq 0, hr0]
+  have hr59_0v : t59.regs 0 = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * (k + 1)) := by
+    rw [hr59_0, hr57_0]
     have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl <;> decide
-  have hm66_eq : t66.mem = (((s0.mem.writeLE (Pout + 64 * k) 64 (t59.zmm 12)).writeLE (Pout + 64 * (k + 4)) 64 (t59.zmm 10)).writeLE (Pout + 64 * (k + 8)) 64 (t59.zmm 11)).writeLE (Pout + 64 * (k + 12)) 64 (t59.zmm 8) := by
-    rw [hm66, hm64, hm63, hm62, hm61, hm60, hm59_eq, hz62 8, hz61 8, hz60 8, hz61 11, hz60 11, hz60 10]
+  have hrip59_eq : t59.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 96 else baseNttPtr + 422) := by
+    rw [hrip59, hr57_0]
+    have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+    rcases this with rfl | rfl | rfl | rfl <;> decide
+  have hm59_eq : t59.mem = (((s0.mem.writeLE (Pout + 64 * k) 64 (t53.zmm 11)).writeLE (Pout + 64 * (k + 4)) 64 (t53.zmm 10)).writeLE (Pout + 64 * (k + 8)) 64 (t53.zmm 12)).writeLE (Pout + 64 * (k + 12)) 64 (t53.zmm 8) := by
+    rw [hm59, hm57, hm56, hm55, hm54, hm53_eq, hz56 8, hz55 8, hz54 8, hz55 12, hz54 12, hz54 10]
     simp only [show 64 * (k + 4) = 64 * k + 256 by omega, show 64 * (k + 8) = 64 * k + 512 by omega,
                show 64 * (k + 12) = 64 * k + 768 by omega, Nat.add_assoc]
-  refine ⟨t66, ?_, hrip66_eq, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨t59, ?_, hrip59_eq, ?_, hr59_0v, ?_, ?_, ?_, ?_⟩
   · simpa only [nttPass1IterTrace, List.cons_append, List.nil_append, List.append_assoc, Nat.add_assoc] using ht10.trans ht11 |>.trans ht12 |>.trans ht13 |>.trans ht18 |>.trans ht21
-      |>.trans ht22 |>.trans ht23 |>.trans ht24 |>.trans ht25 |>.trans ht26 |>.trans ht27
-      |>.trans ht28 |>.trans ht29 |>.trans ht34 |>.trans ht37 |>.trans ht38 |>.trans ht39
-      |>.trans ht44 |>.trans ht47 |>.trans ht48 |>.trans ht49 |>.trans ht54 |>.trans ht57
-      |>.trans ht58 |>.trans ht59 |>.trans ht60 |>.trans ht61 |>.trans ht62 |>.trans ht63
-      |>.trans ht64 |>.trans ht66
-  · rw [hm66_eq]
+      |>.trans ht22 |>.trans ht23 |>.trans ht28 |>.trans ht31 |>.trans ht32 |>.trans ht33
+      |>.trans ht38 |>.trans ht41 |>.trans ht42 |>.trans ht43 |>.trans ht48 |>.trans ht51
+      |>.trans ht52 |>.trans ht53 |>.trans ht54 |>.trans ht55 |>.trans ht56 |>.trans ht57
+      |>.trans ht59
+  · rw [hm59_eq]
     exact (((OutOnlyMod.refl s0.mem Pout).of_write64 (by omega)).of_write64 (by omega)).of_write64 (by omega) |>.of_write64 (by omega)
-  · rw [hr66]; exact hr64_0v
-  · intro r h0 h1 h2 h8
-    rw [hr66, hr64_ne r h0, hr63, hr62, hr61, hr60, hr59_eq r,
-        hr28_ne r h8, hr27_ne r h8, hr26, hr25_ne r h2, hr24_ne r h2,
-        hr23, hr22, hr21, hr18, hr13, hr12_ne r h1, hr11_ne r h1, hr10]
+  · intro r h0
+    rw [hr59_ne r h0, hr57, hr56, hr55, hr54, hr53_eq r]
   · intro m hm
-    rw [hz66 m, hz64 m, hz63 m, hz62 m, hz61 m, hz60 m, hz59_ne m (by omega), hz58_ne m (by omega),
-        hz57_ne m (by omega) (by omega) (by omega), hz54_ne m (by omega) (by omega) (by omega), hz49_lt8 m hm]
+    rw [hz59 m, hz57 m, hz56 m, hz55 m, hz54 m, hz53_ne m (by omega), hz52_ne m (by omega),
+        hz51_ne m (by omega) (by omega) (by omega), hz48_ne m (by omega) (by omega) (by omega), hz43_lt8 m hm]
   · intro c hc hcm
-    rw [hm66_eq]
+    rw [hm59_eq]
     have hne : ∀ c' < 16, c' % 4 = k → Pin + 64 * c + 64 ≤ Pout + 64 * c' ∨ Pout + 64 * c' + 64 ≤ Pin + 64 * c := by
       intro c' hc' hcm'
       rcases hdisj with rfl | hlt | hgt
@@ -997,17 +971,17 @@ private theorem ntt_pass1_iter
         (memChunk32_of_write_disjoint (hne (k + 4) (by omega) (by omega))
           (memChunk32_of_write_disjoint (hne k (by omega) (by omega)) (hIn c hc (by omega)))))
   · intro c hc hcm
-    rw [hm66_eq]
+    rw [hm59_eq]
     by_cases hck : c % 4 = k
     · have hcases : c = k ∨ c = k + 4 ∨ c = k + 8 ∨ c = k + 12 := by omega
       rcases hcases with rfl | rfl | rfl | rfl
       · exact memChunk32_of_write_disjoint (by omega)
           (memChunk32_of_write_disjoint (by omega)
             (memChunk32_of_write_disjoint (by omega)
-              (memChunk32_of_write64_zmm hL1_k_at59)))
+              (memChunk32_of_write64_zmm hL1_k_at53)))
       · exact memChunk32_of_write_disjoint (by omega)
           (memChunk32_of_write_disjoint (by omega)
-            (memChunk32_of_write64_zmm hL1_k4_at59))
+            (memChunk32_of_write64_zmm hL1_k4_at53))
       · exact memChunk32_of_write_disjoint (by omega)
           (memChunk32_of_write64_zmm hL1_k8)
       · exact memChunk32_of_write64_zmm hL1_k12
@@ -1020,7 +994,7 @@ private theorem ntt_pass1_iter
 private theorem ntt_pass1_loop
     (s0 : State) (Pin Pout : Nat) (f : Nat → BitVec 32)
     (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 96))
-    (hr0 : s0.regs 0 = BitVec.ofNat 64 0)
+    (hr0 : s0.regs 0 = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * 0))
     (hrdi : s0.regs 7 = BitVec.ofNat 64 Pin)
     (hrsi : s0.regs 6 = BitVec.ofNat 64 Pout)
     (hPin_hi : Pin + 1024 ≤ 2 ^ 47)
@@ -1038,12 +1012,12 @@ private theorem ntt_pass1_loop
     (hz6 : ZmmEven32 s0 6 (fun _ => mlDsaZetaBar 3))
     (hz7 : Zmm32 s0 7 (fun _ => mlDsaZetaStd 3))
     (hArr : MemArray32 s0.mem Pin f) :
-    ∃ s1, ExecTo 228 s0 s1
+    ∃ s1, ExecTo 200 s0 s1
       (nttPass1IterTrace Pin Pout 0 ++ nttPass1IterTrace Pin Pout 1 ++
        nttPass1IterTrace Pin Pout 2 ++ nttPass1IterTrace Pin Pout 3) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 450) ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 422) ∧
       OutOnlyMod s0.mem s1.mem Pout ∧
-      (∀ r, r ≠ 0 → r ≠ 1 → r ≠ 2 → r ≠ 8 → s1.regs r = s0.regs r) ∧
+      (∀ r, r ≠ 0 → s1.regs r = s0.regs r) ∧
       ZmmHi32Mask s1 0 ∧
       Zmm32 s1 1 (fun _ => negQ32) ∧
       MemArray32 s1.mem Pout (fwdL1 f) := by
@@ -1052,8 +1026,8 @@ private theorem ntt_pass1_loop
       hz0 hz1 hz2 hz3 hz4 hz5 hz6 hz7 (fun c hc _ => hArr c hc) (fun c _ h => by omega)
   obtain ⟨s2, ht2, hrip2, hm2, hr2_0, hr2_ne, hz2_lt8, hIn2, hOut2⟩ :=
     ntt_pass1_iter s1 Pin Pout 1 f (by decide) (by simpa using hrip1) hr1_0
-      (by rw [hr1_ne 7 (by decide) (by decide) (by decide) (by decide), hrdi])
-      (by rw [hr1_ne 6 (by decide) (by decide) (by decide) (by decide), hrsi])
+      (by rw [hr1_ne 7 (by decide), hrdi])
+      (by rw [hr1_ne 6 (by decide), hrsi])
       hPin_hi hPout_hi (by rw [hm1.1]; exact hPin_r) (by rw [hm1.1]; exact hPout_r) (by rw [hm1.1]; exact hPout_w) hdisj
       (by unfold ZmmHi32Mask; rw [hz1_lt8 0 (by decide)]; exact hz0)
       (Zmm32.of_zmm_eq hz1 (hz1_lt8 1 (by decide)))
@@ -1066,8 +1040,8 @@ private theorem ntt_pass1_loop
       hIn1 hOut1
   obtain ⟨s3, ht3, hrip3, hm3, hr3_0, hr3_ne, hz3_lt8, hIn3, hOut3⟩ :=
     ntt_pass1_iter s2 Pin Pout 2 f (by decide) (by simpa using hrip2) hr2_0
-      (by rw [hr2_ne 7 (by decide) (by decide) (by decide) (by decide), hr1_ne 7 (by decide) (by decide) (by decide) (by decide), hrdi])
-      (by rw [hr2_ne 6 (by decide) (by decide) (by decide) (by decide), hr1_ne 6 (by decide) (by decide) (by decide) (by decide), hrsi])
+      (by rw [hr2_ne 7 (by decide), hr1_ne 7 (by decide), hrdi])
+      (by rw [hr2_ne 6 (by decide), hr1_ne 6 (by decide), hrsi])
       hPin_hi hPout_hi (by rw [hm2.1, hm1.1]; exact hPin_r) (by rw [hm2.1, hm1.1]; exact hPout_r) (by rw [hm2.1, hm1.1]; exact hPout_w) hdisj
       (by unfold ZmmHi32Mask; rw [hz2_lt8 0 (by decide), hz1_lt8 0 (by decide)]; exact hz0)
       (Zmm32.of_zmm_eq hz1 (by rw [hz2_lt8 1 (by decide), hz1_lt8 1 (by decide)]))
@@ -1080,8 +1054,8 @@ private theorem ntt_pass1_loop
       hIn2 hOut2
   obtain ⟨s4, ht4, hrip4, hm4, hr4_0, hr4_ne, hz4_lt8, _, hOut4⟩ :=
     ntt_pass1_iter s3 Pin Pout 3 f (by decide) (by simpa using hrip3) hr3_0
-      (by rw [hr3_ne 7 (by decide) (by decide) (by decide) (by decide), hr2_ne 7 (by decide) (by decide) (by decide) (by decide), hr1_ne 7 (by decide) (by decide) (by decide) (by decide), hrdi])
-      (by rw [hr3_ne 6 (by decide) (by decide) (by decide) (by decide), hr2_ne 6 (by decide) (by decide) (by decide) (by decide), hr1_ne 6 (by decide) (by decide) (by decide) (by decide), hrsi])
+      (by rw [hr3_ne 7 (by decide), hr2_ne 7 (by decide), hr1_ne 7 (by decide), hrdi])
+      (by rw [hr3_ne 6 (by decide), hr2_ne 6 (by decide), hr1_ne 6 (by decide), hrsi])
       hPin_hi hPout_hi (by rw [hm3.1, hm2.1, hm1.1]; exact hPin_r) (by rw [hm3.1, hm2.1, hm1.1]; exact hPout_r) (by rw [hm3.1, hm2.1, hm1.1]; exact hPout_w) hdisj
       (by unfold ZmmHi32Mask; rw [hz3_lt8 0 (by decide), hz2_lt8 0 (by decide), hz1_lt8 0 (by decide)]; exact hz0)
       (Zmm32.of_zmm_eq hz1 (by rw [hz3_lt8 1 (by decide), hz2_lt8 1 (by decide), hz1_lt8 1 (by decide)]))
@@ -1094,22 +1068,22 @@ private theorem ntt_pass1_loop
       hIn3 hOut3
   refine ⟨s4, ?_, by simpa using hrip4, hm1.trans hm2 |>.trans hm3 |>.trans hm4, ?_, ?_, ?_, ?_⟩
   · simpa only [List.append_assoc] using ht1.trans ht2 |>.trans ht3 |>.trans ht4
-  · intro r h0 h1 h2 h8
-    rw [hr4_ne r h0 h1 h2 h8, hr3_ne r h0 h1 h2 h8, hr2_ne r h0 h1 h2 h8, hr1_ne r h0 h1 h2 h8]
+  · intro r h0
+    rw [hr4_ne r h0, hr3_ne r h0, hr2_ne r h0, hr1_ne r h0]
   · unfold ZmmHi32Mask; rw [hz4_lt8 0 (by decide), hz3_lt8 0 (by decide), hz2_lt8 0 (by decide), hz1_lt8 0 (by decide)]; exact hz0
   · exact Zmm32.of_zmm_eq hz1 (by rw [hz4_lt8 1 (by decide), hz3_lt8 1 (by decide), hz2_lt8 1 (by decide), hz1_lt8 1 (by decide)])
   · intro c hc; exact hOut4 c hc (by omega)
 
-/-! ## Pass-2 prologue (8 steps: baseNttPtr + 450 -> baseNttPtr + 512) -/
+/-! ## Pass-2 prologue (8 steps: baseNttPtr + 422 -> baseNttPtr + 480) -/
 
 private theorem ntt_pass2_prologue
     (s0 : State)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 450))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 422))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
     (hz1 : Zmm32 s0 1 (fun _ => negQ32)) :
     ∃ s1, ExecTo 8 s0 s1 nttPass2PrologueTrace ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 512) ∧ s1.mem = s0.mem ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 480) ∧ s1.mem = s0.mem ∧
       s1.regs 0 = BitVec.ofNat 64 0 ∧ s1.regs 1 = BitVec.ofNat 64 0 ∧
       (∀ r, r ≠ 0 → r ≠ 1 → s1.regs r = s0.regs r) ∧
       ZmmHi32Mask s1 0 ∧
@@ -1119,46 +1093,46 @@ private theorem ntt_pass2_prologue
       Zmm32 s1 4 (fun _ => half23) ∧
       s1.zmm 5 = 0 ∧
       Zmm32 s1 6 (fun _ => posQ32) := by
-  obtain ⟨t67, ht67, hrip67, hm67, hk67, hr67_0, hr67_ne, hz67⟩ :=
-    exec_xor32_self (by decide) (by decide) hrip (fetch_windowNttPtr 450) decodeNttPtr_67
-  obtain ⟨t68, ht68, hrip68, hm68, hr68, hk68, hz68_2, hz68_ne⟩ :=
-    exec_evex_load64 (by decide) (by decide) (rip_norm hrip67) (fetch_windowNttPtr 452) decodeNttPtr_68
-      (eaNat_rip _ (baseNttPtr + 462) 18446744073709531730 (roBase + 512) (by decide))
-      (fun _ => by decide) (by decide) (by rw [hm67]; exact hro.accessible (by decide))
-  obtain ⟨t69, ht69, hrip69, hm69, hr69, hk69, hz69_3, hz69_ne⟩ :=
-    exec_evex_load64 (by decide) (by decide) (rip_norm hrip68) (fetch_windowNttPtr 462) decodeNttPtr_69
-      (eaNat_rip _ (baseNttPtr + 472) 18446744073709531784 (roBase + 576) (by decide))
-      (fun _ => by decide) (by decide) (by rw [hm68, hm67]; exact hro.accessible (by decide))
-  obtain ⟨t70, ht70, hrip70, hm70, hr70, hk70, hz70_4, hz70_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip69) (fetch_windowNttPtr 472) decodeNttPtr_70
-      (eaNat_rip _ (baseNttPtr + 482) 18446744073709531206 (roBase + 8) (by decide))
-      (by decide) (by rw [hm69, hm68, hm67]; exact hro.accessible (by decide))
-  obtain ⟨t71, ht71, hrip71, hm71, hr71, hk71, hz71_5, hz71_ne⟩ :=
-    exec_vpxor_zero (by decide) (by decide) (rip_norm hrip70) (fetch_windowNttPtr 482) decodeNttPtr_71
-  obtain ⟨t72, ht72, hrip72, hm72, hr72, hk72, hz72_6, hz72_ne⟩ :=
-    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip71) (fetch_windowNttPtr 486) decodeNttPtr_72
-      (eaNat_rip _ (baseNttPtr + 496) 18446744073709531264 (roBase + 80) (by decide))
-      (by decide) (by rw [hm71, hm70, hm69, hm68, hm67]; exact hro.accessible (by decide))
-  obtain ⟨t73, ht73, hrip73, hm73, hk73, hr73_1, hr73_ne, hz73⟩ :=
-    exec_xor32_self (by decide) (by decide) (rip_norm hrip72) (fetch_windowNttPtr 496) decodeNttPtr_73
-  obtain ⟨t74, ht74, hrip74, hm74, hr74, hk74, hz74⟩ :=
-    exec_nop (by decide) (by decide) (rip_norm hrip73) (fetch_windowNttPtr 498) decodeNttPtr_74
-  refine ⟨t74, ?_, rip_norm hrip74, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact ht67.trans ht68 |>.trans ht69 |>.trans ht70 |>.trans ht71 |>.trans ht72 |>.trans ht73 |>.trans ht74
-  · rw [hm74, hm73, hm72, hm71, hm70, hm69, hm68, hm67]
-  · rw [hr74, hr73_ne 0 (by decide), hr72, hr71, hr70, hr69, hr68]; exact hr67_0
-  · rw [hr74]; exact hr73_1
-  · intro r h0 h1; rw [hr74, hr73_ne r h1, hr72, hr71, hr70, hr69, hr68]; exact hr67_ne r h0
-  · unfold ZmmHi32Mask; rw [hz74 0, hz73 0, hz72_ne 0 (by decide), hz71_ne 0 (by decide), hz70_ne 0 (by decide), hz69_ne 0 (by decide), hz68_ne 0 (by decide), hz67 0]; exact hz0
-  · exact Zmm32.of_zmm_eq hz1 (by rw [hz74 1, hz73 1, hz72_ne 1 (by decide), hz71_ne 1 (by decide), hz70_ne 1 (by decide), hz69_ne 1 (by decide), hz68_ne 1 (by decide), hz67 1])
-  · intro j hj; rw [hz74 2, hz73 2, hz72_ne 2 (by decide), hz71_ne 2 (by decide), hz70_ne 2 (by decide), hz69_ne 2 (by decide), hz68_2, hm67]
+  obtain ⟨t60, ht60, hrip60, hm60, hk60, hr60_0, hr60_ne, hz60⟩ :=
+    exec_xor32_self (by decide) (by decide) hrip (fetch_windowNttPtr 422) decodeNttPtr_60
+  obtain ⟨t61, ht61, hrip61, hm61, hr61, hk61, hz61_2, hz61_ne⟩ :=
+    exec_evex_load64 (by decide) (by decide) (rip_norm hrip60) (fetch_windowNttPtr 424) decodeNttPtr_61
+      (eaNat_rip _ (baseNttPtr + 434) 18446744073709531758 (roBase + 512) (by decide))
+      (fun _ => by decide) (by decide) (by rw [hm60]; exact hro.accessible (by decide))
+  obtain ⟨t62, ht62, hrip62, hm62, hr62, hk62, hz62_3, hz62_ne⟩ :=
+    exec_evex_load64 (by decide) (by decide) (rip_norm hrip61) (fetch_windowNttPtr 434) decodeNttPtr_62
+      (eaNat_rip _ (baseNttPtr + 444) 18446744073709531812 (roBase + 576) (by decide))
+      (fun _ => by decide) (by decide) (by rw [hm61, hm60]; exact hro.accessible (by decide))
+  obtain ⟨t63, ht63, hrip63, hm63, hr63, hk63, hz63_4, hz63_ne⟩ :=
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip62) (fetch_windowNttPtr 444) decodeNttPtr_63
+      (eaNat_rip _ (baseNttPtr + 454) 18446744073709531234 (roBase + 8) (by decide))
+      (by decide) (by rw [hm62, hm61, hm60]; exact hro.accessible (by decide))
+  obtain ⟨t64, ht64, hrip64, hm64, hr64, hk64, hz64_5, hz64_ne⟩ :=
+    exec_vpxor_zero (by decide) (by decide) (rip_norm hrip63) (fetch_windowNttPtr 454) decodeNttPtr_64
+  obtain ⟨t65, ht65, hrip65, hm65, hr65, hk65, hz65_6, hz65_ne⟩ :=
+    exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip64) (fetch_windowNttPtr 458) decodeNttPtr_65
+      (eaNat_rip _ (baseNttPtr + 468) 18446744073709531292 (roBase + 80) (by decide))
+      (by decide) (by rw [hm64, hm63, hm62, hm61, hm60]; exact hro.accessible (by decide))
+  obtain ⟨t66, ht66, hrip66, hm66, hk66, hr66_1, hr66_ne, hz66⟩ :=
+    exec_xor32_self (by decide) (by decide) (rip_norm hrip65) (fetch_windowNttPtr 468) decodeNttPtr_66
+  obtain ⟨t67, ht67, hrip67, hm67, hr67, hk67, hz67⟩ :=
+    exec_nop (by decide) (by decide) (rip_norm hrip66) (fetch_windowNttPtr 470) decodeNttPtr_67
+  refine ⟨t67, ?_, rip_norm hrip67, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact ht60.trans ht61 |>.trans ht62 |>.trans ht63 |>.trans ht64 |>.trans ht65 |>.trans ht66 |>.trans ht67
+  · rw [hm67, hm66, hm65, hm64, hm63, hm62, hm61, hm60]
+  · rw [hr67, hr66_ne 0 (by decide), hr65, hr64, hr63, hr62, hr61]; exact hr60_0
+  · rw [hr67]; exact hr66_1
+  · intro r h0 h1; rw [hr67, hr66_ne r h1, hr65, hr64, hr63, hr62, hr61]; exact hr60_ne r h0
+  · unfold ZmmHi32Mask; rw [hz67 0, hz66 0, hz65_ne 0 (by decide), hz64_ne 0 (by decide), hz63_ne 0 (by decide), hz62_ne 0 (by decide), hz61_ne 0 (by decide), hz60 0]; exact hz0
+  · exact Zmm32.of_zmm_eq hz1 (by rw [hz67 1, hz66 1, hz65_ne 1 (by decide), hz64_ne 1 (by decide), hz63_ne 1 (by decide), hz62_ne 1 (by decide), hz61_ne 1 (by decide), hz60 1])
+  · intro j hj; rw [hz67 2, hz66 2, hz65_ne 2 (by decide), hz64_ne 2 (by decide), hz63_ne 2 (by decide), hz62_ne 2 (by decide), hz61_2, hm60]
     exact rodata_load64_zmm32 hro (by decide) ro_fwdPermt2dLo j hj
-  · intro j hj; rw [hz74 3, hz73 3, hz72_ne 3 (by decide), hz71_ne 3 (by decide), hz70_ne 3 (by decide), hz69_3, hm68, hm67]
+  · intro j hj; rw [hz67 3, hz66 3, hz65_ne 3 (by decide), hz64_ne 3 (by decide), hz63_ne 3 (by decide), hz62_3, hm61, hm60]
     exact rodata_load64_zmm32 hro (by decide) ro_fwdPermt2dHi j hj
-  · intro j hj; rw [hz74 4, hz73 4, hz72_ne 4 (by decide), hz71_ne 4 (by decide), hz70_4, hm69, hm68, hm67]
+  · intro j hj; rw [hz67 4, hz66 4, hz65_ne 4 (by decide), hz64_ne 4 (by decide), hz63_4, hm62, hm61, hm60]
     exact rodata_bcast32_zmm32 hro (by decide) ro_half23 j hj
-  · rw [hz74 5, hz73 5, hz72_ne 5 (by decide), hz71_5]
-  · intro j hj; rw [hz74 6, hz73 6, hz72_6, hm71, hm70, hm69, hm68, hm67]
+  · rw [hz67 5, hz66 5, hz65_ne 5 (by decide), hz64_5]
+  · intro j hj; rw [hz67 6, hz66 6, hz65_6, hm64, hm63, hm62, hm61, hm60]
     exact rodata_bcast32_zmm32 hro (by decide) ro_posQ32 j hj
 
 /-! ## Pass-2 loop sub-blocks (layers 2–7 + reduce + canonical, 200 steps/iter, k = 0..3) -/
@@ -1167,7 +1141,7 @@ set_option maxHeartbeats 800000 in
 set_option maxRecDepth 4000 in
 private theorem ntt_pass2_l2_l3a
     (s0 : State) (Pout k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 512))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 480))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 (4 * k))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hrsi : s0.regs 6 = BitVec.ofNat 64 Pout)
@@ -1178,7 +1152,7 @@ private theorem ntt_pass2_l2_l3a
     (hz1 : Zmm32 s0 1 (fun _ => negQ32))
     (hArr : ∀ c < 4, MemChunk32 s0.mem Pout (4 * k + c) (fun j => fwdL1 f (16 * (4 * k + c) + j))) :
     ∃ s1, ExecTo 37 s0 s1 (nttPass2L2L3aTrace Pout k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 768) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 736) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m < 7, s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 10 (fun j => fwdL3 f (64 * k + j)) ∧
       Zmm32 s1 8  (fun j => fwdL3 f (64 * k + 16 + j)) ∧
@@ -1186,30 +1160,30 @@ private theorem ntt_pass2_l2_l3a
       Zmm32 s1 9  (fun j => fwdL2 f (64 * k + 48 + j)) := by
   -- 75-77: load zmm7, zmm8, zmm9 from Pout + 256*k + {0, 64, 128}
   obtain ⟨t75, ht75, hrip75, hm75, hr75, hk75, hz75_7, hz75_ne⟩ :=
-    exec_evex_load64 (addrVal := Pout + 256 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 512) decodeNttPtr_75
+    exec_evex_load64 (addrVal := Pout + 256 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 480) decodeNttPtr_68
       (eaNat_base_idx_scale1_disp s0 _ 6 1 Pout (128 * k) 0 hrsi hr1 (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (accessible_sub _ hPout_r (by omega) (by omega))
   obtain ⟨t76, ht76, hrip76, hm76, hr76, hk76, hz76_8, hz76_ne⟩ :=
-    exec_evex_load64 (addrVal := Pout + 256 * k + 64) (by decide) (by decide) (rip_norm hrip75) (fetch_windowNttPtr 519) decodeNttPtr_76
+    exec_evex_load64 (addrVal := Pout + 256 * k + 64) (by decide) (by decide) (rip_norm hrip75) (fetch_windowNttPtr 487) decodeNttPtr_69
       (eaNat_base_idx_scale1_disp t75 _ 6 1 Pout (128 * k) 64 (by rw [hr75, hrsi]) (by rw [hr75, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm75]; exact accessible_sub _ hPout_r (by omega) (by omega))
   obtain ⟨t77, ht77, hrip77, hm77, hr77, hk77, hz77_9, hz77_ne⟩ :=
-    exec_evex_load64 (addrVal := Pout + 256 * k + 128) (by decide) (by decide) (rip_norm hrip76) (fetch_windowNttPtr 527) decodeNttPtr_77
+    exec_evex_load64 (addrVal := Pout + 256 * k + 128) (by decide) (by decide) (rip_norm hrip76) (fetch_windowNttPtr 495) decodeNttPtr_70
       (eaNat_base_idx_scale1_disp t76 _ 6 1 Pout (128 * k) 128 (by rw [hr76, hr75, hrsi]) (by rw [hr76, hr75, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm76, hm75]; exact accessible_sub _ hPout_r (by omega) (by omega))
   -- 78: bcast32 zmm10 from [r0 + 2098408] = roBase + 872 + 4*k
   obtain ⟨t78, ht78, hrip78, hm78, hr78, hk78, hz78_10, hz78_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 872 + 4 * k) (by decide) (by decide) (rip_norm hrip77) (fetch_windowNttPtr 535) decodeNttPtr_78
+    exec_evex_bcast_mem (addrVal := roBase + 872 + 4 * k) (by decide) (by decide) (rip_norm hrip77) (fetch_windowNttPtr 503) decodeNttPtr_71
       (eaNat_base_disp t77 _ 0 (4 * k) 2098408 (by rw [hr77, hr76, hr75, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) (by rw [hm77, hm76, hm75]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   -- 79: load zmm11 from Pout + 256*k + 192
   obtain ⟨t79, ht79, hrip79, hm79, hr79, hk79, hz79_11, hz79_ne⟩ :=
-    exec_evex_load64 (addrVal := Pout + 256 * k + 192) (by decide) (by decide) (rip_norm hrip78) (fetch_windowNttPtr 545) decodeNttPtr_79
+    exec_evex_load64 (addrVal := Pout + 256 * k + 192) (by decide) (by decide) (rip_norm hrip78) (fetch_windowNttPtr 513) decodeNttPtr_72
       (eaNat_base_idx_scale1_disp t78 _ 6 1 Pout (128 * k) 192 (by rw [hr78, hr77, hr76, hr75, hrsi]) (by rw [hr78, hr77, hr76, hr75, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm78, hm77, hm76, hm75]; exact accessible_sub _ hPout_r (by omega) (by omega))
   -- 80: bcast32 zmm12 from [r0 + 2099432] = roBase + 1896 + 4*k
   obtain ⟨t80, ht80, hrip80, hm80, hr80, hk80, hz80_12, hz80_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 1896 + 4 * k) (by decide) (by decide) (rip_norm hrip79) (fetch_windowNttPtr 553) decodeNttPtr_80
+    exec_evex_bcast_mem (addrVal := roBase + 1896 + 4 * k) (by decide) (by decide) (rip_norm hrip79) (fetch_windowNttPtr 521) decodeNttPtr_73
       (eaNat_base_disp t79 _ 0 (4 * k) 2099432 (by rw [hr79, hr78, hr77, hr76, hr75, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) (by rw [hm79, hm78, hm77, hm76, hm75]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hm80_eq : t80.mem = s0.mem := by rw [hm80, hm79, hm78, hm77, hm76, hm75]
@@ -1242,9 +1216,9 @@ private theorem ntt_pass2_l2_l3a
   obtain ⟨t85, ht85, hrip85, hm85, hr85, hk85, hQ85, hz85_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar (4 + k)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip80)
-      (fetch_windowNttPtr 563) decodeNttPtr_81 (fetch_windowNttPtr 569) decodeNttPtr_82
-      (fetch_windowNttPtr 576) decodeNttPtr_83 (fetch_windowNttPtr 582) decodeNttPtr_84
-      (fetch_windowNttPtr 589) decodeNttPtr_85
+      (fetch_windowNttPtr 531) decodeNttPtr_74 (fetch_windowNttPtr 537) decodeNttPtr_75
+      (fetch_windowNttPtr 544) decodeNttPtr_76 (fetch_windowNttPtr 550) decodeNttPtr_77
+      (fetch_windowNttPtr 557) decodeNttPtr_78
       (Or.inr ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hZ9 hZ12.toEven (fun _ _ => rfl)
@@ -1253,8 +1227,8 @@ private theorem ntt_pass2_l2_l3a
   obtain ⟨t88, ht88, hrip88, hm88, hr88, hk88, hT88, hz88_ne⟩ :=
     exec_shoup_tail3_rr (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip85)
-      (fetch_windowNttPtr 596) decodeNttPtr_86 (fetch_windowNttPtr 602) decodeNttPtr_87
-      (fetch_windowNttPtr 608) decodeNttPtr_88
+      (fetch_windowNttPtr 564) decodeNttPtr_79 (fetch_windowNttPtr 570) decodeNttPtr_80
+      (fetch_windowNttPtr 576) decodeNttPtr_81
       (Or.inr ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hZ9 (hz85_ne 9 (by decide) (by decide) (by decide)))
       (Zmm32.of_zmm_eq hZ10 (hz85_ne 10 (by decide) (by decide) (by decide)))
@@ -1262,9 +1236,9 @@ private theorem ntt_pass2_l2_l3a
       (Zmm32.of_zmm_eq hz1 (by rw [hz85_ne 1 (by decide) (by decide) (by decide), hz80_lt7 1 (by decide)]))
   -- 89-90: add zmm13, zmm9, zmm7; sub zmm7, zmm7, zmm9
   obtain ⟨t89, ht89, hrip89, hm89, hr89, hk89, hz89_13, hz89_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip88) (fetch_windowNttPtr 614) decodeNttPtr_89 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip88) (fetch_windowNttPtr 582) decodeNttPtr_82 rfl
   obtain ⟨t90, ht90, hrip90, hm90, hr90, hk90, hz90_7, hz90_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip89) (fetch_windowNttPtr 620) decodeNttPtr_90 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip89) (fetch_windowNttPtr 588) decodeNttPtr_83 rfl
   have hZ7_at88 : Zmm32 t88 7 (fun j => fwdL1 f (64 * k + j)) :=
     Zmm32.of_zmm_eq hZ7 (by rw [hz88_ne 7 (by decide) (by decide) (by decide), hz85_ne 7 (by decide) (by decide) (by decide)])
   have hL2_0 : Zmm32 t90 13 (fun j => fwdL2 f (64 * k + j)) := by
@@ -1288,9 +1262,9 @@ private theorem ntt_pass2_l2_l3a
   obtain ⟨t95, ht95, hrip95, hm95, hr95, hk95, hQ95, hz95_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar (4 + k)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip90)
-      (fetch_windowNttPtr 626) decodeNttPtr_91 (fetch_windowNttPtr 632) decodeNttPtr_92
-      (fetch_windowNttPtr 639) decodeNttPtr_93 (fetch_windowNttPtr 645) decodeNttPtr_94
-      (fetch_windowNttPtr 652) decodeNttPtr_95
+      (fetch_windowNttPtr 594) decodeNttPtr_84 (fetch_windowNttPtr 600) decodeNttPtr_85
+      (fetch_windowNttPtr 607) decodeNttPtr_86 (fetch_windowNttPtr 613) decodeNttPtr_87
+      (fetch_windowNttPtr 620) decodeNttPtr_88
       (Or.inr ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hZ11_at90 hZ12_at90.toEven (fun _ _ => rfl)
@@ -1299,8 +1273,8 @@ private theorem ntt_pass2_l2_l3a
   obtain ⟨t98, ht98, hrip98, hm98, hr98, hk98, hT98, hz98_ne⟩ :=
     exec_shoup_tail3_rr (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip95)
-      (fetch_windowNttPtr 659) decodeNttPtr_96 (fetch_windowNttPtr 665) decodeNttPtr_97
-      (fetch_windowNttPtr 671) decodeNttPtr_98
+      (fetch_windowNttPtr 627) decodeNttPtr_89 (fetch_windowNttPtr 633) decodeNttPtr_90
+      (fetch_windowNttPtr 639) decodeNttPtr_91
       (Or.inr ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hZ11_at90 (hz95_ne 11 (by decide) (by decide) (by decide)))
       (Zmm32.of_zmm_eq hZ10 (by rw [hz95_ne 10 (by decide) (by decide) (by decide), hz90_ne 10 (by decide), hz89_ne 10 (by decide), hz88_ne 10 (by decide) (by decide) (by decide), hz85_ne 10 (by decide) (by decide) (by decide)]))
@@ -1308,17 +1282,17 @@ private theorem ntt_pass2_l2_l3a
       (Zmm32.of_zmm_eq hz1 (by rw [hz95_ne 1 (by decide) (by decide) (by decide), hz90_lt7 1 (by decide)]))
   -- 99: add zmm10, zmm9, zmm8
   obtain ⟨t99, ht99, hrip99, hm99, hr99, hk99, hz99_10, hz99_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip98) (fetch_windowNttPtr 677) decodeNttPtr_99 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip98) (fetch_windowNttPtr 645) decodeNttPtr_92 rfl
   -- 100: bcast32 zmm11 from [r0 + r0 + 2099448] = roBase + 1912 + 8*k
   have hm99_eq : t99.mem = s0.mem := by rw [hm99, hm98, hm95, hm90, hm89, hm88, hm85, hm80_eq]
   have hr99_eq : t99.regs = s0.regs := by rw [hr99, hr98, hr95, hr90, hr89, hr88, hr85, hr80_eq]
   obtain ⟨t100, ht100, hrip100, hm100, hr100, hk100, hz100_11, hz100_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 1912 + 8 * k) (by decide) (by decide) (rip_norm hrip99) (fetch_windowNttPtr 683) decodeNttPtr_100
+    exec_evex_bcast_mem (addrVal := roBase + 1912 + 8 * k) (by decide) (by decide) (rip_norm hrip99) (fetch_windowNttPtr 651) decodeNttPtr_93
       (eaNat_base_idx_scale0_disp t99 _ 0 0 (4 * k) (4 * k) 2099448 (by rw [hr99_eq, hr0]) (by rw [hr99_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) (by rw [hm99_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   -- 101: sub zmm9, zmm8, zmm9
   obtain ⟨t101, ht101, hrip101, hm101, hr101, hk101, hz101_9, hz101_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip100) (fetch_windowNttPtr 694) decodeNttPtr_101 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip100) (fetch_windowNttPtr 662) decodeNttPtr_94 rfl
   have hZ8_at98 : Zmm32 t98 8 (fun j => fwdL1 f (64 * k + 16 + j)) :=
     Zmm32.of_zmm_eq hZ8 (by rw [hz98_ne 8 (by decide) (by decide) (by decide), hz95_ne 8 (by decide) (by decide) (by decide), hz90_ne 8 (by decide), hz89_ne 8 (by decide), hz88_ne 8 (by decide) (by decide) (by decide), hz85_ne 8 (by decide) (by decide) (by decide)])
   have hL2_1 : Zmm32 t101 10 (fun j => fwdL2 f (64 * k + 16 + j)) := by
@@ -1342,9 +1316,9 @@ private theorem ntt_pass2_l2_l3a
   obtain ⟨t106, ht106, hrip106, hm106, hr106, hk106, hQ106, hz106_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar (8 + 2 * k)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip101)
-      (fetch_windowNttPtr 700) decodeNttPtr_102 (fetch_windowNttPtr 706) decodeNttPtr_103
-      (fetch_windowNttPtr 713) decodeNttPtr_104 (fetch_windowNttPtr 719) decodeNttPtr_105
-      (fetch_windowNttPtr 726) decodeNttPtr_106
+      (fetch_windowNttPtr 668) decodeNttPtr_95 (fetch_windowNttPtr 674) decodeNttPtr_96
+      (fetch_windowNttPtr 681) decodeNttPtr_97 (fetch_windowNttPtr 687) decodeNttPtr_98
+      (fetch_windowNttPtr 694) decodeNttPtr_99
       (Or.inr ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hL2_1 hZ11_zb.toEven (fun _ _ => rfl)
@@ -1355,8 +1329,8 @@ private theorem ntt_pass2_l2_l3a
   obtain ⟨t109, ht109, hrip109, hm109, hr109, hk109, hT109, hz109_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 888 + 8 * k) (fz := fun _ => mlDsaZetaStd (8 + 2 * k)) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip106)
-      (fetch_windowNttPtr 733) decodeNttPtr_107 (fetch_windowNttPtr 744) decodeNttPtr_108
-      (fetch_windowNttPtr 750) decodeNttPtr_109
+      (fetch_windowNttPtr 701) decodeNttPtr_100 (fetch_windowNttPtr 712) decodeNttPtr_101
+      (fetch_windowNttPtr 718) decodeNttPtr_102
       (eaNat_base_idx_scale0_disp t106 _ 0 0 (4 * k) (4 * k) 2098424 (by rw [hr106_eq, hr0]) (by rw [hr106_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inr rfl) (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl]; unfold roBase; omega)
       (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl, hm106_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
@@ -1370,9 +1344,9 @@ private theorem ntt_pass2_l2_l3a
       (Zmm32.of_zmm_eq hz1 (by rw [hz106_ne 1 (by decide) (by decide) (by decide), hz101_lt7 1 (by decide)]))
   -- 110-111: add zmm10, zmm8, zmm13; sub zmm8, zmm13, zmm8
   obtain ⟨t110, ht110, hrip110, hm110, hr110, hk110, hz110_10, hz110_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip109) (fetch_windowNttPtr 756) decodeNttPtr_110 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip109) (fetch_windowNttPtr 724) decodeNttPtr_103 rfl
   obtain ⟨t111, ht111, hrip111, hm111, hr111, hk111, hz111_8, hz111_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip110) (fetch_windowNttPtr 762) decodeNttPtr_111 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip110) (fetch_windowNttPtr 730) decodeNttPtr_104 rfl
   have hZ13_at109 : Zmm32 t109 13 (fun j => fwdL2 f (64 * k + j)) :=
     Zmm32.of_zmm_eq hL2_0 (by rw [hz109_ne 13 (by decide) (by decide) (by decide), hz106_ne 13 (by decide) (by decide) (by decide), hz101_ne 13 (by decide), hz100_ne 13 (by decide), hz99_ne 13 (by decide), hz98_ne 13 (by decide) (by decide) (by decide), hz95_ne 13 (by decide) (by decide) (by decide)])
   refine ⟨t111, ?_, rip_norm hrip111, by rw [hm111, hm110, hm109, hm106_eq], by rw [hr111, hr110, hr109, hr106_eq], ?_, ?_, ?_, ?_, ?_⟩
@@ -1434,7 +1408,7 @@ set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 4000 in
 private theorem ntt_pass2_short0_a
     (s0 : State) (k : Nat) (lo0 hi0 : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 768))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 736))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
@@ -1442,7 +1416,7 @@ private theorem ntt_pass2_short0_a
     (hz10 : Zmm32 s0 10 lo0)
     (hz8 : Zmm32 s0 8 hi0) :
     ∃ s1, ExecTo 28 s0 s1 (nttPass2Short0ATrace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 970) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 938) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 8 ∨ m = 9 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 10 (fwdS5Lo (fun b => mlDsaZetaStd (32 + 4 * (2 * k) + b)) (fun b => mlDsaZetaBar (32 + 4 * (2 * k) + b))
         (fwdS4Lo (fun b => mlDsaZetaStd (16 + 2 * (2 * k) + b)) (fun b => mlDsaZetaBar (16 + 2 * (2 * k) + b)) lo0 hi0)
@@ -1463,19 +1437,19 @@ private theorem ntt_pass2_short0_a
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
   -- 112-115: load zmm11, 12, 13, 14 = z4b, z5b, z6b, z7b
   obtain ⟨t112, ht112, hrip112, hm112, hr112, hk112, hz112_11, hz112_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 3416 + 128 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 768) decodeNttPtr_112
+    exec_evex_load64 (addrVal := roBase + 3416 + 128 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 736) decodeNttPtr_105
       (eaNat_base_disp s0 _ 1 (128 * k) 2100952 hr1 (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) ((by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t113, ht113, hrip113, hm113, hr113, hk113, hz113_12, hz113_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 4440 + 128 * k) (by decide) (by decide) (rip_norm hrip112) (fetch_windowNttPtr 778) decodeNttPtr_113
+    exec_evex_load64 (addrVal := roBase + 4440 + 128 * k) (by decide) (by decide) (rip_norm hrip112) (fetch_windowNttPtr 746) decodeNttPtr_106
       (eaNat_base_disp t112 _ 1 (128 * k) 2101976 (by rw [hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm112]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t114, ht114, hrip114, hm114, hr114, hk114, hz114_13, hz114_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 5464 + 128 * k) (by decide) (by decide) (rip_norm hrip113) (fetch_windowNttPtr 788) decodeNttPtr_114
+    exec_evex_load64 (addrVal := roBase + 5464 + 128 * k) (by decide) (by decide) (rip_norm hrip113) (fetch_windowNttPtr 756) decodeNttPtr_107
       (eaNat_base_disp t113 _ 1 (128 * k) 2103000 (by rw [hr113, hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm113, hm112]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t115, ht115, hrip115, hm115, hr115, hk115, hz115_14, hz115_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 6488 + 128 * k) (by decide) (by decide) (rip_norm hrip114) (fetch_windowNttPtr 798) decodeNttPtr_115
+    exec_evex_load64 (addrVal := roBase + 6488 + 128 * k) (by decide) (by decide) (rip_norm hrip114) (fetch_windowNttPtr 766) decodeNttPtr_108
       (eaNat_base_disp t114 _ 1 (128 * k) 2104024 (by rw [hr114, hr113, hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm114, hm113, hm112]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hm115_eq : t115.mem = s0.mem := by rw [hm115, hm114, hm113, hm112]
@@ -1506,9 +1480,9 @@ private theorem ntt_pass2_short0_a
   let lo4 := fwdS4Lo z4 z4b lo0 hi0
   let hi4 := fwdS4Hi z4 z4b lo0 hi0
   obtain ⟨t116, ht116, hrip116, hm116, hr116, hk116, hz116_15, hz116_ne⟩ :=
-    exec_evex_insert256_1 (by decide) (by decide) (rip_norm hrip115) (fetch_windowNttPtr 808) decodeNttPtr_116
+    exec_evex_insert256_1 (by decide) (by decide) (rip_norm hrip115) (fetch_windowNttPtr 776) decodeNttPtr_109
   obtain ⟨t117, ht117, hrip117, hm117, hr117, hk117, hz117_8, hz117_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip116) (fetch_windowNttPtr 815) decodeNttPtr_117 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip116) (fetch_windowNttPtr 783) decodeNttPtr_110 rfl
   have hA4 : Zmm32 t117 15 a4 := by
     intro j hj; rw [hz117_ne 15 (by decide), hz116_15]
     exact lane32_insert256_1 _ _ lo0 hi0 (Zmm32.of_zmm_eq hz10 (hz115_keep 10 (by decide))) (Zmm32.of_zmm_eq hz8' (hz115_keep 8 (by decide))) j hj
@@ -1518,8 +1492,8 @@ private theorem ntt_pass2_short0_a
   obtain ⟨t121, ht121, hrip121, hm121, hr121, hk121, hE121, hO121, hz121_ne⟩ :=
     exec_shoup_qhat4 (fzb := fun j => z4b (fwdZ4Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip117)
-      (fetch_windowNttPtr 822) decodeNttPtr_118 (fetch_windowNttPtr 828) decodeNttPtr_119
-      (fetch_windowNttPtr 835) decodeNttPtr_120 (fetch_windowNttPtr 841) decodeNttPtr_121
+      (fetch_windowNttPtr 790) decodeNttPtr_111 (fetch_windowNttPtr 796) decodeNttPtr_112
+      (fetch_windowNttPtr 803) decodeNttPtr_113 (fetch_windowNttPtr 809) decodeNttPtr_114
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB4 (Zmm32.of_zmm_eq hZB4 (by rw [hz117_ne 11 (by decide), hz116_ne 11 (by decide)])).toEven
       (fun j _ => congrArg z4b (fwdZ4Blk_pair j))
@@ -1528,8 +1502,8 @@ private theorem ntt_pass2_short0_a
   obtain ⟨t125, ht125, hrip125, hm125, hr125, hk125, hT4, hz125_ne⟩ :=
     exec_shoup_tail4_mem_interleaved (addrVal := roBase + 2904 + 128 * k) (fz := fun j => z4 (fwdZ4Blk j)) (fzb := fun j => z4b (fwdZ4Blk j))
       (by decide) (by decide) (by decide) (by decide) (by decide) (rip_norm hrip121)
-      (fetch_windowNttPtr 848) decodeNttPtr_122 (fetch_windowNttPtr 858) decodeNttPtr_123
-      (fetch_windowNttPtr 865) decodeNttPtr_124 (fetch_windowNttPtr 871) decodeNttPtr_125
+      (fetch_windowNttPtr 816) decodeNttPtr_115 (fetch_windowNttPtr 826) decodeNttPtr_116
+      (fetch_windowNttPtr 833) decodeNttPtr_117 (fetch_windowNttPtr 839) decodeNttPtr_118
       (eaNat_base_disp t121 _ 1 (128 * k) 2100440 (by rw [hr121_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm121_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t121.mem.readLE _ 64) 32 j = _; rw [hm121_eq]; have h := rodata_load64_elem hro (off := 2904 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4 p (by omega)) j hj
@@ -1539,9 +1513,9 @@ private theorem ntt_pass2_short0_a
       (by unfold ZmmHi32Mask; rw [hz121_ne 0 (by decide) (by decide) (by decide), hz117_ne 0 (by decide), hz116_ne 0 (by decide), hz115_keep 0 (by decide)]; exact hz0)
       (Zmm32.of_zmm_eq hz1 (by rw [hz121_ne 1 (by decide) (by decide) (by decide), hz117_ne 1 (by decide), hz116_ne 1 (by decide), hz115_keep 1 (by decide)]))
   obtain ⟨t126, ht126, hrip126, hm126, hr126, hk126, hz126_10, hz126_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip125) (fetch_windowNttPtr 877) decodeNttPtr_126 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip125) (fetch_windowNttPtr 845) decodeNttPtr_119 rfl
   obtain ⟨t127, ht127, hrip127, hm127, hr127, hk127, hz127_8, hz127_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip126) (fetch_windowNttPtr 883) decodeNttPtr_127 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip126) (fetch_windowNttPtr 851) decodeNttPtr_120 rfl
   have hA4_at125 : Zmm32 t125 15 a4 := Zmm32.of_zmm_eq hA4 (by rw [hz125_ne 15 (by decide) (by decide) (by decide) (by decide), hz121_ne 15 (by decide) (by decide) (by decide)])
   have hLo4 : Zmm32 t127 10 lo4 := fun j hj => by
     rw [hz127_ne 10 (by decide), hz126_10, lane32_add _ _ _ _ _ hT4 hA4_at125 j hj]; congr 1; exact BitVec.add_comm _ _
@@ -1562,17 +1536,17 @@ private theorem ntt_pass2_short0_a
   let lo5 := fwdS5Lo z5 z5b lo4 hi4
   let hi5 := fwdS5Hi z5 z5b lo4 hi4
   obtain ⟨t128, ht128, hrip128, hm128, hr128, hk128, hz128_11, hz128_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip127) (fetch_windowNttPtr 889) decodeNttPtr_128 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip127) (fetch_windowNttPtr 857) decodeNttPtr_121 rfl
   obtain ⟨t129, ht129, hrip129, hm129, hr129, hk129, hz129_8, hz129_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip128) (fetch_windowNttPtr 896) decodeNttPtr_129 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip128) (fetch_windowNttPtr 864) decodeNttPtr_122 rfl
   have hA5 : Zmm32 t129 11 a5 := fun j hj => by rw [hz129_ne 11 (by decide), hz128_11]; exact lane32_shuf128 136 _ _ _ _ _ _ hLo4 hHi4 j hj
   have hB5 : Zmm32 t129 8 b5 := fun j hj => by rw [hz129_8]; exact lane32_shuf128 221 _ _ _ _ _ _ (Zmm32.of_zmm_eq hLo4 (hz128_ne 10 (by decide))) (Zmm32.of_zmm_eq hHi4 (hz128_ne 8 (by decide))) j hj
   obtain ⟨t134, ht134, hrip134, hm134, hr134, hk134, hQ5, hz134_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun j => z5b (fwdZ5Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip129)
-      (fetch_windowNttPtr 903) decodeNttPtr_130 (fetch_windowNttPtr 909) decodeNttPtr_131
-      (fetch_windowNttPtr 916) decodeNttPtr_132 (fetch_windowNttPtr 922) decodeNttPtr_133
-      (fetch_windowNttPtr 929) decodeNttPtr_134
+      (fetch_windowNttPtr 871) decodeNttPtr_123 (fetch_windowNttPtr 877) decodeNttPtr_124
+      (fetch_windowNttPtr 884) decodeNttPtr_125 (fetch_windowNttPtr 890) decodeNttPtr_126
+      (fetch_windowNttPtr 897) decodeNttPtr_127
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB5 (Zmm32.of_zmm_eq hZB5 (by rw [hz129_ne 12 (by decide), hz128_ne 12 (by decide), hz127_keep 12 (by omega)])).toEven
       (fun j hj => by congr 1; unfold fwdZ5Blk; rw [show (2 * j + 1) / 4 = 2 * j / 4 by omega])
@@ -1582,8 +1556,8 @@ private theorem ntt_pass2_short0_a
   obtain ⟨t137, ht137, hrip137, hm137, hr137, hk137, hT5, hz137_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 3928 + 128 * k) (fz := fun j => z5 (fwdZ5Blk j)) (fzb := fun j => z5b (fwdZ5Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip134)
-      (fetch_windowNttPtr 936) decodeNttPtr_135 (fetch_windowNttPtr 946) decodeNttPtr_136
-      (fetch_windowNttPtr 952) decodeNttPtr_137
+      (fetch_windowNttPtr 904) decodeNttPtr_128 (fetch_windowNttPtr 914) decodeNttPtr_129
+      (fetch_windowNttPtr 920) decodeNttPtr_130
       (eaNat_base_disp t134 _ 1 (128 * k) 2101464 (by rw [hr134_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm134_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t134.mem.readLE _ 64) 32 j = _; rw [hm134_eq]; have h := rodata_load64_elem hro (off := 3928 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5 p (by omega)) j hj
@@ -1592,9 +1566,9 @@ private theorem ntt_pass2_short0_a
       (Zmm32.of_zmm_eq hB5 (hz134_ne 8 (by decide) (by decide) (by decide))) hQ5
       (Zmm32.of_zmm_eq hz1 (by rw [hz134_ne 1 (by decide) (by decide) (by decide), hz129_ne 1 (by decide), hz128_ne 1 (by decide), hz127_keep 1 (by omega), hz115_keep 1 (by decide)]))
   obtain ⟨t138, ht138, hrip138, hm138, hr138, hk138, hz138_10, hz138_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip137) (fetch_windowNttPtr 958) decodeNttPtr_138 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip137) (fetch_windowNttPtr 926) decodeNttPtr_131 rfl
   obtain ⟨t139, ht139, hrip139, hm139, hr139, hk139, hz139_8, hz139_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip138) (fetch_windowNttPtr 964) decodeNttPtr_139 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip138) (fetch_windowNttPtr 932) decodeNttPtr_132 rfl
   have hA5_at137 : Zmm32 t137 11 a5 := Zmm32.of_zmm_eq hA5 (by rw [hz137_ne 11 (by decide) (by decide) (by decide), hz134_ne 11 (by decide) (by decide) (by decide)])
   have hLo5 : Zmm32 t139 10 lo5 := fun j hj => by
     rw [hz139_ne 10 (by decide), hz138_10, lane32_add _ _ _ _ _ hT5 hA5_at137 j hj]; congr 1; exact BitVec.add_comm _ _
@@ -1621,7 +1595,7 @@ set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 8000 in
 private theorem ntt_pass2_short0_b
     (s0 : State) (k : Nat) (lo5 hi5 : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 970))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 938))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
@@ -1636,7 +1610,7 @@ private theorem ntt_pass2_short0_b
     (hZB6 : Zmm32 s0 13 (fun j => mlDsaZetaBar (64 + 8 * (2 * k) + fwdZ6Blk j)))
     (hZB7 : Zmm32 s0 14 (fun j => mlDsaZetaBar (128 + 16 * (2 * k) + fwdZ7Blk j))) :
     ∃ s1, ExecTo 44 s0 s1 (nttPass2Short0BTrace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1253) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1221) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 8 ∨ m = 9 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 8  (fun j => canonicalLane (reduceLane (permt2d_32F fwdPermt2dLo
         (fwdS7Lo (fun b => mlDsaZetaStd (128 + 16 * (2 * k) + b)) (fun b => mlDsaZetaBar (128 + 16 * (2 * k) + b))
@@ -1659,7 +1633,7 @@ private theorem ntt_pass2_short0_b
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
   let t139 := s0
   let t115 := s0
-  have hrip139 : t139.rip = BitVec.ofNat 64 (baseNttPtr + 964 + 6) := hrip
+  have hrip139 : t139.rip = BitVec.ofNat 64 (baseNttPtr + 932 + 6) := hrip
   have hm139_eq : t139.mem = s0.mem := rfl
   have hr139_eq : t139.regs = s0.regs := rfl
   have hz139_keep : ∀ m, m < 8 ∨ m = 9 ∨ m = 13 ∨ m = 14 → t139.zmm m = t115.zmm m := fun _ _ => rfl
@@ -1671,17 +1645,17 @@ private theorem ntt_pass2_short0_b
   let lo6 := fwdS6Lo z6 z6b lo5 hi5
   let hi6 := fwdS6Hi z6 z6b lo5 hi5
   obtain ⟨t140, ht140, hrip140, hm140, hr140, hk140, hz140_11, hz140_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip139) (fetch_windowNttPtr 970) decodeNttPtr_140 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip139) (fetch_windowNttPtr 938) decodeNttPtr_133 rfl
   obtain ⟨t141, ht141, hrip141, hm141, hr141, hk141, hz141_8, hz141_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip140) (fetch_windowNttPtr 976) decodeNttPtr_141 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip140) (fetch_windowNttPtr 944) decodeNttPtr_134 rfl
   have hA6 : Zmm32 t141 11 a6 := fun j hj => by rw [hz141_ne 11 (by decide), hz140_11]; exact lane32_unpckl64 _ _ _ _ _ hLo5 hHi5 j hj
   have hB6 : Zmm32 t141 8 b6 := fun j hj => by rw [hz141_8]; exact lane32_unpckh64 _ _ _ _ _ (Zmm32.of_zmm_eq hLo5 (hz140_ne 10 (by decide))) (Zmm32.of_zmm_eq hHi5 (hz140_ne 8 (by decide))) j hj
   obtain ⟨t146, ht146, hrip146, hm146, hr146, hk146, hQ6, hz146_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun j => z6b (fwdZ6Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip141)
-      (fetch_windowNttPtr 982) decodeNttPtr_142 (fetch_windowNttPtr 988) decodeNttPtr_143
-      (fetch_windowNttPtr 995) decodeNttPtr_144 (fetch_windowNttPtr 1001) decodeNttPtr_145
-      (fetch_windowNttPtr 1008) decodeNttPtr_146
+      (fetch_windowNttPtr 950) decodeNttPtr_135 (fetch_windowNttPtr 956) decodeNttPtr_136
+      (fetch_windowNttPtr 963) decodeNttPtr_137 (fetch_windowNttPtr 969) decodeNttPtr_138
+      (fetch_windowNttPtr 976) decodeNttPtr_139
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB6 (Zmm32.of_zmm_eq hZB6 (by rw [hz141_ne 13 (by decide), hz140_ne 13 (by decide), hz139_keep 13 (by omega)])).toEven
       (fun j hj => by congr 1; unfold fwdZ6Blk; rw [show (2 * j + 1) / 2 = 2 * j / 2 by omega])
@@ -1691,8 +1665,8 @@ private theorem ntt_pass2_short0_b
   obtain ⟨t149, ht149, hrip149, hm149, hr149, hk149, hT6, hz149_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 4952 + 128 * k) (fz := fun j => z6 (fwdZ6Blk j)) (fzb := fun j => z6b (fwdZ6Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip146)
-      (fetch_windowNttPtr 1015) decodeNttPtr_147 (fetch_windowNttPtr 1025) decodeNttPtr_148
-      (fetch_windowNttPtr 1031) decodeNttPtr_149
+      (fetch_windowNttPtr 983) decodeNttPtr_140 (fetch_windowNttPtr 993) decodeNttPtr_141
+      (fetch_windowNttPtr 999) decodeNttPtr_142
       (eaNat_base_disp t146 _ 1 (128 * k) 2102488 (by rw [hr146_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm146_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t146.mem.readLE _ 64) 32 j = _; rw [hm146_eq]; have h := rodata_load64_elem hro (off := 4952 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6 p (by omega)) j hj
@@ -1701,9 +1675,9 @@ private theorem ntt_pass2_short0_b
       (Zmm32.of_zmm_eq hB6 (hz146_ne 8 (by decide) (by decide) (by decide))) hQ6
       (Zmm32.of_zmm_eq hz1 (by rw [hz146_ne 1 (by decide) (by decide) (by decide), hz141_ne 1 (by decide), hz140_ne 1 (by decide), hz139_keep 1 (by omega), hz115_keep 1 (by decide)]))
   obtain ⟨t150, ht150, hrip150, hm150, hr150, hk150, hz150_10, hz150_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip149) (fetch_windowNttPtr 1037) decodeNttPtr_150 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip149) (fetch_windowNttPtr 1005) decodeNttPtr_143 rfl
   obtain ⟨t151, ht151, hrip151, hm151, hr151, hk151, hz151_8, hz151_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip150) (fetch_windowNttPtr 1043) decodeNttPtr_151 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip150) (fetch_windowNttPtr 1011) decodeNttPtr_144 rfl
   have hA6_at149 : Zmm32 t149 11 a6 := Zmm32.of_zmm_eq hA6 (by rw [hz149_ne 11 (by decide) (by decide) (by decide), hz146_ne 11 (by decide) (by decide) (by decide)])
   have hLo6 : Zmm32 t151 10 lo6 := fun j hj => by
     rw [hz151_ne 10 (by decide), hz150_10, lane32_add _ _ _ _ _ hT6 hA6_at149 j hj]; congr 1; exact BitVec.add_comm _ _
@@ -1724,18 +1698,18 @@ private theorem ntt_pass2_short0_b
   let lo7 := fwdS7Lo z7 z7b lo6 hi6
   let hi7 := fwdS7Hi z7 z7b lo6 hi6
   obtain ⟨t152, ht152, hrip152, hm152, hr152, hk152, hz152_11, hz152_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip151) (fetch_windowNttPtr 1049) decodeNttPtr_152 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip151) (fetch_windowNttPtr 1017) decodeNttPtr_145 rfl
   have hB7 : Zmm32 t152 11 b7 := fun j hj => by rw [hz152_11]; exact lane32_shufps 221 _ _ _ _ _ hLo6 hHi6 j hj
   obtain ⟨t157, ht157, hrip157, hm157, hr157, hk157, hE157, hO157, hz157_ne⟩ :=
     exec_shoup_qhat5_vec (fzb := fun j => z7b (fwdZ7Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip152)
-      (fetch_windowNttPtr 1056) decodeNttPtr_153 (fetch_windowNttPtr 1062) decodeNttPtr_154
-      (fetch_windowNttPtr 1069) decodeNttPtr_155 (fetch_windowNttPtr 1076) decodeNttPtr_156
-      (fetch_windowNttPtr 1082) decodeNttPtr_157
+      (fetch_windowNttPtr 1024) decodeNttPtr_146 (fetch_windowNttPtr 1030) decodeNttPtr_147
+      (fetch_windowNttPtr 1037) decodeNttPtr_148 (fetch_windowNttPtr 1044) decodeNttPtr_149
+      (fetch_windowNttPtr 1050) decodeNttPtr_150
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB7 (Zmm32.of_zmm_eq hZB7 (by rw [hz152_ne 14 (by decide), hz151_keep 14 (by omega)]))
   obtain ⟨t158, ht158, hrip158, hm158, hr158, hk158, hz158_12, hz158_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip157) (fetch_windowNttPtr 1089) decodeNttPtr_158 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip157) (fetch_windowNttPtr 1057) decodeNttPtr_151 rfl
   have hQ7 : Zmm32 t158 12 (fun j => shoupQhat (b7 j) (z7b (fwdZ7Blk j))) := fun j hj => by
     have hHm : t157.zmm 0 = ExecEVEX.repl 64 512 0xFFFFFFFF00000000 := by
       rw [hz157_ne 0 (by decide) (by decide) (by decide) (by decide), hz152_ne 0 (by decide), hz151_keep 0 (by omega), hz115_keep 0 (by decide)]; exact hz0
@@ -1746,8 +1720,8 @@ private theorem ntt_pass2_short0_b
   obtain ⟨t161, ht161, hrip161, hm161, hr161, hk161, hT7, hz161_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 5976 + 128 * k) (fz := fun j => z7 (fwdZ7Blk j)) (fzb := fun j => z7b (fwdZ7Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip158)
-      (fetch_windowNttPtr 1096) decodeNttPtr_159 (fetch_windowNttPtr 1106) decodeNttPtr_160
-      (fetch_windowNttPtr 1112) decodeNttPtr_161
+      (fetch_windowNttPtr 1064) decodeNttPtr_152 (fetch_windowNttPtr 1074) decodeNttPtr_153
+      (fetch_windowNttPtr 1080) decodeNttPtr_154
       (eaNat_base_disp t158 _ 1 (128 * k) 2103512 (by rw [hr158_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm158_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t158.mem.readLE _ 64) 32 j = _; rw [hm158_eq]; have h := rodata_load64_elem hro (off := 5976 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7 p (by omega)) j hj
@@ -1756,11 +1730,11 @@ private theorem ntt_pass2_short0_b
       (Zmm32.of_zmm_eq hB7 (by rw [hz158_ne 11 (by decide), hz157_ne 11 (by decide) (by decide) (by decide) (by decide)])) hQ7
       (Zmm32.of_zmm_eq hz1 (by rw [hz158_ne 1 (by decide), hz157_ne 1 (by decide) (by decide) (by decide) (by decide), hz152_ne 1 (by decide), hz151_keep 1 (by omega), hz115_keep 1 (by decide)]))
   obtain ⟨t162, ht162, hrip162, hm162, hr162, hk162, hz162_8, hz162_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip161) (fetch_windowNttPtr 1118) decodeNttPtr_162 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip161) (fetch_windowNttPtr 1086) decodeNttPtr_155 rfl
   obtain ⟨t163, ht163, hrip163, hm163, hr163, hk163, hz163_10, hz163_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip162) (fetch_windowNttPtr 1125) decodeNttPtr_163 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip162) (fetch_windowNttPtr 1093) decodeNttPtr_156 rfl
   obtain ⟨t164, ht164, hrip164, hm164, hr164, hk164, hz164_8, hz164_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip163) (fetch_windowNttPtr 1131) decodeNttPtr_164 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip163) (fetch_windowNttPtr 1099) decodeNttPtr_157 rfl
   have hA7 : Zmm32 t162 8 a7 := fun j hj => by
     rw [hz162_8]; exact lane32_shufps 136 _ _ _ _ _
       (Zmm32.of_zmm_eq hLo6 (by rw [hz161_ne 10 (by decide) (by decide) (by decide), hz158_ne 10 (by decide), hz157_ne 10 (by decide) (by decide) (by decide) (by decide), hz152_ne 10 (by decide)]))
@@ -1771,11 +1745,11 @@ private theorem ntt_pass2_short0_b
     rw [hz164_8, lane32_sub _ _ _ _ _ (Zmm32.of_zmm_eq hA7 (hz163_ne 8 (by decide))) (Zmm32.of_zmm_eq hT7 (by rw [hz163_ne 11 (by decide), hz162_ne 11 (by decide)])) j hj]; rfl
   -- 165-167: vmovdqa64 zmm11, zmm10; vpermt2d zmm11, zmm2, zmm8; vpermt2d zmm10, zmm3, zmm8
   obtain ⟨t165, ht165, hrip165, hm165, hr165, hk165, hz165_11, hz165_ne⟩ :=
-    exec_evex_mov_rr (by decide) (by decide) (rip_norm hrip164) (fetch_windowNttPtr 1137) decodeNttPtr_165
+    exec_evex_mov_rr (by decide) (by decide) (rip_norm hrip164) (fetch_windowNttPtr 1105) decodeNttPtr_158
   obtain ⟨t166, ht166, hrip166, hm166, hr166, hk166, hz166_11, hz166_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip165) (fetch_windowNttPtr 1143) decodeNttPtr_166 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip165) (fetch_windowNttPtr 1111) decodeNttPtr_159 rfl
   obtain ⟨t167, ht167, hrip167, hm167, hr167, hk167, hz167_10, hz167_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip166) (fetch_windowNttPtr 1149) decodeNttPtr_167 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip166) (fetch_windowNttPtr 1117) decodeNttPtr_160 rfl
   have hz167_keep : ∀ m, m < 8 ∨ m = 9 → t167.zmm m = s0.zmm m := fun m hm => by
     rcases hm with h | rfl
     · rw [hz167_ne m (by omega), hz166_ne m (by omega), hz165_ne m (by omega), hz164_ne m (by omega),
@@ -1796,10 +1770,10 @@ private theorem ntt_pass2_short0_b
   obtain ⟨t175, ht175, hrip175, hm175, hr175, hRC1, hz175_ne⟩ :=
     exec_reduce_canonical_out (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip167)
-      (fetch_windowNttPtr 1155) decodeNttPtr_168 (fetch_windowNttPtr 1161) decodeNttPtr_169
-      (fetch_windowNttPtr 1168) decodeNttPtr_170 (fetch_windowNttPtr 1174) decodeNttPtr_171
-      (fetch_windowNttPtr 1180) decodeNttPtr_172 (fetch_windowNttPtr 1186) decodeNttPtr_173
-      (fetch_windowNttPtr 1192) decodeNttPtr_174 (fetch_windowNttPtr 1198) decodeNttPtr_175
+      (fetch_windowNttPtr 1123) decodeNttPtr_161 (fetch_windowNttPtr 1129) decodeNttPtr_162
+      (fetch_windowNttPtr 1136) decodeNttPtr_163 (fetch_windowNttPtr 1142) decodeNttPtr_164
+      (fetch_windowNttPtr 1148) decodeNttPtr_165 (fetch_windowNttPtr 1154) decodeNttPtr_166
+      (fetch_windowNttPtr 1160) decodeNttPtr_167 (fetch_windowNttPtr 1166) decodeNttPtr_168
       (by decide) (by decide) (by decide) (by decide)
       hOutLo (Zmm32.of_zmm_eq hz4 (hz167_keep 4 (by omega))) (by rw [hz167_keep 5 (by omega), hz5])
       (Zmm32.of_zmm_eq hz6 (hz167_keep 6 (by omega))) (Zmm32.of_zmm_eq hz1 (hz167_keep 1 (by omega)))
@@ -1807,10 +1781,10 @@ private theorem ntt_pass2_short0_b
   obtain ⟨t183, ht183, hrip183, hm183, hr183, hRC2, hz183_ne⟩ :=
     exec_reduce_canonical_inplace (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip175)
-      (fetch_windowNttPtr 1204) decodeNttPtr_176 (fetch_windowNttPtr 1210) decodeNttPtr_177
-      (fetch_windowNttPtr 1217) decodeNttPtr_178 (fetch_windowNttPtr 1223) decodeNttPtr_179
-      (fetch_windowNttPtr 1229) decodeNttPtr_180 (fetch_windowNttPtr 1235) decodeNttPtr_181
-      (fetch_windowNttPtr 1241) decodeNttPtr_182 (fetch_windowNttPtr 1247) decodeNttPtr_183
+      (fetch_windowNttPtr 1172) decodeNttPtr_169 (fetch_windowNttPtr 1178) decodeNttPtr_170
+      (fetch_windowNttPtr 1185) decodeNttPtr_171 (fetch_windowNttPtr 1191) decodeNttPtr_172
+      (fetch_windowNttPtr 1197) decodeNttPtr_173 (fetch_windowNttPtr 1203) decodeNttPtr_174
+      (fetch_windowNttPtr 1209) decodeNttPtr_175 (fetch_windowNttPtr 1215) decodeNttPtr_176
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hOutHi (hz175_ne 10 (by decide) (by decide)))
       (Zmm32.of_zmm_eq hz4 (by rw [hz175_ne 4 (by decide) (by decide), hz167_keep 4 (by omega)]))
@@ -1831,7 +1805,7 @@ private theorem ntt_pass2_short0_b
 
 private theorem ntt_pass2_short0
     (s0 : State) (k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 768))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 736))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
@@ -1844,7 +1818,7 @@ private theorem ntt_pass2_short0
     (hz10 : Zmm32 s0 10 (fun j => fwdL3 f (64 * k + j)))
     (hz8 : Zmm32 s0 8 (fun j => fwdL3 f (64 * k + 16 + j))) :
     ∃ s1, ExecTo 72 s0 s1 (nttPass2Short0Trace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1253) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1221) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 8 ∨ m = 9 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 8  (fun j => scalarFwdNtt256 f (64 * k + j)) ∧
       Zmm32 s1 10 (fun j => scalarFwdNtt256 f (64 * k + 16 + j)) := by
@@ -1886,7 +1860,7 @@ private theorem ntt_pass2_short0
 
 private theorem ntt_pass2_l3b
     (s0 : State) (k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1253))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1221))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 (4 * k))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
@@ -1894,7 +1868,7 @@ private theorem ntt_pass2_l3b
     (hz7 : Zmm32 s0 7 (fun j => fwdL2 f (64 * k + 32 + j)))
     (hz9 : Zmm32 s0 9 (fun j => fwdL2 f (64 * k + 48 + j))) :
     ∃ s1, ExecTo 11 s0 s1 (nttPass2L3bTrace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1332) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1300) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 7 ∨ m = 8 ∨ m = 10 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 11 (fun j => fwdL3 f (64 * k + 32 + j)) ∧
       Zmm32 s1 7 (fun j => fwdL3 f (64 * k + 48 + j)) := by
@@ -1909,7 +1883,7 @@ private theorem ntt_pass2_l3b
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
   -- 184: bcast32 zmm11 from [r0 + r0 + 2099452] = roBase + 1916 + 8*k
   obtain ⟨t184, ht184, hrip184, hm184, hr184, hk184, hz184_11, hz184_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 1916 + 8 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 1253) decodeNttPtr_184
+    exec_evex_bcast_mem (addrVal := roBase + 1916 + 8 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 1221) decodeNttPtr_177
       (eaNat_base_idx_scale0_disp s0 _ 0 0 (4 * k) (4 * k) 2099452 hr0 hr0 (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) ((by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hZ11_zb : Zmm32 t184 11 (fun _ => mlDsaZetaBar (9 + 2 * k)) := by
@@ -1920,8 +1894,8 @@ private theorem ntt_pass2_l3b
   obtain ⟨t188, ht188, hrip188, hm188, hr188, hk188, hE188, hO188, hz188_ne⟩ :=
     exec_shoup_qhat4 (fzb := fun _ => mlDsaZetaBar (9 + 2 * k)) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip184)
-      (fetch_windowNttPtr 1264) decodeNttPtr_185 (fetch_windowNttPtr 1270) decodeNttPtr_186
-      (fetch_windowNttPtr 1277) decodeNttPtr_187 (fetch_windowNttPtr 1283) decodeNttPtr_188
+      (fetch_windowNttPtr 1232) decodeNttPtr_178 (fetch_windowNttPtr 1238) decodeNttPtr_179
+      (fetch_windowNttPtr 1245) decodeNttPtr_180 (fetch_windowNttPtr 1251) decodeNttPtr_181
       (Or.inr ⟨rfl, rfl⟩) (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hz9 (hz184_ne 9 (by decide))) hZ11_zb.toEven (fun _ _ => rfl)
   have hm188_eq : t188.mem = s0.mem := by rw [hm188, hm184]
@@ -1930,8 +1904,8 @@ private theorem ntt_pass2_l3b
   obtain ⟨t192, ht192, hrip192, hm192, hr192, hk192, hT192, hz192_ne⟩ :=
     exec_shoup_tail4_mem_interleaved (addrVal := roBase + 892 + 8 * k) (fz := fun _ => mlDsaZetaStd (9 + 2 * k)) (fzb := fun _ => mlDsaZetaBar (9 + 2 * k))
       (by decide) (by decide) (by decide) (by decide) (by decide) (rip_norm hrip188)
-      (fetch_windowNttPtr 1290) decodeNttPtr_189 (fetch_windowNttPtr 1301) decodeNttPtr_190
-      (fetch_windowNttPtr 1308) decodeNttPtr_191 (fetch_windowNttPtr 1314) decodeNttPtr_192
+      (fetch_windowNttPtr 1258) decodeNttPtr_182 (fetch_windowNttPtr 1269) decodeNttPtr_183
+      (fetch_windowNttPtr 1276) decodeNttPtr_184 (fetch_windowNttPtr 1282) decodeNttPtr_185
       (eaNat_base_idx_scale0_disp t188 _ 0 0 (4 * k) (4 * k) 2098428 (by rw [hr188_eq, hr0]) (by rw [hr188_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inr rfl) (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl]; unfold roBase; omega) (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl, hm188_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (ExecEVEX.repl 32 512 (t188.mem.readLE _ 4)) 32 j = _; rw [hm188_eq]
@@ -1943,9 +1917,9 @@ private theorem ntt_pass2_l3b
       (Zmm32.of_zmm_eq hz1 (by rw [hz188_ne 1 (by decide) (by decide) (by decide), hz184_ne 1 (by decide)]))
   -- 193-194: add zmm11, zmm9, zmm7; sub zmm7, zmm7, zmm9
   obtain ⟨t193, ht193, hrip193, hm193, hr193, hk193, hz193_11, hz193_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip192) (fetch_windowNttPtr 1320) decodeNttPtr_193 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip192) (fetch_windowNttPtr 1288) decodeNttPtr_186 rfl
   obtain ⟨t194, ht194, hrip194, hm194, hr194, hk194, hz194_7, hz194_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip193) (fetch_windowNttPtr 1326) decodeNttPtr_194 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip193) (fetch_windowNttPtr 1294) decodeNttPtr_187 rfl
   have hZ7_at192 : Zmm32 t192 7 (fun j => fwdL2 f (64 * k + 32 + j)) :=
     Zmm32.of_zmm_eq hz7 (by rw [hz192_ne 7 (by decide) (by decide) (by decide) (by decide), hz188_ne 7 (by decide) (by decide) (by decide), hz184_ne 7 (by decide)])
   have hL3_2 : Zmm32 t194 11 (fun j => fwdL3 f (64 * k + 32 + j)) := fun j hj => by
@@ -1972,7 +1946,7 @@ set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 4000 in
 private theorem ntt_pass2_short1_a
     (s0 : State) (k : Nat) (lo0 hi0 : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1332))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1300))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
@@ -1980,7 +1954,7 @@ private theorem ntt_pass2_short1_a
     (hL3_2 : Zmm32 s0 11 lo0)
     (hL3_3 : Zmm32 s0 7 hi0) :
     ∃ s1, ExecTo 28 s0 s1 (nttPass2Short1ATrace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1534) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1502) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 7 ∨ m = 8 ∨ m = 10 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 9 (fwdS5Lo (fun b => mlDsaZetaStd (32 + 4 * (2 * k + 1) + b)) (fun b => mlDsaZetaBar (32 + 4 * (2 * k + 1) + b))
         (fwdS4Lo (fun b => mlDsaZetaStd (16 + 2 * (2 * k + 1) + b)) (fun b => mlDsaZetaBar (16 + 2 * (2 * k + 1) + b)) lo0 hi0)
@@ -2000,25 +1974,25 @@ private theorem ntt_pass2_short1_a
   let z7 : Nat → BitVec 32 := fun b => mlDsaZetaStd (128 + 16 * p + b)
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
   let t194 := s0
-  have hrip194 : t194.rip = BitVec.ofNat 64 (baseNttPtr + 1326 + 6) := hrip
+  have hrip194 : t194.rip = BitVec.ofNat 64 (baseNttPtr + 1294 + 6) := hrip
   have hm194_eq : t194.mem = s0.mem := rfl
   have hr194_eq : t194.regs = s0.regs := rfl
   have hz194_keep : ∀ m, m < 7 ∨ m = 8 ∨ m = 10 → t194.zmm m = s0.zmm m := fun _ _ => rfl
   -- 195-198: load zmm9, 12, 13, 14 = z4b, z5b, z6b, z7b for p = 2*k+1
   obtain ⟨t195, ht195, hrip195, hm195, hr195, hk195, hz195_9, hz195_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 3480 + 128 * k) (by decide) (by decide) (rip_norm hrip194) (fetch_windowNttPtr 1332) decodeNttPtr_195
+    exec_evex_load64 (addrVal := roBase + 3480 + 128 * k) (by decide) (by decide) (rip_norm hrip194) (fetch_windowNttPtr 1300) decodeNttPtr_188
       (eaNat_base_disp t194 _ 1 (128 * k) 2101016 (by rw [hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t196, ht196, hrip196, hm196, hr196, hk196, hz196_12, hz196_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 4504 + 128 * k) (by decide) (by decide) (rip_norm hrip195) (fetch_windowNttPtr 1342) decodeNttPtr_196
+    exec_evex_load64 (addrVal := roBase + 4504 + 128 * k) (by decide) (by decide) (rip_norm hrip195) (fetch_windowNttPtr 1310) decodeNttPtr_189
       (eaNat_base_disp t195 _ 1 (128 * k) 2102040 (by rw [hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm195, hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t197, ht197, hrip197, hm197, hr197, hk197, hz197_13, hz197_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 5528 + 128 * k) (by decide) (by decide) (rip_norm hrip196) (fetch_windowNttPtr 1352) decodeNttPtr_197
+    exec_evex_load64 (addrVal := roBase + 5528 + 128 * k) (by decide) (by decide) (rip_norm hrip196) (fetch_windowNttPtr 1320) decodeNttPtr_190
       (eaNat_base_disp t196 _ 1 (128 * k) 2103064 (by rw [hr196, hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm196, hm195, hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t198, ht198, hrip198, hm198, hr198, hk198, hz198_14, hz198_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 6552 + 128 * k) (by decide) (by decide) (rip_norm hrip197) (fetch_windowNttPtr 1362) decodeNttPtr_198
+    exec_evex_load64 (addrVal := roBase + 6552 + 128 * k) (by decide) (by decide) (rip_norm hrip197) (fetch_windowNttPtr 1330) decodeNttPtr_191
       (eaNat_base_disp t197 _ 1 (128 * k) 2104088 (by rw [hr197, hr196, hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm197, hm196, hm195, hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hm198_eq : t198.mem = s0.mem := by rw [hm198, hm197, hm196, hm195, hm194_eq]
@@ -2048,9 +2022,9 @@ private theorem ntt_pass2_short1_a
   let lo4 := fwdS4Lo z4 z4b lo0 hi0
   let hi4 := fwdS4Hi z4 z4b lo0 hi0
   obtain ⟨t199, ht199, hrip199, hm199, hr199, hk199, hz199_15, hz199_ne⟩ :=
-    exec_evex_insert256_1 (by decide) (by decide) (rip_norm hrip198) (fetch_windowNttPtr 1372) decodeNttPtr_199
+    exec_evex_insert256_1 (by decide) (by decide) (rip_norm hrip198) (fetch_windowNttPtr 1340) decodeNttPtr_192
   obtain ⟨t200, ht200, hrip200, hm200, hr200, hk200, hz200_7, hz200_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip199) (fetch_windowNttPtr 1379) decodeNttPtr_200 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip199) (fetch_windowNttPtr 1347) decodeNttPtr_193 rfl
   have hL3_2_at198 : Zmm32 t198 11 lo0 := Zmm32.of_zmm_eq hL3_2 (by rw [hz198_ne 11 (by decide), hz197_ne 11 (by decide), hz196_ne 11 (by decide), hz195_ne 11 (by decide)])
   have hL3_3_at198 : Zmm32 t198 7 hi0 := Zmm32.of_zmm_eq hL3_3 (by rw [hz198_ne 7 (by decide), hz197_ne 7 (by decide), hz196_ne 7 (by decide), hz195_ne 7 (by decide)])
   have hA4 : Zmm32 t200 15 a4 := fun j hj => by rw [hz200_ne 15 (by decide), hz199_15]; exact lane32_insert256_1 _ _ lo0 hi0 hL3_2_at198 hL3_3_at198 j hj
@@ -2058,9 +2032,9 @@ private theorem ntt_pass2_short1_a
   obtain ⟨t205, ht205, hrip205, hm205, hr205, hk205, hQ4, hz205_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun j => z4b (fwdZ4Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip200)
-      (fetch_windowNttPtr 1386) decodeNttPtr_201 (fetch_windowNttPtr 1392) decodeNttPtr_202
-      (fetch_windowNttPtr 1399) decodeNttPtr_203 (fetch_windowNttPtr 1405) decodeNttPtr_204
-      (fetch_windowNttPtr 1412) decodeNttPtr_205
+      (fetch_windowNttPtr 1354) decodeNttPtr_194 (fetch_windowNttPtr 1360) decodeNttPtr_195
+      (fetch_windowNttPtr 1367) decodeNttPtr_196 (fetch_windowNttPtr 1373) decodeNttPtr_197
+      (fetch_windowNttPtr 1380) decodeNttPtr_198
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB4 (Zmm32.of_zmm_eq hZB4 (by rw [hz200_ne 9 (by decide), hz199_ne 9 (by decide)])).toEven
       (fun j _ => congrArg z4b (fwdZ4Blk_pair j))
@@ -2070,8 +2044,8 @@ private theorem ntt_pass2_short1_a
   obtain ⟨t208, ht208, hrip208, hm208, hr208, hk208, hT4, hz208_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 2968 + 128 * k) (fz := fun j => z4 (fwdZ4Blk j)) (fzb := fun j => z4b (fwdZ4Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip205)
-      (fetch_windowNttPtr 1419) decodeNttPtr_206 (fetch_windowNttPtr 1429) decodeNttPtr_207
-      (fetch_windowNttPtr 1435) decodeNttPtr_208
+      (fetch_windowNttPtr 1387) decodeNttPtr_199 (fetch_windowNttPtr 1397) decodeNttPtr_200
+      (fetch_windowNttPtr 1403) decodeNttPtr_201
       (eaNat_base_disp t205 _ 1 (128 * k) 2100504 (by rw [hr205_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm205_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t205.mem.readLE _ 64) 32 j = _; rw [hm205_eq]; have h := rodata_load64_elem hro (off := 2904 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4 p (by omega)) j hj
@@ -2080,9 +2054,9 @@ private theorem ntt_pass2_short1_a
       (Zmm32.of_zmm_eq hB4 (hz205_ne 7 (by decide) (by decide) (by decide))) hQ4
       (Zmm32.of_zmm_eq hz1 (by rw [hz205_ne 1 (by decide) (by decide) (by decide), hz200_ne 1 (by decide), hz199_ne 1 (by decide), hz198_keep 1 (by omega)]))
   obtain ⟨t209, ht209, hrip209, hm209, hr209, hk209, hz209_9, hz209_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip208) (fetch_windowNttPtr 1441) decodeNttPtr_209 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip208) (fetch_windowNttPtr 1409) decodeNttPtr_202 rfl
   obtain ⟨t210, ht210, hrip210, hm210, hr210, hk210, hz210_7, hz210_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip209) (fetch_windowNttPtr 1447) decodeNttPtr_210 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip209) (fetch_windowNttPtr 1415) decodeNttPtr_203 rfl
   have hA4_at208 : Zmm32 t208 15 a4 := Zmm32.of_zmm_eq hA4 (by rw [hz208_ne 15 (by decide) (by decide) (by decide), hz205_ne 15 (by decide) (by decide) (by decide)])
   have hLo4 : Zmm32 t210 9 lo4 := fun j hj => by
     rw [hz210_ne 9 (by decide), hz209_9, lane32_add _ _ _ _ _ hT4 hA4_at208 j hj]; congr 1; exact BitVec.add_comm _ _
@@ -2103,17 +2077,17 @@ private theorem ntt_pass2_short1_a
   let lo5 := fwdS5Lo z5 z5b lo4 hi4
   let hi5 := fwdS5Hi z5 z5b lo4 hi4
   obtain ⟨t211, ht211, hrip211, hm211, hr211, hk211, hz211_11, hz211_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip210) (fetch_windowNttPtr 1453) decodeNttPtr_211 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip210) (fetch_windowNttPtr 1421) decodeNttPtr_204 rfl
   obtain ⟨t212, ht212, hrip212, hm212, hr212, hk212, hz212_7, hz212_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip211) (fetch_windowNttPtr 1460) decodeNttPtr_212 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip211) (fetch_windowNttPtr 1428) decodeNttPtr_205 rfl
   have hA5 : Zmm32 t212 11 a5 := fun j hj => by rw [hz212_ne 11 (by decide), hz211_11]; exact lane32_shuf128 136 _ _ _ _ _ _ hLo4 hHi4 j hj
   have hB5 : Zmm32 t212 7 b5 := fun j hj => by rw [hz212_7]; exact lane32_shuf128 221 _ _ _ _ _ _ (Zmm32.of_zmm_eq hLo4 (hz211_ne 9 (by decide))) (Zmm32.of_zmm_eq hHi4 (hz211_ne 7 (by decide))) j hj
   obtain ⟨t217, ht217, hrip217, hm217, hr217, hk217, hQ5, hz217_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun j => z5b (fwdZ5Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip212)
-      (fetch_windowNttPtr 1467) decodeNttPtr_213 (fetch_windowNttPtr 1473) decodeNttPtr_214
-      (fetch_windowNttPtr 1480) decodeNttPtr_215 (fetch_windowNttPtr 1486) decodeNttPtr_216
-      (fetch_windowNttPtr 1493) decodeNttPtr_217
+      (fetch_windowNttPtr 1435) decodeNttPtr_206 (fetch_windowNttPtr 1441) decodeNttPtr_207
+      (fetch_windowNttPtr 1448) decodeNttPtr_208 (fetch_windowNttPtr 1454) decodeNttPtr_209
+      (fetch_windowNttPtr 1461) decodeNttPtr_210
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB5 (Zmm32.of_zmm_eq hZB5 (by rw [hz212_ne 12 (by decide), hz211_ne 12 (by decide), hz210_keep 12 (by omega)])).toEven
       (fun j hj => by congr 1; unfold fwdZ5Blk; rw [show (2 * j + 1) / 4 = 2 * j / 4 by omega])
@@ -2123,8 +2097,8 @@ private theorem ntt_pass2_short1_a
   obtain ⟨t220, ht220, hrip220, hm220, hr220, hk220, hT5, hz220_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 3992 + 128 * k) (fz := fun j => z5 (fwdZ5Blk j)) (fzb := fun j => z5b (fwdZ5Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip217)
-      (fetch_windowNttPtr 1500) decodeNttPtr_218 (fetch_windowNttPtr 1510) decodeNttPtr_219
-      (fetch_windowNttPtr 1516) decodeNttPtr_220
+      (fetch_windowNttPtr 1468) decodeNttPtr_211 (fetch_windowNttPtr 1478) decodeNttPtr_212
+      (fetch_windowNttPtr 1484) decodeNttPtr_213
       (eaNat_base_disp t217 _ 1 (128 * k) 2101528 (by rw [hr217_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm217_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t217.mem.readLE _ 64) 32 j = _; rw [hm217_eq]; have h := rodata_load64_elem hro (off := 3928 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5 p (by omega)) j hj
@@ -2133,9 +2107,9 @@ private theorem ntt_pass2_short1_a
       (Zmm32.of_zmm_eq hB5 (hz217_ne 7 (by decide) (by decide) (by decide))) hQ5
       (Zmm32.of_zmm_eq hz1 (by rw [hz217_ne 1 (by decide) (by decide) (by decide), hz212_ne 1 (by decide), hz211_ne 1 (by decide), hz210_keep 1 (by omega), hz198_keep 1 (by omega)]))
   obtain ⟨t221, ht221, hrip221, hm221, hr221, hk221, hz221_9, hz221_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip220) (fetch_windowNttPtr 1522) decodeNttPtr_221 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip220) (fetch_windowNttPtr 1490) decodeNttPtr_214 rfl
   obtain ⟨t222, ht222, hrip222, hm222, hr222, hk222, hz222_7, hz222_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip221) (fetch_windowNttPtr 1528) decodeNttPtr_222 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip221) (fetch_windowNttPtr 1496) decodeNttPtr_215 rfl
   have hA5_at220 : Zmm32 t220 11 a5 := Zmm32.of_zmm_eq hA5 (by rw [hz220_ne 11 (by decide) (by decide) (by decide), hz217_ne 11 (by decide) (by decide) (by decide)])
   have hLo5 : Zmm32 t222 9 lo5 := fun j hj => by
     rw [hz222_ne 9 (by decide), hz221_9, lane32_add _ _ _ _ _ hT5 hA5_at220 j hj]; congr 1; exact BitVec.add_comm _ _
@@ -2160,7 +2134,7 @@ private theorem ntt_pass2_short1_a
 
 private theorem ntt_pass2_l3b_short1_a
     (s0 : State) (k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1253))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1221))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 (4 * k))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
@@ -2169,7 +2143,7 @@ private theorem ntt_pass2_l3b_short1_a
     (hz7 : Zmm32 s0 7 (fun j => fwdL2 f (64 * k + 32 + j)))
     (hz9 : Zmm32 s0 9 (fun j => fwdL2 f (64 * k + 48 + j))) :
     ∃ s1, ExecTo 39 s0 s1 (nttPass2L3bShort1ATrace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1534) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1502) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 7 ∨ m = 8 ∨ m = 10 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 9 (fwdS5Lo (fun b => mlDsaZetaStd (32 + 4 * (2 * k + 1) + b)) (fun b => mlDsaZetaBar (32 + 4 * (2 * k + 1) + b))
         (fwdS4Lo (fun b => mlDsaZetaStd (16 + 2 * (2 * k + 1) + b)) (fun b => mlDsaZetaBar (16 + 2 * (2 * k + 1) + b)) (fun j => fwdL3 f (64 * k + 32 + j)) (fun j => fwdL3 f (64 * k + 32 + (16 + j))))
@@ -2193,7 +2167,7 @@ set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 4000 in
 private theorem ntt_pass2_l3b_short1_b
     (s0 : State) (k : Nat) (lo5 hi5 : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1534))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1502))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
     (hz0 : ZmmHi32Mask s0 0)
@@ -2208,7 +2182,7 @@ private theorem ntt_pass2_l3b_short1_b
     (hZB6 : Zmm32 s0 13 (fun j => mlDsaZetaBar (64 + 8 * (2 * k + 1) + fwdZ6Blk j)))
     (hZB7 : Zmm32 s0 14 (fun j => mlDsaZetaBar (128 + 16 * (2 * k + 1) + fwdZ7Blk j))) :
     ∃ s1, ExecTo 44 s0 s1 (nttPass2L3bShort1BTrace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1817) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1785) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 7 ∨ m = 8 ∨ m = 10 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 7 (fun j => canonicalLane (reduceLane (permt2d_32F fwdPermt2dLo
         (fwdS7Lo (fun b => mlDsaZetaStd (128 + 16 * (2 * k + 1) + b)) (fun b => mlDsaZetaBar (128 + 16 * (2 * k + 1) + b))
@@ -2231,7 +2205,7 @@ private theorem ntt_pass2_l3b_short1_b
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
   let t222 := s0
   let t198 := s0
-  have hrip222 : t222.rip = BitVec.ofNat 64 (baseNttPtr + 1528 + 6) := hrip
+  have hrip222 : t222.rip = BitVec.ofNat 64 (baseNttPtr + 1496 + 6) := hrip
   have hm222_eq : t222.mem = s0.mem := rfl
   have hr222_eq : t222.regs = s0.regs := rfl
   have hz222_keep : ∀ m, m < 7 ∨ m = 8 ∨ m = 10 ∨ m = 13 ∨ m = 14 → t222.zmm m = t198.zmm m := fun _ _ => rfl
@@ -2243,17 +2217,17 @@ private theorem ntt_pass2_l3b_short1_b
   let lo6 := fwdS6Lo z6 z6b lo5 hi5
   let hi6 := fwdS6Hi z6 z6b lo5 hi5
   obtain ⟨t223, ht223, hrip223, hm223, hr223, hk223, hz223_11, hz223_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip222) (fetch_windowNttPtr 1534) decodeNttPtr_223 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip222) (fetch_windowNttPtr 1502) decodeNttPtr_216 rfl
   obtain ⟨t224, ht224, hrip224, hm224, hr224, hk224, hz224_7, hz224_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip223) (fetch_windowNttPtr 1540) decodeNttPtr_224 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip223) (fetch_windowNttPtr 1508) decodeNttPtr_217 rfl
   have hA6 : Zmm32 t224 11 a6 := fun j hj => by rw [hz224_ne 11 (by decide), hz223_11]; exact lane32_unpckl64 _ _ _ _ _ hLo5 hHi5 j hj
   have hB6 : Zmm32 t224 7 b6 := fun j hj => by rw [hz224_7]; exact lane32_unpckh64 _ _ _ _ _ (Zmm32.of_zmm_eq hLo5 (hz223_ne 9 (by decide))) (Zmm32.of_zmm_eq hHi5 (hz223_ne 7 (by decide))) j hj
   obtain ⟨t229, ht229, hrip229, hm229, hr229, hk229, hQ6, hz229_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun j => z6b (fwdZ6Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip224)
-      (fetch_windowNttPtr 1546) decodeNttPtr_225 (fetch_windowNttPtr 1552) decodeNttPtr_226
-      (fetch_windowNttPtr 1559) decodeNttPtr_227 (fetch_windowNttPtr 1565) decodeNttPtr_228
-      (fetch_windowNttPtr 1572) decodeNttPtr_229
+      (fetch_windowNttPtr 1514) decodeNttPtr_218 (fetch_windowNttPtr 1520) decodeNttPtr_219
+      (fetch_windowNttPtr 1527) decodeNttPtr_220 (fetch_windowNttPtr 1533) decodeNttPtr_221
+      (fetch_windowNttPtr 1540) decodeNttPtr_222
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB6 (Zmm32.of_zmm_eq hZB6 (by rw [hz224_ne 13 (by decide), hz223_ne 13 (by decide), hz222_keep 13 (by omega)])).toEven
       (fun j hj => by congr 1; unfold fwdZ6Blk; rw [show (2 * j + 1) / 2 = 2 * j / 2 by omega])
@@ -2263,8 +2237,8 @@ private theorem ntt_pass2_l3b_short1_b
   obtain ⟨t232, ht232, hrip232, hm232, hr232, hk232, hT6, hz232_ne⟩ :=
     exec_shoup_tail3_mem (addrVal := roBase + 5016 + 128 * k) (fz := fun j => z6 (fwdZ6Blk j)) (fzb := fun j => z6b (fwdZ6Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip229)
-      (fetch_windowNttPtr 1579) decodeNttPtr_230 (fetch_windowNttPtr 1589) decodeNttPtr_231
-      (fetch_windowNttPtr 1595) decodeNttPtr_232
+      (fetch_windowNttPtr 1547) decodeNttPtr_223 (fetch_windowNttPtr 1557) decodeNttPtr_224
+      (fetch_windowNttPtr 1563) decodeNttPtr_225
       (eaNat_base_disp t229 _ 1 (128 * k) 2102552 (by rw [hr229_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm229_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t229.mem.readLE _ 64) 32 j = _; rw [hm229_eq]; have h := rodata_load64_elem hro (off := 4952 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6 p (by omega)) j hj
@@ -2273,9 +2247,9 @@ private theorem ntt_pass2_l3b_short1_b
       (Zmm32.of_zmm_eq hB6 (hz229_ne 7 (by decide) (by decide) (by decide))) hQ6
       (Zmm32.of_zmm_eq hz1 (by rw [hz229_ne 1 (by decide) (by decide) (by decide), hz224_ne 1 (by decide), hz223_ne 1 (by decide), hz222_keep 1 (by omega), hz198_keep 1 (by omega)]))
   obtain ⟨t233, ht233, hrip233, hm233, hr233, hk233, hz233_9, hz233_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip232) (fetch_windowNttPtr 1601) decodeNttPtr_233 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip232) (fetch_windowNttPtr 1569) decodeNttPtr_226 rfl
   obtain ⟨t234, ht234, hrip234, hm234, hr234, hk234, hz234_7, hz234_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip233) (fetch_windowNttPtr 1607) decodeNttPtr_234 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip233) (fetch_windowNttPtr 1575) decodeNttPtr_227 rfl
   have hA6_at232 : Zmm32 t232 11 a6 := Zmm32.of_zmm_eq hA6 (by rw [hz232_ne 11 (by decide) (by decide) (by decide), hz229_ne 11 (by decide) (by decide) (by decide)])
   have hLo6 : Zmm32 t234 9 lo6 := fun j hj => by
     rw [hz234_ne 9 (by decide), hz233_9, lane32_add _ _ _ _ _ hT6 hA6_at232 j hj]; congr 1; exact BitVec.add_comm _ _
@@ -2296,14 +2270,14 @@ private theorem ntt_pass2_l3b_short1_b
   let lo7 := fwdS7Lo z7 z7b lo6 hi6
   let hi7 := fwdS7Hi z7 z7b lo6 hi6
   obtain ⟨t235, ht235, hrip235, hm235, hr235, hk235, hz235_11, hz235_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip234) (fetch_windowNttPtr 1613) decodeNttPtr_235 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip234) (fetch_windowNttPtr 1581) decodeNttPtr_228 rfl
   have hB7 : Zmm32 t235 11 b7 := fun j hj => by rw [hz235_11]; exact lane32_shufps 221 _ _ _ _ _ hLo6 hHi6 j hj
   obtain ⟨t240, ht240, hrip240, hm240, hr240, hk240, hE240, hO240, hz240_ne⟩ :=
     exec_shoup_qhat5_vec (fzb := fun j => z7b (fwdZ7Blk j)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip235)
-      (fetch_windowNttPtr 1620) decodeNttPtr_236 (fetch_windowNttPtr 1626) decodeNttPtr_237
-      (fetch_windowNttPtr 1633) decodeNttPtr_238 (fetch_windowNttPtr 1640) decodeNttPtr_239
-      (fetch_windowNttPtr 1646) decodeNttPtr_240
+      (fetch_windowNttPtr 1588) decodeNttPtr_229 (fetch_windowNttPtr 1594) decodeNttPtr_230
+      (fetch_windowNttPtr 1601) decodeNttPtr_231 (fetch_windowNttPtr 1608) decodeNttPtr_232
+      (fetch_windowNttPtr 1614) decodeNttPtr_233
       (Or.inl ⟨rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide)
       hB7 (Zmm32.of_zmm_eq hZB7 (by rw [hz235_ne 14 (by decide), hz234_keep 14 (by omega)]))
   have hm240_eq : t240.mem = s0.mem := by rw [hm240, hm235, hm234_eq]
@@ -2311,8 +2285,8 @@ private theorem ntt_pass2_l3b_short1_b
   obtain ⟨t244, ht244, hrip244, hm244, hr244, hk244, hT7, hz244_ne⟩ :=
     exec_shoup_tail4_mem_interleaved (addrVal := roBase + 6040 + 128 * k) (fz := fun j => z7 (fwdZ7Blk j)) (fzb := fun j => z7b (fwdZ7Blk j))
       (by decide) (by decide) (by decide) (by decide) (by decide) (rip_norm hrip240)
-      (fetch_windowNttPtr 1653) decodeNttPtr_241 (fetch_windowNttPtr 1663) decodeNttPtr_242
-      (fetch_windowNttPtr 1670) decodeNttPtr_243 (fetch_windowNttPtr 1676) decodeNttPtr_244
+      (fetch_windowNttPtr 1621) decodeNttPtr_234 (fetch_windowNttPtr 1631) decodeNttPtr_235
+      (fetch_windowNttPtr 1638) decodeNttPtr_236 (fetch_windowNttPtr 1644) decodeNttPtr_237
       (eaNat_base_disp t240 _ 1 (128 * k) 2103576 (by rw [hr240_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm240_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (t240.mem.readLE _ 64) 32 j = _; rw [hm240_eq]; have h := rodata_load64_elem hro (off := 5976 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7 p (by omega)) j hj
@@ -2322,11 +2296,11 @@ private theorem ntt_pass2_l3b_short1_b
       (by unfold ZmmHi32Mask; rw [hz240_ne 0 (by decide) (by decide) (by decide) (by decide), hz235_ne 0 (by decide), hz234_keep 0 (by omega), hz198_keep 0 (by omega)]; exact hz0)
       (Zmm32.of_zmm_eq hz1 (by rw [hz240_ne 1 (by decide) (by decide) (by decide) (by decide), hz235_ne 1 (by decide), hz234_keep 1 (by omega), hz198_keep 1 (by omega)]))
   obtain ⟨t245, ht245, hrip245, hm245, hr245, hk245, hz245_7, hz245_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip244) (fetch_windowNttPtr 1682) decodeNttPtr_245 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip244) (fetch_windowNttPtr 1650) decodeNttPtr_238 rfl
   obtain ⟨t246, ht246, hrip246, hm246, hr246, hk246, hz246_9, hz246_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip245) (fetch_windowNttPtr 1689) decodeNttPtr_246 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip245) (fetch_windowNttPtr 1657) decodeNttPtr_239 rfl
   obtain ⟨t247, ht247, hrip247, hm247, hr247, hk247, hz247_7, hz247_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip246) (fetch_windowNttPtr 1695) decodeNttPtr_247 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip246) (fetch_windowNttPtr 1663) decodeNttPtr_240 rfl
   have hA7 : Zmm32 t245 7 a7 := fun j hj => by
     rw [hz245_7]; exact lane32_shufps 136 _ _ _ _ _
       (Zmm32.of_zmm_eq hLo6 (by rw [hz244_ne 9 (by decide) (by decide) (by decide) (by decide), hz240_ne 9 (by decide) (by decide) (by decide) (by decide), hz235_ne 9 (by decide)]))
@@ -2337,11 +2311,11 @@ private theorem ntt_pass2_l3b_short1_b
     rw [hz247_7, lane32_sub _ _ _ _ _ (Zmm32.of_zmm_eq hA7 (hz246_ne 7 (by decide))) (Zmm32.of_zmm_eq hT7 (by rw [hz246_ne 11 (by decide), hz245_ne 11 (by decide)])) j hj]; rfl
   -- 248-250: vmovdqa64 zmm11, zmm9; vpermt2d zmm11, zmm2, zmm7; vpermt2d zmm9, zmm3, zmm7
   obtain ⟨t248, ht248, hrip248, hm248, hr248, hk248, hz248_11, hz248_ne⟩ :=
-    exec_evex_mov_rr (by decide) (by decide) (rip_norm hrip247) (fetch_windowNttPtr 1701) decodeNttPtr_248
+    exec_evex_mov_rr (by decide) (by decide) (rip_norm hrip247) (fetch_windowNttPtr 1669) decodeNttPtr_241
   obtain ⟨t249, ht249, hrip249, hm249, hr249, hk249, hz249_11, hz249_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip248) (fetch_windowNttPtr 1707) decodeNttPtr_249 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip248) (fetch_windowNttPtr 1675) decodeNttPtr_242 rfl
   obtain ⟨t250, ht250, hrip250, hm250, hr250, hk250, hz250_9, hz250_ne⟩ :=
-    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip249) (fetch_windowNttPtr 1713) decodeNttPtr_250 rfl
+    exec_evex_op_rr (by decide) (by decide) (rip_norm hrip249) (fetch_windowNttPtr 1681) decodeNttPtr_243 rfl
   have hz250_keep : ∀ m, m < 7 ∨ m = 8 ∨ m = 10 → t250.zmm m = s0.zmm m := fun m hm => by
     rcases hm with h | rfl | rfl
     · rw [hz250_ne m (by omega), hz249_ne m (by omega), hz248_ne m (by omega), hz247_ne m (by omega),
@@ -2362,10 +2336,10 @@ private theorem ntt_pass2_l3b_short1_b
   obtain ⟨t258, ht258, hrip258, hm258, hr258, hRC1, hz258_ne⟩ :=
     exec_reduce_canonical_out (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip250)
-      (fetch_windowNttPtr 1719) decodeNttPtr_251 (fetch_windowNttPtr 1725) decodeNttPtr_252
-      (fetch_windowNttPtr 1732) decodeNttPtr_253 (fetch_windowNttPtr 1738) decodeNttPtr_254
-      (fetch_windowNttPtr 1744) decodeNttPtr_255 (fetch_windowNttPtr 1750) decodeNttPtr_256
-      (fetch_windowNttPtr 1756) decodeNttPtr_257 (fetch_windowNttPtr 1762) decodeNttPtr_258
+      (fetch_windowNttPtr 1687) decodeNttPtr_244 (fetch_windowNttPtr 1693) decodeNttPtr_245
+      (fetch_windowNttPtr 1700) decodeNttPtr_246 (fetch_windowNttPtr 1706) decodeNttPtr_247
+      (fetch_windowNttPtr 1712) decodeNttPtr_248 (fetch_windowNttPtr 1718) decodeNttPtr_249
+      (fetch_windowNttPtr 1724) decodeNttPtr_250 (fetch_windowNttPtr 1730) decodeNttPtr_251
       (by decide) (by decide) (by decide) (by decide)
       hOutLo (Zmm32.of_zmm_eq hz4 (hz250_keep 4 (by omega))) (by rw [hz250_keep 5 (by omega), hz5])
       (Zmm32.of_zmm_eq hz6 (hz250_keep 6 (by omega))) (Zmm32.of_zmm_eq hz1 (hz250_keep 1 (by omega)))
@@ -2373,10 +2347,10 @@ private theorem ntt_pass2_l3b_short1_b
   obtain ⟨t266, ht266, hrip266, hm266, hr266, hRC2, hz266_ne⟩ :=
     exec_reduce_canonical_inplace (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip258)
-      (fetch_windowNttPtr 1768) decodeNttPtr_259 (fetch_windowNttPtr 1774) decodeNttPtr_260
-      (fetch_windowNttPtr 1781) decodeNttPtr_261 (fetch_windowNttPtr 1787) decodeNttPtr_262
-      (fetch_windowNttPtr 1793) decodeNttPtr_263 (fetch_windowNttPtr 1799) decodeNttPtr_264
-      (fetch_windowNttPtr 1805) decodeNttPtr_265 (fetch_windowNttPtr 1811) decodeNttPtr_266
+      (fetch_windowNttPtr 1736) decodeNttPtr_252 (fetch_windowNttPtr 1742) decodeNttPtr_253
+      (fetch_windowNttPtr 1749) decodeNttPtr_254 (fetch_windowNttPtr 1755) decodeNttPtr_255
+      (fetch_windowNttPtr 1761) decodeNttPtr_256 (fetch_windowNttPtr 1767) decodeNttPtr_257
+      (fetch_windowNttPtr 1773) decodeNttPtr_258 (fetch_windowNttPtr 1779) decodeNttPtr_259
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hOutHi (hz258_ne 9 (by decide) (by decide)))
       (Zmm32.of_zmm_eq hz4 (by rw [hz258_ne 4 (by decide) (by decide), hz250_keep 4 (by omega)]))
@@ -2397,7 +2371,7 @@ private theorem ntt_pass2_l3b_short1_b
 
 private theorem ntt_pass2_l3b_short1
     (s0 : State) (k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1253))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1221))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 (4 * k))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hro : RodataLoaded s0.mem)
@@ -2411,7 +2385,7 @@ private theorem ntt_pass2_l3b_short1
     (hz7 : Zmm32 s0 7 (fun j => fwdL2 f (64 * k + 32 + j)))
     (hz9 : Zmm32 s0 9 (fun j => fwdL2 f (64 * k + 48 + j))) :
     ∃ s1, ExecTo 83 s0 s1 (nttPass2L3bShort1Trace k) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1817) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1785) ∧ s1.mem = s0.mem ∧ s1.regs = s0.regs ∧
       (∀ m, m < 7 ∨ m = 8 ∨ m = 10 → s1.zmm m = s0.zmm m) ∧
       Zmm32 s1 7 (fun j => scalarFwdNtt256 f (64 * k + 32 + j)) ∧
       Zmm32 s1 9 (fun j => scalarFwdNtt256 f (64 * k + 48 + j)) := by
@@ -2452,7 +2426,7 @@ private theorem ntt_pass2_l3b_short1
 
 private theorem ntt_pass2_stores_branch
     (s0 : State) (Pout k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1817))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1785))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 (4 * k))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hrsi : s0.regs 6 = BitVec.ofNat 64 Pout)
@@ -2466,7 +2440,7 @@ private theorem ntt_pass2_stores_branch
     (hDone : ∀ c < 4 * k, MemChunk32 s0.mem Pout c (fun j => scalarFwdNtt256 f (16 * c + j)))
     (hRest : ∀ c < 16, 4 * (k + 1) ≤ c → MemChunk32 s0.mem Pout c (fun j => fwdL1 f (16 * c + j))) :
     ∃ s1, ExecTo 8 s0 s1 (nttPass2StoresBranchTrace Pout k) ∧
-      s1.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 512 else baseNttPtr + 1866) ∧
+      s1.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 480 else baseNttPtr + 1834) ∧
       OutOnlyMod s0.mem s1.mem Pout ∧
       s1.regs 0 = BitVec.ofNat 64 (4 * (k + 1)) ∧
       s1.regs 1 = BitVec.ofNat 64 (128 * (k + 1)) ∧
@@ -2475,34 +2449,34 @@ private theorem ntt_pass2_stores_branch
       (∀ c < 4 * (k + 1), MemChunk32 s1.mem Pout c (fun j => scalarFwdNtt256 f (16 * c + j))) ∧
       (∀ c < 16, 4 * (k + 1) ≤ c → MemChunk32 s1.mem Pout c (fun j => fwdL1 f (16 * c + j))) := by
   obtain ⟨t267, ht267, hrip267, hm267, hr267, hk267, hz267⟩ :=
-    exec_evex_store64 (addrVal := Pout + 256 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 1817) decodeNttPtr_267
+    exec_evex_store64 (addrVal := Pout + 256 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 1785) decodeNttPtr_260
       (eaNat_base_idx_scale1_disp s0 _ 6 1 Pout (128 * k) 0 hrsi hr1 (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (accessible_sub _ hPout_r (by omega) (by omega)) (accessible_sub _ hPout_w (by omega) (by omega))
   obtain ⟨t268, ht268, hrip268, hm268, hr268, hk268, hz268⟩ :=
-    exec_evex_store64 (addrVal := Pout + 256 * k + 64) (by decide) (by decide) (rip_norm hrip267) (fetch_windowNttPtr 1824) decodeNttPtr_268
+    exec_evex_store64 (addrVal := Pout + 256 * k + 64) (by decide) (by decide) (rip_norm hrip267) (fetch_windowNttPtr 1792) decodeNttPtr_261
       (eaNat_base_idx_scale1_disp t267 _ 6 1 Pout (128 * k) 64 (by rw [hr267, hrsi]) (by rw [hr267, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm267, accessible_writeLE]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm267, accessible_writeLE]; exact accessible_sub _ hPout_w (by omega) (by omega))
   obtain ⟨t269, ht269, hrip269, hm269, hr269, hk269, hz269⟩ :=
-    exec_evex_store64 (addrVal := Pout + 256 * k + 128) (by decide) (by decide) (rip_norm hrip268) (fetch_windowNttPtr 1832) decodeNttPtr_269
+    exec_evex_store64 (addrVal := Pout + 256 * k + 128) (by decide) (by decide) (rip_norm hrip268) (fetch_windowNttPtr 1800) decodeNttPtr_262
       (eaNat_base_idx_scale1_disp t268 _ 6 1 Pout (128 * k) 128 (by rw [hr268, hr267, hrsi]) (by rw [hr268, hr267, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm268, accessible_writeLE, hm267, accessible_writeLE]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm268, accessible_writeLE, hm267, accessible_writeLE]; exact accessible_sub _ hPout_w (by omega) (by omega))
   obtain ⟨t270, ht270, hrip270, hm270, hr270, hk270, hz270⟩ :=
-    exec_evex_store64 (addrVal := Pout + 256 * k + 192) (by decide) (by decide) (rip_norm hrip269) (fetch_windowNttPtr 1840) decodeNttPtr_270
+    exec_evex_store64 (addrVal := Pout + 256 * k + 192) (by decide) (by decide) (rip_norm hrip269) (fetch_windowNttPtr 1808) decodeNttPtr_263
       (eaNat_base_idx_scale1_disp t269 _ 6 1 Pout (128 * k) 192 (by rw [hr269, hr268, hr267, hrsi]) (by rw [hr269, hr268, hr267, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm269, accessible_writeLE, hm268, accessible_writeLE, hm267, accessible_writeLE]; exact accessible_sub _ hPout_r (by omega) (by omega)) (by rw [hm269, accessible_writeLE, hm268, accessible_writeLE, hm267, accessible_writeLE]; exact accessible_sub _ hPout_w (by omega) (by omega))
   obtain ⟨t271, ht271, hrip271, hm271, hk271, hr271_1, hr271_ne, hz271⟩ :=
-    exec_sub64_imm (by decide) (by decide) (rip_norm hrip270) (fetch_windowNttPtr 1848) decodeNttPtr_271
+    exec_sub64_imm (by decide) (by decide) (rip_norm hrip270) (fetch_windowNttPtr 1816) decodeNttPtr_264
   have hr271_1v : t271.regs 1 = BitVec.ofNat 64 (128 * (k + 1)) := by
     rw [hr271_1, hr270, hr269, hr268, hr267, hr1]; exact bv64_sub_neg128 k hk
   obtain ⟨t272, ht272, hrip272, hm272, hk272, hr272_0, hr272_ne, hz272⟩ :=
-    exec_add64_imm (by decide) (by decide) (rip_norm hrip271) (fetch_windowNttPtr 1852) decodeNttPtr_272
+    exec_add64_imm (by decide) (by decide) (rip_norm hrip271) (fetch_windowNttPtr 1820) decodeNttPtr_265
   have hr272_0v : t272.regs 0 = BitVec.ofNat 64 (4 * (k + 1)) := by
     rw [hr272_0, hr271_ne 0 (by decide), hr270, hr269, hr268, hr267, hr0]
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   obtain ⟨t274, ht274, hrip274, hm274, hr274, hk274, hz274⟩ :=
-    exec_cmp64_jne (target := baseNttPtr + 512) (by decide) (by decide) (by decide)
-      (rip_norm hrip272) (fetch_windowNttPtr 1856) decodeNttPtr_273 (fetch_windowNttPtr 1860) decodeNttPtr_274 (by decide)
-  have hrip274_eq : t274.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 512 else baseNttPtr + 1866) := by
+    exec_cmp64_jne (target := baseNttPtr + 480) (by decide) (by decide) (by decide)
+      (rip_norm hrip272) (fetch_windowNttPtr 1824) decodeNttPtr_266 (fetch_windowNttPtr 1828) decodeNttPtr_267 (by decide)
+  have hrip274_eq : t274.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 480 else baseNttPtr + 1834) := by
     rw [hrip274, hr272_0v]
     have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl <;> decide
@@ -2537,7 +2511,7 @@ private theorem ntt_pass2_stores_branch
 
 private theorem ntt_pass2_iter
     (s0 : State) (Pout k : Nat) (f : Nat → BitVec 32) (hk : k < 4)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 512))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 480))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 (4 * k))
     (hr1 : s0.regs 1 = BitVec.ofNat 64 (128 * k))
     (hrsi : s0.regs 6 = BitVec.ofNat 64 Pout)
@@ -2555,7 +2529,7 @@ private theorem ntt_pass2_iter
     (hDone : ∀ c < 4 * k, MemChunk32 s0.mem Pout c (fun j => scalarFwdNtt256 f (16 * c + j)))
     (hRest : ∀ c < 16, 4 * k ≤ c → MemChunk32 s0.mem Pout c (fun j => fwdL1 f (16 * c + j))) :
     ∃ s1, ExecTo 200 s0 s1 (nttPass2IterTrace Pout k) ∧
-      s1.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 512 else baseNttPtr + 1866) ∧
+      s1.rip = BitVec.ofNat 64 (if k + 1 < 4 then baseNttPtr + 480 else baseNttPtr + 1834) ∧
       OutOnlyMod s0.mem s1.mem Pout ∧
       s1.regs 0 = BitVec.ofNat 64 (4 * (k + 1)) ∧
       s1.regs 1 = BitVec.ofNat 64 (128 * (k + 1)) ∧
@@ -2595,7 +2569,7 @@ private theorem ntt_pass2_iter
 
 private theorem ntt_pass2_loop
     (s0 : State) (Pout : Nat) (f : Nat → BitVec 32)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 512))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 480))
     (hr0 : s0.regs 0 = BitVec.ofNat 64 0)
     (hr1 : s0.regs 1 = BitVec.ofNat 64 0)
     (hrsi : s0.regs 6 = BitVec.ofNat 64 Pout)
@@ -2615,7 +2589,7 @@ private theorem ntt_pass2_loop
     ∃ s1, ExecTo 800 s0 s1
       (nttPass2IterTrace Pout 0 ++ nttPass2IterTrace Pout 1 ++
        nttPass2IterTrace Pout 2 ++ nttPass2IterTrace Pout 3) ∧
-      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1866) ∧
+      s1.rip = BitVec.ofNat 64 (baseNttPtr + 1834) ∧
       OutOnlyMod s0.mem s1.mem Pout ∧
       (∀ r, r ≠ 0 → r ≠ 1 → s1.regs r = s0.regs r) ∧
       MemArray32 s1.mem Pout (scalarFwdNtt256 f) := by
@@ -2660,7 +2634,7 @@ private theorem ntt_pass2_loop
 
 private theorem ntt_epilogue
     (s0 : State) (SP : Nat)
-    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1866))
+    (hrip : s0.rip = BitVec.ofNat 64 (baseNttPtr + 1834))
     (hrsp : s0.regs 4 = BitVec.ofNat 64 SP)
     (hSP_hi : SP + 8 ≤ 2 ^ 47)
     (hSP_r : s0.mem.accessible SP 8 false = true)
@@ -2670,9 +2644,9 @@ private theorem ntt_epilogue
       sF.regs 4 = BitVec.ofNat 64 (SP + 8) ∧
       (∀ r, r ≠ 4 → sF.regs r = s0.regs r) := by
   obtain ⟨t275, ht275, hrip275, hm275, hr275⟩ :=
-    exec_vzeroupper (by decide) (by decide) hrip (fetch_windowNttPtr 1866) decodeNttPtr_275
+    exec_vzeroupper (by decide) (by decide) hrip (fetch_windowNttPtr 1834) decodeNttPtr_268
   have ht276 :=
-    exec_ret0 (SP := SP) (by decide) (by decide) (rip_norm hrip275) (fetch_windowNttPtr 1869) decodeNttPtr_276
+    exec_ret0 (SP := SP) (by decide) (by decide) (rip_norm hrip275) (fetch_windowNttPtr 1837) decodeNttPtr_269
       (by rw [hr275, hrsp]) hSP_hi (by rw [hm275]; exact hSP_r) (by rw [hm275]; exact hra)
   refine ⟨(t275.setReg 4 (BitVec.ofNat 64 (SP + 8))).setRip 0#64, ht275.trans ht276, rfl, hm275, ?_, ?_⟩
   · simp [State.setRip, State.setReg]
@@ -2699,7 +2673,7 @@ private theorem mldsa_ntt_avx512_exec
     (hPout_SP : SP + 8 ≤ Pout ∨ Pout + 1024 ≤ SP)
     (hArr : MemArray32 s0.mem Pin f)
     (hra : s0.mem.readLE SP 8 = 0) :
-    ∃ sF, ExecTo 1049 s0 sF (fwdNttExpectedTrace Pin Pout SP) ∧
+    ∃ sF, ExecTo 1021 s0 sF (fwdNttExpectedTrace Pin Pout SP) ∧
       sF.rip = BitVec.ofNat 64 0 ∧
       MemArray32 sF.mem Pout (scalarFwdNtt256 f) ∧
       sF.regs 4 = BitVec.ofNat 64 (SP + 8) ∧
@@ -2718,14 +2692,14 @@ private theorem mldsa_ntt_avx512_exec
     ntt_pass2_prologue sL1 hripL1 (hmL1_0.rodata hro hPout_ro) hzL1_0 hzL1_1
   obtain ⟨sL2, htL2, hripL2, hmL2, hrL2_ne, hArrL2⟩ :=
     ntt_pass2_loop sP2 Pout f hripP2 hrP2_0 hrP2_1
-      (by rw [hrP2_ne 6 (by decide) (by decide), hrL1_ne 6 (by decide) (by decide) (by decide) (by decide), hrP1_ne 6 (by decide), hrT, hrsi])
+      (by rw [hrP2_ne 6 (by decide) (by decide), hrL1_ne 6 (by decide), hrP1_ne 6 (by decide), hrT, hrsi])
       hPout_hi (by rw [hmP2, hmL1_0.1]; exact hPout_r) (by rw [hmP2, hmL1_0.1]; exact hPout_w)
       (by rw [hmP2]; exact hmL1_0.rodata hro hPout_ro) hPout_ro
       hzP2_0 hzP2_1 hzP2_2 hzP2_3 hzP2_4 hzP2_5 hzP2_6 (by rw [hmP2]; exact hArrL1)
   have hmL2_0 : OutOnlyMod s0.mem sL2.mem Pout := hmL1_0.trans (by rw [← hmP2]; exact hmL2)
   obtain ⟨sF, htE, hripF, hmF, hrF4, hrF_ne⟩ :=
     ntt_epilogue sL2 SP hripL2
-      (by rw [hrL2_ne 4 (by decide) (by decide), hrP2_ne 4 (by decide) (by decide), hrL1_ne 4 (by decide) (by decide) (by decide) (by decide), hrP1_ne 4 (by decide), hrT, hrsp])
+      (by rw [hrL2_ne 4 (by decide) (by decide), hrP2_ne 4 (by decide) (by decide), hrL1_ne 4 (by decide), hrP1_ne 4 (by decide), hrT, hrsp])
       hSP_hi (by rw [hmL2_0.1]; exact hSP_r) (by rw [hmL2_0.readLE_disjoint hPout_SP]; exact hra)
   refine ⟨sF, ?_, hripF, by rw [hmF]; exact hArrL2, hrF4, fun addr haddr => by rw [hmF]; exact hmL2_0.2 addr haddr, ?_⟩
   · have hAll := htT.trans htP1 |>.trans htL1 |>.trans htP2 |>.trans htL2 |>.trans htE
@@ -2734,13 +2708,13 @@ private theorem mldsa_ntt_avx512_exec
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
       rw [hrF_ne _ (by decide), hrL2_ne _ (by decide) (by decide), hrP2_ne _ (by decide) (by decide),
-          hrL1_ne _ (by decide) (by decide) (by decide) (by decide), hrP1_ne _ (by decide), hrT]
+          hrL1_ne _ (by decide), hrP1_ne _ (by decide), hrT]
 
 /-- **Headline binary correctness theorem for live-linked `mldsa_ntt_avx512`
-    (1,870 bytes across trampoline `0x203ef0` + `ntt_ptr` `0x204f60`, 277 static instructions,
-    1,049 dynamic instructions):**
+    (1,838 bytes across trampoline `0x203ef0` + `ntt_ptr` `0x204f60`, 270 static instructions,
+    1,021 dynamic instructions):**
     for any 256-coefficient polynomial `f` at `Pin` (supporting both out-of-place and in-place
-    `Pin = Pout`), running `program.run 1050 s0` returns cleanly with `Pout` holding the exact
+    `Pin = Pout`), running `program.run 1022 s0` returns cleanly with `Pout` holding the exact
     8-layer forward ML-DSA NTT `scalarFwdNtt256 f`, restoring `RSP` to `SP + 8`, preserving
     all callee-saved registers and all memory outside `[Pout, Pout + 1024)`. -/
 theorem mldsa_ntt_avx512_correct
@@ -2762,7 +2736,7 @@ theorem mldsa_ntt_avx512_correct
     (hPout_SP : SP + 8 ≤ Pout ∨ Pout + 1024 ≤ SP)
     (hf : ∀ i < 256, BitVec.ofNat 32 (s0.mem.readLE (Pin + 4 * i) 4) = f i)
     (hra : s0.mem.readLE SP 8 = 0) :
-    ∃ sF, program.run 1050 s0 = .ok (.returned sF) ∧
+    ∃ sF, program.run 1022 s0 = .ok (.returned sF) ∧
       (∀ i < 256, BitVec.ofNat 32 (sF.mem.readLE (Pout + 4 * i) 4) = scalarFwdNtt256 f i) ∧
       sF.regs 4 = BitVec.ofNat 64 (SP + 8) ∧
       (∀ addr, (addr < Pout ∨ Pout + 1024 ≤ addr) → sF.mem.bytes addr = s0.mem.bytes addr) ∧
@@ -2775,7 +2749,7 @@ theorem mldsa_ntt_avx512_correct
 
 /-- **Headline constant-time trace theorem for live-linked `mldsa_ntt_avx512`:**
     coupled directly with live `Janus.Amd64.exec` / `execTrace` and `eaNat`, the full
-    1,049-step PC + memory-address observation trace equals `fwdNttExpectedTrace Pin Pout SP`,
+    1,021-step PC + memory-address observation trace equals `fwdNttExpectedTrace Pin Pout SP`,
     independent of all 256 input polynomial coefficients. -/
 theorem mldsa_ntt_avx512_ct_trace
     (s0 : State) (Pin Pout SP : Nat)
@@ -2795,7 +2769,7 @@ theorem mldsa_ntt_avx512_ct_trace
     (hPout_ro : Pout + 1024 ≤ roBase ∨ roBase + roLen ≤ Pout)
     (hPout_SP : SP + 8 ≤ Pout ∨ Pout + 1024 ≤ SP)
     (hra : s0.mem.readLE SP 8 = 0) :
-    ∃ sF, execTrace 1049 s0 = some (sF, fwdNttExpectedTrace Pin Pout SP) := by
+    ∃ sF, execTrace 1021 s0 = some (sF, fwdNttExpectedTrace Pin Pout SP) := by
   let f : Nat → BitVec 32 := fun i => BitVec.ofNat 32 (s0.mem.readLE (Pin + 4 * i) 4)
   obtain ⟨sF, hex, _⟩ :=
     mldsa_ntt_avx512_exec s0 Pin Pout SP f hrip hrdi hrsi hrsp

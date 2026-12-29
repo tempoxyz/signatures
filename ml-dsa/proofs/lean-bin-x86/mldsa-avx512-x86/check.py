@@ -3,24 +3,28 @@
 
     python3 -I -B check.py
 
-1. Verifies all 7 compiled ELF symbols in `mldsa-avx512-fixture` (linked directly against
+1. Builds the freestanding fixture twice via `./build_fixture.sh` (once into `fixture/target` and
+   once into a fresh temporary target directory) and verifies reproducible, bit-for-bit identical
+   ELFs matching `EXPECTED_ELF_SHA256`;
+2. Verifies all 7 compiled ELF symbols in `mldsa-avx512-fixture` (linked directly against
    `ml-dsa` with `features = ["proof-harness"]`) and the 11,136-byte .rodata constant block
    at 0x200180 match MldsaAvx512X86/Code.lean byte-for-byte:
      - mldsa_canonical_centered_avx512 (36B   @ 0x203e50)
      - mldsa_inv_butterfly_avx512      (111B  @ 0x203e80)
-     - mldsa_ntt_avx512                (5B    @ 0x203ef0 + 1870B @ 0x204f60)
+     - mldsa_ntt_avx512                (5B    @ 0x203ef0 + 1838B @ 0x204f60)
      - mldsa_ntt_inverse_avx512        (3718B @ 0x203f00)
      - mldsa_reduce_avx512             (49B   @ 0x204d90)
      - mldsa_shoup_butterfly_avx512    (111B  @ 0x204dd0)
      - mldsa_transpose_8x8_avx512      (274B  @ 0x204e40)
-2. Scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
-3. Runs `lake build`;
-4. Audits `#print axioms` and non-trivial type statements for all 20 headline theorems.
+3. Scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
+4. Runs `lake build`;
+5. Audits `#print axioms` and exact pinned statements for all 20 headline theorems.
 """
-import hashlib, json, os, re, struct, subprocess, sys
+import hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXPECTED_ELF_SHA256 = 'ffa169546008e3291c1ca04041905eabf116a82ada36987f6f09e4273321157f'
+ELF_REL = os.path.join('x86_64-unknown-linux-gnu', 'release', 'mldsa-avx512-fixture')
+EXPECTED_ELF_SHA256 = 'c1f943247ad443e1d5bc355b5c93557334b8e6a28617f50a9f6551c207fc5c1e'
 VERIFY_STATEMENTS = os.path.normpath(os.path.join(HERE, '..', '..', 'scripts', 'verify_statements.py'))
 STATEMENTS_SPEC = os.path.join(HERE, 'statements.json')
 HEADLINE = [
@@ -53,7 +57,7 @@ SECTIONS = [
     ('codeRed',    0x204d90, 49,    None),
     ('code',       0x204dd0, 111,   None),
     ('codeTrans',  0x204e40, 274,   5),
-    ('codeNttPtr', 0x204f60, 1870,  30),
+    ('codeNttPtr', 0x204f60, 1838,  29),
     ('roBytes',    0x200180, 11136, 22),
 ]
 ALLOWED_AXIOMS = {'propext', 'Quot.sound', 'Classical.choice'}
@@ -75,43 +79,61 @@ def run(cmd, **kw):
     return subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True, **kw)
 
 def main():
-    skip_elf = ('--skip-elf-check' in sys.argv[1:]) or (os.environ.get('SKIP_ELF_CHECK') == '1')
-    elf = os.path.join(HERE, 'fixture', 'target', 'x86_64-unknown-linux-gnu', 'release', 'mldsa-avx512-fixture')
+    if sys.argv[1:]:
+        raise SystemExit(f'unexpected arguments: {sys.argv[1:]}')
+
+    elf = os.path.join(HERE, 'fixture', 'target', ELF_REL)
     code_lean = os.path.join(HERE, 'MldsaAvx512X86', 'Code.lean')
-    if skip_elf:
-        step('ELF check', True, 'skipped (SKIP_ELF_CHECK=1 / --skip-elf-check; Code.lean pinned in git)')
-    elif os.path.exists(elf) and os.path.exists(code_lean):
-        elf_data = open(elf, 'rb').read()
-        code_src = open(code_lean, 'r', encoding='utf-8').read()
-        def parse_one(def_name):
-            m = re.search(rf'def\s+{re.escape(def_name)}\s*:\s*List\s+Nat\s*:=\s*\[(.*?)\]', code_src, re.S)
-            if not m:
-                raise ValueError(f'missing {def_name}')
-            return bytes(int(x, 16) for x in re.findall(r'0x[0-9a-fA-F]+', m.group(1)))
-        def parse_bytes(def_name, chunks):
-            if chunks is None:
-                return parse_one(def_name)
-            return b''.join(parse_one(f'{def_name}_{i}') for i in range(chunks))
-        def extract_elf(vaddr, length):
-            e_phoff = struct.unpack_from('<Q', elf_data, 32)[0]
-            e_phentsize, e_phnum = struct.unpack_from('<HH', elf_data, 54)
-            for i in range(e_phnum):
-                p_type, _, p_offset, p_vaddr, _, p_filesz = struct.unpack_from('<IIQQQQ', elf_data, e_phoff + i * e_phentsize)
-                if p_type == 1 and p_vaddr <= vaddr and vaddr + length <= p_vaddr + p_filesz:
-                    return elf_data[p_offset + (vaddr - p_vaddr):p_offset + (vaddr - p_vaddr) + length]
-            raise ValueError(f'vaddr {hex(vaddr)} not mapped')
-        mismatches = []
-        for name, va, n, chunks in SECTIONS:
-            if extract_elf(va, n) != parse_bytes(name, chunks):
-                mismatches.append(name)
-        h = hashlib.sha256(elf_data).hexdigest()
-        step('ELF sha256 pinned', h == EXPECTED_ELF_SHA256,
-             h if h == EXPECTED_ELF_SHA256 else f'got {h}, expected {EXPECTED_ELF_SHA256}')
-        step('ELF vs Code.lean byte-for-byte', not mismatches,
-             f'7 text symbols (6174B) + rodata (11136B) exact match; sha256={h[:16]}...' if not mismatches else f'mismatch: {mismatches}')
-    else:
-        step('ELF sha256 pinned', False, f'missing {elf}')
-        step('ELF vs Code.lean byte-for-byte', False, f'missing {elf} or {code_lean}')
+
+    # 1. Reproducible fresh build from current ml-dsa source
+    r1 = run(['./build_fixture.sh'])
+    tmp = tempfile.mkdtemp(prefix='mldsa-avx512-x86-target-')
+    try:
+        r2 = run(['./build_fixture.sh', tmp])
+        ok_build = (r1.returncode == 0) and (r2.returncode == 0)
+        if not ok_build:
+            detail = (r1.stderr + '\n' + r2.stderr).strip()[-1000:]
+            step('reproducible ELF build', False, detail)
+            step('ELF sha256 pinned', False, 'build failed')
+            step('ELF vs Code.lean byte-for-byte', False, 'build failed')
+        else:
+            elf_data = open(elf, 'rb').read()
+            elf_data2 = open(os.path.join(tmp, ELF_REL), 'rb').read()
+            h1 = hashlib.sha256(elf_data).hexdigest()
+            h2 = hashlib.sha256(elf_data2).hexdigest()
+            step('reproducible ELF build', elf_data == elf_data2,
+                 f'{h1} == {h2}' if elf_data == elf_data2 else f'{h1} != {h2}')
+            step('ELF sha256 pinned', h1 == EXPECTED_ELF_SHA256,
+                 h1 if h1 == EXPECTED_ELF_SHA256 else f'got {h1}, expected {EXPECTED_ELF_SHA256}')
+            if os.path.exists(code_lean):
+                code_src = open(code_lean, 'r', encoding='utf-8').read()
+                def parse_one(def_name):
+                    m = re.search(rf'def\s+{re.escape(def_name)}\s*:\s*List\s+Nat\s*:=\s*\[(.*?)\]', code_src, re.S)
+                    if not m:
+                        raise ValueError(f'missing {def_name}')
+                    return bytes(int(x, 16) for x in re.findall(r'0x[0-9a-fA-F]+', m.group(1)))
+                def parse_bytes(def_name, chunks):
+                    if chunks is None:
+                        return parse_one(def_name)
+                    return b''.join(parse_one(f'{def_name}_{i}') for i in range(chunks))
+                def extract_elf(vaddr, length):
+                    e_phoff = struct.unpack_from('<Q', elf_data, 32)[0]
+                    e_phentsize, e_phnum = struct.unpack_from('<HH', elf_data, 54)
+                    for i in range(e_phnum):
+                        p_type, _, p_offset, p_vaddr, _, p_filesz = struct.unpack_from('<IIQQQQ', elf_data, e_phoff + i * e_phentsize)
+                        if p_type == 1 and p_vaddr <= vaddr and vaddr + length <= p_vaddr + p_filesz:
+                            return elf_data[p_offset + (vaddr - p_vaddr):p_offset + (vaddr - p_vaddr) + length]
+                    raise ValueError(f'vaddr {hex(vaddr)} not mapped')
+                mismatches = []
+                for name, va, n, chunks in SECTIONS:
+                    if extract_elf(va, n) != parse_bytes(name, chunks):
+                        mismatches.append(name)
+                step('ELF vs Code.lean byte-for-byte', not mismatches,
+                     f'7 text symbols (6142B) + rodata (11136B) exact match; sha256={h1[:16]}...' if not mismatches else f'mismatch: {mismatches}')
+            else:
+                step('ELF vs Code.lean byte-for-byte', False, f'missing {code_lean}')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
     bad = []
     nfiles = 0

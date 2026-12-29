@@ -65,6 +65,8 @@ THEOREMS = [
     "MlDsaAvx512.avx512_ntt_roundtrip_concrete",
     "MlDsaAvx512.avx512_ntt_roundtrip_canonical_eq",
     "MlDsaAvx512.avx512_inv_fwd_ntt_roundtrip_concrete",
+    "MlDsaAvx512.scalarFwdNtt256_eq_canonReduce_unreduced",
+    "MlDsaAvx512.scalarFwdNtt256Unreduced_canonReduce_concrete_spec",
 ]
 
 

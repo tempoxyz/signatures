@@ -954,16 +954,16 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         reason = "indexing disjoint polynomials inside 2-row ring buffer"
     )]
     let poly_ptr = |r: usize, sig_lane: usize, s: usize| -> *mut [Elem; 256] {
-        // SAFETY: `r & 1 < 2`, `sig_lane < ParLanesSize1600`, `s < L`, and `NttPolynomial` is
-        // `#[repr(transparent)]` over `Array<Elem, U256>` which has layout `[Elem; 256]`.
+        // SAFETY: `r & 1 < 2`, `sig_lane < ParLanesSize1600`, and `s < L`.
+        // `hybrid_array::Array<T, U>` is `#[repr(transparent)]` over `U::ArrayType<T>` (which is
+        // `[T; N]` for `typenum` sizes), while `NttVector` and `NttPolynomial` are accessed via
+        // `addr_of_mut!` on their `.0` fields with no `repr(transparent)` assumption.
         unsafe {
-            ring_base
-                .add(r & 1)
-                .cast::<NttVector<L>>()
-                .add(sig_lane)
-                .cast::<NttPolynomial>()
-                .add(s)
-                .cast::<[Elem; 256]>()
+            let row_ptr = ring_base.add(r & 1);
+            let vec_ptr = row_ptr.cast::<NttVector<L>>().add(sig_lane);
+            let poly_arr_ptr = core::ptr::addr_of_mut!((*vec_ptr).0);
+            let poly_ptr = poly_arr_ptr.cast::<NttPolynomial>().add(s);
+            core::ptr::addr_of_mut!((*poly_ptr).0).cast::<[Elem; 256]>()
         }
     };
 
@@ -1410,5 +1410,80 @@ mod tests {
     #[test]
     fn expand_a_multi_rho_rows_sparse_matches_scalar() {
         Keccak::new().with_backend(MultiRhoRows);
+    }
+
+    /// Portable 4-lane Keccak backend so Miri (where runtime CPUID selects the 1-lane soft
+    /// backend) still executes the multi-lane `ring_base` / `poly_ptr` / `active_ptr` / `row_ref`
+    /// unsafe pointer path in `expand_a_multi_rho_rows`.
+    struct PortablePar4Backend;
+
+    impl Backend for PortablePar4Backend {
+        type ParSize1600 = hybrid_array::sizes::U4;
+        type ParLanesSize1600 = hybrid_array::sizes::U4;
+
+        fn get_p1600<const ROUNDS: usize>() -> keccak::Fn1600 {
+            fn permute<const ROUNDS: usize>(state: &mut keccak::State1600) {
+                Keccak::new().with_p1600::<ROUNDS>(|f| f(state));
+            }
+            permute::<ROUNDS>
+        }
+    }
+
+    #[test]
+    fn expand_a_multi_rho_rows_multilane_pointer_miri() {
+        use hybrid_array::sizes::U2;
+
+        let r0 = seed::<32>(11);
+        let r1 = seed::<32>(22);
+        let r2 = seed::<32>(33);
+
+        // Exercise sparse mixes of Some and None across 4 lanes and multiple rows so both ring
+        // slots overlap in flight, wrap around, and hit backpressure.
+        let patterns: &[&[Option<&[u8]>]] = if cfg!(miri) {
+            &[&[None, Some(&r0), None, Some(&r1)]]
+        } else {
+            &[
+                &[Some(&r0), None, Some(&r1), None],
+                &[None, Some(&r0), Some(&r1), Some(&r2)],
+                &[Some(&r2), None, Some(&r0)],
+            ]
+        };
+        let num_rows = if cfg!(miri) { 3 } else { 4 };
+
+        for (case_idx, rhos) in patterns.iter().enumerate() {
+            let mut seen = [false; 4];
+            expand_a_multi_rho_rows::<PortablePar4Backend, U2>(num_rows, rhos, |r, row| {
+                assert!(!seen[r], "case {case_idx}: duplicate callback for row {r}");
+                seen[r] = true;
+                for (lane, rho_opt) in rhos.iter().enumerate() {
+                    if let Some(rho) = rho_opt {
+                        for s in 0..2 {
+                            let expected = rej_ntt_poly(rho, r as u8, s as u8);
+                            assert_eq!(
+                                row[lane].0[s], expected,
+                                "case {case_idx}, r = {r}, lane = {lane}, s = {s}"
+                            );
+                        }
+                    } else {
+                        assert_eq!(
+                            row[lane],
+                            NttVector::<U2>::default(),
+                            "case {case_idx}, r = {r}, inactive lane = {lane}"
+                        );
+                    }
+                }
+                for lane in rhos.len()..4 {
+                    assert_eq!(
+                        row[lane],
+                        NttVector::<U2>::default(),
+                        "case {case_idx}, r = {r}, trailing lane = {lane}"
+                    );
+                }
+            });
+            assert!(
+                seen[..num_rows].iter().all(|&s| s),
+                "case {case_idx}: missing rows"
+            );
+        }
     }
 }

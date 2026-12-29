@@ -19,4 +19,8 @@ flags=(
 )
 printf -v CARGO_ENCODED_RUSTFLAGS '%s\x1f' "${flags[@]}"
 export CARGO_ENCODED_RUSTFLAGS="${CARGO_ENCODED_RUSTFLAGS%$'\x1f'}"
+rustc_tmp="$(mktemp)"
+trap 'rm -f "$rustc_tmp"' EXIT
+rustc --version --verbose > "$rustc_tmp"
+cmp compiler.txt "$rustc_tmp"
 cargo build --offline --release --target x86_64-unknown-linux-gnu --manifest-path fixture/Cargo.toml --target-dir "$target_dir"

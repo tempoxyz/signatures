@@ -3,11 +3,12 @@
 # Charon+Aeneas Lean 4 extraction and audited proofs).
 #
 # 1. Applies aeneas-patches/0001..0032*.patch to pinned Aeneas in ../.tools/aeneas (if needed);
-# 1b. Runs ../scripts/extract.sh --check when Charon+Aeneas binaries are available (or REQUIRE_EXTRACT_CHECK=1);
+# 1b. Fails closed unless Charon+Aeneas binaries are present and ../scripts/extract.sh --check exits 0;
 # 2. Scans SlhDsaExtracted/ for forbidden tokens and kernel bypasses;
 # 3. Builds SlhDsaExtracted with Lake (0 errors, 0 sorry warnings);
 # 4. Audits #print axioms on all theorems in Audit.lean strictly within
-#    {propext, Classical.choice, Quot.sound}.
+#    {propext, Classical.choice, Quot.sound};
+# 5. Verifies exact theorem statement pinning via ml-dsa/proofs/scripts/verify_statements.py.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROOFS_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -26,17 +27,12 @@ cd "$SCRIPT_DIR"
 
 CHARON_BIN="${CHARON:-$PROOFS_DIR/.tools/aeneas/charon/bin/charon}"
 AENEAS_BIN="${AENEAS:-$PROOFS_DIR/.tools/aeneas/bin/aeneas}"
-if [ "${SKIP_EXTRACT_CHECK:-0}" != "1" ]; then
-  if [ -x "$CHARON_BIN" ] && [ -x "$AENEAS_BIN" ]; then
-    echo "== 1b. Extraction drift check (../scripts/extract.sh --check) =="
-    bash "$PROOFS_DIR/scripts/extract.sh" --check
-  elif [ "${REQUIRE_EXTRACT_CHECK:-0}" = "1" ]; then
-    echo "FAIL: REQUIRE_EXTRACT_CHECK=1 but Charon ($CHARON_BIN) or Aeneas ($AENEAS_BIN) not found" >&2
-    exit 1
-  else
-    echo "== 1b. Skipping extract.sh --check (Charon/Aeneas binaries not present; set REQUIRE_EXTRACT_CHECK=1 to enforce) =="
-  fi
+if [ ! -x "$CHARON_BIN" ] || [ ! -x "$AENEAS_BIN" ]; then
+  echo "FAIL: Charon ($CHARON_BIN) or Aeneas ($AENEAS_BIN) not found; extraction drift check is mandatory." >&2
+  exit 1
 fi
+echo "== 1b. Extraction drift check (../scripts/extract.sh --check) =="
+bash "$PROOFS_DIR/scripts/extract.sh" --check
 
 echo "== 2. Forbidden constructs & kernel-bypass ban =="
 "$PROOFS_DIR/scripts/kernel-bypass-ban.sh" SlhDsaExtracted SlhDsaExtracted.lean Audit.lean
@@ -104,3 +100,22 @@ if missing or bad:
 
 print(f"PASS: all {len(expected)} extracted theorems use only propext, Classical.choice, Quot.sound")
 PY
+
+echo "== 5. Exact theorem statement pinning (verify_statements.py) =="
+VERIFY_STMT="$PROOFS_DIR/../../ml-dsa/proofs/scripts/verify_statements.py"
+python3 -I -B - Audit.lean statements.json <<'PY'
+import json, re, sys
+audit_thms = re.findall(r'^\s*#print\s+axioms\s+(\S+)', open(sys.argv[1], encoding='utf-8').read(), re.M)
+spec = json.loads(open(sys.argv[2], encoding='utf-8').read())
+pinned = set(spec.get('theorems', spec).keys())
+missing = [t for t in audit_thms if t not in pinned]
+if missing:
+    sys.exit(f"FAIL: statements.json missing theorems from Audit.lean: {missing}")
+print(f"OK: statements.json covers all {len(audit_thms)} theorems in Audit.lean.")
+PY
+python3 -I -B "$VERIFY_STMT" \
+  --project . \
+  --spec statements.json \
+  --allow-axiom propext \
+  --allow-axiom Classical.choice \
+  --allow-axiom Quot.sound

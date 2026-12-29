@@ -42,7 +42,7 @@ With up to `2^64` independent uniform target digests, the probability that they 
 
 Lean transfers the pinned VCVio dependency’s classical full-lifetime result to its deterministic pure SHAKE-128s game with encoded public and secret keys. Key encoding preserves the law of the experiment, including the work counters. At up to `2^64` signing requests it bounds strong forgery by `q / 2^127`, where `q` counts signing requests, the adversary’s classical hash queries, and verification hash calls. All parties use one ideal random oracle. The game uses the reference signer under an ideal random oracle. The Rust implementation uses fixed Keccak-f[1600]. [Byte-key lifetime theorem](Integration/SlhDsaShakeClassicalLifetime.lean) · [Reference theorem at the pinned revision](https://github.com/Verified-zkEVM/VCVio/blob/836385b6452c73270942f435f0493415214b3cc7/HashSig/SLHDSA/SHAKE128s/Statement/Theorems/StrongUnforgeability.lean)
 
-For the fixed SHAKE functions used by the pure byte API, Lean reduces quantum EUF-CMA and SUF-CMA to the component hash games on those same functions. Concrete numerical strength requires estimates of those component advantages at the attacker's computational cost. The Rust correspondence identifies the extracted key generator, signer and verifier with the byte operations in this scheme. [Fixed-function security reduction](Integration/SlhDsaShakeFixedQuantum.lean) · [Rust operation correspondence](../security/ME2E/ShakeRust.lean)
+For the fixed SHAKE functions used by the pure byte API, Lean reduces quantum EUF-CMA and SUF-CMA to the component hash games on those same functions. Concrete numerical strength requires estimates of those component advantages at the attacker's computational cost. For SLH-DSA-SHAKE-128s, `MReduction.shake128s_rust_pure_quantum_security` pairs the Aeneas-extracted Rust pure and internal wire verifier (`SlhDsaExtracted.VerifySpec`) directly with the quantum SUF-CMA and EUF-CMA bounds on the same byte schemes. [Fixed-function security reduction](Integration/SlhDsaShakeFixedQuantum.lean) · [Rust wire-verifier & quantum security](Integration/SlhDsaRustQuantum.lean)
 
 ### Adaptive signing and key lifetimes
 
@@ -88,9 +88,12 @@ Lean checks strong and existential forgery bounds for all six pure SHA-2 sets in
 
 For all six sets, the classical simulation prepares and measures a basis query for each classical table read. It preserves the public and signing budgets, the encoded-message cap, and the forgery probability at each fixed pair of tables. Consequently the shared-table quantum numerical certificates below also apply to these classical forgers. All compression-model probabilities are averaged over random compression tables. Security of the concrete SHA-2 functions remains a cryptographic assumption.
 
-[The concrete SHA-2 reduction](Integration/SlhDsaRustQuantum.lean) pairs the Rust
-API correspondence with strong and existential unforgeability in the quantum hash
-games for every set. [The full component-oracle proof](Integration/SlhDsaSetClosed.lean) bounds strong
+[The concrete wire-verifier & Rust reduction](Integration/SlhDsaRustQuantum.lean) pairs
+wire-verifier correspondence (`SLHDSA.External.verifyPureWire` / `verifyInternalWire`)
+with strong and existential unforgeability in the quantum hash games for all six SHA-2
+sets (`sha2_pure_quantum_security`), and pairs the Aeneas-extracted Rust pure and internal
+wire verifier (`SlhDsaExtracted.VerifySpec`) with quantum SUF-CMA/EUF-CMA for SHAKE-128s
+(`shake128s_rust_pure_quantum_security`). [The full component-oracle proof](Integration/SlhDsaSetClosed.lean) bounds strong
 forgery for all six pure byte schemes, including the reduction's own queries.
 [Existential forgery](Integration/SlhDsaSetEuf.lean) has the same bound. Both results
 assume capped messages and a tweakable-hash input cap at least the maximum of two,

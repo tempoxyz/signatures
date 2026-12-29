@@ -180,20 +180,19 @@ def main():
     step('lake build', r.returncode == 0,
          r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr[-500:])
 
-    # 3. Axiom audit
-    with tempfile.NamedTemporaryFile('w', suffix='.lean', delete=False) as f:
-        f.write('import SailX86Crosscheck\n' + ''.join('#print axioms %s\n' % t for t in THEOREMS))
-        aux = f.name
-    r = run(['lake', 'env', 'lean', aux], timeout=120)
-    os.unlink(aux)
-    joined_out = re.sub(r'\s*\n\s+', ' ', r.stdout)
-    found = {}
-    for t in THEOREMS:
-        mm = re.search(r"'%s' depends on axioms:\s*\[([^\]]*)\]" % re.escape(t), joined_out)
-        nm = re.search(r"'%s' does not depend on any axioms" % re.escape(t), joined_out)
-        found[t] = set(a.strip() for a in mm.group(1).split(',') if a.strip()) if mm else (set() if nm else None)
-    ok = r.returncode == 0 and all(v is not None and v <= ALLOWED_AXIOMS for v in found.values())
-    step('axiom audit', ok, f'{len(THEOREMS)} theorems audited; max axioms = {sorted(set().union(*(v or set() for v in found.values())))}')
+    # 3. Statement-pinning & axiom audit
+    verify_script = os.path.join(PROOFS_ROOT, 'scripts', 'verify_statements.py')
+    spec_path = os.path.join(HERE, 'statements.json')
+    cmd = [
+        sys.executable, '-I', '-B', verify_script,
+        '--project', HERE, '--module', 'SailX86Crosscheck', '--spec', spec_path,
+    ]
+    for ax in sorted(ALLOWED_AXIOMS):
+        cmd.extend(['--allow-axiom', ax])
+    r = run(cmd, timeout=180)
+    ok = r.returncode == 0
+    detail = f'{len(THEOREMS)}/{len(THEOREMS)} pinned statements & standard axioms only' if ok else (r.stdout + r.stderr).strip()
+    step('statement-pinning & axiom audit', ok, detail)
 
     # 4. Forbidden tokens
     bad = []
@@ -290,7 +289,7 @@ def classifyForm : Instr → String
     audited_short = {t.split('.')[-1] for t in THEOREMS}
     missing_audit = [f'{c}->{PROVEN_FORMS[c]}' for c in covered if PROVEN_FORMS[c] not in audited_short]
     step('100% Code.lean operand-form instruction coverage',
-         r.returncode == 0 and seg_count > 0 and total_insns > 0 and len(uncovered) == 0 and len(missing_audit) == 0,
+         r.returncode == 0 and seg_count == 11 and total_insns == 333 and len(seen) == 38 and len(uncovered) == 0 and len(missing_audit) == 0,
          f'{total_insns}/{total_insns} instructions across {seg_count} segments and {len(covered)}/{len(seen)} exact (mnemonic, width, operand-form) classes; uncovered={uncovered}; missing_audit={missing_audit}')
 
     print()

@@ -71,23 +71,30 @@ import SlhDsaExtracted.StackEquiv
 #print axioms SlhDsaExtracted.VerifySpec.shake128s_verify_pure_wire_refines_vcvio
 #print axioms SlhDsaExtracted.VerifySpec.shake128s_verify_internal_wire_refines_vcvio
 
--- B1/B2, D1-D4 Stack Equivalence & Safety Theorems
+-- B1/B2, D1-D4 Stack Equivalence, Safety & Non-Vacuity Theorems
+#print axioms SlhDsaExtracted.StackEquiv.b1_par_sponge_lane_projection
+#print axioms SlhDsaExtracted.StackEquiv.b1_par_sponge_cross_width_equiv
 #print axioms SlhDsaExtracted.StackEquiv.b2_first_block_iter_equiv_loop
 #print axioms SlhDsaExtracted.StackEquiv.b2_wots_be_step_no_carry
+#print axioms SlhDsaExtracted.StackEquiv.b2_streaming_chunk_invariance
+#print axioms SlhDsaExtracted.StackEquiv.b2_first_block_iter_equiv_streaming
 #print axioms SlhDsaExtracted.StackEquiv.d1_wots_chain_split_equiv_serial
 #print axioms SlhDsaExtracted.StackEquiv.d1_verify_batch_each_equiv_scalar
+#print axioms SlhDsaExtracted.StackEquiv.d1_cpu_dispatch_equiv_scalar
+#print axioms SlhDsaExtracted.StackEquiv.d1_cpu_dispatch_distinguishes_mismatch
 #print axioms SlhDsaExtracted.StackEquiv.d2_batch7_siblings_equiv_xmss_node
 #print axioms SlhDsaExtracted.StackEquiv.d3_level_offset_in_bounds
 #print axioms SlhDsaExtracted.StackEquiv.d3_level_offset_injective
+#print axioms SlhDsaExtracted.StackEquiv.d3_buildTreeCache_invariant
 #print axioms SlhDsaExtracted.StackEquiv.d3_sign_with_cache_equiv_sign
+#print axioms SlhDsaExtracted.StackEquiv.d3_ht_sign_with_cache_equiv_sign
+#print axioms SlhDsaExtracted.StackEquiv.d3_sign_with_cache_wire_bytes_eq
 #print axioms SlhDsaExtracted.StackEquiv.d3_corrupted_cache_aborts_immediately
 #print axioms SlhDsaExtracted.StackEquiv.d4_wots_chain_table_equiv_wots_sign
 #print axioms SlhDsaExtracted.StackEquiv.d4_executor_schedule_invariant
 #print axioms SlhDsaExtracted.StackEquiv.d4_omitted_job_returns_error
-
-#print axioms SlhDsaExtracted.StackEquiv.b1_par_sponge_lane_projection
-#print axioms SlhDsaExtracted.StackEquiv.b1_par_sponge_cross_width_equiv
-#print axioms SlhDsaExtracted.StackEquiv.b2_streaming_chunk_invariance
-#print axioms SlhDsaExtracted.StackEquiv.b2_first_block_iter_equiv_streaming
-#print axioms SlhDsaExtracted.StackEquiv.d1_cpu_dispatch_equiv_scalar
 #print axioms SlhDsaExtracted.StackEquiv.ct_prog_noninterference
+#print axioms SlhDsaExtracted.StackEquiv.ct_eq_prog_ct_safe
+#print axioms SlhDsaExtracted.StackEquiv.ct_eq_prog_correct
+#print axioms SlhDsaExtracted.StackEquiv.ct_nonvacuity_leaky_branch
+#print axioms SlhDsaExtracted.StackEquiv.ct_nonvacuity_leaky_mem

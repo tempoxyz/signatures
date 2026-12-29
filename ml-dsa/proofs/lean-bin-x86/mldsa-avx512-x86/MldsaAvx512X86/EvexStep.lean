@@ -128,7 +128,7 @@ theorem fetch_windowNttPtr (off : Nat) (hoff : off < codeNttPtrLen := by decide)
   have hc4 : codeRed.length = 49 := by decide
   have hc5 : code.length = 111 := by decide
   have hc6 : codeTrans.length = 274 := codeTrans_length
-  have hc7 : codeNttPtr.length = 1870 := codeNttPtr_length
+  have hc7 : codeNttPtr.length = 1838 := codeNttPtr_length
   have h0 : ¬ (0x203e50 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203e50 + codeCan.length) := by omega
   have h1 : ¬ (0x203e80 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203e80 + codeInv.length) := by omega
   have h2 : ¬ (0x203ef0 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203ef0 + codeNtt.length) := by omega
@@ -718,6 +718,28 @@ theorem exec_mov64_rr {s : State} {w : List Nat} {pc len dst src : Nat}
   · simp [s', State.setRip, State.putReg, State.setReg]
   · intro m hm; simp [s', State.setRip, State.putReg, State.setReg, hm]
 
+theorem exec_mov64_imm {s : State} {w : List Nat} {pc len dst imm : Nat}
+    (hpc_pos : 0 < pc) (hpc_lt : pc + len < 2 ^ 64)
+    (hrip : s.rip = BitVec.ofNat 64 pc)
+    (hfetch : program.fetch pc = some w)
+    (hdec : decode w = some (.mov 64 (.reg dst) (.imm imm), len)) :
+    ∃ s', ExecTo 1 s s' [{ rip := pc, mem := [] }] ∧
+      s'.rip = BitVec.ofNat 64 (pc + len) ∧ s'.mem = s.mem ∧ s'.kreg = s.kreg ∧
+      s'.regs dst = BitVec.ofNat 64 imm ∧ (∀ m, m ≠ dst → s'.regs m = s.regs m) ∧
+      (∀ m, s'.zmm m = s.zmm m) := by
+  have hrip_nat : s.rip.toNat = pc := by
+    rw [hrip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  have hnext : BitVec.ofNat 64 ((s.rip.toNat + len) % 2 ^ 64) = BitVec.ofNat 64 (pc + len) := by
+    rw [hrip_nat, Nat.mod_eq_of_lt hpc_lt]
+  let s' : State := (s.putReg 64 dst (BitVec.ofNat 64 imm)).setRip (BitVec.ofNat 64 (pc + len))
+  have hexec : exec (.mov 64 (.reg dst) (.imm imm)) len s = .ok s' := by
+    simp only [exec, hnext, readSrc, writeLoc, s']
+  refine ⟨s', ?_, rfl, rfl, rfl, ?_, ?_, fun _ => rfl⟩
+  · have h := ExecTo.single (by rw [hrip_nat]; simp [program]; omega) (by rw [hrip_nat]; exact hfetch) hdec hexec
+    simpa only [hnext, instrObs, hrip_nat] using h
+  · simp [s', State.setRip, State.putReg, State.setReg]
+  · intro m hm; simp [s', State.setRip, State.putReg, State.setReg, hm]
+
 theorem exec_mov32_imm {s : State} {w : List Nat} {pc len dst imm : Nat}
     (hpc_pos : 0 < pc) (hpc_lt : pc + len < 2 ^ 64)
     (hrip : s.rip = BitVec.ofNat 64 pc)
@@ -903,6 +925,60 @@ theorem exec_cmp64_jne {s : State} {w1 w2 : List Nat} {pc len1 len2 r imm rel ta
     simpa only [hnext2, instrObs, hrip1_nat] using h
   refine ⟨s2, ?_, rfl, rfl, rfl, rfl, fun _ => rfl⟩
   exact h1.trans h2
+
+theorem exec_add64_jne {s : State} {w1 w2 : List Nat} {pc len1 len2 r imm rel target : Nat}
+    (hpc_pos : 0 < pc) (hpc_lt : pc + len1 + len2 < 2 ^ 64) (htarget_lt : target < 2 ^ 47)
+    (hrip : s.rip = BitVec.ofNat 64 pc)
+    (hfetch1 : program.fetch pc = some w1)
+    (hdec1 : decode w1 = some (.alu .add 64 (.reg r) (.imm imm), len1))
+    (hfetch2 : program.fetch (pc + len1) = some w2)
+    (hdec2 : decode w2 = some (.jcc 5 rel, len2))
+    (htarget : (pc + len1 + len2 + rel) % 2 ^ 64 = target) :
+    let res := s.regs r + BitVec.ofNat 64 imm
+    let taken := res != 0#64
+    let nextPc := if taken then target else pc + len1 + len2
+    ∃ s', ExecTo 2 s s' [{ rip := pc, mem := [] }, { rip := pc + len1, mem := [] }] ∧
+      s'.rip = BitVec.ofNat 64 nextPc ∧ s'.mem = s.mem ∧
+      s'.regs r = res ∧ (∀ m, m ≠ r → s'.regs m = s.regs m) ∧ s'.kreg = s.kreg ∧
+      (∀ m, s'.zmm m = s.zmm m) := by
+  intro res taken nextPc
+  have hrip_nat : s.rip.toNat = pc := by
+    rw [hrip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  have hnext1 : BitVec.ofNat 64 ((s.rip.toNat + len1) % 2 ^ 64) = BitVec.ofNat 64 (pc + len1) := by
+    rw [hrip_nat, Nat.mod_eq_of_lt (by omega)]
+  let af := addFlags (s.regs r) (BitVec.ofNat 64 imm) false
+  let s1 : State := ((s.putReg 64 r af.1).setFlags af.2).setRip (BitVec.ofNat 64 (pc + len1))
+  have hexec1 : exec (.alu .add 64 (.reg r) (.imm imm)) len1 s = .ok s1 := by
+    simp only [exec, hnext1, execAlu, readLocRW, readLoc, readSrc, writeLoc, State.getReg, BitVec.setWidth_eq, af, s1]
+  have haf1 : af.1 = res := by
+    apply BitVec.eq_of_toNat_eq
+    simp [af, res, addFlags, BitVec.toNat_add]
+  have h1 : ExecTo 1 s s1 [{ rip := pc, mem := [] }] := by
+    have h := ExecTo.single (by rw [hrip_nat]; simp [program]; omega) (by rw [hrip_nat]; exact hfetch1) hdec1 hexec1
+    simpa only [hnext1, instrObs, hrip_nat] using h
+  have hrip1_nat : s1.rip.toNat = pc + len1 := by
+    simp only [s1, State.setRip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : pc + len1 < 2 ^ 64)]
+  have hnext2 : BitVec.ofNat 64 ((s1.rip.toNat + len2) % 2 ^ 64) = BitVec.ofNat 64 (pc + len1 + len2) := by
+    rw [hrip1_nat, Nat.mod_eq_of_lt hpc_lt]
+  have hnext2_nat : (BitVec.ofNat 64 (pc + len1 + len2)).toNat = pc + len1 + len2 := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hpc_lt]
+  have haf_zf : af.2.zf = some (res == 0#64) := by
+    have h2 : af.2.zf = some (af.1 == 0#64) := by
+      simp [af, addFlags, show ∀ x : BitVec 64, decide (x = 0#64) = (x == 0#64) from fun x => by cases h : (x == 0#64) <;> simp_all]
+    rw [h2, haf1]
+  have hcond : condition 5 s1.flags = some taken := by
+    simp [condition, s1, State.setRip, State.setFlags, haf_zf, taken, bne]
+  let s2 : State := s1.setRip (BitVec.ofNat 64 nextPc)
+  have hexec2 : exec (.jcc 5 rel) len2 s1 = .ok s2 := by
+    simp only [exec, hnext2, hcond, branchTo, hnext2_nat, htarget, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (by omega : target < 2 ^ 64), htarget_lt, ↓reduceIte, s2, nextPc]
+    cases taken <;> simp
+  have h2 : ExecTo 1 s1 s2 [{ rip := pc + len1, mem := [] }] := by
+    have h := ExecTo.single (by rw [hrip1_nat]; simp [program]; omega) (by rw [hrip1_nat]; exact hfetch2) hdec2 hexec2
+    simpa only [hnext2, instrObs, hrip1_nat] using h
+  refine ⟨s2, h1.trans h2, rfl, rfl, ?_, ?_, rfl, fun _ => rfl⟩
+  · simp [s2, s1, State.setRip, State.setFlags, State.putReg, State.setReg, haf1]
+  · intro m hm; simp [s2, s1, State.setRip, State.setFlags, State.putReg, State.setReg, hm]
 
 theorem exec_push_reg {s : State} {w : List Nat} {pc len r SP : Nat}
     (hpc_pos : 0 < pc) (hpc_lt : pc + len < 2 ^ 64)

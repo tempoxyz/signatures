@@ -1,0 +1,31 @@
+{
+  "modules": [
+    "Spec",
+    "Spec.Compat128"
+  ],
+  "theorems": {
+    "Spec.sha2_128s_valid": "Spec.sha2_128s.Valid",
+    "Spec.sha2_128f_valid": "Spec.sha2_128f.Valid",
+    "Spec.sha2_192s_valid": "Spec.sha2_192s.Valid",
+    "Spec.sha2_192f_valid": "Spec.sha2_192f.Valid",
+    "Spec.sha2_256s_valid": "Spec.sha2_256s.Valid",
+    "Spec.sha2_256f_valid": "Spec.sha2_256f.Valid",
+    "Spec128.wotsPkGen_eq": "Spec.wotsPkGen Spec.sha2_128s = Spec128.wotsPkGen",
+    "Spec128.wotsSign_eq": "Spec.wotsSign Spec.sha2_128s = Spec128.wotsSign",
+    "Spec128.wotsPkFromSig_eq": "Spec.wotsPkFromSig Spec.sha2_128s = Spec128.wotsPkFromSig",
+    "Spec128.xmssNode_eq": "Spec.xmssNode Spec.sha2_128s = Spec128.xmssNode",
+    "Spec128.xmssSign_eq": "Spec.xmssSign Spec.sha2_128s = Spec128.xmssSign",
+    "Spec128.xmssPkFromSig_eq": "Spec.xmssPkFromSig Spec.sha2_128s = Spec128.xmssPkFromSig",
+    "Spec128.htSign_eq": "Spec.htSign Spec.sha2_128s = Spec128.htSign",
+    "Spec128.htVerify_eq": "Spec.htVerify Spec.sha2_128s = Spec128.htVerify",
+    "Spec128.forsSign_eq": "Spec.forsSign Spec.sha2_128s = Spec128.forsSign",
+    "Spec128.forsPkFromSig_eq": "Spec.forsPkFromSig Spec.sha2_128s = Spec128.forsPkFromSig",
+    "Spec128.slhKeygenInternal_eq": "Spec.slhKeygenInternal Spec.sha2_128s = Spec128.slhKeygenInternal",
+    "Spec128.slhSignInternal_eq": "Spec.slhSignInternal Spec.sha2_128s = Spec128.slhSignInternal",
+    "Spec128.slhVerifyInternal_eq": "Spec.slhVerifyInternal Spec.sha2_128s = Spec128.slhVerifyInternal",
+    "Spec128.slhSign_eq": "Spec.slhSign Spec.sha2_128s = Spec128.slhSign",
+    "Spec128.slhVerify_eq": "Spec.slhVerify Spec.sha2_128s = Spec128.slhVerify",
+    "Spec128.KeyOk_eq": "Spec.KeyOk Spec.sha2_128s = Spec128.KeyOk",
+    "Spec128.skPk_eq": "Spec.skPk Spec.sha2_128s = Spec128.skPk"
+  }
+}

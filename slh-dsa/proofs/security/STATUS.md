@@ -1,7 +1,6 @@
 # security — security of SLH-DSA-SHA2, all six parameter sets: status
 
-Lean 4.36.0, Lake project `security/`. Security results for SLH-DSA-SHA2-{128s,128f,192s,192f,256s,256f}, attached to the Rust crate `../rust`
-(portable build here; the `hw-sha2` build in `../security-hw`, which compiles these files against `../lean-hw`). **State: closed** (2026-11-22).
+Lean 4.36.0, Lake project `security/`. Security results for SLH-DSA-SHA2-{128s,128f,192s,192f,256s,256f} (portable spec/VCVio build). **State: closed** (2026-11-22).
 The 2026-11-22 report below describes what was proved for all six sets except the ideal-compression bound (§5, SLH-DSA-SHA2-128s only); no `sorry`, `axiom`,
 `native_decide`, `bv_decide`; nothing conditional. Re-run: `scripts/check.sh` (`scripts/check.sh clean` for a from-scratch build).
 
@@ -459,7 +458,7 @@ games, `status/GEN.md`). Each statement is the single-set text with the Rust nam
 |---|---|---|---|---|---|---|
 | Link keygen/sign/verify (internal + pure, bytes), SHA-2 primitives | done | done | done | done | done | done |
 | Reduction headlines, linear, det/hedged, resources with numerals | done | done | done | done | done | done |
-| E2E (10 theorems), against the current `../rust` (portable build; `hw-sha2` build in `../security-hw`) | done | done | done | done | done | done |
+| E2E (10 theorems), portable build | done | done | done | done | done | done |
 | internal ROM bound + conformance (`MLink.security_sha2`) | done | done | done | done | done | done |
 | `api` functions = cores; `api_pure_security(_linear)`; typed `PureEndToEnd` | done | done | done | done | done | done |
 | pure-interface ROM theorem: typed, bytes, Rust and `api` forms | done | done | done | done | done | done |
@@ -474,7 +473,7 @@ games, `status/GEN.md`). Each statement is the single-set text with the Rust nam
   any set other than 128s (§5); the old typed-value and ROM forms of the single-set `E2E/Main.lean` (`end_to_end`, `EndToEnd`) and superseded intermediate E2E forms; `stepPRFC_128s`, `skPrf_broken_128s_half`; per-set copies of single-adversary numeral lemmas (their content is in the fields of `final_resources_final_<set>`); a `romScheme_verify_eq_spec` wrapper (follows from `romScheme_verify_eq` + `verify_eq_typed`, not stated).
 - Not ported from the single-set `E2E/Api.lean`: `api_pure_standard_model_security_split` (needs `E2E/FinalSplit`'s loose-cap typed headline, not ported) (`api_pure_securityG` is ported for 128s, §5b); `Ideal.api_ideal_security_closed_pure` (superseded by its `_tight8` form, §5). Not ported from `PureRom.lean`/`PureRomBytes.lean`: nothing (all ten / ten declarations have counterparts; names `pure_security_128s(_euf)`, `pure_bytes_security_128s(_euf)` become the generic `pure_security_sha2 S`, `pure_bytes_security_sha2 S`).
 - Differences from the single-set statements, all forced: Rust names (`sets.sha2_<set>.keygen` etc. instead of `api.keygen`, `slh.slh_*`); `Spec.KeyOk Spec.sha2_<set>` (the spec takes the parameter set); `secretKey Sha2Set.s128s sk`, `MLink.decodePk Sha2Set.s128s`, `MLink.skBytes Sha2Set.s128s` etc. for the single-set `secretKey sk`, `Link.decodePk`, `skBytes`; the forger variable is `F` (`S` is the set). `api_sign_eq`, `api_verify_eq` are proved by unfolding rather than `rfl`, same statements.
-- The statements here are about the default (portable) translation `../lean/Slhdsa/Funs.lean`. (Note: the earlier claim that compiling against the `hw-sha2` translation `../lean-hw` in `../security-hw` yields 232 closed headlines is retired; `../lean-hw` / `../security-hw` is not currently closed or verified in CI.)
+- The statements here are about the default (portable) translation. The retired `../lean-hw` symlink tree has been removed; `../security-hw` is not verified in CI.
 - Per-set files of `MReduction` and `ME2E` are script-generated (`MReduction/gen`, `ME2E/gen`, `scripts/gen_api_rom.py`, outside the build): statements are explicit per set, proofs are one-line instances of the generic theorems.
 - The "128s statement = old statement" check for `ME2E` is textual (generator assertion), for `MReduction` it is `rfl` (`Check128s.lean`). Package reports: `status/sets/B.md`–`E.md`.
 

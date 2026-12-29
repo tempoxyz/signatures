@@ -130,7 +130,7 @@ def module_lattice.montgomery.ParamsI32U32I64.new
   ok { q := i9, qinv, r_mod_q := i10, r2, r2_qinv := i11, q_i64 := i12 }
 
 /-- [ml_dsa::ntt::kernel::{impl module_lattice::montgomery::MontgomeryField<i32, u32, u64, u128, core::num::error::ParseIntError, core::num::error::ParseIntError, core::num::error::ParseIntError, i64> for ml_dsa::algebra::BaseField}::MONTGOMERY]
-    Source: '<repo>/ml-dsa/src/ntt/kernel.rs', lines 230:4-230:33
+    Source: '<repo>/ml-dsa/src/ntt/kernel.rs', lines 236:4-236:33
     Name pattern: [ml_dsa::ntt::kernel::{module_lattice::montgomery::MontgomeryField<ml_dsa::algebra::BaseField, i32, u32, u64, u128, core::num::error::ParseIntError, core::num::error::ParseIntError, core::num::error::ParseIntError, i64>}::MONTGOMERY]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -166,7 +166,7 @@ def ml_dsa.ntt.kernel.avx512.canonical_centered
   CoreArch.core.core_arch.x86.avx512f._mm512_mask_add_epi32 a neg a mi1
 
 /-- [ml_dsa::proof_harness::avx512_canonical_centered]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 325:4-325:99
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 334:4-336:36
     Name pattern: [ml_dsa::proof_harness::avx512_canonical_centered]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_canonical_centered"]
@@ -197,7 +197,7 @@ def ml_dsa.ntt.kernel.avx512.canonical
     q
 
 /-- [ml_dsa::proof_harness::avx512_canonical]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 331:4-331:90
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 343:4-343:90
     Name pattern: [ml_dsa::proof_harness::avx512_canonical]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_canonical"]
@@ -227,7 +227,7 @@ def ml_dsa.ntt.kernel.avx512.reduce
   CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 a mi3
 
 /-- [ml_dsa::proof_harness::avx512_reduce]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 337:4-337:87
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 350:4-350:87
     Name pattern: [ml_dsa::proof_harness::avx512_reduce]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_reduce"]
@@ -256,7 +256,7 @@ def ml_dsa.ntt.kernel.avx512.pack_montgomery_halves
     odd_diff hi32
 
 /-- [ml_dsa::proof_harness::avx512_pack_montgomery_halves]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 343:4-346:36
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 357:4-360:36
     Name pattern: [ml_dsa::proof_harness::avx512_pack_montgomery_halves]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_pack_montgomery_halves"]
@@ -298,7 +298,7 @@ def ml_dsa.ntt.kernel.avx512.montgomery_reduce
   ml_dsa.ntt.kernel.avx512.pack_montgomery_halves mi mi1
 
 /-- [ml_dsa::proof_harness::avx512_montgomery_reduce]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 352:4-355:36
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 367:4-370:36
     Name pattern: [ml_dsa::proof_harness::avx512_montgomery_reduce]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_montgomery_reduce"]
@@ -332,7 +332,7 @@ def ml_dsa.ntt.kernel.avx512.mul_splat
   CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 lo hi
 
 /-- [ml_dsa::proof_harness::avx512_mul_splat]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 361:4-365:36
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 377:4-381:36
     Name pattern: [ml_dsa::proof_harness::avx512_mul_splat]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_mul_splat"]
@@ -360,7 +360,7 @@ def ml_dsa.ntt.kernel.avx512.butterfly_splat
   ok (mi, mi1)
 
 /-- [ml_dsa::proof_harness::avx512_butterfly_splat]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 371:4-376:67
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 388:4-393:67
     Name pattern: [ml_dsa::proof_harness::avx512_butterfly_splat]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_butterfly_splat"]
@@ -374,7 +374,7 @@ def ml_dsa.proof_harness.avx512_butterfly_splat
   ml_dsa.ntt.kernel.avx512.butterfly_splat a b z z_bar
 
 /-- [ml_dsa::ntt::kernel::avx512::inv_butterfly_splat]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 244:0-244:99
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 254:0-259:23
     Name pattern: [ml_dsa::ntt::kernel::avx512::inv_butterfly_splat] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::inv_butterfly_splat"]
 def ml_dsa.ntt.kernel.avx512.inv_butterfly_splat
@@ -390,7 +390,7 @@ def ml_dsa.ntt.kernel.avx512.inv_butterfly_splat
   ok (mi, mi2)
 
 /-- [ml_dsa::proof_harness::avx512_inv_butterfly_splat]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 382:4-387:67
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 400:4-405:67
     Name pattern: [ml_dsa::proof_harness::avx512_inv_butterfly_splat]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_inv_butterfly_splat"]
@@ -427,7 +427,7 @@ def ml_dsa.ntt.kernel.avx512.mul_vec
   CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 lo hi
 
 /-- [ml_dsa::ntt::kernel::avx512::butterfly_vec]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 237:0-237:99
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 242:0-247:23
     Name pattern: [ml_dsa::ntt::kernel::avx512::butterfly_vec] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::butterfly_vec"]
 def ml_dsa.ntt.kernel.avx512.butterfly_vec
@@ -466,7 +466,7 @@ def ml_dsa.ntt.kernel.avx512.mul_vec_paired
   CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 lo hi
 
 /-- [ml_dsa::ntt::kernel::avx512::butterfly_vec_paired]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 230:0-230:106
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 230:0-235:23
     Name pattern: [ml_dsa::ntt::kernel::avx512::butterfly_vec_paired] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::butterfly_vec_paired"]
 def ml_dsa.ntt.kernel.avx512.butterfly_vec_paired
@@ -484,7 +484,7 @@ def ml_dsa.ntt.kernel.avx512.butterfly_vec_paired
   ok (mi, mi1)
 
 /-- [ml_dsa::ntt::kernel::avx512::fwd_short_pair_with]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 372:0-383:23
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 411:0-422:23
     Name pattern: [ml_dsa::ntt::kernel::avx512::fwd_short_pair_with] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::fwd_short_pair_with"]
 def ml_dsa.ntt.kernel.avx512.fwd_short_pair_with
@@ -538,7 +538,7 @@ def ml_dsa.ntt.kernel.avx512.fwd_short_pair_with
   ok (mi, mi1)
 
 /-- [ml_dsa::proof_harness::avx512_fwd_short_pair_with]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 394:4-405:67
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 413:4-424:67
     Name pattern: [ml_dsa::proof_harness::avx512_fwd_short_pair_with]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_fwd_short_pair_with"]
@@ -560,7 +560,7 @@ def ml_dsa.proof_harness.avx512_fwd_short_pair_with
   ml_dsa.ntt.kernel.avx512.fwd_short_pair_with a b z4 z4q z5 z5q z6 z6q z7 z7q
 
 /-- [ml_dsa::ntt::kernel::avx512::inv_butterfly_vec]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 259:0-259:92
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 282:0-282:92
     Name pattern: [ml_dsa::ntt::kernel::avx512::inv_butterfly_vec] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::inv_butterfly_vec"]
 def ml_dsa.ntt.kernel.avx512.inv_butterfly_vec
@@ -578,7 +578,7 @@ def ml_dsa.ntt.kernel.avx512.inv_butterfly_vec
   ok (mi, mi2)
 
 /-- [ml_dsa::ntt::kernel::avx512::inv_butterfly_vec_paired]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 250:0-250:99
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 268:0-273:23
     Name pattern: [ml_dsa::ntt::kernel::avx512::inv_butterfly_vec_paired] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::inv_butterfly_vec_paired"]
 def ml_dsa.ntt.kernel.avx512.inv_butterfly_vec_paired
@@ -596,7 +596,7 @@ def ml_dsa.ntt.kernel.avx512.inv_butterfly_vec_paired
   ok (mi, mi2)
 
 /-- [ml_dsa::ntt::kernel::avx512::inv_short_pair_with]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 445:0-456:23
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 484:0-495:23
     Name pattern: [ml_dsa::ntt::kernel::avx512::inv_short_pair_with] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::inv_short_pair_with"]
 def ml_dsa.ntt.kernel.avx512.inv_short_pair_with
@@ -656,7 +656,7 @@ def ml_dsa.ntt.kernel.avx512.inv_short_pair_with
   ok (mi, mi1)
 
 /-- [ml_dsa::proof_harness::avx512_inv_short_pair_with]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 412:4-423:67
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 432:4-443:67
     Name pattern: [ml_dsa::proof_harness::avx512_inv_short_pair_with]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_inv_short_pair_with"]
@@ -678,7 +678,7 @@ def ml_dsa.proof_harness.avx512_inv_short_pair_with
   ml_dsa.ntt.kernel.avx512.inv_short_pair_with a b z4 z4q z5 z5q z6 z6q z7 z7q
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_256_regs]: loop body 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 534:4-543:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 573:4-582:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0.body
@@ -714,7 +714,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_256_regs]: loop 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 534:4-543:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 573:4-582:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0
@@ -730,7 +730,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_256_regs]: loop body 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 545:4-570:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 584:4-609:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1.body
@@ -814,7 +814,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_256_regs]: loop 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 545:4-570:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 584:4-609:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1
@@ -837,7 +837,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_256_regs]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 517:0-529:18
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 556:0-568:18
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_256_regs] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::ntt_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_256_regs
@@ -868,7 +868,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_256_regs
     z6q z7 z7q
 
 /-- [ml_dsa::proof_harness::avx512_ntt_256_regs]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 430:4-442:42
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 451:4-463:42
     Name pattern: [ml_dsa::proof_harness::avx512_ntt_256_regs]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_ntt_256_regs"]
@@ -890,7 +890,7 @@ def ml_dsa.proof_harness.avx512_ntt_256_regs
     z7 z7q
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 596:4-600:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 635:4-648:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop0.body
@@ -934,7 +934,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop0.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 596:4-600:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 635:4-648:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop0
@@ -957,7 +957,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 601:4-605:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 649:4-653:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop1.body
@@ -990,7 +990,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop1.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 601:4-605:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 649:4-653:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop1
@@ -1006,7 +1006,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop1
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 3:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 609:8-612:9
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 657:8-660:9
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2_loop0.body
@@ -1037,7 +1037,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2_loop0.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 3:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 609:8-612:9
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 657:8-660:9
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2_loop0
@@ -1053,7 +1053,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 2:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 606:4-613:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 654:4-661:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2.body
@@ -1080,7 +1080,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2.body
     ok (cont (iter1, v1))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 2:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 606:4-613:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 654:4-661:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2
@@ -1096,7 +1096,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop2
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 5:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 617:8-620:9
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 665:8-668:9
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3_loop0.body
@@ -1127,7 +1127,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3_loop0.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 5:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 617:8-620:9
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 665:8-668:9
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3_loop0
@@ -1143,7 +1143,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3_loop0
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 4:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 614:4-621:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 662:4-669:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3.body
@@ -1170,7 +1170,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3.body
     ok (cont (iter1, v1))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 4:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 614:4-621:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 662:4-669:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3
@@ -1186,7 +1186,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop3
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop body 6:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 622:4-626:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 670:4-674:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop4.body
@@ -1215,7 +1215,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop4.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]: loop 6:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 622:4-626:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 670:4-674:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop4
@@ -1231,7 +1231,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs_loop4
     (iter, v)
 
 /-- [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 579:0-595:18
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 618:0-634:18
     Name pattern: [ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::ntt_inverse_256_regs"]
 def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs
@@ -1265,7 +1265,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs
     { start := 0#usize, «end» := 8#usize } v4 last last_b scale scale_b
 
 /-- [ml_dsa::proof_harness::avx512_ntt_inverse_256_regs]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 449:4-465:42
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 471:4-487:42
     Name pattern: [ml_dsa::proof_harness::avx512_ntt_inverse_256_regs]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_ntt_inverse_256_regs"]
@@ -1288,7 +1288,7 @@ def ml_dsa.proof_harness.avx512_ntt_inverse_256_regs
     z6 z6q z7 z7q last last_b scale scale_b
 
 /-- [ml_dsa::sampling::parallel::transpose_8x8_regs]:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 525:0-527:37
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 544:0-546:37
     Name pattern: [ml_dsa::sampling::parallel::transpose_8x8_regs] -/
 @[rust_fun "ml_dsa::sampling::parallel::transpose_8x8_regs"]
 def ml_dsa.sampling.parallel.transpose_8x8_regs
@@ -1347,7 +1347,7 @@ def ml_dsa.sampling.parallel.transpose_8x8_regs
   ok (Array.make 8#usize [ mi8, mi9, mi10, mi11, mi12, mi13, mi14, mi15 ])
 
 /-- [ml_dsa::proof_harness::avx512_transpose_8x8_regs]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 473:4-475:41
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 496:4-498:41
     Name pattern: [ml_dsa::proof_harness::avx512_transpose_8x8_regs]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::avx512_transpose_8x8_regs"]
@@ -1359,7 +1359,7 @@ def ml_dsa.proof_harness.avx512_transpose_8x8_regs
   ml_dsa.sampling.parallel.transpose_8x8_regs rows
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop body 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 588:4-591:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 608:4-611:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop_body, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0.body
@@ -1377,7 +1377,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0.body
   else ok (done seed_block)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 588:4-591:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 608:4-611:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0
@@ -1392,7 +1392,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0
     (seed_block, i)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop body 2:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 609:8-612:9
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 629:8-632:9
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop_body, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0.body
@@ -1411,7 +1411,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0.body
   else ok (done lanes)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop 2:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 609:8-612:9
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 629:8-632:9
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0
@@ -1426,7 +1426,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0
     (lanes, lane)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop body 1:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 597:4-614:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 617:4-634:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop_body, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1.body
@@ -1464,7 +1464,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1.body
   else ok (done lanes)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop 1:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 597:4-614:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 617:4-634:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1
@@ -1479,7 +1479,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1
     (lanes, w)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop body 3:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 616:4-620:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 636:4-640:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop_body, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2.body
@@ -1513,7 +1513,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2.body
   else ok (done lanes)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]: loop 3:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 616:4-620:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 636:4-640:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2
@@ -1528,7 +1528,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2
     (lanes, lane)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_8_lanes]:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 585:0-585:92
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 605:0-605:92
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_8_lanes] -/
 @[rust_fun "ml_dsa::sampling::parallel::shake128_init_8_lanes"]
 def ml_dsa.sampling.parallel.shake128_init_8_lanes
@@ -1550,7 +1550,7 @@ def ml_dsa.sampling.parallel.shake128_init_8_lanes
   ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2 nonces lanes1 0#usize
 
 /-- [ml_dsa::proof_harness::parallel_shake128_init_8_lanes]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 479:4-479:98
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 754:4-754:98
     Name pattern: [ml_dsa::proof_harness::parallel_shake128_init_8_lanes]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::parallel_shake128_init_8_lanes"]
@@ -1562,7 +1562,7 @@ def ml_dsa.proof_harness.parallel_shake128_init_8_lanes
   ml_dsa.sampling.parallel.shake128_init_8_lanes rho nonces
 
 /-- [ml_dsa::sampling::parallel::shake128_init_1_serial]: loop body 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 629:4-632:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 649:4-652:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_1_serial] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::sampling::parallel::shake128_init_1_serial"]
@@ -1581,7 +1581,7 @@ def ml_dsa.sampling.parallel.shake128_init_1_serial_loop0.body
   else ok (done block)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_1_serial]: loop 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 629:4-632:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 649:4-652:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_1_serial] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::shake128_init_1_serial"]
 def ml_dsa.sampling.parallel.shake128_init_1_serial_loop0
@@ -1595,7 +1595,7 @@ def ml_dsa.sampling.parallel.shake128_init_1_serial_loop0
     (block, i)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_1_serial]: loop body 1:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 640:4-652:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 660:4-672:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_1_serial] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::sampling::parallel::shake128_init_1_serial"]
@@ -1632,7 +1632,7 @@ def ml_dsa.sampling.parallel.shake128_init_1_serial_loop1.body
   else ok (done state)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_1_serial]: loop 1:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 640:4-652:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 660:4-672:5
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_1_serial] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::shake128_init_1_serial"]
 def ml_dsa.sampling.parallel.shake128_init_1_serial_loop1
@@ -1647,7 +1647,7 @@ def ml_dsa.sampling.parallel.shake128_init_1_serial_loop1
     (state, w)
 
 /-- [ml_dsa::sampling::parallel::shake128_init_1_serial]:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 626:0-626:81
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 646:0-646:81
     Name pattern: [ml_dsa::sampling::parallel::shake128_init_1_serial] -/
 @[rust_fun "ml_dsa::sampling::parallel::shake128_init_1_serial"]
 def ml_dsa.sampling.parallel.shake128_init_1_serial
@@ -1669,7 +1669,7 @@ def ml_dsa.sampling.parallel.shake128_init_1_serial
   ml_dsa.sampling.parallel.shake128_init_1_serial_loop1 a state 0#usize
 
 /-- [ml_dsa::proof_harness::parallel_shake128_init_1_serial]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 483:4-483:87
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 759:4-759:87
     Name pattern: [ml_dsa::proof_harness::parallel_shake128_init_1_serial]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::parallel_shake128_init_1_serial"]
@@ -1679,8 +1679,12 @@ def ml_dsa.proof_harness.parallel_shake128_init_1_serial
   := do
   ml_dsa.sampling.parallel.shake128_init_1_serial rho nonce
 
+/-- [ml_dsa_extract_avx512::Q]
+    Source: 'src/lib.rs', lines 12:0-12:25 -/
+@[global_simps, irreducible] def Q : Std.I32 := 8380417#i32
+
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_canonical_centered]:
-    Source: 'src/lib.rs', lines 7:0-9:1
+    Source: 'src/lib.rs', lines 15:0-17:1
     Visibility: public -/
 def ml_dsa_avx512_canonical_centered
   (a : CoreArch.core.core_arch.x86.__m512i) :
@@ -1690,7 +1694,7 @@ def ml_dsa_avx512_canonical_centered
   ml_dsa.proof_harness.avx512_canonical_centered a
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_canonical]:
-    Source: 'src/lib.rs', lines 12:0-14:1
+    Source: 'src/lib.rs', lines 20:0-22:1
     Visibility: public -/
 def ml_dsa_avx512_canonical
   (a : CoreArch.core.core_arch.x86.__m512i) :
@@ -1700,7 +1704,7 @@ def ml_dsa_avx512_canonical
   ml_dsa.proof_harness.avx512_canonical a
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_reduce]:
-    Source: 'src/lib.rs', lines 17:0-19:1
+    Source: 'src/lib.rs', lines 25:0-27:1
     Visibility: public -/
 def ml_dsa_avx512_reduce
   (a : CoreArch.core.core_arch.x86.__m512i) :
@@ -1710,7 +1714,7 @@ def ml_dsa_avx512_reduce
   ml_dsa.proof_harness.avx512_reduce a
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_pack_montgomery_halves]:
-    Source: 'src/lib.rs', lines 22:0-24:1
+    Source: 'src/lib.rs', lines 30:0-32:1
     Visibility: public -/
 def ml_dsa_avx512_pack_montgomery_halves
   (even_diff : CoreArch.core.core_arch.x86.__m512i)
@@ -1721,7 +1725,7 @@ def ml_dsa_avx512_pack_montgomery_halves
   ml_dsa.proof_harness.avx512_pack_montgomery_halves even_diff odd_diff
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_montgomery_reduce]:
-    Source: 'src/lib.rs', lines 27:0-29:1
+    Source: 'src/lib.rs', lines 35:0-37:1
     Visibility: public -/
 def ml_dsa_avx512_montgomery_reduce
   (even : CoreArch.core.core_arch.x86.__m512i)
@@ -1732,7 +1736,7 @@ def ml_dsa_avx512_montgomery_reduce
   ml_dsa.proof_harness.avx512_montgomery_reduce even odd
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_mul_splat]:
-    Source: 'src/lib.rs', lines 32:0-34:1
+    Source: 'src/lib.rs', lines 40:0-42:1
     Visibility: public -/
 def ml_dsa_avx512_mul_splat
   (x : CoreArch.core.core_arch.x86.__m512i) (z : Std.I32) (z_bar : Std.I32) :
@@ -1742,7 +1746,7 @@ def ml_dsa_avx512_mul_splat
   ml_dsa.proof_harness.avx512_mul_splat x z z_bar
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_butterfly_splat]:
-    Source: 'src/lib.rs', lines 37:0-39:1
+    Source: 'src/lib.rs', lines 45:0-47:1
     Visibility: public -/
 def ml_dsa_avx512_butterfly_splat
   (a : CoreArch.core.core_arch.x86.__m512i)
@@ -1754,7 +1758,7 @@ def ml_dsa_avx512_butterfly_splat
   ml_dsa.proof_harness.avx512_butterfly_splat a b z z_bar
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_inv_butterfly_splat]:
-    Source: 'src/lib.rs', lines 42:0-44:1
+    Source: 'src/lib.rs', lines 50:0-52:1
     Visibility: public -/
 def ml_dsa_avx512_inv_butterfly_splat
   (a : CoreArch.core.core_arch.x86.__m512i)
@@ -1766,7 +1770,7 @@ def ml_dsa_avx512_inv_butterfly_splat
   ml_dsa.proof_harness.avx512_inv_butterfly_splat a b z z_bar
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_fwd_short_pair]:
-    Source: 'src/lib.rs', lines 47:0-53:1
+    Source: 'src/lib.rs', lines 55:0-61:1
     Visibility: public -/
 def ml_dsa_avx512_fwd_short_pair
   (a : CoreArch.core.core_arch.x86.__m512i)
@@ -1787,7 +1791,7 @@ def ml_dsa_avx512_fwd_short_pair
     z7q
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_inv_short_pair]:
-    Source: 'src/lib.rs', lines 56:0-62:1
+    Source: 'src/lib.rs', lines 64:0-70:1
     Visibility: public -/
 def ml_dsa_avx512_inv_short_pair
   (a : CoreArch.core.core_arch.x86.__m512i)
@@ -1808,7 +1812,7 @@ def ml_dsa_avx512_inv_short_pair
     z7q
 
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_256]:
-    Source: 'src/lib.rs', lines 65:0-74:1
+    Source: 'src/lib.rs', lines 73:0-82:1
     Visibility: public -/
 def ml_dsa_avx512_ntt_256
   (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
@@ -1827,8 +1831,191 @@ def ml_dsa_avx512_ntt_256
   ml_dsa.proof_harness.avx512_ntt_256_regs v z_long zb_long z4 z4q z5 z5q z6
     z6q z7 z7q
 
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_256_unreduced]: loop body 0:
+    Source: 'src/lib.rs', lines 99:4-108:5
+    Visibility: public -/
+@[rust_loop_body]
+def ml_dsa_avx512_ntt_256_unreduced_loop0.body
+  (z0 : Std.I32) (z0b : Std.I32) (z1_0 : Std.I32) (z1_0b : Std.I32)
+  (z1_1 : Std.I32) (z1_1b : Std.I32) (iter : core.ops.range.Range Std.Usize)
+  (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize)) (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done v)
+  | some i =>
+    let mi ← Array.index_usize v i
+    let i1 ← i + 8#usize
+    let mi1 ← Array.index_usize v i1
+    let (v0, v2) ← ml_dsa.proof_harness.avx512_butterfly_splat mi mi1 z0 z0b
+    let i2 ← i + 4#usize
+    let mi2 ← Array.index_usize v i2
+    let i3 ← i + 12#usize
+    let mi3 ← Array.index_usize v i3
+    let (v1, v3) ← ml_dsa.proof_harness.avx512_butterfly_splat mi2 mi3 z0 z0b
+    let (v01, v11) ←
+      ml_dsa.proof_harness.avx512_butterfly_splat v0 v1 z1_0 z1_0b
+    let (v21, v31) ←
+      ml_dsa.proof_harness.avx512_butterfly_splat v2 v3 z1_1 z1_1b
+    let v4 ← Array.update v i v01
+    let v5 ← Array.update v4 i2 v11
+    let v6 ← Array.update v5 i1 v21
+    let a ← Array.update v6 i3 v31
+    ok (cont (iter1, a))
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_256_unreduced]: loop 0:
+    Source: 'src/lib.rs', lines 99:4-108:5
+    Visibility: public -/
+@[rust_loop]
+def ml_dsa_avx512_ntt_256_unreduced_loop0
+  (iter : core.ops.range.Range Std.Usize)
+  (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize) (z0 : Std.I32)
+  (z0b : Std.I32) (z1_0 : Std.I32) (z1_0b : Std.I32) (z1_1 : Std.I32)
+  (z1_1b : Std.I32) :
+  Result (Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  := do
+  loop
+    (fun (iter1, v1) => ml_dsa_avx512_ntt_256_unreduced_loop0.body z0 z0b z1_0
+      z1_0b z1_1 z1_1b iter1 v1)
+    (iter, v)
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_256_unreduced]: loop body 1:
+    Source: 'src/lib.rs', lines 109:4-132:5
+    Visibility: public -/
+@[rust_loop_body]
+def ml_dsa_avx512_ntt_256_unreduced_loop1.body
+  (z_long : Array Std.I32 16#usize) (zb_long : Array Std.I32 16#usize)
+  (z4 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z4q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize)) (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done v)
+  | some q =>
+    let base ← 4#usize * q
+    let a0 ← Array.index_usize v base
+    let i ← base + 1#usize
+    let a1 ← Array.index_usize v i
+    let i1 ← base + 2#usize
+    let a2 ← Array.index_usize v i1
+    let i2 ← base + 3#usize
+    let a3 ← Array.index_usize v i2
+    let i3 ← 4#usize + q
+    let z2 ← Array.index_usize z_long i3
+    let z2b ← Array.index_usize zb_long i3
+    let (a01, a21) ← ml_dsa.proof_harness.avx512_butterfly_splat a0 a2 z2 z2b
+    let (a11, a31) ← ml_dsa.proof_harness.avx512_butterfly_splat a1 a3 z2 z2b
+    let k0 ← 2#usize * q
+    let i4 ← 8#usize + k0
+    let i5 ← Array.index_usize z_long i4
+    let i6 ← Array.index_usize zb_long i4
+    let (a02, a12) ←
+      ml_dsa.proof_harness.avx512_butterfly_splat a01 a11 i5 i6
+    let mi ← Array.index_usize z4 k0
+    let mi1 ← Array.index_usize z4q k0
+    let mi2 ← Array.index_usize z5 k0
+    let mi3 ← Array.index_usize z5q k0
+    let mi4 ← Array.index_usize z6 k0
+    let mi5 ← Array.index_usize z6q k0
+    let mi6 ← Array.index_usize z7 k0
+    let mi7 ← Array.index_usize z7q k0
+    let (a03, a13) ←
+      ml_dsa.proof_harness.avx512_fwd_short_pair_with a02 a12 mi mi1 mi2 mi3
+        mi4 mi5 mi6 mi7
+    let k1 ← k0 + 1#usize
+    let i7 ← 8#usize + k1
+    let i8 ← Array.index_usize z_long i7
+    let i9 ← Array.index_usize zb_long i7
+    let (a22, a32) ←
+      ml_dsa.proof_harness.avx512_butterfly_splat a21 a31 i8 i9
+    let mi8 ← Array.index_usize z4 k1
+    let mi9 ← Array.index_usize z4q k1
+    let mi10 ← Array.index_usize z5 k1
+    let mi11 ← Array.index_usize z5q k1
+    let mi12 ← Array.index_usize z6 k1
+    let mi13 ← Array.index_usize z6q k1
+    let mi14 ← Array.index_usize z7 k1
+    let mi15 ← Array.index_usize z7q k1
+    let (a23, a33) ←
+      ml_dsa.proof_harness.avx512_fwd_short_pair_with a22 a32 mi8 mi9 mi10 mi11
+        mi12 mi13 mi14 mi15
+    let v1 ← Array.update v base a03
+    let v2 ← Array.update v1 i a13
+    let v3 ← Array.update v2 i1 a23
+    let a ← Array.update v3 i2 a33
+    ok (cont (iter1, a))
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_256_unreduced]: loop 1:
+    Source: 'src/lib.rs', lines 109:4-132:5
+    Visibility: public -/
+@[rust_loop]
+def ml_dsa_avx512_ntt_256_unreduced_loop1
+  (iter : core.ops.range.Range Std.Usize)
+  (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (z_long : Array Std.I32 16#usize) (zb_long : Array Std.I32 16#usize)
+  (z4 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z4q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7q : Array CoreArch.core.core_arch.x86.__m512i 8#usize) :
+  Result (Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  := do
+  loop
+    (fun (iter1, v1) => ml_dsa_avx512_ntt_256_unreduced_loop1.body z_long
+      zb_long z4 z4q z5 z5q z6 z6q z7 z7q iter1 v1)
+    (iter, v)
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_256_unreduced]:
+    Source: 'src/lib.rs', lines 88:0-134:1
+    Visibility: public -/
+def ml_dsa_avx512_ntt_256_unreduced
+  (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (z_long : Array Std.I32 16#usize) (zb_long : Array Std.I32 16#usize)
+  (z4 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z4q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7q : Array CoreArch.core.core_arch.x86.__m512i 8#usize) :
+  Result (Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  := do
+  massert (target_feature_enabled "avx512f")
+  let z0 ← Array.index_usize z_long 1#usize
+  let z0b ← Array.index_usize zb_long 1#usize
+  let z1_0 ← Array.index_usize z_long 2#usize
+  let z1_0b ← Array.index_usize zb_long 2#usize
+  let z1_1 ← Array.index_usize z_long 3#usize
+  let z1_1b ← Array.index_usize zb_long 3#usize
+  let v1 ←
+    ml_dsa_avx512_ntt_256_unreduced_loop0
+      { start := 0#usize, «end» := 4#usize } v z0 z0b z1_0 z1_0b z1_1 z1_1b
+  ml_dsa_avx512_ntt_256_unreduced_loop1
+    { start := 0#usize, «end» := 4#usize } v1 z_long zb_long z4 z4q z5 z5q z6
+    z6q z7 z7q
+
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_ntt_inverse_256]:
-    Source: 'src/lib.rs', lines 77:0-89:1
+    Source: 'src/lib.rs', lines 137:0-149:1
     Visibility: public -/
 def ml_dsa_avx512_ntt_inverse_256
   (v : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
@@ -1848,8 +2035,476 @@ def ml_dsa_avx512_ntt_inverse_256
   ml_dsa.proof_harness.avx512_ntt_inverse_256_regs v z_long zb_long z4 z4q z5
     z5q z6 z6q z7 z7q last last_b scale scale_b
 
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_dot_minus_montgomery16]: loop body 0:
+    Source: 'src/lib.rs', lines 163:4-172:5
+    Visibility: public -/
+@[rust_loop_body]
+def ml_dsa_avx512_dot_minus_montgomery16_loop.body
+  (a : Slice CoreArch.core.core_arch.x86.__m512i)
+  (b : Slice CoreArch.core.core_arch.x86.__m512i)
+  (even : CoreArch.core.core_arch.x86.__m512i)
+  (odd : CoreArch.core.core_arch.x86.__m512i) (j : Std.Usize) :
+  Result (ControlFlow (CoreArch.core.core_arch.x86.__m512i ×
+    CoreArch.core.core_arch.x86.__m512i × Std.Usize)
+    (CoreArch.core.core_arch.x86.__m512i ×
+    CoreArch.core.core_arch.x86.__m512i))
+  := do
+  let i := Slice.len a
+  if j < i
+  then
+    let va ← Slice.index_usize a j
+    let vb ← Slice.index_usize b j
+    let mi ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 va vb
+    let even1 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi64 even mi
+    let mi1 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 va
+    let mi2 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 vb
+    let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 mi1 mi2
+    let odd1 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi64 odd mi3
+    let j1 ← j + 1#usize
+    ok (cont (even1, odd1, j1))
+  else ok (done (even, odd))
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_dot_minus_montgomery16]: loop 0:
+    Source: 'src/lib.rs', lines 163:4-172:5
+    Visibility: public -/
+@[rust_loop]
+def ml_dsa_avx512_dot_minus_montgomery16_loop
+  (a : Slice CoreArch.core.core_arch.x86.__m512i)
+  (b : Slice CoreArch.core.core_arch.x86.__m512i)
+  (even : CoreArch.core.core_arch.x86.__m512i)
+  (odd : CoreArch.core.core_arch.x86.__m512i) (j : Std.Usize) :
+  Result (CoreArch.core.core_arch.x86.__m512i ×
+    CoreArch.core.core_arch.x86.__m512i)
+  := do
+  loop
+    (fun (even1, odd1, j1) => ml_dsa_avx512_dot_minus_montgomery16_loop.body a
+      b even1 odd1 j1)
+    (even, odd, j)
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_dot_minus_montgomery16]:
+    Source: 'src/lib.rs', lines 154:0-179:1
+    Visibility: public -/
+def ml_dsa_avx512_dot_minus_montgomery16
+  (a : Slice CoreArch.core.core_arch.x86.__m512i)
+  (b : Slice CoreArch.core.core_arch.x86.__m512i)
+  (c : CoreArch.core.core_arch.x86.__m512i)
+  (d : CoreArch.core.core_arch.x86.__m512i) :
+  Result CoreArch.core.core_arch.x86.__m512i
+  := do
+  massert (target_feature_enabled "avx512f")
+  let even ← CoreArch.core.core_arch.x86.avx512f._mm512_setzero_si512
+  let (even1, odd) ←
+    ml_dsa_avx512_dot_minus_montgomery16_loop a b even even 0#usize
+  let mi ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 c d
+  let even2 ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi64 even1 mi
+  let mi1 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 c
+  let mi2 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 d
+  let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 mi1 mi2
+  let odd1 ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi64 odd mi3
+  ml_dsa.proof_harness.avx512_montgomery_reduce even2 odd1
+
+/-- [ml_dsa_extract_avx512::dot_minus_montgomery16_col]: loop body 0:
+    Source: 'src/lib.rs', lines 192:4-201:5 -/
+@[rust_loop_body]
+def dot_minus_montgomery16_col_loop.body
+  (a : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (b : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (col : Std.Usize) (even : CoreArch.core.core_arch.x86.__m512i)
+  (odd : CoreArch.core.core_arch.x86.__m512i) (j : Std.Usize) :
+  Result (ControlFlow (CoreArch.core.core_arch.x86.__m512i ×
+    CoreArch.core.core_arch.x86.__m512i × Std.Usize)
+    (CoreArch.core.core_arch.x86.__m512i ×
+    CoreArch.core.core_arch.x86.__m512i))
+  := do
+  let i := Slice.len a
+  if j < i
+  then
+    let a1 ← Slice.index_usize a j
+    let va ← Array.index_usize a1 col
+    let a2 ← Slice.index_usize b j
+    let vb ← Array.index_usize a2 col
+    let mi ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 va vb
+    let even1 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi64 even mi
+    let mi1 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 va
+    let mi2 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 vb
+    let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 mi1 mi2
+    let odd1 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi64 odd mi3
+    let j1 ← j + 1#usize
+    ok (cont (even1, odd1, j1))
+  else ok (done (even, odd))
+
+/-- [ml_dsa_extract_avx512::dot_minus_montgomery16_col]: loop 0:
+    Source: 'src/lib.rs', lines 192:4-201:5 -/
+@[rust_loop]
+def dot_minus_montgomery16_col_loop
+  (a : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (b : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (col : Std.Usize) (even : CoreArch.core.core_arch.x86.__m512i)
+  (odd : CoreArch.core.core_arch.x86.__m512i) (j : Std.Usize) :
+  Result (CoreArch.core.core_arch.x86.__m512i ×
+    CoreArch.core.core_arch.x86.__m512i)
+  := do
+  loop
+    (fun (even1, odd1, j1) => dot_minus_montgomery16_col_loop.body a b col
+      even1 odd1 j1)
+    (even, odd, j)
+
+/-- [ml_dsa_extract_avx512::dot_minus_montgomery16_col]:
+    Source: 'src/lib.rs', lines 182:0-210:1 -/
+def dot_minus_montgomery16_col
+  (a : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (b : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (c : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (d : Array CoreArch.core.core_arch.x86.__m512i 16#usize) (col : Std.Usize) :
+  Result CoreArch.core.core_arch.x86.__m512i
+  := do
+  massert (target_feature_enabled "avx512f")
+  let even ← CoreArch.core.core_arch.x86.avx512f._mm512_setzero_si512
+  let (even1, odd) ←
+    dot_minus_montgomery16_col_loop a b col even even 0#usize
+  let vc ← Array.index_usize c col
+  let vd ← Array.index_usize d col
+  let mi ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 vc vd
+  let even2 ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi64 even1 mi
+  let mi1 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 vc
+  let mi2 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi64 32#u32 vd
+  let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32 mi1 mi2
+  let odd1 ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi64 odd mi3
+  ml_dsa.proof_harness.avx512_montgomery_reduce even2 odd1
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_use_hint_16]:
+    Source: 'src/lib.rs', lines 216:0-269:1
+    Visibility: public -/
+def ml_dsa_avx512_use_hint_16
+  (x : CoreArch.core.core_arch.x86.__m512i) (hint_mask : Std.U16)
+  (is_44 : Bool) :
+  Result CoreArch.core.core_arch.x86.__m512i
+  := do
+  massert (target_feature_enabled "avx512f")
+  let two_gamma2 ← if is_44
+                     then ok 190464#i32
+                     else ok 523776#i32
+  let gamma2 ← if is_44
+                 then ok 95232#i32
+                 else ok 261888#i32
+  let mi ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 127#i32
+  let mi1 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi32 x mi
+  let a1 ← CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi32 7#u32 mi1
+  let r1 ←
+    if is_44
+    then
+      do
+      let mi2 ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 11275#i32
+      let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mullo_epi32 a1 mi2
+      let i ← 1#i32 <<< 23#i32
+      let mi4 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 i
+      let mi5 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi32 mi3 mi4
+      let t ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi32 24#u32 mi5
+      let mi6 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 43#i32
+      let wrap ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_cmplt_epu32_mask mi6 t
+      let mi7 ← CoreArch.core.core_arch.x86.avx512f._mm512_setzero_si512
+      CoreArch.core.core_arch.x86.avx512f._mm512_mask_mov_epi32 t wrap mi7
+    else
+      do
+      let mi2 ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 1025#i32
+      let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mullo_epi32 a1 mi2
+      let i ← 1#i32 <<< 21#i32
+      let mi4 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 i
+      let mi5 ← CoreArch.core.core_arch.x86.avx512f._mm512_add_epi32 mi3 mi4
+      let t ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_srli_epi32 22#u32 mi5
+      let mi6 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 15#i32
+      CoreArch.core.core_arch.x86.avx512f._mm512_and_si512 t mi6
+  if hint_mask = 0#u16
+  then ok r1
+  else
+    let mi2 ←
+      CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 two_gamma2
+    let mi3 ← CoreArch.core.core_arch.x86.avx512f._mm512_mullo_epi32 r1 mi2
+    let r0_raw ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 x mi3
+    let mi4 ← CoreArch.core.core_arch.x86.avx512f._mm512_setzero_si512
+    let neg_mask ←
+      CoreArch.core.core_arch.x86.avx512f._mm512_cmplt_epi32_mask r0_raw mi4
+    let mi5 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 Q
+    let r0 ←
+      CoreArch.core.core_arch.x86.avx512f._mm512_mask_add_epi32 r0_raw neg_mask
+        r0_raw mi5
+    let mi6 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 1#i32
+    let mi7 ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 r0 mi6
+    let mi8 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 gamma2
+    let up_mask ←
+      CoreArch.core.core_arch.x86.avx512f._mm512_cmplt_epu32_mask mi7 mi8
+    if is_44
+    then
+      let r1_up_raw ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_add_epi32 r1 mi6
+      let mi9 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 44#i32
+      let i ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_cmpeq_epi32_mask r1_up_raw
+          mi9
+      let r1_up ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_mask_mov_epi32 r1_up_raw i
+          mi4
+      let mi10 ← CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32 r1 mi6
+      let i1 ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_cmpeq_epi32_mask r1 mi4
+      let mi11 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 43#i32
+      let r1_dn ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_mask_mov_epi32 mi10 i1 mi11
+      let moved ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_mask_blend_epi32 up_mask
+          r1_dn r1_up
+      CoreArch.core.core_arch.x86.avx512f._mm512_mask_mov_epi32 r1 hint_mask
+        moved
+    else
+      let mi9 ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 (-1)#i32
+      let delta ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_mask_blend_epi32 up_mask mi9
+          mi6
+      let mi10 ←
+        CoreArch.core.core_arch.x86.avx512f._mm512_mask_add_epi32 r1 hint_mask
+          r1 delta
+      let mi11 ← CoreArch.core.core_arch.x86.avx512f._mm512_set1_epi32 15#i32
+      CoreArch.core.core_arch.x86.avx512f._mm512_and_si512 mi10 mi11
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_fused_verify_row]: loop body 0:
+    Source: 'src/lib.rs', lines 291:4-325:5
+    Visibility: public -/
+@[rust_loop_body]
+def ml_dsa_avx512_fused_verify_row_loop0.body
+  (a : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (b : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (c : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (d : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (z_long : Array Std.I32 16#usize) (zb_long : Array Std.I32 16#usize)
+  (z4 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z4q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (iter : core.ops.range.Range Std.Usize)
+  (tmp : Array CoreArch.core.core_arch.x86.__m512i 16#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize)) (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done tmp)
+  | some q =>
+    let base ← 4#usize * q
+    let k0 ← 2#usize * q
+    let k1 ← k0 + 1#usize
+    let x0 ← dot_minus_montgomery16_col a b c d base
+    let i ← base + 1#usize
+    let x1 ← dot_minus_montgomery16_col a b c d i
+    let mi ← Array.index_usize z4 k0
+    let mi1 ← Array.index_usize z4q k0
+    let mi2 ← Array.index_usize z5 k0
+    let mi3 ← Array.index_usize z5q k0
+    let mi4 ← Array.index_usize z6 k0
+    let mi5 ← Array.index_usize z6q k0
+    let mi6 ← Array.index_usize z7 k0
+    let mi7 ← Array.index_usize z7q k0
+    let (y0, y1) ←
+      ml_dsa.proof_harness.avx512_inv_short_pair_with x0 x1 mi mi1 mi2 mi3 mi4
+        mi5 mi6 mi7
+    let idx0 ← 15#usize - k0
+    let i1 ← Array.index_usize z_long idx0
+    let i2 ← -. i1
+    let i3 ← Array.index_usize zb_long idx0
+    let i4 ← -. i3
+    let (y01, y11) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat y0 y1 i2 i4
+    let i5 ← base + 2#usize
+    let x2 ← dot_minus_montgomery16_col a b c d i5
+    let i6 ← base + 3#usize
+    let x3 ← dot_minus_montgomery16_col a b c d i6
+    let mi8 ← Array.index_usize z4 k1
+    let mi9 ← Array.index_usize z4q k1
+    let mi10 ← Array.index_usize z5 k1
+    let mi11 ← Array.index_usize z5q k1
+    let mi12 ← Array.index_usize z6 k1
+    let mi13 ← Array.index_usize z6q k1
+    let mi14 ← Array.index_usize z7 k1
+    let mi15 ← Array.index_usize z7q k1
+    let (y2, y3) ←
+      ml_dsa.proof_harness.avx512_inv_short_pair_with x2 x3 mi8 mi9 mi10 mi11
+        mi12 mi13 mi14 mi15
+    let idx1 ← 15#usize - k1
+    let i7 ← Array.index_usize z_long idx1
+    let i8 ← -. i7
+    let i9 ← Array.index_usize zb_long idx1
+    let i10 ← -. i9
+    let (y21, y31) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat y2 y3 i8 i10
+    let idx2 ← 7#usize - q
+    let i11 ← Array.index_usize z_long idx2
+    let z2 ← -. i11
+    let i12 ← Array.index_usize zb_long idx2
+    let z2b ← -. i12
+    let (y02, y22) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat y01 y21 z2 z2b
+    let (y12, y32) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat y11 y31 z2 z2b
+    let tmp1 ← Array.update tmp base y02
+    let tmp2 ← Array.update tmp1 i y12
+    let tmp3 ← Array.update tmp2 i5 y22
+    let a1 ← Array.update tmp3 i6 y32
+    ok (cont (iter1, a1))
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_fused_verify_row]: loop 0:
+    Source: 'src/lib.rs', lines 291:4-325:5
+    Visibility: public -/
+@[rust_loop]
+def ml_dsa_avx512_fused_verify_row_loop0
+  (iter : core.ops.range.Range Std.Usize)
+  (a : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (b : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (c : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (d : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (z_long : Array Std.I32 16#usize) (zb_long : Array Std.I32 16#usize)
+  (z4 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z4q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (tmp : Array CoreArch.core.core_arch.x86.__m512i 16#usize) :
+  Result (Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  := do
+  loop
+    (fun (iter1, tmp1) => ml_dsa_avx512_fused_verify_row_loop0.body a b c d
+      z_long zb_long z4 z4q z5 z5q z6 z6q z7 z7q iter1 tmp1)
+    (iter, tmp)
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_fused_verify_row]: loop body 1:
+    Source: 'src/lib.rs', lines 330:4-362:5
+    Visibility: public -/
+@[rust_loop_body]
+def ml_dsa_avx512_fused_verify_row_loop1.body
+  (h_masks : Array Std.U16 16#usize) (is_44 : Bool) (last : Std.I32)
+  (last_b : Std.I32) (scale : Std.I32) (scale_b : Std.I32)
+  (tmp : Array CoreArch.core.core_arch.x86.__m512i 16#usize) (z1_0 : Std.I32)
+  (z1_0b : Std.I32) (z1_1 : Std.I32) (z1_1b : Std.I32)
+  (iter : core.ops.range.Range Std.Usize)
+  (out : Array CoreArch.core.core_arch.x86.__m512i 16#usize) :
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize)) (Array
+    CoreArch.core.core_arch.x86.__m512i 16#usize))
+  := do
+  let (o, iter1) ←
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
+  match o with
+  | none => ok (done out)
+  | some i =>
+    let t0 ← Array.index_usize tmp i
+    let i1 ← i + 4#usize
+    let t1 ← Array.index_usize tmp i1
+    let i2 ← i + 8#usize
+    let t2 ← Array.index_usize tmp i2
+    let i3 ← i + 12#usize
+    let t3 ← Array.index_usize tmp i3
+    let (v0, v1) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat t0 t1 z1_0 z1_0b
+    let (v2, v3) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat t2 t3 z1_1 z1_1b
+    let (lo0, hi0) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat v0 v2 last last_b
+    let mi ← ml_dsa.proof_harness.avx512_mul_splat lo0 scale scale_b
+    let mi1 ← ml_dsa.proof_harness.avx512_canonical mi
+    let i4 ← Array.index_usize h_masks i
+    let mi2 ← ml_dsa_avx512_use_hint_16 mi1 i4 is_44
+    let out1 ← Array.update out i mi2
+    let mi3 ← ml_dsa.proof_harness.avx512_canonical hi0
+    let i5 ← Array.index_usize h_masks i2
+    let mi4 ← ml_dsa_avx512_use_hint_16 mi3 i5 is_44
+    let out2 ← Array.update out1 i2 mi4
+    let (lo1, hi1) ←
+      ml_dsa.proof_harness.avx512_inv_butterfly_splat v1 v3 last last_b
+    let mi5 ← ml_dsa.proof_harness.avx512_mul_splat lo1 scale scale_b
+    let mi6 ← ml_dsa.proof_harness.avx512_canonical mi5
+    let i6 ← Array.index_usize h_masks i1
+    let mi7 ← ml_dsa_avx512_use_hint_16 mi6 i6 is_44
+    let out3 ← Array.update out2 i1 mi7
+    let mi8 ← ml_dsa.proof_harness.avx512_canonical hi1
+    let i7 ← Array.index_usize h_masks i3
+    let mi9 ← ml_dsa_avx512_use_hint_16 mi8 i7 is_44
+    let a ← Array.update out3 i3 mi9
+    ok (cont (iter1, a))
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_fused_verify_row]: loop 1:
+    Source: 'src/lib.rs', lines 330:4-362:5
+    Visibility: public -/
+@[rust_loop]
+def ml_dsa_avx512_fused_verify_row_loop1
+  (iter : core.ops.range.Range Std.Usize) (h_masks : Array Std.U16 16#usize)
+  (is_44 : Bool) (last : Std.I32) (last_b : Std.I32) (scale : Std.I32)
+  (scale_b : Std.I32)
+  (tmp : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (out : Array CoreArch.core.core_arch.x86.__m512i 16#usize) (z1_0 : Std.I32)
+  (z1_0b : Std.I32) (z1_1 : Std.I32) (z1_1b : Std.I32) :
+  Result (Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  := do
+  loop
+    (fun (iter1, out1) => ml_dsa_avx512_fused_verify_row_loop1.body h_masks
+      is_44 last last_b scale scale_b tmp z1_0 z1_0b z1_1 z1_1b iter1 out1)
+    (iter, out)
+
+/-- [ml_dsa_extract_avx512::ml_dsa_avx512_fused_verify_row]:
+    Source: 'src/lib.rs', lines 275:0-364:1
+    Visibility: public -/
+def ml_dsa_avx512_fused_verify_row
+  (a : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (b : Slice (Array CoreArch.core.core_arch.x86.__m512i 16#usize))
+  (c : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (d : Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  (h_masks : Array Std.U16 16#usize) (is_44 : Bool)
+  (z_long : Array Std.I32 16#usize) (zb_long : Array Std.I32 16#usize)
+  (z4 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z4q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z5q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z6q : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7 : Array CoreArch.core.core_arch.x86.__m512i 8#usize)
+  (z7q : Array CoreArch.core.core_arch.x86.__m512i 8#usize) (last : Std.I32)
+  (last_b : Std.I32) (scale : Std.I32) (scale_b : Std.I32) :
+  Result (Array CoreArch.core.core_arch.x86.__m512i 16#usize)
+  := do
+  massert (target_feature_enabled "avx512f")
+  let z ← CoreArch.core.core_arch.x86.avx512f._mm512_setzero_si512
+  let tmp ←
+    ml_dsa_avx512_fused_verify_row_loop0
+      { start := 0#usize, «end» := 4#usize } a b c d z_long zb_long z4 z4q z5
+      z5q z6 z6q z7 z7q
+      (Array.make 16#usize [ z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z ])
+  let i ← Array.index_usize z_long 3#usize
+  let z1_0 ← -. i
+  let i1 ← Array.index_usize zb_long 3#usize
+  let z1_0b ← -. i1
+  let i2 ← Array.index_usize z_long 2#usize
+  let z1_1 ← -. i2
+  let i3 ← Array.index_usize zb_long 2#usize
+  let z1_1b ← -. i3
+  ml_dsa_avx512_fused_verify_row_loop1 { start := 0#usize, «end» := 4#usize }
+    h_masks is_44 last last_b scale scale_b tmp
+    (Array.make 16#usize [ z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z ])
+    z1_0 z1_0b z1_1 z1_1b
+
 /-- [ml_dsa_extract_avx512::ml_dsa_avx512_transpose_8x8]:
-    Source: 'src/lib.rs', lines 92:0-94:1
+    Source: 'src/lib.rs', lines 367:0-369:1
     Visibility: public -/
 def ml_dsa_avx512_transpose_8x8
   (rows : Array CoreArch.core.core_arch.x86.__m512i 8#usize) :
@@ -1859,7 +2514,7 @@ def ml_dsa_avx512_transpose_8x8
   ml_dsa.proof_harness.avx512_transpose_8x8_regs rows
 
 /-- [ml_dsa_extract_avx512::ml_dsa_parallel_shake128_init_8]:
-    Source: 'src/lib.rs', lines 96:0-98:1
+    Source: 'src/lib.rs', lines 371:0-373:1
     Visibility: public -/
 def ml_dsa_parallel_shake128_init_8
   (rho : Array Std.U8 32#usize) (nonces : Array (Array Std.U8 2#usize) 8#usize)
@@ -1869,7 +2524,7 @@ def ml_dsa_parallel_shake128_init_8
   ml_dsa.proof_harness.parallel_shake128_init_8_lanes rho nonces
 
 /-- [ml_dsa_extract_avx512::ml_dsa_parallel_shake128_init_1]:
-    Source: 'src/lib.rs', lines 100:0-102:1
+    Source: 'src/lib.rs', lines 375:0-377:1
     Visibility: public -/
 def ml_dsa_parallel_shake128_init_1
   (rho : Array Std.U8 32#usize) (nonce : Array Std.U8 2#usize) :

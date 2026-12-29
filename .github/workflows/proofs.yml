@@ -72,17 +72,15 @@ jobs:
           sh ml-dsa/proofs/scripts/setup-sail-x86.sh
           cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
           cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/fixture/Cargo.toml
+      - name: Run verify_statements.py negative self-tests
+        run: python3 -I -B ml-dsa/proofs/scripts/test_verify_statements_negative.py
       - name: Check ml-dsa/proofs/lean (Spec, MlDsa, Ct)
         run: sh ml-dsa/proofs/scripts/check-ml-dsa-lean.sh
       - name: Check ml-dsa/proofs/lean-extracted proofs
-        env:
-          SKIP_EXTRACT_CHECK: "1"
         run: sh ml-dsa/proofs/lean-extracted/check.sh
       - name: Check lean-avx512 proofs
         run: python3 -I -B ml-dsa/proofs/lean-avx512/check.py
       - name: Check mldsa-avx512-x86 binary & CT proofs
-        env:
-          SKIP_ELF_CHECK: "1"
         run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/check.py
       - name: Check mldsa-ntt-x86 binary & CT proofs
         run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py
@@ -156,10 +154,12 @@ jobs:
               sys.exit(1)
           print(f"OK: {scanned} SLH-DSA Lean files passed forbidden-token audit.")
           PY
-      - name: Check slh-dsa/proofs/lean (lake build)
-        working-directory: slh-dsa/proofs/lean
-        run: lake build
+      - name: Check slh-dsa/proofs/lean (lake build & statement pinning)
+        run: |
+          (cd slh-dsa/proofs/lean && lake build)
+          python3 -I -B ml-dsa/proofs/scripts/verify_statements.py \
+            --project slh-dsa/proofs/lean \
+            --spec slh-dsa/proofs/lean/statements.json \
+            --allow-axiom propext --allow-axiom Classical.choice --allow-axiom Quot.sound
       - name: Check slh-dsa/proofs/lean-extracted proofs
-        env:
-          SKIP_EXTRACT_CHECK: "1"
         run: bash slh-dsa/proofs/lean-extracted/check.sh

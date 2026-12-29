@@ -35,6 +35,7 @@ ROOT="$(cd "$HERE/.." && pwd)"
 SEC="$(cd "$ROOT/../security" 2>/dev/null && pwd)" || { echo "FAIL: ../security not found"; exit 2; }
 SECLIB="$SEC/.lake/build/lib/lean"
 AENLIB="$ROOT/../.tools/aeneas/backends/lean/.lake/build/lib/lean"
+EXTLIB="$ROOT/../lean-extracted/.lake/build/lib/lean"
 OUT="$ROOT/.lake/build/integration"
 cd "$ROOT"
 
@@ -42,6 +43,7 @@ fail() { echo; echo "FAIL: $*"; exit 1; }
 
 [ -d "$SECLIB" ] || fail "no compiled security library at $SECLIB"
 [ -d "$AENLIB" ] || fail "no compiled aeneas library at $AENLIB"
+[ -d "$EXTLIB" ] || fail "no compiled lean-extracted library at $EXTLIB"
 ls Integration/*.lean >/dev/null 2>&1 || fail "no Integration/*.lean files"
 
 echo "== 0. VCVio is the pinned commit =="
@@ -133,33 +135,88 @@ PY
 
 echo "== 3. compile Integration/*.lean =="
 mkdir -p "$OUT/Integration"
-LP="$(lake env printenv LEAN_PATH):$SECLIB:$AENLIB:$OUT"
-# import order among Integration files
-ORDER=$(python3 - <<'PY'
-import glob, os, re
-files = {os.path.splitext(os.path.basename(f))[0]: f for f in glob.glob("Integration/*.lean")}
-deps = {k: [m for m in re.findall(r'^import\s+Integration\.(\w+)', open(f).read(), re.M) if m in files] for k, f in files.items()}
-done = []
-def visit(k, stack=()):
-    if k in done: return
-    assert k not in stack, "import cycle among Integration files"
-    for d in deps[k]: visit(d, stack + (k,))
-    done.append(k)
-for k in sorted(files): visit(k)
-print(" ".join(done))
-PY
-) || fail "could not order the Integration files"
+LP="$(lake env printenv LEAN_PATH):$SECLIB:$AENLIB:$EXTLIB:$OUT"
 LOG="$OUT/check.log"; : > "$LOG"
-for name in $ORDER; do
-  echo "-- Integration/$name.lean"
-  { echo "=== Integration/$name.lean"; } >> "$LOG"
-  LEAN_PATH="$LP" lean -o "$OUT/Integration/$name.olean" "Integration/$name.lean" >> "$LOG" 2>&1
-  rc=$?
-  if [ $rc -ne 0 ]; then
-    sed -n "/=== Integration\/$name.lean/,\$p" "$LOG" | head -40
-    fail "Lean reported errors in Integration/$name.lean (exit $rc); full log: $LOG"
-  fi
-done
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
+python3 - "$OUT" "$LP" "$LOG" "$JOBS" <<'PY' || fail "Lean compilation of Integration/*.lean failed (see above); full log: $LOG"
+import concurrent.futures, glob, os, re, subprocess, sys
+
+out_dir, lp, log_path, jobs = sys.argv[1], sys.argv[2], sys.argv[3], max(1, int(sys.argv[4]))
+files = {os.path.splitext(os.path.basename(f))[0]: f for f in glob.glob("Integration/*.lean")}
+deps = {k: set(m for m in re.findall(r'^import\s+Integration\.(\w+)', open(f).read(), re.M) if m in files) for k, f in files.items()}
+
+# Topological order (also checks for cycles) and reverse-dependency graph
+order = []
+visited = set()
+def visit(k, stack=()):
+    if k in visited: return
+    assert k not in stack, f"import cycle among Integration files: {stack + (k,)}"
+    for d in sorted(deps[k]): visit(d, stack + (k,))
+    visited.add(k)
+    order.append(k)
+for k in sorted(files): visit(k)
+
+rdeps = {k: [] for k in files}
+indeg = {k: len(deps[k]) for k in files}
+for k, ds in deps.items():
+    for d in ds: rdeps[d].append(k)
+
+env = os.environ.copy()
+env["LEAN_PATH"] = lp
+
+def compile_one(name):
+    cmd = ["lean", "-o", os.path.join(out_dir, "Integration", f"{name}.olean"), f"Integration/{name}.lean"]
+    r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return name, r.returncode, r.stdout
+
+outputs = {}
+ready = sorted([k for k, d in indeg.items() if d == 0])
+failed = None
+completed = 0
+total = len(order)
+
+with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as ex:
+    running = {}
+    def submit_ready():
+        while ready and len(running) < jobs and failed is None:
+            n = ready.pop(0)
+            running[ex.submit(compile_one, n)] = n
+    submit_ready()
+    while running:
+        done_futs, _ = concurrent.futures.wait(running, return_when=concurrent.futures.FIRST_COMPLETED)
+        for fut in done_futs:
+            name = running.pop(fut)
+            _, rc, out = fut.result()
+            outputs[name] = out
+            completed += 1
+            if rc != 0:
+                print(f"-- Integration/{name}.lean FAILED (exit {rc})", flush=True)
+                print("\n".join(out.splitlines()[:40]), flush=True)
+                failed = (name, rc)
+                break
+            if completed % 50 == 0 or completed == total or name == "SlhDsaRustQuantum":
+                print(f"-- [{completed}/{total}] Integration/{name}.lean ok", flush=True)
+            for nxt in rdeps[name]:
+                indeg[nxt] -= 1
+                if indeg[nxt] == 0:
+                    ready.append(nxt)
+        if failed is not None:
+            for fut in list(running): fut.cancel()
+            break
+        ready.sort()
+        submit_ready()
+
+with open(log_path, "w", encoding="utf-8") as lf:
+    for name in order:
+        if name in outputs:
+            lf.write(f"=== Integration/{name}.lean\n")
+            lf.write(outputs[name])
+            if outputs[name] and not outputs[name].endswith("\n"):
+                lf.write("\n")
+
+if failed is not None:
+    sys.exit(failed[1])
+PY
 grep -n "error" "$LOG" | head -5 | grep -q . && { grep -n "error" "$LOG" | head -5; fail "Lean errors in the log $LOG"; }
 grep -n "declaration uses .sorry." "$LOG" | head -5 | grep -q . && fail "a declaration uses sorry (see $LOG)"
 

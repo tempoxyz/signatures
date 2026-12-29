@@ -786,20 +786,6 @@ pub(crate) unsafe fn ntt_ptr<const REDUCE: bool>(input: &Array<Elem, U256>, out_
     unsafe { ntt_raw_ptr::<REDUCE>(input.as_ptr(), out_ptr) };
 }
 
-/// Algorithm 41: single-pass 16-wide AVX-512 in-place `NTT` operating on a raw pointer.
-///
-/// # Safety
-/// `ptr` must be valid for reads and writes of 256 initialized `Elem`s, with no aliasing
-/// references active during the call.
-#[inline]
-#[allow(unsafe_code, reason = "valid 256-Elem in-place pointer read/write")]
-#[target_feature(enable = "avx512f")]
-pub(crate) unsafe fn ntt_in_place_ptr<const REDUCE: bool>(ptr: *mut Elem) {
-    // SAFETY: caller guarantees `ptr` is valid for 256 initialized Elem reads and writes;
-    // both `src` and `dst` derive from `ptr` without creating an aliasing shared reference.
-    unsafe { ntt_raw_ptr::<REDUCE>(ptr.cast_const(), ptr) };
-}
-
 /// Algorithm 41: single-pass 16-wide AVX-512 `NTT`.
 #[inline]
 #[allow(unsafe_code, reason = "out has length 256")]

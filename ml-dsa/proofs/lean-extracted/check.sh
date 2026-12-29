@@ -1,10 +1,11 @@
 #!/bin/sh
 # Self-contained verification for ml-dsa/proofs/lean-extracted/:
 # 1. Ensures pinned Aeneas + patches 0001..0032 are ready under ../.tools/aeneas.
-# 2. Runs ../scripts/extract.sh --check when Charon+Aeneas binaries are available (or REQUIRE_EXTRACT_CHECK=1).
+# 2. Fails closed unless Charon+Aeneas are present and ../scripts/extract.sh --check exits 0.
 # 3. Scans MlDsaExtracted for forbidden tokens (comment-stripped).
 # 4. Builds MlDsaExtracted with lake build.
 # 5. Runs Audit.lean and verifies every #print axioms line uses only standard Lean axioms.
+# 6. Verifies exact theorem statement pinning via ../scripts/verify_statements.py.
 set -eu
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:$HOME/.elan/bin:$HOME/.cargo/bin:$PATH"
@@ -16,17 +17,12 @@ fi
 
 CHARON_BIN="${CHARON:-../.tools/aeneas/charon/bin/charon}"
 AENEAS_BIN="${AENEAS:-../.tools/aeneas/bin/aeneas}"
-if [ "${SKIP_EXTRACT_CHECK:-0}" != "1" ]; then
-  if [ -x "$CHARON_BIN" ] && [ -x "$AENEAS_BIN" ]; then
-    echo "=== 0. Verifying extraction drift (../scripts/extract.sh --check) ==="
-    bash ../scripts/extract.sh --check
-  elif [ "${REQUIRE_EXTRACT_CHECK:-0}" = "1" ]; then
-    echo "ERROR: REQUIRE_EXTRACT_CHECK=1 but Charon ($CHARON_BIN) or Aeneas ($AENEAS_BIN) not found" >&2
-    exit 1
-  else
-    echo "=== 0. Skipping extract.sh --check (Charon/Aeneas binaries not present; set REQUIRE_EXTRACT_CHECK=1 to enforce) ==="
-  fi
+if [ ! -x "$CHARON_BIN" ] || [ ! -x "$AENEAS_BIN" ]; then
+  echo "ERROR: Charon ($CHARON_BIN) or Aeneas ($AENEAS_BIN) not found; extraction drift check is mandatory." >&2
+  exit 1
 fi
+echo "=== 0. Verifying extraction drift (../scripts/extract.sh --check) ==="
+bash ../scripts/extract.sh --check
 
 echo "=== 1. Scanning lean-extracted for forbidden tokens ==="
 python3 -I - <<'PY'
@@ -115,3 +111,16 @@ if missing:
 
 print(f"PASS: lean-extracted ({len(expected)} theorems audited; only standard axioms).")
 PY
+
+echo "=== 4. Verifying exact theorem statement pinning (verify_statements.py) ==="
+python3 -I -B - Audit.lean statements.json <<'PY'
+import json, re, sys
+audit_thms = re.findall(r'^#print axioms\s+(\S+)', open(sys.argv[1], encoding='utf-8').read(), re.M)
+spec = json.loads(open(sys.argv[2], encoding='utf-8').read())
+pinned = set(spec.get('theorems', spec).keys())
+missing = [t for t in audit_thms if t not in pinned]
+if missing:
+    sys.exit(f"ERROR: statements.json missing theorems from Audit.lean: {missing}")
+print(f"OK: statements.json covers all {len(audit_thms)} theorems in Audit.lean.")
+PY
+python3 -I -B ../scripts/verify_statements.py --project . --spec statements.json

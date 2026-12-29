@@ -32,7 +32,7 @@ DEFAULT_ALLOWED_AXIOMS: frozenset[str] = frozenset(
     {"propext", "Classical.choice", "Quot.sound"}
 )
 
-_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:.[A-Za-z_][A-Za-z0-9_']*)*$")
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*$")
 
 
 @dataclass(frozen=True)
@@ -50,19 +50,31 @@ def _validate_ident(kind: str, name: str) -> None:
         raise ValueError(f"Invalid Lean {kind} identifier: {name!r}")
 
 
+def _normalize_modules(module: str | Sequence[str]) -> list[str]:
+    if isinstance(module, str):
+        modules = [module]
+    else:
+        modules = list(module)
+    if not modules:
+        raise ValueError("At least one Lean module is required")
+    for mod in modules:
+        _validate_ident("module", mod)
+    return modules
+
+
 def build_check_script(
-    module: str,
+    module: str | Sequence[str],
     expected: Mapping[str, str],
     opens: Sequence[str] = (),
 ) -> str:
     """Build a Lean 4 script that pins every theorem's type and prints its axioms."""
-    _validate_ident("module", module)
+    modules = _normalize_modules(module)
     for ns in opens:
         _validate_ident("namespace", ns)
     if not expected:
         raise ValueError("expected theorem map must be non-empty (fail-closed)")
 
-    lines: list[str] = [f"import {module}"]
+    lines: list[str] = [f"import {mod}" for mod in modules]
     if opens:
         lines.append("open " + " ".join(opens))
     lines.append("")
@@ -82,15 +94,16 @@ def build_check_script(
 
 def _parse_axioms(stdout: str, theorem: str) -> set[str] | None:
     """Extract the exact axiom set printed by `#print axioms <theorem>`, or None if missing."""
+    joined = re.sub(r"\s*\n\s+", " ", stdout)
     m_dep = re.search(
-        rf"'{re.escape(theorem)}' depends on axioms: \[([^\]]*)\]",
-        stdout,
+        rf"'{re.escape(theorem)}' depends on axioms:\s*\[([^\]]*)\]",
+        joined,
     )
     if m_dep:
         return {a.strip() for a in m_dep.group(1).split(",") if a.strip()}
     m_none = re.search(
         rf"'{re.escape(theorem)}' does not depend on any axioms",
-        stdout,
+        joined,
     )
     if m_none:
         return set()
@@ -99,7 +112,7 @@ def _parse_axioms(stdout: str, theorem: str) -> set[str] | None:
 
 def verify_statements(
     project_dir: str | os.PathLike[str],
-    module: str,
+    module: str | Sequence[str],
     expected: Mapping[str, str],
     *,
     allowed_axioms: AbstractSet[str] = DEFAULT_ALLOWED_AXIOMS,
@@ -175,7 +188,9 @@ def verify_statements(
     if proc.returncode != 0:
         combined = (proc.stdout + "\n" + proc.stderr).strip()
         error_lines = [
-            ln for ln in combined.splitlines() if "error:" in ln or "Type mismatch" in ln
+            ln
+            for ln in combined.splitlines()
+            if re.search(r"error(?:\([^)]*\))?:", ln) or "Type mismatch" in ln
         ]
         summary = "; ".join(error_lines[:6]) if error_lines else combined[-500:]
         errors.append(
@@ -204,16 +219,25 @@ def verify_statements(
     )
 
 
-def _load_spec(spec_path: Path) -> tuple[dict[str, str], list[str], str | None]:
+def _load_spec(spec_path: Path) -> tuple[dict[str, str], list[str], list[str]]:
     raw = json.loads(spec_path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ValueError("Spec JSON must be an object")
     if "theorems" in raw and isinstance(raw["theorems"], dict):
         theorems = raw["theorems"]
         opens = list(raw.get("opens", []))
-        module = raw.get("module")
-        return theorems, opens, module
-    return raw, [], None
+        if "modules" in raw:
+            if not isinstance(raw["modules"], list) or not all(
+                isinstance(m, str) for m in raw["modules"]
+            ):
+                raise ValueError("Spec 'modules' must be a list of module names")
+            modules = list(raw["modules"])
+        elif raw.get("module"):
+            modules = [raw["module"]]
+        else:
+            modules = []
+        return theorems, opens, modules
+    return raw, [], []
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -221,7 +245,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Fail-closed Lean 4 theorem statement-pinning and axiom verifier."
     )
     parser.add_argument("--project", required=True, help="Path to Lean Lake project directory")
-    parser.add_argument("--module", help="Lean module to import (overrides spec 'module')")
+    parser.add_argument(
+        "--module",
+        dest="modules",
+        action="append",
+        default=None,
+        help="Lean module(s) to import (repeatable; overrides spec 'module'/'modules')",
+    )
     parser.add_argument(
         "--spec",
         required=True,
@@ -255,10 +285,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    theorems, spec_opens, spec_module = _load_spec(Path(args.spec))
-    module = args.module or spec_module
-    if not module:
+    theorems, spec_opens, spec_modules = _load_spec(Path(args.spec))
+    modules = args.modules if args.modules else spec_modules
+    if not modules:
         parser.error("--module is required when not specified in --spec JSON")
+    mod_arg: str | Sequence[str] = modules[0] if len(modules) == 1 else modules
+    mod_label = ", ".join(modules)
     opens = [*spec_opens, *args.opens]
     allowed = (
         frozenset(args.allowed_axioms)
@@ -268,7 +300,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     res = verify_statements(
         args.project,
-        module,
+        mod_arg,
         theorems,
         allowed_axioms=allowed,
         opens=opens,
@@ -290,12 +322,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         if res.ok:
             print(
-                f"PASS: verified {len(res.checked)} theorem statement(s) and axioms in {module}"
+                f"PASS: verified {len(res.checked)} theorem statement(s) and axioms in {mod_label}"
             )
             for thm, axs in res.checked.items():
                 print(f"  {thm}: {axs}")
         else:
-            print(f"FAIL: statement verification failed for {module}", file=sys.stderr)
+            print(f"FAIL: statement verification failed for {mod_label}", file=sys.stderr)
             for err in res.errors:
                 print(f"  - {err}", file=sys.stderr)
     return 0 if res.ok else 1

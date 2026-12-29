@@ -139,25 +139,25 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 w1_poly_bytes: usize,
             ) {
                 let mut z_hat = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
+                let mut c_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
                 #[allow(
                     unsafe_code,
-                    reason = "initializing z_hat via ntt_ptr and transforming c in-place"
+                    reason = "initializing z_hat and c_hat via ntt_ptr without zeroing first"
                 )]
-                // SAFETY: `ntt_ptr` writes all 256 `Elem`s of each `NttPolynomial` in `z_hat`,
-                // `ntt_in_place_ptr` transforms `c` in-place via a single `*mut Elem` without
-                // aliasing a shared reference, and `Polynomial` / `NttPolynomial` are both
-                // `#[repr(transparent)]` wrappers over `Array<Elem, U256>`.
+                // SAFETY: `ntt_ptr` initializes all 256 `Elem`s of each `NttPolynomial`'s `.0`
+                // field (`hybrid_array::Array<Elem, U256>`, which is `#[repr(transparent)]` over
+                // `[Elem; 256]`). `NttVector` and `NttPolynomial` fields are addressed via
+                // `addr_of_mut!` with no `repr(transparent)` assumption on `module_lattice` types.
                 let (z_hat, c_hat) = unsafe {
-                    let z_base = z_hat.as_mut_ptr().cast::<NttPolynomial>();
+                    let z_arr = core::ptr::addr_of_mut!((*z_hat.as_mut_ptr()).0);
+                    let z_base = z_arr.cast::<NttPolynomial>();
                     for (idx, src) in z.0.iter().enumerate() {
-                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, z_base.add(idx).cast());
+                        let dst = core::ptr::addr_of_mut!((*z_base.add(idx)).0).cast();
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, dst);
                     }
-                    let c_ptr = c.0.as_mut_ptr();
-                    crate::ntt::avx512_ntt::ntt_in_place_ptr::<false>(c_ptr);
-                    (
-                        z_hat.assume_init_ref(),
-                        &*core::ptr::from_ref(c).cast::<NttPolynomial>(),
-                    )
+                    let c_dst = core::ptr::addr_of_mut!((*c_hat.as_mut_ptr()).0).cast();
+                    crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_dst);
+                    (z_hat.assume_init_ref(), c_hat.assume_init_ref())
                 };
                 for (i, w1_dst) in w1p_tilde.chunks_exact_mut(w1_poly_bytes).enumerate() {
                     crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<

@@ -99,3 +99,36 @@ jobs:
         with:
           tool: cargo-hack
       - run: cargo hack build --target ${{ matrix.target }} --feature-powerset --exclude-features default,getrandom
+
+  avx512-qemu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: stable
+      - name: Install qemu-user
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
+      - name: Run AVX-512 differential and rigorous verification tests under QEMU
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: "qemu-x86_64 -cpu max"
+          ML_DSA_REQUIRE_AVX512: "1"
+        run: cargo test -p ml-dsa --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification
+
+  miri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: nightly
+          components: miri, rust-src
+      - name: Run Miri multi-lane pointer test with recursive validation
+        env:
+          MIRIFLAGS: "-Zmiri-recursive-validation"
+          RUSTFLAGS: ""
+        run: cargo miri test -p ml-dsa --lib sampling::parallel::tests::expand_a_multi_rho_rows_multilane_pointer_miri

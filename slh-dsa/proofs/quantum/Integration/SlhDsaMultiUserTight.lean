@@ -248,7 +248,7 @@ noncomputable def qbMU : QOC W (MUSpec prims n) Bool :=
   liftQ (rootsM (vp := vp) n 0 ps) >>= fun roots =>
   wrap ((QueryImpl.ofLift unifSpec (OracleComp (MUSpec prims n))).liftTarget
       (StateT (MULog vp prims) (OracleComp (MUSpec prims n))) +
-        appendLog (signO optRand n ps roots)) (Q.main (pksOf ps roots)) [] >>= fun z =>
+        appendLog ⟨signO optRand n ps roots⟩) (Q.main (pksOf ps roots)) [] >>= fun z =>
   liftQ (do
     let verified ← (monadLift ((muAlg (funAlg vp prims optRand pkSeedDist) n).verify
       (pksOf ps roots) z.1.1 z.1.2) : OracleComp (MUSpec prims n) Bool)
@@ -261,7 +261,7 @@ noncomputable def qbMsgMU : QOC W (MsgSpec prims n) Bool :=
   liftQ (liftM (genList (seedTbl vp pkSeedDist) n) : OracleComp (MsgSpec prims n) _) >>= fun users =>
   wrap ((QueryImpl.ofLift unifSpec (OracleComp (MsgSpec prims n))).liftTarget
       (StateT (MULog vp prims) (OracleComp (MsgSpec prims n))) +
-        appendLog (signMsgO optRand n users)) (Q.main (users.map (pkOfT vp prims))) [] >>= fun z =>
+        appendLog ⟨signMsgO optRand n users⟩) (Q.main (users.map (pkOfT vp prims))) [] >>= fun z =>
   liftQ (do
     let verified ← (monadLift ((muAlg (tableAlg vp prims optRand pkSeedDist) n).verify
       (users.map (pkOfT vp prims)) z.1.1 z.1.2) : OracleComp (MsgSpec prims n) Bool)

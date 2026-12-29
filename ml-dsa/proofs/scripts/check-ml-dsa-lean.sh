@@ -91,3 +91,6 @@ if missing:
 
 print(f"OK: All {len(expected)} headline theorems audited cleanly (only standard axioms).")
 PY
+
+echo "=== 4. Verifying exact theorem statement pinning (verify_statements.py) ==="
+python3 -I -B scripts/verify_statements.py --project lean --spec lean/statements.json
