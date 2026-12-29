@@ -126,7 +126,8 @@ def main():
     step('forbidden token scan', not bad, ', '.join(bad) if bad else f'clean ({nfiles} files)')
 
     r = run(['lake', 'build'])
-    step('lake build', r.returncode == 0, r.stderr.strip().splitlines()[-1] if r.returncode else 'ok')
+    err_tail = '\n'.join((r.stdout + '\n' + r.stderr).strip().splitlines()[-40:]) if r.returncode else 'ok'
+    step('lake build', r.returncode == 0, err_tail)
 
     if not os.path.isfile(STATEMENTS_SPEC) or not os.path.isfile(VERIFY_STATEMENTS):
         step('statement-pinning & axiom audit', False, f'missing {STATEMENTS_SPEC} or {VERIFY_STATEMENTS}')
