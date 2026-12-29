@@ -308,6 +308,13 @@ def main (args : List String) : IO UInt32 := do
       if !ok then return 1
       prPassed := prPassed + 1
 
+    if bfPassed < 1500 then
+      IO.eprintln s!"FAIL: insufficient butterfly vectors checked ({bfPassed} < 1500)"
+      return 1
+    if prPassed < 128 then
+      IO.eprintln s!"FAIL: insufficient EVEX micro-probe vectors checked ({prPassed} < 128)"
+      return 1
+
     IO.println s!"PASS: {bfPassed} butterfly 512-bit vectors (x2 outputs = {bfPassed * 32} i32 lanes) + {prPassed} EVEX micro-probe vectors matched bit-for-bit against Janus ExecEVEX"
     return 0
   | _ =>

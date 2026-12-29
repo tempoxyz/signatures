@@ -859,34 +859,24 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         return;
     }
 
-    // 2-row ring buffer avoids zero-initializing K rows and lets row r+1 expand while row r finishes.
-    let mut ring: [core::mem::MaybeUninit<Array<NttVector<L>, B::ParLanesSize1600>>; 2] = [
-        core::mem::MaybeUninit::uninit(),
-        core::mem::MaybeUninit::uninit(),
-    ];
+    // 2-row ring buffer lets row r+1 expand while row r finishes, initialized so unused lanes
+    // and in-progress polynomial slots are always valid under Stacked Borrows and Miri.
+    let mut ring: [Array<NttVector<L>, B::ParLanesSize1600>; 2] =
+        [Array::default(), Array::default()];
 
     if width < 2 {
         for r in 0..num_rows {
             #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
             let r_u8 = r as u8;
-            #[allow(
-                unsafe_code,
-                reason = "writing every active lane polynomial before callback"
-            )]
-            // SAFETY: active lanes are written before `on_row_done` reads only active lanes.
-            unsafe {
-                let row_ptr = ring[0].as_mut_ptr().cast::<NttVector<L>>();
-                for (lane, rho_opt) in rhos.iter().enumerate() {
-                    let Some(rho) = rho_opt else { continue };
-                    let vec_ptr = row_ptr.add(lane).cast::<NttPolynomial>();
-                    for s in 0..l_len {
-                        #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-                        let p = rej_ntt_poly(rho, r_u8, s as u8);
-                        vec_ptr.add(s).write(p);
-                    }
+            for (lane, rho_opt) in rhos.iter().enumerate() {
+                let Some(rho) = rho_opt else { continue };
+                for s in 0..l_len {
+                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+                    let p = rej_ntt_poly(rho, r_u8, s as u8);
+                    ring[0][lane].0[s] = p;
                 }
-                on_row_done(r, ring[0].assume_init_ref());
             }
+            on_row_done(r, &ring[0]);
         }
         return;
     }
@@ -955,21 +945,20 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         Array::from_fn(|_| core::ptr::null_mut());
     let mut counts: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| 256);
 
+    // Derive a single base pointer for `ring` so `active_ptr` entries across lanes never get
+    // invalidated by re-borrowing `ring` inside the loop.
+    let ring_base = ring.as_mut_ptr();
+
     #[allow(
         unsafe_code,
         reason = "indexing disjoint polynomials inside 2-row ring buffer"
     )]
-    let poly_ptr = |ring: &mut [core::mem::MaybeUninit<Array<NttVector<L>, B::ParLanesSize1600>>;
-                             2],
-                    r: usize,
-                    sig_lane: usize,
-                    s: usize|
-     -> *mut [Elem; 256] {
+    let poly_ptr = |r: usize, sig_lane: usize, s: usize| -> *mut [Elem; 256] {
         // SAFETY: `r & 1 < 2`, `sig_lane < ParLanesSize1600`, `s < L`, and `NttPolynomial` is
         // `#[repr(transparent)]` over `Array<Elem, U256>` which has layout `[Elem; 256]`.
         unsafe {
-            ring[r & 1]
-                .as_mut_ptr()
+            ring_base
+                .add(r & 1)
                 .cast::<NttVector<L>>()
                 .add(sig_lane)
                 .cast::<NttPolynomial>()
@@ -983,7 +972,7 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
             #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
             init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
             active_row[lane] = r;
-            active_ptr[lane] = poly_ptr(&mut ring, r, sig_lane, s);
+            active_ptr[lane] = poly_ptr(r, sig_lane, s);
             counts[lane] = 0;
         }
     }
@@ -1023,10 +1012,11 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                     if rem[slot] == 0 {
                         #[allow(
                             unsafe_code,
-                            reason = "all active polynomials of row done_r are initialized"
+                            reason = "all active polynomials of row done_r are complete and no active lane points into ring[slot]"
                         )]
-                        // SAFETY: every active lane's `L` polynomials in `ring[slot]` were written.
-                        let row_ref = unsafe { ring[slot].assume_init_ref() };
+                        // SAFETY: `rem[slot] == 0` guarantees no `active_ptr` references `ring[slot]`;
+                        // deriving via `ring_base` preserves provenance for active lanes in the other slot.
+                        let row_ref = unsafe { &*ring_base.add(slot) };
                         on_row_done(done_r, row_ref);
                     }
                 }
@@ -1038,7 +1028,7 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                     #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
                     init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
                     active_row[lane] = r;
-                    active_ptr[lane] = poly_ptr(&mut ring, r, sig_lane, s);
+                    active_ptr[lane] = poly_ptr(r, sig_lane, s);
                     counts[lane] = 0;
                 }
             }
@@ -1069,10 +1059,11 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                 if rem[slot] == 0 {
                     #[allow(
                         unsafe_code,
-                        reason = "all active polynomials of row done_r are initialized"
+                        reason = "all active polynomials of row done_r are complete and no active lane points into ring[slot]"
                     )]
-                    // SAFETY: every active lane's `L` polynomials in `ring[slot]` were written.
-                    let row_ref = unsafe { ring[slot].assume_init_ref() };
+                    // SAFETY: `rem[slot] == 0` guarantees no `active_ptr` references `ring[slot]`;
+                    // deriving via `ring_base` preserves provenance for active lanes in the other slot.
+                    let row_ref = unsafe { &*ring_base.add(slot) };
                     on_row_done(done_r, row_ref);
                 }
             }
@@ -1084,7 +1075,7 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                 #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
                 init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
                 active_row[lane] = r;
-                active_ptr[lane] = poly_ptr(&mut ring, r, sig_lane, s);
+                active_ptr[lane] = poly_ptr(r, sig_lane, s);
                 counts[lane] = 0;
             }
         }
@@ -1383,5 +1374,41 @@ mod tests {
             sample::<Marker>(&[0; 134], polys[..len].iter_mut().map(|p| (p, [0, 0])));
             assert!(polys[..len].iter().all(|p| p[0].0 == 1));
         }
+    }
+
+    struct MultiRhoRows;
+
+    impl BackendClosure for MultiRhoRows {
+        fn call_once<B: Backend>(self) {
+            use hybrid_array::sizes::U2;
+            let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
+            let r0 = seed::<32>(1);
+            let r1 = seed::<32>(2);
+            let rhos_full: [Option<&[u8]>; 3] = [Some(&r0), None, Some(&r1)];
+            let rhos = &rhos_full[..width.min(3)];
+            let mut seen = [false; 3];
+            expand_a_multi_rho_rows::<B, U2>(3, rhos, |r, row| {
+                seen[r] = true;
+                for (lane, rho_opt) in rhos.iter().enumerate() {
+                    if let Some(rho) = rho_opt {
+                        for s in 0..2 {
+                            let expected = rej_ntt_poly(rho, r as u8, s as u8);
+                            assert_eq!(row[lane].0[s], expected, "r = {r}, lane = {lane}, s = {s}");
+                        }
+                    } else {
+                        assert_eq!(row[lane], NttVector::<U2>::default());
+                    }
+                }
+                for lane in rhos.len()..width {
+                    assert_eq!(row[lane], NttVector::<U2>::default());
+                }
+            });
+            assert_eq!(seen, [true; 3]);
+        }
+    }
+
+    #[test]
+    fn expand_a_multi_rho_rows_sparse_matches_scalar() {
+        Keccak::new().with_backend(MultiRhoRows);
     }
 }

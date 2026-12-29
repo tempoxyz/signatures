@@ -51,7 +51,7 @@ jobs:
         with:
           tool: cargo-hack
       # Test builds enable pkcs8/alloc through the pkcs8/pem dev-dependency.
-      - run: cargo hack build --lib --target ${{ matrix.target }} --feature-powerset --exclude-features default
+      - run: cargo hack build --lib --target ${{ matrix.target }} --feature-powerset --exclude-features default,parallel
 
   # because we're sharding tests, we'll compile them once first
   # upload that as artifact, and then re-download those artifacts

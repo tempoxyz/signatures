@@ -33,7 +33,9 @@ import Ct
 #print axioms MlDsa.Ct.Theorems.ct_ntt
 #print axioms MlDsa.Ct.Theorems.ct_make_hint_poly
 #print axioms MlDsa.Ct.Theorems.ct_sign_response_step
+#print axioms MlDsa.Ct.Theorems.ct_sign_response_step_reads_all_secrets
 #print axioms MlDsa.Ct.Theorems.ct_keygen_secret_ops
+#print axioms MlDsa.Ct.pubIf_secret_not_ctIndep
 #print axioms MlDsa.Proofs.StackEquiv.c1_try_from_expanded_canonical_iff
 #print axioms MlDsa.Proofs.StackEquiv.c1_expand_a_lanes_equiv_scalar
 #print axioms MlDsa.Proofs.StackEquiv.c2_par_shake256_equiv_serial

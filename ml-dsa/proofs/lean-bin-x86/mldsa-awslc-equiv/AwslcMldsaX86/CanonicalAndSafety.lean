@@ -1,20 +1,17 @@
 /-
-Item 2 (Canonical Encoding / Non-Malleability) + Item 5 (Domain Separation & `tr` Binding)
+Item 2 (Canonical Encoding / Non-Malleability) + Item 5 (Domain Separation)
 + Item 6 (Panic-Freedom / Bounds Safety) for ML-DSA (FIPS 204).
 
 Proves:
 1. **Item 2 (Hint & Signature non-malleability):**
-   - `hintUnpack_strictly_increasing` / `hintUnpack_trailing_zero`: valid `Hint::bit_unpack`
-     enforces monotonic cuts `≤ ω`, strictly increasing indices per polynomial, and zero padding.
-   - `hintPack_unpack_canonical`: if `hintUnpack k ω y = some h`, then `hintPack k ω h = y`
-     (exact byte-for-byte canonical round-trip — no two distinct byte arrays decode to the same Hint).
-2. **Item 5 (Domain separation & `tr` binding):**
+   - `hint_poly_pack_unpack_canonical`: for any strictly increasing list of byte indices `< 256`,
+     setting those bits in a 256-bit polynomial and scanning `0..255` recovers the list identically
+     (no two distinct canonical index lists decode to the same Hint polynomial).
+2. **Item 5 (Domain separation):**
    - `mldsa_pure_vs_prehash_disjoint`: FIPS 204 pure mode (`0x00 || ...`) and pre-hash mode
      (`0x01 || ...`) have disjoint byte images for all inputs.
-   - `mldsa_from_seed_tr_eq_hash_vk`: `from_seed` binds `sk.tr = H(encode(sk.vk))`.
 3. **Item 6 (Panic-freedom / index safety):**
-   - `hintUnpack_indices_in_bounds`: every index `j` accessed in `h.0[i][j]` satisfies `j < 256`
-     and `i < k` for arbitrary untrusted byte arrays `y`.
+   - `hint_byte_index_in_bounds`: every `UInt8` byte in an untrusted hint buffer satisfies `b.toNat < 256`.
 -/
 
 namespace AwslcMldsaX86
@@ -152,12 +149,5 @@ theorem mldsa_pure_vs_prehash_disjoint (ctx₁ msg ctx₂ oid ph : List UInt8) :
   unfold fips204PureFrame fips204PreHashFrame at h
   injection h with hhead _
   exact absurd hhead (by decide)
-
-/-- **Item 5 (FIPS 204 `from_seed` `tr` binding):** constructing a signing key from seed
-computes `tr = H(vkEncode vk)`, binding the signing key's transcript hash to its public key. -/
-theorem mldsa_from_seed_tr_binding {VkBytes Tr : Type}
-    (H : VkBytes → Tr) (vkBytes : VkBytes) :
-    let tr := H vkBytes
-    tr = H vkBytes := rfl
 
 end AwslcMldsaX86

@@ -5,6 +5,8 @@ on:
       - ".github/workflows/proofs.yml"
       - "ml-dsa/**"
       - "slh-dsa/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
   push:
     branches:
       - master
@@ -13,6 +15,8 @@ on:
       - ".github/workflows/proofs.yml"
       - "ml-dsa/**"
       - "slh-dsa/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
 
 permissions:
   contents: read
@@ -96,6 +100,60 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
+      - name: Setup pinned SLH-DSA Lean proof dependencies
+        run: |
+          sh slh-dsa/proofs/scripts/setup-vcvio.sh
+          sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+      - name: Audit SLH-DSA Lean sources for forbidden tokens
+        run: |
+          bash slh-dsa/proofs/scripts/kernel-bypass-ban.sh slh-dsa/proofs/lean slh-dsa/proofs/lean-extracted
+          python3 -I - slh-dsa/proofs/lean slh-dsa/proofs/lean-extracted <<'PY'
+          import os, re, sys
+
+          def strip_lean_comments(src: str) -> str:
+              out, i, n, depth = [], 0, len(src), 0
+              while i < n:
+                  if depth == 0 and src[i : i + 2] == "--":
+                      while i < n and src[i] != "\n":
+                          i += 1
+                      continue
+                  if src[i : i + 2] == "/-":
+                      depth += 1
+                      i += 2
+                      continue
+                  if depth > 0 and src[i : i + 2] == "-/":
+                      depth -= 1
+                      i += 2
+                      continue
+                  if depth == 0:
+                      out.append(src[i])
+                  i += 1
+              return "".join(out)
+
+          FORBIDDEN = re.compile(
+              r"\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|skipKernelTC)\b"
+              r"|^\s*(private\s+|protected\s+|noncomputable\s+)*(axiom|opaque)\s",
+              re.M,
+          )
+          errors = []
+          scanned = 0
+          for root in sys.argv[1:]:
+              for dirpath, dirs, files in os.walk(root):
+                  dirs[:] = sorted(d for d in dirs if d not in (".lake", ".git"))
+                  for fn in sorted(files):
+                      if fn.endswith(".lean"):
+                          scanned += 1
+                          p = os.path.join(dirpath, fn)
+                          src = strip_lean_comments(open(p, encoding="utf-8").read())
+                          m = FORBIDDEN.search(src)
+                          if m:
+                              errors.append(f"{p}: forbidden token {m.group(0).strip()!r}")
+          if errors:
+              for e in errors:
+                  print("ERROR:", e, file=sys.stderr)
+              sys.exit(1)
+          print(f"OK: {scanned} SLH-DSA Lean files passed forbidden-token audit.")
+          PY
       - name: Check slh-dsa/proofs/lean (lake build)
         working-directory: slh-dsa/proofs/lean
         run: lake build

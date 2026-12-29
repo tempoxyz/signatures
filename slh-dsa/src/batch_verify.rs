@@ -158,7 +158,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
         let mut n_valid = 0usize;
         let mut mds: [Array<u8, P::MD>; GROUP] = core::array::from_fn(|_| Array::default());
         let mut idx_trees = [0u64; GROUP];
-        let mut idx_leafs = [0u32; GROUP];
+        let mut idx_leaves = [0u32; GROUP];
         let mut pk_seeds = [[0u64; 4]; GROUP];
 
         out.fill(false);
@@ -175,7 +175,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
             valid_idx[s] = orig_i;
             mds[s] = md.clone();
             idx_trees[s] = idx_tree;
-            idx_leafs[s] = idx_leaf;
+            idx_leaves[s] = idx_leaf;
             load_words(&vk.pk_seed.0, &mut pk_seeds[s][..W]);
             n_valid += 1;
         }
@@ -225,7 +225,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                     let sig = group[valid_idx[s]].3;
                     let leaf = (u32::try_from(t).expect("t fits u32") << a_height)
                         + u32::from(fors_indices[s][t]);
-                    let mut adrs = ForsTree::new(idx_trees[s], idx_leafs[s]);
+                    let mut adrs = ForsTree::new(idx_trees[s], idx_leaves[s]);
                     adrs.tree_height.set(0);
                     adrs.tree_index.set(leaf);
                     let mut aw = [0u64; ADRS];
@@ -320,7 +320,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                     let sig = group[valid_idx[st.s]].3;
                     let parent_idx = st.node_idx >> 1;
                     let is_right = (st.node_idx & 1) == 1;
-                    let mut adrs = ForsTree::new(idx_trees[st.s], idx_leafs[st.s]);
+                    let mut adrs = ForsTree::new(idx_trees[st.s], idx_leaves[st.s]);
                     adrs.tree_height.set(st.height + 1);
                     adrs.tree_index.set(parent_idx);
                     let mut aw = [0u64; ADRS];
@@ -367,7 +367,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
         // 3. T_k: compress FORS roots per signature in lockstep.
         let mut fors_roots_adrs: [ForsRoots; GROUP] = core::array::from_fn(|s| {
             if s < n_valid {
-                ForsTree::new(idx_trees[s], idx_leafs[s]).fors_roots()
+                ForsTree::new(idx_trees[s], idx_leaves[s]).fors_roots()
             } else {
                 ForsTree::new(0, 0).fors_roots()
             }
@@ -390,13 +390,13 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
         let wots_len = 2 * P::N::USIZE + 3;
 
         let mut layer_trees = idx_trees;
-        let mut layer_leafs = idx_leafs;
+        let mut layer_leaves = idx_leaves;
         let mut wots_pks = [[[0u64; 4]; MAX_WOTS_LEN]; GROUP];
 
         for layer in 0..d_layers {
             if layer > 0 {
                 for s in 0..n_valid {
-                    layer_leafs[s] = u32::try_from(layer_trees[s] & leaf_mask).expect("fits u32");
+                    layer_leaves[s] = u32::try_from(layer_trees[s] & leaf_mask).expect("fits u32");
                     layer_trees[s] >>= h_prime;
                 }
             }
@@ -481,7 +481,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                         adrs.layer_adrs
                             .set(u32::try_from(layer).expect("layer fits u32"));
                         adrs.tree_adrs_low.set(layer_trees[s]);
-                        adrs.key_pair_adrs.set(layer_leafs[s]);
+                        adrs.key_pair_adrs.set(layer_leaves[s]);
                         adrs.chain_adrs.set(u32::try_from(c).expect("c fits u32"));
                         adrs.hash_adrs.set(u32::from(start));
                         let mut aw = [0u64; ADRS];
@@ -548,7 +548,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                     adrs.layer_adrs
                         .set(u32::try_from(layer).expect("layer fits u32"));
                     adrs.tree_adrs_low.set(layer_trees[s]);
-                    adrs.key_pair_adrs.set(layer_leafs[s]);
+                    adrs.key_pair_adrs.set(layer_leaves[s]);
                     adrs.pk_adrs()
                 } else {
                     WotsHash::default().pk_adrs()
@@ -578,7 +578,7 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
                     let mut node_idx = [0u32; GROUP];
                     for l in 0..n {
                         let s = base + l;
-                        node_idx[s] = layer_leafs[s];
+                        node_idx[s] = layer_leaves[s];
                         for j in 0..W {
                             block[j][l] = pk_seeds[s][j];
                         }
