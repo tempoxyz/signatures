@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 (
   cd "$HARNESS_DIR"
-  RUSTFLAGS='--cfg keccak_backend="soft"' "$CHARON" cargo \
+  RUSTFLAGS='--cfg keccak_backend="soft" --cfg aeneas' "$CHARON" cargo \
     --monomorphize \
     --start-from-pub \
     --lift-associated-types '*' \
