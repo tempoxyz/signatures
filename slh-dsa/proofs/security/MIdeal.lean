@@ -1,4 +1,3 @@
-import MIdeal.Sha2_128s
 import MIdeal.MixedTables
 import MIdeal.SkPrf
 import MIdeal.Sha512
