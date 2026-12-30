@@ -113,9 +113,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
       - name: Run AVX-512 differential and rigorous verification tests under QEMU
         env:
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: "qemu-x86_64 -cpu max"
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: "qemu-x86_64 -cpu max,+avx512f,+avx512bw,+avx512dq,+avx512vl"
           ML_DSA_REQUIRE_AVX512: "1"
-        run: cargo test -p ml-dsa --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification
+        run: cargo test -p ml-dsa --target x86_64-unknown-linux-gnu --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification
 
   miri:
     runs-on: ubuntu-latest
