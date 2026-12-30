@@ -1143,7 +1143,24 @@ fn assert_all_verify_paths_match_scalar<P: MlDsaParams>(
     }
 }
 
+fn assert_avx512_if_required() {
+    if std::env::var_os("ML_DSA_REQUIRE_AVX512").is_some() {
+        #[cfg(target_arch = "x86_64")]
+        let has = std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::is_x86_feature_detected!("avx512dq")
+            && std::is_x86_feature_detected!("avx512vl");
+        #[cfg(not(target_arch = "x86_64"))]
+        let has = false;
+        assert!(
+            has,
+            "ML_DSA_REQUIRE_AVX512 is set, but CPU lacks AVX-512F/BW/DQ/VL"
+        );
+    }
+}
+
 fn run_param_differential_suite<P: MlDsaParams>(p: RefParams, seed_tag: u64, name: &str) {
+    assert_avx512_if_required();
     let mut rng = Rng::new(seed_tag);
     let contexts: [&[u8]; 4] = [b"", b"x", b"avx512-diff-context", &[0xA5u8; 255]];
     let msg_lens = [0usize, 1, 31, 64, 135, 136, 137, 256, 513];

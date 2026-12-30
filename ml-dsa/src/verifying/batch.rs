@@ -338,12 +338,11 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                         )]
                         // SAFETY: every polynomial in `zh` is initialized by `ntt_ptr`.
                         unsafe {
-                            let base = zh.as_mut_ptr().cast::<NttPolynomial>();
+                            let z_arr = core::ptr::addr_of_mut!((*zh.as_mut_ptr()).0);
+                            let base = z_arr.cast::<NttPolynomial>();
                             for (idx, src) in sig.z.0.iter().enumerate() {
-                                crate::ntt::avx512_ntt::ntt_ptr::<false>(
-                                    &src.0,
-                                    base.add(idx).cast(),
-                                );
+                                let dst = core::ptr::addr_of_mut!((*base.add(idx)).0).cast();
+                                crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, dst);
                             }
                             zh.assume_init()
                         }
@@ -355,10 +354,8 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                         #[allow(unsafe_code, reason = "ntt_ptr writes all 256 Elems")]
                         // SAFETY: `ntt_ptr` writes all 256 Elems of `ch`.
                         unsafe {
-                            crate::ntt::avx512_ntt::ntt_ptr::<false>(
-                                &cs[lane].0,
-                                ch.as_mut_ptr().cast(),
-                            );
+                            let c_dst = core::ptr::addr_of_mut!((*ch.as_mut_ptr()).0).cast();
+                            crate::ntt::avx512_ntt::ntt_ptr::<false>(&cs[lane].0, c_dst);
                             ch.assume_init()
                         }
                     } else {
@@ -487,13 +484,15 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                     // SAFETY: `decode_t1_poly_avx512` writes all 256 elements of `t1_2d` via raw
                     // pointer, and `ntt_ptr` writes all 256 elements of `t1_i_hat`.
                     let t1_hat = unsafe {
+                        let t1_2d_dst = core::ptr::addr_of_mut!((*t1_2d.as_mut_ptr()).0).cast();
                         crate::encode::decode_t1_poly_avx512::<13>(
                             &t1_enc[r * 320..(r + 1) * 320],
-                            t1_2d.as_mut_ptr().cast(),
+                            t1_2d_dst,
                         );
+                        let t1_hat_dst = core::ptr::addr_of_mut!((*t1_i_hat.as_mut_ptr()).0).cast();
                         crate::ntt::avx512_ntt::ntt_ptr::<false>(
                             &t1_2d.assume_init_ref().0,
-                            t1_i_hat.as_mut_ptr().cast(),
+                            t1_hat_dst,
                         );
                         t1_i_hat.assume_init_ref()
                     };
@@ -779,6 +778,101 @@ mod tests {
         let mut res_255 = alloc::vec![false; 9];
         VerifyingKey::<P>::verify_encoded_batch(&items_255, &ctx_255, &mut res_255);
         assert!(res_255.iter().all(|&b| b));
+    }
+
+    #[cfg(feature = "alloc")]
+    fn check_same_key_dedup_for_param<P: MlDsaParams>() {
+        // One signer with 10 distinct valid signatures in a single batch (>8 lanes so both a full
+        // 8-lane AVX-512 batch and a 2-lane tail exercise ExpandA deduplication with dedup_src=0).
+        let mut seed_a = B32::default();
+        seed_a[0] = 0x42;
+        seed_a[1] = 0x10;
+        let sk_a = SigningKey::<P>::from_seed(&seed_a);
+        let pk_a = sk_a.verifying_key().encode();
+
+        let mut seed_b = B32::default();
+        seed_b[0] = 0x99;
+        seed_b[1] = 0x20;
+        let sk_b = SigningKey::<P>::from_seed(&seed_b);
+        let pk_b = sk_b.verifying_key().encode();
+
+        let ctx = b"same-key-dedup";
+        let msgs_a: alloc::vec::Vec<alloc::vec::Vec<u8>> = (0..10usize)
+            .map(|i| {
+                (0..17 + i * 5)
+                    .map(|b| u8::try_from((b + i * 13) & 0xff).unwrap())
+                    .collect()
+            })
+            .collect();
+        let sigs_a: alloc::vec::Vec<_> = msgs_a
+            .iter()
+            .map(|m| {
+                sk_a.expanded_key()
+                    .sign_deterministic(m, ctx)
+                    .unwrap()
+                    .encode()
+            })
+            .collect();
+
+        // 1. All-valid same-signer batch: every deduplicated lane must return true.
+        let items_a: alloc::vec::Vec<_> = (0..10)
+            .map(|i| (&pk_a, msgs_a[i].as_slice(), &sigs_a[i]))
+            .collect();
+        let mut res_a = alloc::vec![false; 10];
+        VerifyingKey::<P>::verify_encoded_batch(&items_a, ctx, &mut res_a);
+        assert!(
+            res_a.iter().all(|&ok| ok),
+            "same-key dedup positive batch failed: {res_a:?}"
+        );
+
+        // 2. Interleaved two-signer batch with valid + tampered lanes (exercises non-zero
+        //    dedup_src groups and ensures tampered lanes do not corrupt deduplicated siblings).
+        let msgs_b: alloc::vec::Vec<alloc::vec::Vec<u8>> = (0..4usize)
+            .map(|i| {
+                (0..23 + i * 7)
+                    .map(|b| u8::try_from((b * 3 + i) & 0xff).unwrap())
+                    .collect()
+            })
+            .collect();
+        let sigs_b: alloc::vec::Vec<_> = msgs_b
+            .iter()
+            .map(|m| {
+                sk_b.expanded_key()
+                    .sign_deterministic(m, ctx)
+                    .unwrap()
+                    .encode()
+            })
+            .collect();
+        let mut bad_msg_a = msgs_a[2].clone();
+        bad_msg_a[0] ^= 1;
+        let mut bad_msg_b = msgs_b[1].clone();
+        bad_msg_b[0] ^= 1;
+
+        let interleaved = [
+            (&pk_a, msgs_a[0].as_slice(), &sigs_a[0]), // true  (group A, owner 0)
+            (&pk_b, msgs_b[0].as_slice(), &sigs_b[0]), // true  (group B, owner 1)
+            (&pk_a, bad_msg_a.as_slice(), &sigs_a[2]), // false (group A, dedup->0, bad msg)
+            (&pk_b, msgs_b[2].as_slice(), &sigs_b[2]), // true  (group B, dedup->1)
+            (&pk_a, msgs_a[1].as_slice(), &sigs_a[1]), // true  (group A, dedup->0)
+            (&pk_b, bad_msg_b.as_slice(), &sigs_b[1]), // false (group B, dedup->1, bad msg)
+            (&pk_a, msgs_a[3].as_slice(), &sigs_a[3]), // true  (group A, dedup->0)
+            (&pk_b, msgs_b[3].as_slice(), &sigs_b[3]), // true  (group B, dedup->1)
+        ];
+        let mut res_inter = alloc::vec![false; interleaved.len()];
+        VerifyingKey::<P>::verify_encoded_batch(&interleaved, ctx, &mut res_inter);
+        assert_eq!(
+            res_inter,
+            [true, true, false, true, true, false, true, true],
+            "interleaved two-signer dedup batch mismatch"
+        );
+    }
+
+    #[cfg(feature = "alloc")]
+    #[test]
+    fn verify_encoded_batch_same_key_dedup_positive_all_params() {
+        check_same_key_dedup_for_param::<MlDsa44>();
+        check_same_key_dedup_for_param::<MlDsa65>();
+        check_same_key_dedup_for_param::<MlDsa87>();
     }
 
     #[cfg(feature = "alloc")]

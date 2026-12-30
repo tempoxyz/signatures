@@ -99,7 +99,36 @@ def build_from_source(aeneas_dir: pathlib.Path) -> None:
         run(["git", "clone", "--quiet", CHARON_URL, str(charon_dir)])
     run(["git", "-C", str(charon_dir), "fetch", "--quiet", "origin", CHARON_REV])
     run(["git", "-C", str(charon_dir), "checkout", "--quiet", CHARON_REV])
-    run(["make", "build-charon-rust"], cwd=charon_dir)
+    charon_env = os.environ.copy()
+    charon_env.pop("RUSTFLAGS", None)
+    charon_env.pop("CARGO_ENCODED_RUSTFLAGS", None)
+    charon_env.pop("RUSTUP_TOOLCHAIN", None)
+    charon_env["CARGO_PROFILE_RELEASE_DEBUG"] = "false"
+    # Build only charon + charon-driver with --no-default-features --features rustc so
+    # the optional minirust/miniutil workspace crates (which fail on nightly-2026-09-17
+    # with an Unpin recursion overflow) are skipped.
+    run(
+        [
+            "cargo",
+            f"+{CHARON_TOOLCHAIN}",
+            "build",
+            "--release",
+            "--locked",
+            "--no-default-features",
+            "--features",
+            "rustc",
+            "--bin",
+            "charon",
+            "--bin",
+            "charon-driver",
+        ],
+        cwd=charon_dir / "charon",
+        env=charon_env,
+    )
+    (charon_dir / "bin").mkdir(parents=True, exist_ok=True)
+    for bin_name in ("charon", "charon-driver"):
+        shutil.copy2(charon_dir / "charon" / "target" / "release" / bin_name, charon_dir / "bin" / bin_name)
+        (charon_dir / "bin" / bin_name).chmod(0o755)
 
     # Build OCaml Aeneas binary using opam + dune.
     if shutil.which("opam") is None:

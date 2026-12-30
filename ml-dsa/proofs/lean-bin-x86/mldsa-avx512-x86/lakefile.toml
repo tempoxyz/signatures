@@ -1,10 +1,15 @@
 name = "mldsa_avx512_x86"
 version = "0.1.0"
 defaultTargets = ["MldsaAvx512X86"]
+packagesDir = "../../.tools/VCVio-upstream/.lake/packages"
 
 [[require]]
 name = "janus"
 path = "../../.tools/Janus"
+
+[[require]]
+name = "ml_dsa_avx512"
+path = "../../lean-avx512"
 
 [[lean_lib]]
 name = "MldsaAvx512X86"

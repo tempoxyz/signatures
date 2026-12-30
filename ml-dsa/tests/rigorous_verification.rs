@@ -804,8 +804,25 @@ fn boundary_avx2_verifier_paths_mldsa87() {
     test_avx2_verifier_boundary_inputs::<MlDsa87>(&LAYOUT_87);
 }
 
+fn assert_avx512_if_required() {
+    if std::env::var_os("ML_DSA_REQUIRE_AVX512").is_some() {
+        #[cfg(target_arch = "x86_64")]
+        let has = std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::is_x86_feature_detected!("avx512dq")
+            && std::is_x86_feature_detected!("avx512vl");
+        #[cfg(not(target_arch = "x86_64"))]
+        let has = false;
+        assert!(
+            has,
+            "ML_DSA_REQUIRE_AVX512 is set, but CPU lacks AVX-512F/BW/DQ/VL"
+        );
+    }
+}
+
 #[test]
 fn regression_avx512_fused_inv_ntt_canonical_range_mldsa44() {
+    assert_avx512_if_required();
     // Regression vector from proptest_mldsa44::deterministic_roundtrip_and_api_consistency:
     // After 8 unreduced inverse-NTT layers + mul_splat floor division, a lane in
     // dot_minus_ntt_inverse_use_hint_encode_w1 can land in [q, 2q). Using canonical()

@@ -300,11 +300,14 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                 )]
                 // SAFETY: `ntt_ptr` writes all 256 `Elem`s of each `NttPolynomial` in `z_hat` and `c_hat`.
                 let (z_hat, c_hat) = unsafe {
-                    let z_base = z_hat.as_mut_ptr().cast::<NttPolynomial>();
+                    let z_arr = core::ptr::addr_of_mut!((*z_hat.as_mut_ptr()).0);
+                    let z_base = z_arr.cast::<NttPolynomial>();
                     for (idx, src) in z.0.iter().enumerate() {
-                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, z_base.add(idx).cast());
+                        let dst = core::ptr::addr_of_mut!((*z_base.add(idx)).0).cast();
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, dst);
                     }
-                    crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_hat.as_mut_ptr().cast());
+                    let c_dst = core::ptr::addr_of_mut!((*c_hat.as_mut_ptr()).0).cast();
+                    crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_dst);
                     (z_hat.assume_init_ref(), c_hat.assume_init_ref())
                 };
                 // Stream SHAKE256: absorb mu first, then each row's w1 bytes immediately.
@@ -321,13 +324,12 @@ impl<P: MlDsaParams> VerifyingKey<P> {
                     // SAFETY: both buffers are 256-element Elem arrays initialized in full via raw
                     // pointers before reading.
                     let t1_hat_ref = unsafe {
-                        crate::encode::decode_t1_poly_avx512::<13>(
-                            t1_bytes,
-                            t1_2d.as_mut_ptr().cast(),
-                        );
+                        let t1_2d_dst = core::ptr::addr_of_mut!((*t1_2d.as_mut_ptr()).0).cast();
+                        crate::encode::decode_t1_poly_avx512::<13>(t1_bytes, t1_2d_dst);
+                        let t1_hat_dst = core::ptr::addr_of_mut!((*t1_i_hat.as_mut_ptr()).0).cast();
                         crate::ntt::avx512_ntt::ntt_ptr::<false>(
                             &t1_2d.assume_init_ref().0,
-                            t1_i_hat.as_mut_ptr().cast(),
+                            t1_hat_dst,
                         );
                         t1_i_hat.assume_init_ref()
                     };

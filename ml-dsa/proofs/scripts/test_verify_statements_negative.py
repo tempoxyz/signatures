@@ -33,10 +33,15 @@ name = "NegTest"
 
 NEG_TEST_LEAN = """namespace NegTest
 
+def helper (n : Nat) : Nat := n + 0
+
 axiom custom_ax : ∀ (n : Nat), n + 0 = n
 
 theorem valid_thm : ∀ (n : Nat), n + 0 = n :=
   Nat.add_zero
+
+theorem helper_thm : ∀ (n : Nat), helper n = n :=
+  fun n => Nat.add_zero n
 
 theorem weakened_true : True :=
   trivial
@@ -134,6 +139,60 @@ def main() -> int:
                 )
                 return 1
             print(f"OK [{label}] (exit={proc.returncode})")
+
+        # (g) Definition-cone pinning: compute hash, verify pass, tamper helper def body -> FAIL,
+        #     change only proof body (proof irrelevance) -> PASS.
+        cone_spec = Path(tmp) / "spec_cone.json"
+        cone_spec.write_text(
+            json.dumps({"theorems": {"NegTest.helper_thm": "∀ (n : Nat), NegTest.helper n = n"}}, indent=2),
+            encoding="utf-8",
+        )
+        upd = subprocess.run(
+            [
+                sys.executable, "-I", "-B", str(VERIFY_SCRIPT),
+                "--project", str(proj), "--module", "NegTest",
+                "--spec", str(cone_spec), "--update-cone-hashes",
+            ],
+            env=_lean_env(), capture_output=True, text=True, timeout=120,
+        )
+        if upd.returncode != 0:
+            print(f"FAIL [update cone hashes]: {upd.stdout}\n{upd.stderr}", file=sys.stderr)
+            return 1
+        ok_cone = _run_verify(proj, cone_spec)
+        if ok_cone.returncode != 0 or "definition-cone hash" not in ok_cone.stdout:
+            print(f"FAIL [cone hash pass]: {ok_cone.stdout}\n{ok_cone.stderr}", file=sys.stderr)
+            return 1
+        print("OK [definition-cone hash matches] (exit=0)")
+
+        # Proof-irrelevance test: change ONLY helper_thm's proof body -> cone hash must remain identical!
+        lean_proof_changed = NEG_TEST_LEAN.replace(
+            "fun n => Nat.add_zero n",
+            "by intro n; simp [helper]",
+        )
+        (proj / "NegTest.lean").write_text(lean_proof_changed, encoding="utf-8")
+        subprocess.run(["lake", "build"], cwd=str(proj), env=_lean_env(), check=True, capture_output=True, timeout=120)
+        ok_irrel = _run_verify(proj, cone_spec)
+        if ok_irrel.returncode != 0:
+            print(f"FAIL [proof irrelevance]: {ok_irrel.stdout}\n{ok_irrel.stderr}", file=sys.stderr)
+            return 1
+        print("OK [proof-body edit preserves cone hash (proof irrelevance)] (exit=0)")
+
+        # Negative control: change helper's body while keeping theorem type & proof valid -> MUST FAIL!
+        lean_def_tampered = NEG_TEST_LEAN.replace(
+            "def helper (n : Nat) : Nat := n + 0",
+            "def helper (n : Nat) : Nat := 0 + n",
+        ).replace(
+            "fun n => Nat.add_zero n",
+            "fun n => Nat.zero_add n",
+        )
+        (proj / "NegTest.lean").write_text(lean_def_tampered, encoding="utf-8")
+        subprocess.run(["lake", "build"], cwd=str(proj), env=_lean_env(), check=True, capture_output=True, timeout=120)
+        fail_tampered = _run_verify(proj, cone_spec)
+        combined = fail_tampered.stdout + "\n" + fail_tampered.stderr
+        if fail_tampered.returncode == 0 or "definition-cone hash mismatch" not in combined:
+            print(f"FAIL [tampered helper def must fail]: exit={fail_tampered.returncode}\n{combined}", file=sys.stderr)
+            return 1
+        print("OK [tampered helper def fails cone hash check] (exit=1)")
 
     print("PASS: all negative and positive verify_statements.py tests passed.")
     return 0

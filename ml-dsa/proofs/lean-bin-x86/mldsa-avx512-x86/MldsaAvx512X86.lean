@@ -9,3 +9,4 @@ import MldsaAvx512X86.CtTrace
 import MldsaAvx512X86.Transpose
 import MldsaAvx512X86.Ntt
 import MldsaAvx512X86.InvNtt
+import MldsaAvx512X86.Bridge

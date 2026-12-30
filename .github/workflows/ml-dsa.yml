@@ -100,7 +100,7 @@ jobs:
           tool: cargo-hack
       - run: cargo hack build --target ${{ matrix.target }} --feature-powerset --exclude-features default,getrandom
 
-  avx512-qemu:
+  avx512-sde:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,17 +109,27 @@ jobs:
       - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: stable
-      - name: Install qemu-user
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
-      - name: Run AVX-512 differential and rigorous verification tests under QEMU
+      - name: Cache Intel SDE 10.17.0
+        id: sde-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/intel-sde-10.17.0
+          key: intel-sde-10.17.0-2026-12-02-lin
+      - name: Install Intel SDE 10.17.0
+        if: steps.sde-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.cache/intel-sde-10.17.0"
+          curl -fsSL "https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz" \
+            | tar -xJ --strip-components=1 -C "$HOME/.cache/intel-sde-10.17.0"
+      - name: Run AVX-512 differential and rigorous verification tests under Intel SDE (-spr)
         env:
           ML_DSA_REQUIRE_AVX512: "1"
         run: |
-          qemu-x86_64 --version
+          "$HOME/.cache/intel-sde-10.17.0/sde64" -version
           bins=$(cargo test -p ml-dsa --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification --no-run --message-format=json | python3 -c 'import json, sys; print("\n".join(m["executable"] for line in sys.stdin if (m := json.loads(line)).get("reason") == "compiler-artifact" and m.get("executable")))')
           for bin in $bins; do
-            echo "Running $bin under qemu-x86_64..."
-            qemu-x86_64 -cpu max,+avx512f,+avx512bw,+avx512dq,+avx512vl "$bin"
+            echo "Running $bin under Intel SDE (-spr)..."
+            "$HOME/.cache/intel-sde-10.17.0/sde64" -spr -- "$bin"
           done
 
   miri:
@@ -132,8 +142,10 @@ jobs:
         with:
           toolchain: nightly
           components: miri, rust-src
-      - name: Run Miri multi-lane pointer test with recursive validation
+      - name: Run Miri unit tests with recursive validation
         env:
           MIRIFLAGS: "-Zmiri-recursive-validation"
           RUSTFLAGS: ""
-        run: cargo miri test -p ml-dsa --lib sampling::parallel::tests::expand_a_multi_rho_rows_multilane_pointer_miri
+        run: |
+          cargo miri test -p ml-dsa --lib sampling::parallel::tests
+          cargo miri test -p ml-dsa --lib encode::tests

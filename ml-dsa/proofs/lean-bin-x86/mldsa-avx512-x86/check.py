@@ -18,7 +18,7 @@
      - mldsa_transpose_8x8_avx512      (274B  @ 0x204e40)
 3. Scans all Lean sources for forbidden tokens (sorry, admit, native_decide, bv_decide, axiom);
 4. Runs `lake build`;
-5. Audits `#print axioms` and exact pinned statements for all 20 headline theorems.
+5. Audits `#print axioms` and exact pinned statements for all 35 headline theorems.
 """
 import hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
 
@@ -49,6 +49,20 @@ HEADLINE = [
     'MldsaAvx512X86.mldsa_ntt_inverse_avx512_correct',
     'MldsaAvx512X86.mldsa_ntt_inverse_avx512_ct_trace',
     'MldsaAvx512X86.div_secret_divisor_not_ct',
+    'MldsaAvx512X86.scalarFwdNtt256_bridge',
+    'MldsaAvx512X86.scalarInvNtt256_bridge',
+    'MldsaAvx512X86.shoupMul_eq_shoupMulLane',
+    'MldsaAvx512X86.reduceLane_eq',
+    'MldsaAvx512X86.canonicalLane_eq',
+    'MldsaAvx512X86.scalarFwdLayer_eq',
+    'MldsaAvx512X86.scalarInvLayer_eq',
+    'MldsaAvx512X86.mlDsaZetaStd_eq',
+    'MldsaAvx512X86.mlDsaZetaBar_eq',
+    'MldsaAvx512X86.mlDsaNegZetaStd_eq',
+    'MldsaAvx512X86.mlDsaScalingLast_eq',
+    'MldsaAvx512X86.mlDsaScalingLastBar_eq',
+    'MldsaAvx512X86.mlDsaScalingScale_eq',
+    'MldsaAvx512X86.mlDsaScalingScaleBar_eq',
 ]
 SECTIONS = [
     ('codeCan',    0x203e50, 36,    None),

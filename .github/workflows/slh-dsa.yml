@@ -133,3 +133,18 @@ jobs:
           fi
           cargo-nextest nextest run --archive-file nextest-archive-${{ matrix.rust }}-${{ matrix.test_config }}.tar.zst \
             --partition count:${{ matrix.test-partition }}/4
+
+  aeneas-cfg-test:
+    name: slh-dsa/cfg(aeneas) parity test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: stable
+      - name: Run slh-dsa tests under --cfg aeneas
+        env:
+          RUSTFLAGS: "--cfg aeneas"
+        run: cargo test --release --lib
