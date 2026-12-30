@@ -88,6 +88,10 @@ def U64.Insts.CoreOpsBitBitXorU64.bitxor (x y : Std.U64) : Result Std.U64 :=
 def core.fmt.Arguments.from_str_nonconst (_s : Str) : Result core.fmt.Arguments :=
   ok ()
 
+-- Debug instance for Unit (needed by Result.unwrap with () error type)
+def Unit.Insts.CoreFmtDebug : core.fmt.Debug Unit where
+  fmt := fun _ f => ok (.Ok (), f)
+
 -- Big-endian zerocopy U32/U64 and FIPS 205 32-byte ADRS serialization
 def u32ToBeBytes (x : Std.U32) : List Std.U8 :=
   [ ⟨BitVec.ofNat 8 (x.val / 16777216)⟩,

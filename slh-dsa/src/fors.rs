@@ -85,12 +85,27 @@ impl<P: ForsParams> TryFrom<&[u8]> for ForsSignature<P> {
         if slice.len() != Self::SIZE {
             return Err(());
         }
-        Ok(Self(
-            slice
-                .chunks(ForsMTSig::<P>::SIZE)
-                .map(|c| c.try_into().unwrap())
-                .collect(),
-        ))
+        #[cfg(not(aeneas))]
+        {
+            Ok(Self(
+                slice
+                    .chunks(ForsMTSig::<P>::SIZE)
+                    .map(|c| c.try_into().unwrap())
+                    .collect(),
+            ))
+        }
+        #[cfg(aeneas)]
+        {
+            let mut sigs = Array::<ForsMTSig<P>, P::K>::default();
+            for i in 0..P::K::USIZE {
+                let start = i * ForsMTSig::<P>::SIZE;
+                match ForsMTSig::try_from(&slice[start..start + ForsMTSig::<P>::SIZE]) {
+                    Ok(v) => sigs[i] = v,
+                    Err(e) => return Err(e),
+                }
+            }
+            Ok(Self(sigs))
+        }
     }
 }
 
@@ -218,6 +233,64 @@ pub(crate) trait ForsParams: HypertreeParams {
         self.f(&adrs, &sk)
     }
 
+    /// Maximum bottom-up subtree roots for FORS: 2^(A - `BATCH_HEIGHT`).
+    /// A ≤ 14 and `BATCH_HEIGHT` = 5 gives at most 2^9 = 512.
+    /// We cap at 256 to bound stack usage (~8 KiB for N=32) and fall back
+    /// to recursion above that.
+    const MAX_FORS_BU: u32 = 8;
+
+    /// Bottom-up computation of `fors_node` for heights above [`BATCH_HEIGHT`].
+    #[inline(never)]
+    fn fors_node_bottom_up(
+        &self,
+        sk_seed: &SkSeed<Self::N>,
+        i: u32,
+        z: u32,
+        adrs: &address::ForsTree,
+    ) -> Array<u8, Self::N> {
+        let base_height = z.saturating_sub(Self::MAX_FORS_BU).max(BATCH_HEIGHT);
+        let subtree_count = 1usize << (z - base_height);
+        debug_assert!(subtree_count <= 256);
+        let first = i << (z - base_height);
+
+        let mut nodes: [Array<u8, Self::N>; 256] = core::array::from_fn(|_| Array::default());
+        #[allow(clippy::needless_range_loop)]
+        for s in 0..subtree_count {
+            let si = first + index(s);
+            if base_height == 0 {
+                nodes[s] = self.fors_leaf(sk_seed, si, adrs);
+            } else if base_height <= BATCH_HEIGHT && self.batch_fors_subtrees() {
+                nodes[s] = self.fors_subtree(sk_seed, si, base_height, adrs);
+            } else {
+                let lnode = self.fors_node(sk_seed, 2 * si, base_height - 1, adrs);
+                let rnode = self.fors_node(sk_seed, 2 * si + 1, base_height - 1, adrs);
+                let mut a = adrs.clone();
+                a.tree_height.set(base_height);
+                a.tree_index.set(si);
+                nodes[s] = self.h(&a, &lnode, &rnode);
+            }
+        }
+
+        let mut next: [Array<u8, Self::N>; 128] = core::array::from_fn(|_| Array::default());
+        let mut adrs = adrs.clone();
+        let mut count = subtree_count;
+        for level in (base_height + 1)..=z {
+            count /= 2;
+            let first_idx = i << (z - level);
+            adrs.tree_height.set(level);
+            self.h_many(
+                &adrs,
+                |adrs, j| {
+                    adrs.tree_index.set(first_idx + index(j));
+                    HInput::Pair(&nodes[2 * j], &nodes[2 * j + 1])
+                },
+                &mut next[..count],
+            );
+            nodes[..count].clone_from_slice(&next[..count]);
+        }
+        nodes[0].clone()
+    }
+
     fn fors_node(
         &self,
         sk_seed: &SkSeed<Self::N>,
@@ -234,6 +307,8 @@ pub(crate) trait ForsParams: HypertreeParams {
             self.fors_leaf(sk_seed, i, adrs)
         } else if z <= BATCH_HEIGHT && self.batch_fors_subtrees() {
             self.fors_subtree(sk_seed, i, z, adrs)
+        } else if z > BATCH_HEIGHT && self.batch_fors_subtrees() {
+            self.fors_node_bottom_up(sk_seed, i, z, adrs)
         } else {
             let lnode = self.fors_node(sk_seed, 2 * i, z - 1, adrs);
             let rnode = self.fors_node(sk_seed, 2 * i + 1, z - 1, adrs);
@@ -267,6 +342,7 @@ pub(crate) trait ForsParams: HypertreeParams {
         sig
     }
 
+    #[cfg(not(aeneas))]
     fn fors_pk_from_sig(
         &self,
         sig: &ForsSignature<Self>,
@@ -304,6 +380,47 @@ pub(crate) trait ForsParams: HypertreeParams {
                 },
                 &mut roots,
             );
+        }
+        self.t(&adrs.fors_roots(), &roots)
+    }
+
+    /// Scalar variant for Aeneas extraction: uses f/h instead of f_many/h_many
+    /// to avoid closures that return borrowed HInput values.
+    #[cfg(aeneas)]
+    fn fors_pk_from_sig(
+        &self,
+        sig: &ForsSignature<Self>,
+        md: &Array<u8, Self::MD>,
+        adrs: &address::ForsTree,
+    ) -> Array<u8, Self::N> {
+        let mut adrs = adrs.clone();
+        let indices = base_2b::<Self::K, Self::A>(md);
+
+        let mut roots = Array::<Array<u8, Self::N>, Self::K>::default();
+        for i in 0..Self::K::USIZE {
+            roots[i] = sig.0[i].sk.clone();
+        }
+        adrs.tree_height.set(0);
+        for tree in 0..Self::K::USIZE {
+            let leaf = (index(tree) << Self::A::U32) + u32::from(indices[tree]);
+            adrs.tree_index.set(leaf);
+            let val = roots[tree].clone();
+            roots[tree] = self.f(&adrs, &val);
+        }
+
+        for j in 0..Self::A::U32 {
+            adrs.tree_height.set(j + 1);
+            for tree in 0..Self::K::USIZE {
+                let leaf = (index(tree) << Self::A::U32) + u32::from(indices[tree]);
+                adrs.tree_index.set(leaf >> (j + 1));
+                let auth = &sig.0[tree].auth[j as usize];
+                let val = roots[tree].clone();
+                roots[tree] = if (indices[tree] >> j) & 1 == 0 {
+                    self.h(&adrs, &val, auth)
+                } else {
+                    self.h(&adrs, auth, &val)
+                };
+            }
         }
         self.t(&adrs.fors_roots(), &roots)
     }

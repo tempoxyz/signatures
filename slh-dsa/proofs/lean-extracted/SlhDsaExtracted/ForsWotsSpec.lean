@@ -50,6 +50,14 @@ private theorem bind_ok_pair {α β γ : Type _} (x : α) (y : β) (f : α → �
     (do let (a, b) ← (ok (x, y) : Result (α × β)); f a b) = f x y := by
   rw [bind_ok]; rfl
 
+private theorem bind_ok_triple {α β γ δ : Type _}
+    {x : Result (α × β × γ)} {a : α} {b : β} {c : γ}
+    (hx : x = ok (a, b, c))
+    {f : α × β × γ → Result δ} {d : δ}
+    (hf : f (a, b, c) = ok d) :
+    (x >>= f) = ok d := by
+  subst hx; simp only [bind_tc_ok]; exact hf
+
 private theorem of_wp {α : Type _} {e : Result α} {P : α → Prop}
     (h : Aeneas.Std.WP.spec e P) : ∃ x, e = ok x ∧ P x := by
   cases e with
@@ -157,6 +165,23 @@ private theorem range_next_u32_none {s e : U32} (h : ¬ s.val < e.val) :
   unfold Aeneas.Std.Mono.range_next_u32
   have hlt : ¬ (s < e) := h
   simp [hlt]
+
+private theorem big_endian_set_val (u : zerocopy.byteorder.U32) (v : U32) :
+    ∃ r : zerocopy.byteorder.U32, zerocopy.byteorder.U32BigEndian.set u v = ok r ∧ r.val.val = v.val := by
+  obtain ⟨r, hr, hrv⟩ := of_wp (e := zerocopy.byteorder.U32BigEndian.set u v)
+    (P := fun r => r.val.val = v.val) (by unfold zerocopy.byteorder.U32BigEndian.set; step*)
+  exact ⟨r, hr, hrv⟩
+
+private theorem fors_index_spec (i : Usize) (hi : i.val < 2 ^ 32) :
+    slh_dsa.fors.index i = ok ⟨BitVec.ofNat 32 i.val⟩ := by
+  unfold slh_dsa.fors.index Usize.Insts.CoreConvertTryIntoU32.try_into
+    Aeneas.Std.Mono.result_expect
+  have hle : i.val ≤ UScalar.max .U32 := by scalar_tac
+  simp only [hle, ↓reduceIte, bind_ok]
+
+private theorem u32_mk_val (n : Nat) (h : n < 2 ^ 32) :
+    (⟨BitVec.ofNat 32 n⟩ : U32).val = n := by
+  simp [UScalar.val, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : n < 4294967296)]
 
 /-! ### PerfectMerkleTree.climb step lemma -/
 
@@ -284,240 +309,8 @@ private theorem fors_loop0_spec
       rw [ha_index_mut_usize_eq roots s (by simp; omega), bind_ok_pair]
     · exact hrun
 
-private theorem fors_loop1_loop0_spec
-    (sig : slh_dsa.fors.ForsSignature)
-    (indices : Array Std.U16 14#usize)
-    (roots : Array (Array Std.U8 16#usize) 14#usize)
-    (j : Std.U32) (hj : j.val < 12) :
-    ∀ (k : Nat) (s : Usize) (pairs : Array (Array Std.U8 16#usize) 70#usize),
-      s.val + k = 14 →
-      (∀ t (_ht : t < s.val) (ht14 : t < 14),
-        let idx := (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
-        let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[j.val]'(by
-          rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hj))
-        let rt := roots.val[t]'(by rw [roots.property]; simp; exact ht14)
-        if (idx / 2 ^ j.val) % 2 = 0 then
-          pairs.val[2 * t]'(by rw [pairs.property]; simp; omega) = rt ∧
-          pairs.val[2 * t + 1]'(by rw [pairs.property]; simp; omega) = auth
-        else
-          pairs.val[2 * t]'(by rw [pairs.property]; simp; omega) = auth ∧
-          pairs.val[2 * t + 1]'(by rw [pairs.property]; simp; omega) = rt) →
-      ∃ pairs' : Array (Array Std.U8 16#usize) 70#usize,
-        slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0
-          { start := s, «end» := 14#usize } sig indices roots pairs j = ok (sig, pairs') ∧
-        ∀ t (ht : t < 14),
-          let idx := (indices.val[t]'(by rw [indices.property]; simp; exact ht)).val
-          let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht)).auth.val[j.val]'(by
-            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht)).auth.property]; simp; exact hj))
-          let rt := roots.val[t]'(by rw [roots.property]; simp; exact ht)
-          if (idx / 2 ^ j.val) % 2 = 0 then
-            pairs'.val[2 * t]'(by rw [pairs'.property]; simp; omega) = rt ∧
-            pairs'.val[2 * t + 1]'(by rw [pairs'.property]; simp; omega) = auth
-          else
-            pairs'.val[2 * t]'(by rw [pairs'.property]; simp; omega) = auth ∧
-            pairs'.val[2 * t + 1]'(by rw [pairs'.property]; simp; omega) = rt := by
-  intro k
-  induction k with
-  | zero =>
-    intro s pairs hs hinv
-    refine ⟨pairs, ?_, fun t ht => hinv t (by omega) ht⟩
-    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0
-    apply loop_step_done
-    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0.body
-    dsimp only
-    rw [range_next_usize_none (by simp; omega), bind_ok_pair]
-  | succ k ih =>
-    intro s pairs hs hinv
-    have hs_lt : s.val < 14 := by omega
-    obtain ⟨s1, hs1_val, hnext⟩ := range_next_usize_some (s := s) (e := 14#usize) (by simp; omega)
-    set fm := sig.val[s.val]'(by rw [sig.property]; simp; exact hs_lt)
-    have hcast_j : (UScalar.cast .Usize j : Usize).val = j.val := by scalar_tac
-    set i1 := indices.val[s.val]'(by rw [indices.property]; simp; exact hs_lt)
-    obtain ⟨i2, hi2_eq, hi2_val⟩ :=
-      of_wp (e := i1 >>> j) (P := fun u : U16 => u.val = i1.val / 2 ^ j.val) (by
-        have : j.val < 16 := by omega
-        step as ⟨u, hu⟩
-        rw [hu]; exact Nat.shiftRight_eq_div_pow _ _)
-    have hand_val : (i2 &&& 1#u16).val = (i1.val / 2 ^ j.val) % 2 := by
-      have : (i2 &&& 1#u16).val = i2.val &&& 1 := by
-        rw [UScalar.val_and]; rfl
-      rw [this, hi2_val, Nat.and_one_is_mod]
-    obtain ⟨i4, hi4_eq, hi4_val⟩ :=
-      of_wp (e := 2#usize * s) (P := fun u : Usize => u.val = 2 * s.val) (by step; omega)
-    obtain ⟨i5, hi5_eq, hi5_val⟩ :=
-      of_wp (e := i4 + 1#usize) (P := fun u : Usize => u.val = 2 * s.val + 1) (by step; omega)
-    have hcond_iff : (i2 &&& 1#u16 = 0#u16) ↔ (i1.val / 2 ^ j.val) % 2 = 0 := by
-      constructor
-      · intro h; rw [← hand_val, h]; rfl
-      · intro h; apply UScalar.eq_of_val_eq; rw [hand_val, h]; rfl
-    set auth_j := fm.auth.val[(UScalar.cast .Usize j : Usize).val]'(by rw [fm.auth.property]; simp; omega)
-    have hauth_eq : auth_j = fm.auth.val[j.val]'(by rw [fm.auth.property]; simp; exact hj) := by
-      simp only [auth_j, hcast_j]
-    set rt_s := roots.val[s.val]'(by rw [roots.property]; simp; exact hs_lt)
-    by_cases hbit : (i1.val / 2 ^ j.val) % 2 = 0
-    · have hbit_u16 : i2 &&& 1#u16 = 0#u16 := hcond_iff.mpr hbit
-      set pairs1 : Array (Array Std.U8 16#usize) 70#usize :=
-        Array.from (pairs.val.set i4.val rt_s) (by simp [pairs.property])
-      set pairs2 : Array (Array Std.U8 16#usize) 70#usize :=
-        Array.from (pairs1.val.set i5.val auth_j) (by simp [pairs1.property])
-      have hinv' : ∀ t (ht : t < s1.val) (ht14 : t < 14),
-          let idx := (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
-          let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[j.val]'(by
-            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hj))
-          let rt := roots.val[t]'(by rw [roots.property]; simp; exact ht14)
-          if (idx / 2 ^ j.val) % 2 = 0 then
-            pairs2.val[2 * t]'(by rw [pairs2.property]; simp; omega) = rt ∧
-            pairs2.val[2 * t + 1]'(by rw [pairs2.property]; simp; omega) = auth
-          else
-            pairs2.val[2 * t]'(by rw [pairs2.property]; simp; omega) = auth ∧
-            pairs2.val[2 * t + 1]'(by rw [pairs2.property]; simp; omega) = rt := by
-        intro t ht ht14
-        dsimp only
-        by_cases heq : t = s.val
-        · subst heq
-          simp only [i1, hbit, ↓reduceIte]
-          constructor
-          · simp only [pairs2, pairs1, array_val_from, hi5_val, hi4_val]
-            rw [List.getElem_set_ne (by omega), List.getElem_set_self (by simp [pairs.property]; omega)]
-          · simp only [pairs2, pairs1, array_val_from, hi5_val]
-            rw [List.getElem_set_self (by simp [pairs.property]; omega), hauth_eq]
-        · have ht_lt : t < s.val := by omega
-          have h1 : pairs2.val[2 * t]'(by rw [pairs2.property]; simp; omega) =
-              pairs.val[2 * t]'(by rw [pairs.property]; simp; omega) := by
-            simp only [pairs2, pairs1, array_val_from, hi5_val, hi4_val]
-            rw [List.getElem_set_ne (by omega), List.getElem_set_ne (by omega)]
-          have h2 : pairs2.val[2 * t + 1]'(by rw [pairs2.property]; simp; omega) =
-              pairs.val[2 * t + 1]'(by rw [pairs.property]; simp; omega) := by
-            simp only [pairs2, pairs1, array_val_from, hi5_val, hi4_val]
-            rw [List.getElem_set_ne (by omega), List.getElem_set_ne (by omega)]
-          have hprev := hinv t ht_lt ht14
-          dsimp only at hprev
-          split_ifs at hprev ⊢ <;> rw [h1, h2] <;> exact hprev
-      obtain ⟨pairs', hrun, hpost⟩ := ih s1 pairs2 (by omega) hinv'
-      refine ⟨pairs', ?_, hpost⟩
-      unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0
-      apply loop_step_cont (a' := ({ start := s1, «end» := 14#usize }, sig, pairs2))
-      · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0.body
-        dsimp only; rw [hnext, bind_ok_pair]; dsimp only
-        rw [ha_index_usize_eq sig s (by simp; omega), bind_ok]
-        simp only [lift, bind_ok]
-        rw [ha_index_usize_eq fm.auth (UScalar.cast .Usize j) (by simp; omega), bind_ok]
-        rw [ha_index_usize_eq indices s (by simp; omega), bind_ok]
-        rw [hi2_eq, bind_ok]
-        simp only [hbit_u16, ↓reduceIte]
-        rw [ha_index_usize_eq roots s (by simp; omega), bind_ok]
-        rw [ha_clone_u8_array, bind_ok]
-        rw [hi4_eq, bind_ok]
-        rw [array_index_mut_usize_eq pairs i4 (by simp; omega), bind_ok_pair]
-        rw [ha_clone_u8_array, bind_ok]
-        rw [hi5_eq, bind_ok]
-        rw [array_index_mut_usize_eq pairs1 i5 (by simp; omega), bind_ok_pair]
-      · exact hrun
-    · have hbit_u16 : ¬ (i2 &&& 1#u16 = 0#u16) := mt hcond_iff.mp hbit
-      set pairs1 : Array (Array Std.U8 16#usize) 70#usize :=
-        Array.from (pairs.val.set i4.val auth_j) (by simp [pairs.property])
-      set pairs2 : Array (Array Std.U8 16#usize) 70#usize :=
-        Array.from (pairs1.val.set i5.val rt_s) (by simp [pairs1.property])
-      have hinv' : ∀ t (ht : t < s1.val) (ht14 : t < 14),
-          let idx := (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
-          let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[j.val]'(by
-            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hj))
-          let rt := roots.val[t]'(by rw [roots.property]; simp; exact ht14)
-          if (idx / 2 ^ j.val) % 2 = 0 then
-            pairs2.val[2 * t]'(by rw [pairs2.property]; simp; omega) = rt ∧
-            pairs2.val[2 * t + 1]'(by rw [pairs2.property]; simp; omega) = auth
-          else
-            pairs2.val[2 * t]'(by rw [pairs2.property]; simp; omega) = auth ∧
-            pairs2.val[2 * t + 1]'(by rw [pairs2.property]; simp; omega) = rt := by
-        intro t ht ht14
-        dsimp only
-        by_cases heq : t = s.val
-        · subst heq
-          simp only [i1, hbit, ↓reduceIte]
-          constructor
-          · simp only [pairs2, pairs1, array_val_from, hi5_val, hi4_val]
-            rw [List.getElem_set_ne (by omega), List.getElem_set_self (by simp [pairs.property]; omega), hauth_eq]
-          · simp only [pairs2, pairs1, array_val_from, hi5_val]
-            rw [List.getElem_set_self (by simp [pairs.property]; omega)]
-        · have ht_lt : t < s.val := by omega
-          have h1 : pairs2.val[2 * t]'(by rw [pairs2.property]; simp; omega) =
-              pairs.val[2 * t]'(by rw [pairs.property]; simp; omega) := by
-            simp only [pairs2, pairs1, array_val_from, hi5_val, hi4_val]
-            rw [List.getElem_set_ne (by omega), List.getElem_set_ne (by omega)]
-          have h2 : pairs2.val[2 * t + 1]'(by rw [pairs2.property]; simp; omega) =
-              pairs.val[2 * t + 1]'(by rw [pairs.property]; simp; omega) := by
-            simp only [pairs2, pairs1, array_val_from, hi5_val, hi4_val]
-            rw [List.getElem_set_ne (by omega), List.getElem_set_ne (by omega)]
-          have hprev := hinv t ht_lt ht14
-          dsimp only at hprev
-          split_ifs at hprev ⊢ <;> rw [h1, h2] <;> exact hprev
-      obtain ⟨pairs', hrun, hpost⟩ := ih s1 pairs2 (by omega) hinv'
-      refine ⟨pairs', ?_, hpost⟩
-      unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0
-      apply loop_step_cont (a' := ({ start := s1, «end» := 14#usize }, sig, pairs2))
-      · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1_loop0.body
-        dsimp only; rw [hnext, bind_ok_pair]; dsimp only
-        rw [ha_index_usize_eq sig s (by simp; omega), bind_ok]
-        simp only [lift, bind_ok]
-        rw [ha_index_usize_eq fm.auth (UScalar.cast .Usize j) (by simp; omega), bind_ok]
-        rw [ha_index_usize_eq indices s (by simp; omega), bind_ok]
-        rw [hi2_eq, bind_ok]
-        simp only [hbit_u16, ↓reduceIte]
-        rw [ha_clone_u8_array, bind_ok]
-        rw [hi4_eq, bind_ok]
-        rw [array_index_mut_usize_eq pairs i4 (by simp; omega), bind_ok_pair]
-        rw [ha_index_usize_eq roots s (by simp; omega), bind_ok]
-        rw [ha_clone_u8_array, bind_ok]
-        rw [hi5_eq, bind_ok]
-        rw [array_index_mut_usize_eq pairs1 i5 (by simp; omega), bind_ok_pair]
-      · exact hrun
 
-private theorem fors_global_idx_bit (tree idx j : Nat) (hj : j < 12) :
-    ((tree * 4096 + idx) / 2 ^ j) % 2 = (idx / 2 ^ j) % 2 := by
-  have h4096 : (4096 : Nat) = 2 ^ 12 := by decide
-  have hpow : 2 ^ 12 = 2 ^ j * 2 ^ (12 - j) := by
-    rw [← Nat.pow_add]; congr 1; omega
-  have hdiv : (tree * 4096 + idx) / 2 ^ j = tree * 2 ^ (12 - j) + idx / 2 ^ j := by
-    rw [h4096, hpow]
-    have hmul : tree * (2 ^ j * 2 ^ (12 - j)) = (tree * 2 ^ (12 - j)) * 2 ^ j := by ring
-    rw [hmul, Nat.add_comm, Nat.add_mul_div_right _ _ (by positivity : 0 < 2 ^ j), Nat.add_comm]
-  rw [hdiv]
-  have heven : 2 ∣ 2 ^ (12 - j) := by
-    obtain ⟨m, hm⟩ : ∃ m, 12 - j = m + 1 := ⟨11 - j, by omega⟩
-    rw [hm, Nat.pow_succ]; exact dvd_mul_left 2 _
-  rcases heven with ⟨q, hq⟩
-  rw [hq]
-  have : tree * (2 * q) = (tree * q) * 2 := by ring
-  rw [this, Nat.add_comm, Nat.add_mul_mod_self_right]
-
-private theorem fors_node_adrs_eq (vAdrs : Adrs)
-    (htype : vAdrs.type = 3) (z t : Nat) :
-    forsNodeAdrs vAdrs z t = ((vAdrs.setTreeHeight z).setTreeIndex t) := by
-  unfold forsNodeAdrs Adrs.setTypeAndClear Adrs.setKeyPairAddress Adrs.getKeyPairAddress
-    Adrs.setTreeHeight Adrs.setTreeIndex AddrType.toCode
-  cases vAdrs
-  simp only at htype ⊢
-  simp [htype]
-
-private theorem forsNodeHash_eq_shakeH (pkSeed : prims128s.PkSeed) (vAdrs : Adrs)
-    (hvtype : vAdrs.type = 3) (h idx : Nat) (l r : prims128s.Y) :
-    forsNodeHash prims128s pkSeed vAdrs h idx l r =
-      shakeH pkSeed ((vAdrs.setTreeHeight h).setTreeIndex idx) l r := by
-  rw [forsNodeHash_eq_h, fors_node_adrs_eq vAdrs hvtype h idx]
-  unfold Primitives.H prims128s approvedPrimitives shakePrimitives shakeThash shakeH
-  simp only [FipsParameterSet.hashFamily, FipsParameterSet.params, concatBytes, List.foldl,
-    shakeAddressKey, shakeAddress, bytesToByteArray, Adrs.toVector, ByteArray.empty_append,
-    ByteArray.append_assoc]
-
-private theorem climb_snoc_len {α : Type _} (nodeHash : Nat → Nat → α → α → α)
-    (idx : Nat) (leaf : α) (auth : List α) (sib : α) (h : Nat) (hh : auth.length = h) :
-    PerfectMerkleTree.climb nodeHash idx leaf (auth ++ [sib]) =
-      if (idx / 2 ^ h) % 2 = 0 then
-        nodeHash (h + 1) (idx / 2 ^ (h + 1)) (PerfectMerkleTree.climb nodeHash idx leaf auth) sib
-      else
-        nodeHash (h + 1) (idx / 2 ^ (h + 1)) sib (PerfectMerkleTree.climb nodeHash idx leaf auth) := by
-  subst hh
-  exact climb_snoc nodeHash idx leaf auth sib
+/-! #### Loop 1: individual F calls per tree (default_loop1) -/
 
 private theorem fors_loop1_spec
     (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.shake.Shake)
@@ -530,186 +323,637 @@ private theorem fors_loop1_spec
     (htype : adrs.type_const.val.val = 3)
     (hvtype : vAdrs.type = 3)
     (hkp : adrs.key_pair_adrs.val.val = vAdrs.word1)
+    (hth0 : adrs.tree_height.val = 0#u32)
     (indices : Array Std.U16 14#usize) :
-    ∀ (k : Nat) (s : U32) (u_ht : zerocopy.byteorder.U32)
-      (roots : Array (Array Std.U8 16#usize) 14#usize)
-      (pairs : Array (Array Std.U8 16#usize) 70#usize),
-      s.val + k = 12 →
-      (∀ t (ht_t : t < 14),
-        let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val
-        let leaf := shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
-          (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).sk)
-        let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes).take s.val
-        arrayToBytes (roots.val[t]'(by rw [roots.property]; simp; exact ht_t)) =
-          PerfectMerkleTree.climb (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
-            idx leaf auth) →
-      ∃ (u_out : zerocopy.byteorder.U32) (roots' : Array (Array Std.U8 16#usize) 14#usize),
+    ∀ (k : Nat) (s : Usize) (u6 : zerocopy.byteorder.U32)
+      (roots : Array (Array Std.U8 16#usize) 14#usize),
+      s.val + k = 14 →
+      (∀ t, t < s.val → (ht14 : t < 14) →
+        let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+        arrayToBytes (roots.val[t]'(by rw [roots.property]; simp; exact ht14)) =
+          shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
+            (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk)) →
+      (∀ t (ht14 : t < 14), s.val ≤ t →
+        roots.val[t]'(by rw [roots.property]; simp; exact ht14) =
+          (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk) →
+      ∃ u' : zerocopy.byteorder.U32,
+      ∃ roots' : Array (Array Std.U8 16#usize) 14#usize,
         slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1
+          { start := s, «end» := 14#usize } ht
+          adrs.layer_adrs adrs.tree_adrs_high adrs.tree_adrs_low
+          adrs.type_const adrs.key_pair_adrs adrs.tree_height u6
+          indices roots = ok (u', roots') ∧
+        ∀ t (ht14 : t < 14),
+          let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+          arrayToBytes (roots'.val[t]'(by rw [roots'.property]; simp; exact ht14)) =
+            shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
+              (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk) := by
+  intro k
+  induction k with
+  | zero =>
+    intro s u6 roots hs hdone _htodo
+    refine ⟨u6, roots, ?_, fun t ht14 => hdone t (by omega) ht14⟩
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1
+    apply loop_step_done
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1.body
+    dsimp only
+    rw [range_next_usize_none (by simp; omega), bind_ok_pair]
+  | succ k ih =>
+    intro s u6 roots hs hdone htodo
+    have hs_lt : s.val < 14 := by omega
+    obtain ⟨s1, hs1_val, hnext⟩ := range_next_usize_some (s := s) (e := 14#usize) (by simp; omega)
+    -- fors.index → i = s as U32
+    have hfidx := fors_index_spec s (by omega)
+    -- i <<< 12 → shift
+    have hshl_const : typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32 = 12#u32 := by
+      unfold typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32; rfl
+    -- Shift left: s * 4096
+    have hi1_bv_eq : (BitVec.ofNat 32 s.val <<< (12 : Nat) : BitVec 32).toNat =
+        s.val * 4096 := by
+      rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
+    set i1 : U32 := ⟨BitVec.ofNat 32 s.val <<< (12 : Nat)⟩
+    have hi1_eq : (⟨BitVec.ofNat 32 s.val⟩ : U32) <<< 12#u32 = ok i1 := by
+      simp only [i1, HShiftLeft.hShiftLeft, UScalar.shiftLeft_UScalar, UScalar.shiftLeft,
+        UScalar.val, UScalarTy.numBits, BitVec.toNat_ofNat, - UScalar.bv_toNat]
+      split
+      · rfl
+      · rename_i h; exact absurd (by decide : (12#UScalarTy.U32.numBits).toNat < 32) h
+    have hi1_val : i1.val = s.val * 4096 := by
+      simp only [i1, UScalar.val]; exact hi1_bv_eq
+    -- ha_index_usize indices s
+    set i2 := indices.val[s.val]'(by rw [indices.property]; simp; omega) with i2_def
+    have hidx_i : Aeneas.Std.Mono.ha_index_usize indices s =
+        ok i2 := ha_index_usize_eq indices s (by simp; omega)
+    -- FromU32U16.from i2
+    have hcast : (core.convert.num.FromU32U16.from i2).val = i2.val := by
+      unfold core.convert.num.FromU32U16.from
+      rw [← UScalar.bv_toNat, ← UScalar.bv_toNat]
+      simp [BitVec.toNat_setWidth]; scalar_tac
+    -- leaf = i1 + i3
+    set idx : Nat := s.val * 4096 + i2.val with idx_def
+    obtain ⟨leaf, hleaf_eq, hleaf_val⟩ :=
+      of_wp (e := i1 + core.convert.num.FromU32U16.from i2)
+        (P := fun u : U32 => u.val = idx) (by step; omega)
+    -- BigEndian.set u6 leaf
+    obtain ⟨u7, hu7_eq, hu7_val⟩ := big_endian_set_val u6 leaf
+    -- ha_index_usize roots s → roots[s]
+    set root_s := roots.val[s.val]'(by rw [roots.property]; simp; exact hs_lt)
+    have hidx_r : Aeneas.Std.Mono.ha_index_usize roots s = ok root_s :=
+      ha_index_usize_eq roots s (by simp; exact hs_lt)
+    -- clone
+    have hclone := ha_clone_u8_array root_s
+    -- roots[s] = sig[s].sk
+    have hroot_sk := htodo s.val hs_lt (Nat.le_refl _)
+    -- F call
+    have hth0_val : adrs.tree_height.val.val = 0 := by
+      have := hth0; rw [this]; rfl
+    have hu7_val' : u7.val.val = idx := by rw [hu7_val]; exact hleaf_val
+    set fors_adrs : slh_dsa.address.ForsTree :=
+      { layer_adrs := adrs.layer_adrs, tree_adrs_high := adrs.tree_adrs_high,
+        tree_adrs_low := adrs.tree_adrs_low, type_const := adrs.type_const,
+        key_pair_adrs := adrs.key_pair_adrs, tree_height := adrs.tree_height,
+        tree_index := u7 }
+    have hadrs_ok := adrs_fors_tree_refines_vcvio fors_adrs (forsNodeAdrs vAdrs 0 idx)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact hlayer)
+      (by simp only [fors_adrs]; exact htree_hi)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact htree_lo)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex, Adrs.getKeyPairAddress,
+           AddrType.toCode]; rw [htype])
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex, Adrs.getKeyPairAddress]; exact hkp)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact hth0_val)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact hu7_val')
+    obtain ⟨a1, ha1_run, ha1_spec⟩ := f_refines_vcvio pk_seed ht hinv fors_adrs root_s
+      (forsNodeAdrs vAdrs 0 idx) hadrs_ok
+    -- ha_index_mut_usize
+    have hmut := ha_index_mut_usize_eq roots s (by simp; exact hs_lt)
+    set roots1 : Array (Array Std.U8 16#usize) 14#usize :=
+      Array.from (roots.val.set s.val a1) (by simp [roots.property])
+    -- IH preconditions
+    have hdone' : ∀ t, t < s1.val → (ht14 : t < 14) →
+        let idx' := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+        arrayToBytes (roots1.val[t]'(by rw [roots1.property]; simp; exact ht14)) =
+          shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx')
+            (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk) := by
+      intro t ht_lt ht14
+      by_cases heq : t = s.val
+      · subst heq
+        -- Show roots1.val[s.val] = a1 via getElem?
+        have hq : roots1.val[s.val]? = some a1 := by
+          simp only [roots1, array_val_from]
+          exact List.getElem?_set_self (by rw [roots.property]; simp; exact hs_lt)
+        have h1 := List.getElem?_eq_getElem (show s.val < roots1.val.length by
+          rw [show roots1.val.length = 14 from by rw [roots1.property]; simp]; exact hs_lt)
+        rw [h1] at hq; have heq_a1 := Option.some.inj hq; rw [heq_a1]
+        rw [← hroot_sk]; exact ha1_spec
+      · -- Show roots1.val[t] = roots.val[t] via getElem?
+        have hne : s.val ≠ t := Ne.symm heq
+        have hq : roots1.val[t]? = roots.val[t]? := by
+          simp only [roots1, array_val_from]
+          exact List.getElem?_set_ne hne
+        have h1 := List.getElem?_eq_getElem (show t < roots1.val.length by
+          rw [show roots1.val.length = 14 from by rw [roots1.property]; simp]; exact ht14)
+        have h2 := List.getElem?_eq_getElem (show t < roots.val.length by
+          rw [show roots.val.length = 14 from by rw [roots.property]; simp]; exact ht14)
+        rw [h1, h2] at hq; have := Option.some.inj hq; rw [this]
+        exact hdone t (by rw [hs1_val] at ht_lt; omega) ht14
+    have htodo' : ∀ t (ht14 : t < 14), s1.val ≤ t →
+        roots1.val[t]'(by rw [roots1.property]; simp; exact ht14) =
+          (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk := by
+      intro t ht14 hge
+      have hne : s.val ≠ t := by rw [hs1_val] at hge; omega
+      have hq : roots1.val[t]? = roots.val[t]? := by
+        simp only [roots1, array_val_from]
+        exact List.getElem?_set_ne hne
+      have h1 := List.getElem?_eq_getElem (show t < roots1.val.length by
+        rw [show roots1.val.length = 14 from by rw [roots1.property]; simp]; exact ht14)
+      have h2 := List.getElem?_eq_getElem (show t < roots.val.length by
+        rw [show roots.val.length = 14 from by rw [roots.property]; simp]; exact ht14)
+      rw [h1, h2] at hq
+      have := Option.some.inj hq
+      rw [this]
+      exact htodo t ht14 (by rw [hs1_val] at hge; omega)
+    obtain ⟨u', roots', hrun, hpost⟩ := ih s1 u7 roots1 (by rw [hs1_val]; omega) hdone' htodo'
+    refine ⟨u', roots', ?_, hpost⟩
+    -- Execution trace
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1
+    apply loop_step_cont
+      (a' := ({ start := s1, «end» := 14#usize }, u7, roots1))
+    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1.body
+      dsimp only; rw [hnext, bind_ok_pair]; dsimp only
+      rw [hfidx, bind_ok, hshl_const, hi1_eq, bind_ok]
+      rw [hidx_i, bind_ok]
+      -- lift (FromU32U16.from i2) = ok (FromU32U16.from i2)
+      unfold lift; rw [bind_ok]
+      rw [hleaf_eq, bind_ok]
+      rw [hu7_eq, bind_ok]
+      rw [hidx_r, bind_ok, hclone, bind_ok]
+      rw [ha1_run, bind_ok]
+      rw [hmut, bind_ok_pair]
+    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1 at hrun
+      exact hrun
+
+private theorem fors_parity_eq (s j i2_val : Nat) (hj : j < 12) :
+    (s * 4096 + i2_val) / 2 ^ j % 2 = i2_val / 2 ^ j % 2 := by
+  interval_cases j <;> omega
+
+private theorem forsNodeHash_eq_shakeH (vAdrs : Adrs)
+    (z t : ℕ) (l r : prims128s.Y) (pk : prims128s.PkSeed) :
+    forsNodeHash prims128s pk vAdrs z t l r = shakeH pk (forsNodeAdrs vAdrs z t) l r := by
+  unfold forsNodeHash forsNodeHashM forsNodeHashWith
+  simp only [PublicHash.simulateQ_h]
+  unfold Primitives.H prims128s approvedPrimitives shakePrimitives shakeThash shakeH
+  simp only [FipsParameterSet.hashFamily, FipsParameterSet.params, concatBytes, List.foldl,
+    shakeAddressKey, shakeAddress, bytesToByteArray, Adrs.toVector,
+    ByteArray.empty_append, ByteArray.append_assoc]
+
+/-! #### Loop 2.0: inner H-call loop per tree (default_loop2_loop0) -/
+
+set_option maxHeartbeats 3200000 in
+private theorem fors_loop2_loop0_spec
+    (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.shake.Shake)
+    (hinv : ShakeSuiteInv pk_seed ht)
+    (adrs : slh_dsa.address.ForsTree) (vAdrs : Adrs)
+    (hlayer : adrs.layer_adrs.val.val = vAdrs.layer)
+    (htree_hi : adrs.tree_adrs_high.val = 0#u32)
+    (htree_lo : adrs.tree_adrs_low.val.val = vAdrs.tree)
+    (htype : adrs.type_const.val.val = 3)
+    (hvtype : vAdrs.type = 3)
+    (hkp : adrs.key_pair_adrs.val.val = vAdrs.word1)
+    (indices : Array Std.U16 14#usize)
+    (sig : slh_dsa.fors.ForsSignature)
+    (j : Std.U32) (hj : j.val < 12)
+    (roots0 : Array (Array Std.U8 16#usize) 14#usize)
+    (tree_height_field : zerocopy.byteorder.U32)
+    (hth : tree_height_field.val.val = j.val + 1)
+    (hindices_bound : ∀ t (ht14 : t < 14),
+      (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val < 4096) :
+    ∀ (k : Nat) (s : Usize)
+      (roots : Array (Array Std.U8 16#usize) 14#usize)
+      (tree_index_field : zerocopy.byteorder.U32),
+      s.val + k = 14 →
+      -- done: trees < s already processed
+      (∀ t, t < s.val → (ht14 : t < 14) →
+        let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+        let prev := arrayToBytes (roots0.val[t]'(by rw [roots0.property]; simp; exact ht14))
+        let auth_sib := arrayToBytes
+          ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[j.val]'(by
+            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hj))
+        arrayToBytes (roots.val[t]'(by rw [roots.property]; simp; exact ht14)) =
+          if (idx / 2 ^ j.val) % 2 = 0 then
+            forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+              (idx / 2 ^ (j.val + 1)) prev auth_sib
+          else
+            forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+              (idx / 2 ^ (j.val + 1)) auth_sib prev) →
+      -- todo: trees ≥ s unmodified
+      (∀ t (ht14 : t < 14), s.val ≤ t →
+        roots.val[t]'(by rw [roots.property]; simp; exact ht14) =
+          roots0.val[t]'(by rw [roots0.property]; simp; exact ht14)) →
+      ∃ u' : zerocopy.byteorder.U32,
+      ∃ roots' : Array (Array Std.U8 16#usize) 14#usize,
+        slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2_loop0
+          { start := s, «end» := 14#usize } ht sig
+          adrs.layer_adrs adrs.tree_adrs_high adrs.tree_adrs_low
+          adrs.type_const adrs.key_pair_adrs tree_height_field tree_index_field
+          indices roots j = ok (sig, u', roots') ∧
+        ∀ t (ht14 : t < 14),
+          let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+          let prev := arrayToBytes (roots0.val[t]'(by rw [roots0.property]; simp; exact ht14))
+          let auth_sib := arrayToBytes
+            ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[j.val]'(by
+              rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hj))
+          arrayToBytes (roots'.val[t]'(by rw [roots'.property]; simp; exact ht14)) =
+            if (idx / 2 ^ j.val) % 2 = 0 then
+              forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+                (idx / 2 ^ (j.val + 1)) prev auth_sib
+            else
+              forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+                (idx / 2 ^ (j.val + 1)) auth_sib prev := by
+  intro k
+  induction k with
+  | zero =>
+    intro s roots tree_index_field hs hdone _htodo
+    refine ⟨tree_index_field, roots, ?_, fun t ht14 => hdone t (by omega) ht14⟩
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2_loop0
+    apply loop_step_done
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2_loop0.body
+    dsimp only
+    rw [range_next_usize_none (by simp; omega), bind_ok_pair]
+  | succ k ih =>
+    intro s roots tree_index_field hs hdone htodo
+    have hs_lt : s.val < 14 := by omega
+    obtain ⟨s1, hs1_val, hnext⟩ := range_next_usize_some (s := s) (e := 14#usize) (by simp; omega)
+    -- 1. fors.index s → i (s as U32)
+    have hfidx := fors_index_spec s (by omega)
+    -- 2. i <<< 12 → shift
+    have hshl_const : typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32 = 12#u32 := by
+      unfold typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32; rfl
+    have hi1_bv_eq : (BitVec.ofNat 32 s.val <<< (12 : Nat) : BitVec 32).toNat =
+        s.val * 4096 := by
+      rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
+    set i1 : U32 := ⟨BitVec.ofNat 32 s.val <<< (12 : Nat)⟩
+    have hi1_eq : (⟨BitVec.ofNat 32 s.val⟩ : U32) <<< 12#u32 = ok i1 := by
+      simp only [i1, HShiftLeft.hShiftLeft, UScalar.shiftLeft_UScalar, UScalar.shiftLeft,
+        UScalar.val, UScalarTy.numBits, BitVec.toNat_ofNat, - UScalar.bv_toNat]
+      split
+      · rfl
+      · rename_i h; exact absurd (by decide : (12#UScalarTy.U32.numBits).toNat < 32) h
+    have hi1_val : i1.val = s.val * 4096 := by
+      simp only [i1, UScalar.val]; exact hi1_bv_eq
+    -- 3. ha_index_usize indices s
+    set i2 := indices.val[s.val]'(by rw [indices.property]; simp; omega) with i2_def
+    have hidx_i : Aeneas.Std.Mono.ha_index_usize indices s =
+        ok i2 := ha_index_usize_eq indices s (by simp; omega)
+    -- 4. FromU32U16.from i2
+    have hcast : (core.convert.num.FromU32U16.from i2).val = i2.val := by
+      unfold core.convert.num.FromU32U16.from
+      rw [← UScalar.bv_toNat, ← UScalar.bv_toNat]
+      simp [BitVec.toNat_setWidth]; scalar_tac
+    -- 5. leaf = i1 + i3 (idx)
+    set idx : Nat := s.val * 4096 + i2.val with idx_def
+    obtain ⟨leaf, hleaf_eq, hleaf_val⟩ :=
+      of_wp (e := i1 + core.convert.num.FromU32U16.from i2)
+        (P := fun u : U32 => u.val = idx) (by step; omega)
+    -- 6. j + 1
+    obtain ⟨i4, hi4_eq, hi4_val⟩ :=
+      of_wp (e := j + 1#u32) (P := fun u : U32 => u.val = j.val + 1) (by step; omega)
+    -- 7. leaf >>> i4 (parent index = idx / 2^(j+1))
+    have hshr : ∃ i5 : U32, leaf >>> i4 = ok i5 ∧ i5.val = leaf.val / 2 ^ i4.val := by
+      obtain ⟨u, hu, huv⟩ := of_wp (e := leaf >>> i4)
+        (P := fun u => u.val = leaf.val / 2 ^ i4.val) (by step; omega)
+      exact ⟨u, hu, huv⟩
+    obtain ⟨i5, hi5_eq, hi5_val'⟩ := hshr
+    have hi5_val : i5.val = idx / 2 ^ (j.val + 1) := by
+      rw [hi5_val', hleaf_val, hi4_val]
+    -- 8. BigEndian.set tree_index_field i5 → u7
+    obtain ⟨u7, hu7_eq, hu7_val⟩ := big_endian_set_val tree_index_field i5
+    -- 9. ha_index_usize sig s → fm
+    set fm := sig.val[s.val]'(by rw [sig.property]; simp; exact hs_lt)
+    have hfm_eq : Aeneas.Std.Mono.ha_index_usize sig s = ok fm :=
+      ha_index_usize_eq sig s (by simp; exact hs_lt)
+    -- 10. UScalar.cast .Usize j → i6
+    have hcast_j : (UScalar.cast .Usize j).val = j.val := by
+      scalar_tac
+    set i6 : Usize := UScalar.cast .Usize j
+    -- 11. ha_index_usize fm.auth i6 → auth
+    set auth := fm.auth.val[j.val]'(by
+      rw [fm.auth.property]; simp; exact hj)
+    have hauth_eq : Aeneas.Std.Mono.ha_index_usize fm.auth i6 = ok auth := by
+      have hi6v : i6.val = j.val := hcast_j
+      have h := ha_index_usize_eq fm.auth i6 (by simp; rw [hi6v]; exact hj)
+      simp only [hi6v] at h; exact h
+    -- 12. ha_index_usize roots s → root
+    set root_s := roots.val[s.val]'(by rw [roots.property]; simp; exact hs_lt)
+    have hidx_r : Aeneas.Std.Mono.ha_index_usize roots s = ok root_s :=
+      ha_index_usize_eq roots s (by simp; exact hs_lt)
+    -- 13. ha_clone root → val
+    have hclone := ha_clone_u8_array root_s
+    -- 14. i2 >>> j → i7 (shifted index)
+    obtain ⟨i7, hi7_eq, hi7_val⟩ :=
+      of_wp (e := i2 >>> j) (P := fun u : U16 => u.val = i2.val / 2 ^ j.val) (by
+        step; omega)
+    -- 15. i7 &&& 1#u16 → i8 (parity)
+    have hi8_eq : (i7 &&& 1#u16) = ⟨i7.bv &&& 1⟩ := rfl
+    have hi8_val : (i7 &&& 1#u16).val = i2.val / 2 ^ j.val % 2 := by
+      have : (i7 &&& 1#u16).val = i7.val &&& 1 := by cases i7; exact BitVec.toNat_and _ _
+      rw [this, Nat.and_one_is_mod, hi7_val]
+    -- 16. H call (parity-dependent)
+    -- roots[s] is the previous value (roots0[s] after first loop1)
+    have hroot_prev := htodo s.val hs_lt (Nat.le_refl _)
+    -- Build fors address for height j+1
+    set fors_adrs : slh_dsa.address.ForsTree :=
+      { layer_adrs := adrs.layer_adrs, tree_adrs_high := adrs.tree_adrs_high,
+        tree_adrs_low := adrs.tree_adrs_low, type_const := adrs.type_const,
+        key_pair_adrs := adrs.key_pair_adrs, tree_height := tree_height_field,
+        tree_index := u7 }
+    have hu7_val' : u7.val.val = idx / 2 ^ (j.val + 1) := by rw [hu7_val]; exact hi5_val
+    have hadrs_ok := adrs_fors_tree_refines_vcvio fors_adrs
+      (forsNodeAdrs vAdrs (j.val + 1) (idx / 2 ^ (j.val + 1)))
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact hlayer)
+      (by simp only [fors_adrs]; exact htree_hi)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact htree_lo)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex, Adrs.getKeyPairAddress,
+           AddrType.toCode]; rw [htype])
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex, Adrs.getKeyPairAddress]; exact hkp)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact hth)
+      (by simp only [fors_adrs, forsNodeAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+           Adrs.setTreeHeight, Adrs.setTreeIndex]; exact hu7_val')
+    -- Parity relation between i8 and idx
+    have hi8_idx : (i7 &&& 1#u16).val = idx / 2 ^ j.val % 2 := by
+      rw [hi8_val]; exact (fors_parity_eq s.val j.val i2.val hj).symm
+    -- H call: get results for both orderings
+    obtain ⟨a1e, ha1e_run, ha1e_spec⟩ := h_refines_vcvio pk_seed ht hinv fors_adrs root_s auth
+      (forsNodeAdrs vAdrs (j.val + 1) (idx / 2 ^ (j.val + 1))) hadrs_ok
+    obtain ⟨a1o, ha1o_run, ha1o_spec⟩ := h_refines_vcvio pk_seed ht hinv fors_adrs auth root_s
+      (forsNodeAdrs vAdrs (j.val + 1) (idx / 2 ^ (j.val + 1))) hadrs_ok
+    -- The if/else produces ok a1 with matching spec
+    have ⟨a1, ha1_run, ha1_spec⟩ : ∃ a1 : Array Std.U8 16#usize,
+        (if (i7 &&& 1#u16) = 0#u16
+         then slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.h ht fors_adrs root_s auth
+         else slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.h ht fors_adrs auth root_s)
+        = ok a1 ∧
+        arrayToBytes a1 =
+          (if idx / 2 ^ j.val % 2 = 0
+           then forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+                  (idx / 2 ^ (j.val + 1)) (arrayToBytes root_s) (arrayToBytes auth)
+           else forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+                  (idx / 2 ^ (j.val + 1)) (arrayToBytes auth) (arrayToBytes root_s)) := by
+      by_cases hpar : idx / 2 ^ j.val % 2 = 0
+      · -- Even parity: i8 = 0
+        have hi8_zero : (i7 &&& 1#u16) = 0#u16 := by
+          have hv : (i7 &&& 1#u16).val = 0 := by rw [hi8_idx, hpar]
+          scalar_tac
+        rw [if_pos hi8_zero, if_pos hpar]
+        exact ⟨a1e, ha1e_run, ha1e_spec.trans (forsNodeHash_eq_shakeH _ _ _ _ _ _).symm⟩
+      · -- Odd parity: i8 ≠ 0
+        have hi8_nz : ¬((i7 &&& 1#u16) = 0#u16) := by
+          intro h; apply hpar; rw [← hi8_idx]; simp [h]
+        rw [if_neg hi8_nz, if_neg hpar]
+        exact ⟨a1o, ha1o_run, ha1o_spec.trans (forsNodeHash_eq_shakeH _ _ _ _ _ _).symm⟩
+    -- 17. ha_index_mut_usize roots s
+    have hmut := ha_index_mut_usize_eq roots s (by simp; exact hs_lt)
+    set roots1 : Array (Array Std.U8 16#usize) 14#usize :=
+      Array.from (roots.val.set s.val a1) (by simp [roots.property])
+    -- root_s = roots0[s] via hroot_prev
+    have hroot_s_eq : arrayToBytes root_s =
+        arrayToBytes (roots0.val[s.val]'(by rw [roots0.property]; simp; exact hs_lt)) := by
+      exact congrArg arrayToBytes hroot_prev
+    -- IH preconditions: hdone' and htodo'
+    have hdone' : ∀ t, t < s1.val → (ht14 : t < 14) →
+        let idx' := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+        let prev := arrayToBytes (roots0.val[t]'(by rw [roots0.property]; simp; exact ht14))
+        let auth_sib := arrayToBytes
+          ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[j.val]'(by
+            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hj))
+        arrayToBytes (roots1.val[t]'(by rw [roots1.property]; simp; exact ht14)) =
+          if (idx' / 2 ^ j.val) % 2 = 0 then
+            forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+              (idx' / 2 ^ (j.val + 1)) prev auth_sib
+          else
+            forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs (j.val + 1)
+              (idx' / 2 ^ (j.val + 1)) auth_sib prev := by
+      intro t ht_lt ht14
+      by_cases heq : t = s.val
+      · subst heq
+        have hq : roots1.val[s.val]? = some a1 := by
+          simp only [roots1, array_val_from]
+          exact List.getElem?_set_self (by rw [roots.property]; simp; exact hs_lt)
+        have h1 := List.getElem?_eq_getElem (show s.val < roots1.val.length by
+          rw [show roots1.val.length = 14 from by rw [roots1.property]; simp]; exact hs_lt)
+        rw [h1] at hq; have heq_a1 := Option.some.inj hq; rw [heq_a1]
+        dsimp only
+        rw [ha1_spec, hroot_s_eq]
+      · have hne : s.val ≠ t := Ne.symm heq
+        have hq : roots1.val[t]? = roots.val[t]? := by
+          simp only [roots1, array_val_from]
+          exact List.getElem?_set_ne hne
+        have h1 := List.getElem?_eq_getElem (show t < roots1.val.length by
+          rw [show roots1.val.length = 14 from by rw [roots1.property]; simp]; exact ht14)
+        have h2 := List.getElem?_eq_getElem (show t < roots.val.length by
+          rw [show roots.val.length = 14 from by rw [roots.property]; simp]; exact ht14)
+        rw [h1, h2] at hq; have := Option.some.inj hq; rw [this]
+        exact hdone t (by rw [hs1_val] at ht_lt; omega) ht14
+    have htodo' : ∀ t (ht14 : t < 14), s1.val ≤ t →
+        roots1.val[t]'(by rw [roots1.property]; simp; exact ht14) =
+          roots0.val[t]'(by rw [roots0.property]; simp; exact ht14) := by
+      intro t ht14 hge
+      have hne : s.val ≠ t := by rw [hs1_val] at hge; omega
+      have hq : roots1.val[t]? = roots.val[t]? := by
+        simp only [roots1, array_val_from]
+        exact List.getElem?_set_ne hne
+      have h1 := List.getElem?_eq_getElem (show t < roots1.val.length by
+        rw [show roots1.val.length = 14 from by rw [roots1.property]; simp]; exact ht14)
+      have h2 := List.getElem?_eq_getElem (show t < roots.val.length by
+        rw [show roots.val.length = 14 from by rw [roots.property]; simp]; exact ht14)
+      rw [h1, h2] at hq
+      have := Option.some.inj hq
+      rw [this]
+      exact htodo t ht14 (by rw [hs1_val] at hge; omega)
+    -- Apply IH
+    obtain ⟨u', roots', hrun, hpost⟩ := ih s1 roots1 u7 (by rw [hs1_val]; omega) hdone' htodo'
+    refine ⟨u', roots', ?_, hpost⟩
+    -- Execution trace
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2_loop0
+    apply loop_step_cont
+      (a' := ({ start := s1, «end» := 14#usize }, sig, u7, roots1))
+    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2_loop0.body
+      dsimp only; rw [hnext, bind_ok_pair]; dsimp only
+      rw [hfidx, bind_ok, hshl_const, hi1_eq, bind_ok]
+      rw [hidx_i, bind_ok]
+      simp only [lift, bind_ok]
+      rw [hleaf_eq, bind_ok]
+      rw [hi4_eq, bind_ok, hi5_eq, bind_ok]
+      rw [hu7_eq, bind_ok]
+      rw [hfm_eq, bind_ok]
+      rw [hauth_eq, bind_ok]
+      rw [hidx_r, bind_ok, hclone, bind_ok]
+      rw [hi7_eq, bind_ok]
+      rw [ha1_run, bind_ok]
+      rw [hmut, bind_ok_pair]
+    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2_loop0 at hrun
+      exact hrun
+
+/-! #### Loop 2: height loop (default_loop2) -/
+
+set_option maxHeartbeats 3200000 in
+private theorem fors_loop2_spec
+    (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.shake.Shake)
+    (hinv : ShakeSuiteInv pk_seed ht)
+    (adrs : slh_dsa.address.ForsTree) (vAdrs : Adrs)
+    (hlayer : adrs.layer_adrs.val.val = vAdrs.layer)
+    (htree_hi : adrs.tree_adrs_high.val = 0#u32)
+    (htree_lo : adrs.tree_adrs_low.val.val = vAdrs.tree)
+    (htype : adrs.type_const.val.val = 3)
+    (hvtype : vAdrs.type = 3)
+    (hkp : adrs.key_pair_adrs.val.val = vAdrs.word1)
+    (indices : Array Std.U16 14#usize)
+    (sig : slh_dsa.fors.ForsSignature)
+    (hindices_bound : ∀ t (ht14 : t < 14),
+      (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val < 4096) :
+    ∀ (k : Nat) (sj : Std.U32)
+      (roots : Array (Array Std.U8 16#usize) 14#usize)
+      (tree_height_field tree_index_field : zerocopy.byteorder.U32),
+      sj.val + k = 12 →
+      -- Invariant: roots[t] = climb(nodeHash, idx, leaf, auth.take sj)
+      (∀ t (ht14 : t < 14),
+        let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+        let leaf := shakeF (arrayToBytes pk_seed)
+          (forsNodeAdrs vAdrs 0 idx)
+          (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk)
+        let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val.map arrayToBytes).take 12
+        arrayToBytes (roots.val[t]'(by rw [roots.property]; simp; exact ht14)) =
+          PerfectMerkleTree.climb (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
+            idx leaf (auth.take sj.val)) →
+      ∃ u1' u2' : zerocopy.byteorder.U32,
+      ∃ roots' : Array (Array Std.U8 16#usize) 14#usize,
+        slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2
           { start := 0#usize, «end» := 14#usize }
-          { start := s, «end» := 12#u32 }
-          ht sig adrs.layer_adrs adrs.tree_adrs_high adrs.tree_adrs_low
-          adrs.type_const adrs.key_pair_adrs u_ht adrs.tree_index
-          indices roots pairs = ok (u_out, roots') ∧
-        ∀ t (ht_t : t < 14),
-          let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val
-          let leaf := shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
-            (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).sk)
-          let auth := (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes
-          arrayToBytes (roots'.val[t]'(by rw [roots'.property]; simp; exact ht_t)) =
+          { start := sj, «end» := 12#u32 } ht sig
+          adrs.layer_adrs adrs.tree_adrs_high adrs.tree_adrs_low
+          adrs.type_const adrs.key_pair_adrs tree_height_field tree_index_field
+          indices roots = ok (u1', u2', roots') ∧
+        ∀ t (ht14 : t < 14),
+          let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+          let leaf := shakeF (arrayToBytes pk_seed)
+            (forsNodeAdrs vAdrs 0 idx)
+            (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk)
+          let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val.map arrayToBytes).take 12
+          arrayToBytes (roots'.val[t]'(by rw [roots'.property]; simp; exact ht14)) =
             PerfectMerkleTree.climb (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
               idx leaf auth := by
   intro k
   induction k with
   | zero =>
-    intro s u_ht roots pairs hs hroots
-    refine ⟨u_ht, roots, ?_, fun t ht_t => ?_⟩
-    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1
+    intro sj roots tree_height_field tree_index_field hs hinv_roots
+    have hsj12 : sj.val = 12 := by omega
+    refine ⟨tree_height_field, tree_index_field, roots, ?_, ?_⟩
+    · -- Execution trace: loop terminates at sj = 12
+      unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2
       apply loop_step_done
-      unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1.body
+      unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2.body
       dsimp only
-      rw [range_next_u32_none (by simp; omega), bind_ok_pair]
-    · have h := hroots t ht_t
-      have hlen : ((sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes).length = 12 := by
-        simp [(sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.property]
-      have htake : ((sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes).take s.val =
-          (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes :=
-        List.take_of_length_le (by omega)
-      simpa [htake] using h
+      rw [range_next_u32_none (by intro hlt; have : sj.val < 12 := hlt; omega), bind_ok_pair]
+    · -- Postcondition: auth.take 12 = auth (since auth = (...).take 12)
+      intro t ht14; dsimp only
+      have := hinv_roots t ht14; dsimp only at this
+      erw [hsj12, List.take_take, Nat.min_self] at this; exact this
   | succ k ih =>
-    intro s u_ht roots pairs hs hroots
-    have hs_lt : s.val < 12 := by omega
-    obtain ⟨s1, hs1_val, hnext⟩ := range_next_u32_some (s := s) (e := 12#u32) (by simp; omega)
-    have hadd_s : s + 1#u32 = ok s1 := by
-      obtain ⟨u, hu_eq, hu_val⟩ :=
-        of_wp (e := s + 1#u32) (P := fun u : U32 => u.val = s.val + 1) (by step; omega)
-      rw [hu_eq]; congr 1; apply UScalar.eq_of_val_eq; omega
-    obtain ⟨pairs1, hpairs1_eq, hpairs1_spec⟩ :=
-      fors_loop1_loop0_spec sig indices roots s hs_lt 14 0#usize pairs (by simp)
-        (fun t ht => by simp at ht)
-    have h14 : typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE = 14#usize := by
-      unfold typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
-    have h28 : (2#usize * 14#usize : Result Usize) = ok 28#usize := by
-      obtain ⟨u, hu_eq, hu_val⟩ :=
-        of_wp (e := 2#usize * 14#usize) (P := fun u : Usize => u.val = 28) (by step; omega)
-      rw [hu_eq]; congr 1; apply UScalar.eq_of_val_eq; simpa using hu_val
-    set pairs_sl : Slice (Array Std.U8 16#usize) :=
-      Slice.from (pairs1.val.take 28) (by simp [pairs1.property]; scalar_tac)
-    have hrange : Aeneas.Std.Mono.array_index_range_to pairs1 { «end» := 28#usize } = ok pairs_sl := by
-      obtain ⟨sl, hsl_eq, hsl_val⟩ := of_wp
-        (e := Aeneas.Std.Mono.array_index_range_to pairs1 { «end» := 28#usize })
-        (P := fun sl => sl.val = pairs1.val.take 28)
-        (by
-          unfold Aeneas.Std.Mono.array_index_range_to Aeneas.Std.Mono.slice_index_range_to
-          step as ⟨u, hu⟩
-          simp [hu, List.slice, Array.to_slice, Slice.from_val])
-      rw [hsl_eq]; congr 1
-      exact (Slice.eq_iff _ _).mpr (by simpa [pairs_sl] using hsl_val)
-    set roots_sl : Slice (Array Std.U8 16#usize) :=
-      Slice.from roots.val (by simp [roots.property]; scalar_tac)
-    have hmany := h_many_refines_vcvio pk_seed ht hinv
-      { layer_adrs := adrs.layer_adrs, tree_adrs_high := adrs.tree_adrs_high,
-        tree_adrs_low := adrs.tree_adrs_low, type_const := adrs.type_const,
-        key_pair_adrs := adrs.key_pair_adrs, tree_height := ⟨s1⟩,
-        tree_index := adrs.tree_index }
-      (vAdrs.setTreeHeight s1.val)
-      (by simpa [Adrs.setTreeHeight] using hlayer)
-      htree_hi
-      (by simpa [Adrs.setTreeHeight] using htree_lo)
-      (by simpa [Adrs.setTreeHeight, hvtype] using htype)
-      (by simpa [Adrs.setTreeHeight] using hkp)
-      (by simp [Adrs.setTreeHeight])
-      indices s hs_lt pairs_sl roots_sl
-      (by simp [roots_sl, roots.property])
-      (by simp [pairs_sl, roots_sl, pairs1.property, roots.property])
-    rcases hmany with ⟨s2, hs2_len, hs2_eq, hs2_spec⟩
-    have hs2_len14 : s2.val.length = 14 := by
-      rw [hs2_len]; simp [roots_sl, roots.property]
-    set roots1 : Array (Array Std.U8 16#usize) 14#usize := Array.from s2.val (by simp [hs2_len14])
-    have hroots1 : ∀ t (ht_t : t < 14),
-        let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val
-        let leaf := shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
-          (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).sk)
-        let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes).take s1.val
-        arrayToBytes (roots1.val[t]'(by rw [roots1.property]; simp; exact ht_t)) =
+    intro sj roots tree_height_field tree_index_field hs hinv_roots
+    have hsj_lt : sj.val < 12 := by omega
+    -- Range step for outer loop
+    have hlt : sj < 12#u32 := by change sj.val < 12; exact hsj_lt
+    obtain ⟨sj1, hsj1_val, hnext_j⟩ := range_next_u32_some hlt
+    -- j + 1 (height value)
+    obtain ⟨i_h, hi_h_eq, hi_h_val⟩ :=
+      of_wp (e := sj + 1#u32) (P := fun u : U32 => u.val = sj.val + 1) (by step; omega)
+    -- BigEndian.set for tree_height
+    obtain ⟨u7, hu7_eq, hu7_val⟩ := big_endian_set_val tree_height_field i_h
+    have hth' : u7.val.val = sj.val + 1 := by rw [hu7_val]; exact hi_h_val
+    -- Call fors_loop2_loop0_spec for this height
+    -- The inner loop processes all 14 trees at height sj
+    -- Its postcondition relates roots' to roots0 via forsNodeHash
+    obtain ⟨u_ti', roots1, hinner_run, hinner_post⟩ :=
+      fors_loop2_loop0_spec pk_seed ht hinv adrs vAdrs hlayer htree_hi htree_lo
+        htype hvtype hkp indices sig sj hsj_lt roots u7 hth' hindices_bound
+        14 0#usize roots tree_index_field (by simp) (by intro t ht_lt; simp at ht_lt)
+        (fun t ht14 hge => rfl)
+    -- Convert inner loop postcondition to climb invariant via climb_snoc
+    have hinv_next : ∀ t (ht14 : t < 14),
+        let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+        let leaf := shakeF (arrayToBytes pk_seed)
+          (forsNodeAdrs vAdrs 0 idx)
+          (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk)
+        let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val.map arrayToBytes).take 12
+        arrayToBytes (roots1.val[t]'(by rw [roots1.property]; simp; exact ht14)) =
           PerfectMerkleTree.climb (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
-            idx leaf auth := by
-      intro t ht_t
-      dsimp only
-      set auth_full : List (SLHDSA.Bytes 16) :=
-        (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes
-      have hauth_len : auth_full.length = 12 := by
-        simp [auth_full, (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.property]
-      have htake_succ : auth_full.take s1.val =
-          auth_full.take s.val ++ [auth_full[s.val]'(by omega)] := by
-        rw [hs1_val, List.take_succ_eq_append_getElem (by omega)]
-      have htake_len : (auth_full.take s.val).length = s.val := by
-        simp [hauth_len]; omega
-      have hcl := climb_snoc_len (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
-        (t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val)
-        (shakeF (arrayToBytes pk_seed)
-          (forsNodeAdrs vAdrs 0 (t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val))
-          (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).sk))
-        (auth_full.take s.val) (auth_full[s.val]'(by omega)) s.val htake_len
-      rw [htake_succ]
-      refine Eq.trans ?_ hcl.symm
-      have hs2_t := hs2_spec t (by simp [roots_sl, roots.property]; exact ht_t)
-      have hr1_t : roots1.val[t]'(by rw [roots1.property]; simp; exact ht_t) = s2.val[t]'(by omega) := by
-        simp [roots1]
-      rw [hr1_t, hs2_t]
-      have hp_t := hpairs1_spec t ht_t
-      have hbit_eq : ((t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val) / 2 ^ s.val) % 2 =
-          ((indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val / 2 ^ s.val) % 2 :=
-        fors_global_idx_bit t _ s.val hs_lt
-      have hp0 : pairs_sl.val[2 * t]'(by simp [pairs_sl, pairs1.property]; omega) =
-          pairs1.val[2 * t]'(by rw [pairs1.property]; simp; omega) := by
-        simp [pairs_sl]
-      have hp1 : pairs_sl.val[2 * t + 1]'(by simp [pairs_sl, pairs1.property]; omega) =
-          pairs1.val[2 * t + 1]'(by rw [pairs1.property]; simp; omega) := by
-        simp [pairs_sl]
-      have hprev := hroots t ht_t
-      have hauth_el : auth_full[s.val]'(by omega) =
-          arrayToBytes ((sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val[s.val]'(by
-            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.property]; simp; exact hs_lt)) := by
-        simp [auth_full]
-      have hnode_eq : ∀ l r,
-          forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs
-            (s.val + 1)
-            ((t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val) / 2 ^ (s.val + 1)) l r =
-          shakeH (arrayToBytes pk_seed)
-            ((vAdrs.setTreeHeight s1.val).setTreeIndex
-              ((t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val) / 2 ^ (s.val + 1))) l r := by
-        intro l r
-        rw [hs1_val]
-        exact forsNodeHash_eq_shakeH (arrayToBytes pk_seed) vAdrs hvtype (s.val + 1) _ l r
-      rw [hbit_eq, hp0, hp1]
-      split_ifs with hbit
-      · simp only [hbit, ↓reduceIte] at hp_t
-        rw [hp_t.1, hp_t.2, hprev, ← hauth_el]
-        exact (hnode_eq _ _).symm
-      · simp only [hbit, ↓reduceIte] at hp_t
-        rw [hp_t.1, hp_t.2, hprev, ← hauth_el]
-        exact (hnode_eq _ _).symm
-    obtain ⟨u_out, roots', hrun, hpost⟩ := ih s1 ⟨s1⟩ roots1 pairs1 (by omega) hroots1
-    refine ⟨u_out, roots', ?_, hpost⟩
-    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1
-    apply loop_step_cont (a' := ({ start := s1, «end» := 12#u32 }, sig, ⟨s1⟩, roots1, pairs1))
-    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop1.body
-      dsimp only; rw [hnext, bind_ok_pair]; dsimp only
-      rw [hpairs1_eq, bind_ok_pair, hadd_s, bind_ok]
-      unfold zerocopy.byteorder.U32BigEndian.set
-      rw [bind_ok, h14, h28, bind_ok, hrange, bind_ok]
-      unfold Aeneas.Std.Mono.ha_as_mut_slice Array.to_slice_mut
-      rw [bind_ok_pair]
-      have hroots_sl_eq : roots.to_slice = roots_sl := rfl
-      rw [hroots_sl_eq, hs2_eq, bind_ok]
-      have hback : roots.from_slice s2 = roots1 := by
-        unfold Array.from_slice
-        simp [roots1, hs2_len14]
-      rw [hback]
-    · exact hrun
+            idx leaf (auth.take sj1.val) := by
+      intro t ht14; dsimp only; rw [hsj1_val]
+      set idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+      set leaf := shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
+        (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk)
+      set auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val.map arrayToBytes).take 12
+      have hauth_len : auth.length = 12 := by
+        simp only [auth, List.length_take, List.length_map,
+          (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp
+      have hauth_succ : auth.take (sj.val + 1) =
+          auth.take sj.val ++ [auth[sj.val]'(by omega)] := by
+        exact List.take_succ_eq_append_getElem (by omega)
+      have htake_len : (auth.take sj.val).length = sj.val := by
+        rw [List.length_take]; omega
+      have hauth_get : auth[sj.val]'(by omega) =
+          arrayToBytes ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val[sj.val]'(by
+            rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; simp; exact hsj_lt)) := by
+        simp only [auth, List.getElem_take, List.getElem_map]
+      have hprev : arrayToBytes (roots.val[t]'(by rw [roots.property]; simp; exact ht14)) =
+          PerfectMerkleTree.climb (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
+            idx leaf (auth.take sj.val) := hinv_roots t ht14
+      -- Use erw to bypass type-correctness issue from dsimp's decide reduction
+      erw [hauth_succ, climb_snoc, htake_len, ← hprev, hauth_get]
+      exact hinner_post t ht14
+    -- Apply IH
+    obtain ⟨u1', u2', roots', hrun, hpost⟩ :=
+      ih sj1 roots1 u7 u_ti' (by rw [hsj1_val]; omega) hinv_next
+    refine ⟨u1', u2', roots', ?_, hpost⟩
+    -- Execution trace
+    unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2
+    apply loop_step_cont
+      (a' := ({ start := sj1, «end» := 12#u32 }, sig, u7, u_ti', roots1))
+    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2.body
+      dsimp only; rw [hnext_j, bind_ok_pair]; dsimp only
+      rw [hi_h_eq, bind_ok]
+      rw [hu7_eq, bind_ok]
+      rw [hinner_run, bind_ok_pair]; rfl
+    · unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default_loop2 at hrun
+      exact hrun
 
-/-- Extracted `fors_pk_from_sig.default` never panics and computes `SLHDSA.forsPkFromSig`
-at `approvedPrimitives .SLHDSA_SHAKE_128s`. -/
+-- Helper: prove List.map f l = (Vector.ofFn g).toList by element-wise equality.
+-- Takes the generating function g directly, so the callback receives g ⟨i, hi⟩ on
+-- the RHS.  Avoids a WHNF timeout from List.ext_getElem processing the full vector.
+private theorem list_map_eq_ofFn_toList {α β : Type _} {n : ℕ}
+    (f : α → β) (l : List α) (hl : l.length = n) (g : Fin n → β)
+    (h : ∀ (i : ℕ) (hi : i < n), f (l[i]'(hl ▸ hi)) = g ⟨i, hi⟩) :
+    l.map f = (Vector.ofFn g).toList := by
+  apply List.ext_getElem
+  · simp [List.length_map, hl, Vector.length_toList]
+  · intro i hi1 hi2
+    have hi : i < n := by simp [List.length_map, hl] at hi1; exact hi1
+    rw [List.getElem_map, Vector.getElem_toList, Vector.getElem_ofFn]
+    exact h i hi
+
+/-! #### Main theorem: fors_pk_from_sig_refines_vcvio -/
+
+set_option maxHeartbeats 6400000 in
 theorem fors_pk_from_sig_refines_vcvio
     (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.shake.Shake)
     (hinv : ShakeSuiteInv pk_seed ht)
@@ -728,159 +972,208 @@ theorem fors_pk_from_sig_refines_vcvio
       arrayToBytes out =
         SLHDSA.forsPkFromSig prims128s (toVcvioFors sig) (md.val.map u8ToByte)
           (arrayToBytes pk_seed) vAdrs := by
+  -- Step 1: Unfold and process clone
   unfold slh_dsa.fors.ForsParams.fors_pk_from_sig.default
-    Aeneas.Std.Mono.ha_as_slice Aeneas.Std.Mono.range_into_iter
-    Aeneas.Std.Mono.ha_default
-  rw [fors_tree_clone_eq, bind_ok, bind_ok]
-  rcases base_2b_refines_vcvio md.to_slice
-    (by simp [Array.to_slice, md.property]) with ⟨indices, hind_eq, hind_map⟩
-  rw [hind_eq, bind_ok]
+  rw [fors_tree_clone_eq, bind_ok]
+  -- Step 2: ha_as_slice
+  unfold Aeneas.Std.Mono.ha_as_slice
+  rw [bind_ok]
+  -- Step 3: base_2b
+  have hmd_len : (Array.to_slice md).val.length ≥ 21 := by
+    simp [Array.to_slice, md.property]
+  obtain ⟨indices, hindices_eq, hindices_map⟩ := base_2b_refines_vcvio (Array.to_slice md) hmd_len
+  rw [hindices_eq, bind_ok]
+  -- Simplify typenum constant
   have h14 : typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE = 14#usize := by
     unfold typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
+  -- Step 4: ha_default for roots
+  have hroots0 : (Aeneas.Std.Mono.ha_default : Result (Array (Array Std.U8 16#usize) 14#usize)) =
+      ok (Array.repeat 14#usize (Array.repeat 16#usize 0#u8)) := by
+    simp [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+  rw [h14, hroots0, bind_ok]
+  -- Step 5: range_into_iter (identity)
+  unfold Aeneas.Std.Mono.range_into_iter
+  rw [bind_ok]
+  set roots0 : Array (Array Std.U8 16#usize) 14#usize :=
+    Array.repeat 14#usize (Array.repeat 16#usize 0#u8)
+  -- Step 6: loop0 — copy sig[t].sk into roots[t]
+  obtain ⟨roots1, hloop0_eq, hloop0_post⟩ :=
+    fors_loop0_spec sig 14 0#usize roots0 (by simp) (by intro i hi; simp at hi)
+  rw [hloop0_eq, bind_ok_pair]
+  -- Step 7: BigEndian.set tree_height to 0
+  obtain ⟨u, hu_eq, hu_val⟩ := big_endian_set_val adrs.tree_height 0#u32
+  rw [hu_eq, bind_ok]
+  -- Step 8: loop1 — apply F hash to each root
+  -- We need adrs with tree_height = u for fors_loop1_spec
+  set adrs_u : slh_dsa.address.ForsTree := { adrs with tree_height := u }
+  have hth0 : adrs_u.tree_height.val = 0#u32 := by
+    simp only [adrs_u]
+    exact UScalar.eq_of_val_eq (by simpa using hu_val)
+  obtain ⟨u1, roots2, hloop1_eq, hloop1_post⟩ :=
+    fors_loop1_spec pk_seed ht hinv sig adrs_u vAdrs
+      (by simp only [adrs_u]; exact hlayer) htree_hi
+      (by simp only [adrs_u]; exact htree_lo)
+      (by simp only [adrs_u]; exact htype) hvtype
+      (by simp only [adrs_u]; exact hkp)
+      hth0 indices 14 0#usize adrs.tree_index roots1 (by simp)
+      (fun t ht_lt ht14 => by simp at ht_lt)
+      (fun t ht14 hge => hloop0_post t ht14)
+  rw [show adrs_u.layer_adrs = adrs.layer_adrs from rfl,
+      show adrs_u.tree_adrs_high = adrs.tree_adrs_high from rfl,
+      show adrs_u.tree_adrs_low = adrs.tree_adrs_low from rfl,
+      show adrs_u.type_const = adrs.type_const from rfl,
+      show adrs_u.key_pair_adrs = adrs.key_pair_adrs from rfl,
+      show adrs_u.tree_height = u from rfl] at hloop1_eq
+  rw [hloop1_eq, bind_ok_pair]
+  -- Step 9: range_into_iter for 0..12
   have h12 : typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32 = 12#u32 := by
     unfold typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32; rfl
-  rw [h14, h12]
-  simp only [bind_ok]
-  have hroots0 : (Aeneas.Std.Mono.MonoDefault.default : Result (Array (Array Std.U8 16#usize) 14#usize)) =
-      ok (Array.repeat 14#usize (Array.repeat 16#usize 0#u8)) := by
-    simp [Aeneas.Std.Mono.MonoDefault.default, bind_ok]
-  rw [hroots0, bind_ok]
-  set roots0 : Array (Array Std.U8 16#usize) 14#usize := Array.repeat 14#usize (Array.repeat 16#usize 0#u8)
-  obtain ⟨roots1, hroots1_eq, hroots1_spec⟩ :=
-    fors_loop0_spec sig 14 0#usize roots0 (by simp) (fun i hi => by simp at hi)
-  rw [hroots1_eq, bind_ok]
-  unfold zerocopy.byteorder.U32BigEndian.set Aeneas.Std.Mono.ha_as_mut_slice
-  simp only [bind_ok, Array.to_slice_mut]
-  set roots1_sl : Slice (Array Std.U8 16#usize) :=
-    Slice.from roots1.val (by simp [roots1.property]; scalar_tac)
-  obtain ⟨s2, hs2_len, hs2_eq, hs2_spec⟩ :=
-    f_many_refines_vcvio pk_seed ht hinv
-      { adrs with tree_height := ⟨0#u32⟩ } (vAdrs.setTreeHeight 0)
-      (by simpa [Adrs.setTreeHeight] using hlayer)
-      htree_hi
-      (by simpa [Adrs.setTreeHeight] using htree_lo)
-      (by simpa [Adrs.setTreeHeight, hvtype] using htype)
-      (by simpa [Adrs.setTreeHeight] using hkp)
-      (by simp [Adrs.setTreeHeight])
-      indices roots1_sl (by simp [roots1_sl, roots1.property])
-  change ∃ out, (do
-    let s2 ← slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.f_many ht
-      { adrs with tree_height := ⟨0#u32⟩ } indices roots1_sl
-    _) = ok out ∧ _
-  rw [hs2_eq, bind_ok]
-  have hs2_len14 : s2.val.length = 14 := by
-    rw [hs2_len]; simp [roots1_sl, roots1.property]
-  set roots2 : Array (Array Std.U8 16#usize) 14#usize := Array.from s2.val (by simp [hs2_len14])
-  have hback : roots1.from_slice s2 = roots2 := by
-    unfold Array.from_slice
-    simp [roots2, hs2_len14]
-  rw [hback]
-  have hpairs0 : (Aeneas.Std.Mono.MonoDefault.default : Result (Array (Array Std.U8 16#usize) 70#usize)) =
-      ok (Array.repeat 70#usize (Array.repeat 16#usize 0#u8)) := by
-    simp [Aeneas.Std.Mono.MonoDefault.default, bind_ok]
-  rw [hpairs0, bind_ok]
-  set pairs0 : Array (Array Std.U8 16#usize) 70#usize :=
-    Array.repeat 70#usize (Array.repeat 16#usize 0#u8)
-  have hroots2_init : ∀ t (ht_t : t < 14),
-      let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val
-      let leaf := shakeF (arrayToBytes pk_seed) (forsNodeAdrs vAdrs 0 idx)
-        (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).sk)
-      let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).auth.val.map arrayToBytes).take (0#u32).val
-      arrayToBytes (roots2.val[t]'(by rw [roots2.property]; simp; exact ht_t)) =
+  rw [h12]; simp only [Aeneas.Std.Mono.range_into_iter, bind_ok]
+  -- Step 10: Establish indices bound for loop2
+  have hsl : (Array.to_slice md).val = md.val := by simp [Array.to_slice]
+  have hindices_map' : indices.val.map (fun u => u.val) = base2b (md.val.map u8ToByte) 12 14 := by
+    rw [hindices_map, hsl]
+  have hindices_eq_forsIdx : ∀ t (ht14 : t < 14),
+      (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val =
+        forsIdx p128s (md.val.map u8ToByte) t := by
+    intro t ht14
+    unfold forsIdx
+    have hlen14 : (base2b (md.val.map u8ToByte) 12 14).length = 14 := by
+      have := base2b_length (md.val.map u8ToByte) 12 14; exact this
+    have hp : p128s.a = 12 := by simp [p128s, FipsParameterSet.params]
+    have hk : p128s.k = 14 := by simp [p128s, FipsParameterSet.params]
+    rw [hp, hk]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [hlen14]; exact ht14)]
+    simp only [Option.getD_some]
+    have hmap := congrArg (fun l => l[t]?) hindices_map'
+    simp only [List.getElem?_map] at hmap
+    rw [List.getElem?_eq_getElem (by rw [indices.property]; simp; exact ht14),
+        List.getElem?_eq_getElem (by rw [hlen14]; exact ht14)] at hmap
+    exact Option.some.inj hmap
+  have hindices_bound : ∀ t (ht14 : t < 14),
+      (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val < 4096 := by
+    intro t ht14
+    rw [hindices_eq_forsIdx t ht14]
+    have := forsIdx_lt p128s (md.val.map u8ToByte) t
+    simp [p128s, FipsParameterSet.params] at this; exact this
+  -- Step 11: Establish initial loop2 invariant from loop1 postcondition
+  have hinit_loop2 : ∀ t (ht14 : t < 14),
+      let idx := t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val
+      let leaf := shakeF (arrayToBytes pk_seed)
+        (forsNodeAdrs vAdrs 0 idx)
+        (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk)
+      let auth := ((sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val.map arrayToBytes).take 12
+      arrayToBytes (roots2.val[t]'(by rw [roots2.property]; simp; exact ht14)) =
         PerfectMerkleTree.climb (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
-          idx leaf auth := by
-    intro t ht_t
-    dsimp only
-    rw [show (0#u32 : U32).val = 0 from rfl, List.take_zero]
-    have hcl0 := climb_nil (forsNodeHash prims128s (arrayToBytes pk_seed) vAdrs)
-      (t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val)
-      (shakeF (arrayToBytes pk_seed)
-        (forsNodeAdrs vAdrs 0 (t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht_t)).val))
-        (arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht_t)).sk))
-    refine Eq.trans ?_ hcl0.symm
-    have h := hs2_spec t (by simp [roots1_sl, roots1.property]; exact ht_t)
-    have hr2 : roots2.val[t]'(by rw [roots2.property]; simp; exact ht_t) = s2.val[t]'(by omega) := by
-      simp [roots2]
-    rw [hr2, h]
-    have hr1 : roots1_sl.val[t]'(by simp [roots1_sl, roots1.property]; exact ht_t) =
-        roots1.val[t]'(by rw [roots1.property]; simp; exact ht_t) := by simp [roots1_sl]
-    rw [hr1, hroots1_spec t ht_t, fors_node_adrs_eq vAdrs hvtype 0 _]
-    rfl
-  obtain ⟨u1, roots3, hloop1_eq, hroots3_spec⟩ :=
-    fors_loop1_spec pk_seed ht hinv sig adrs vAdrs
-      hlayer htree_hi htree_lo htype hvtype hkp indices
-      12 0#u32 ⟨0#u32⟩ roots2 pairs0 (by simp) hroots2_init
-  rw [hloop1_eq, bind_ok_pair]
-  have hfr : slh_dsa.address.ForsTree.fors_roots { adrs with tree_height := u1 } =
-      ok { layer_adrs := ⟨0#u32⟩, tree_adrs_high := adrs.tree_adrs_high,
-           tree_adrs_low := adrs.tree_adrs_low, type_const := ⟨4#u32⟩,
-           key_pair_adrs := adrs.key_pair_adrs, padding := ⟨0#u64⟩ } := by
+          idx leaf (auth.take (0#u32).val) := by
+    intro t ht14
+    simp only [show (0#u32 : U32).val = 0 from rfl, List.take_zero, climb_nil]
+    exact hloop1_post t ht14
+  -- Step 12: loop2 — height loop
+  obtain ⟨u2, u3, roots3, hloop2_eq, hloop2_post⟩ :=
+    fors_loop2_spec pk_seed ht hinv adrs vAdrs hlayer htree_hi htree_lo htype hvtype hkp
+      indices sig hindices_bound 12 0#u32 roots2 u u1 (by simp) hinit_loop2
+  -- Step 13: Compute the remaining tail (loop2 → fors_roots → T_l) in one shot
+  -- to avoid type-correctness pollution from erw
+  set fr : slh_dsa.address.ForsRoots :=
+    { layer_adrs := ⟨0#u32⟩, tree_adrs_high := adrs.tree_adrs_high,
+      tree_adrs_low := adrs.tree_adrs_low, type_const := ⟨4#u32⟩,
+      key_pair_adrs := adrs.key_pair_adrs, padding := ⟨0#u64⟩ }
+  have hfr : slh_dsa.address.ForsTree.fors_roots
+      { adrs with tree_height := u2, tree_index := u3 } = ok fr := by
     unfold slh_dsa.address.ForsTree.fors_roots Aeneas.Std.Mono.into
       slh_dsa.address.ForsRoots.Insts.Slh_dsaAddressAddress.TYPE_CONST
-    simp [Aeneas.Std.Mono.MonoFrom.fromVal, bind_ok]
-  rw [hfr, bind_ok]
-  have hadrs_fr : ∀ s, zerocopy.IntoBytes.as_bytes.default
-      { layer_adrs := ⟨0#u32⟩, tree_adrs_high := adrs.tree_adrs_high,
-        tree_adrs_low := adrs.tree_adrs_low, type_const := ⟨4#u32⟩,
-        key_pair_adrs := adrs.key_pair_adrs, padding := ⟨0#u64⟩ } = ok s →
+    simp only [fr, Aeneas.Std.Mono.MonoFrom.fromVal, bind_ok]
+  have hadrs_fr : ∀ s, zerocopy.IntoBytes.as_bytes.default fr = ok s →
       listU8ToByteArray s.val = shakeAddress (forsPkAdrs vAdrs) := by
     apply adrs_fors_roots_refines_vcvio
-    · simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress, hlayer0]
+    · -- hlayer: fr.layer_adrs.val.val = (forsPkAdrs vAdrs).layer
+      show (0#u32 : U32).val = (forsPkAdrs vAdrs).layer
+      simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress, hlayer0]
     · exact htree_hi
-    · simpa [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress] using htree_lo
-    · simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress, AddrType.toCode]
-    · simpa [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress, Adrs.getKeyPairAddress] using hkp
-    · rfl
-    · simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress]
-    · simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress]
+    · -- htree_lo: fr.tree_adrs_low.val.val = (forsPkAdrs vAdrs).tree
+      simp only [fr, forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress]; exact htree_lo
+    · -- htype: fr.type_const.val.val = (forsPkAdrs vAdrs).type
+      show (4#u32 : U32).val = (forsPkAdrs vAdrs).type
+      simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress, AddrType.toCode]
+    · -- hkp: fr.key_pair_adrs.val.val = (forsPkAdrs vAdrs).word1
+      simp only [fr, forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress,
+        Adrs.getKeyPairAddress]; exact hkp
+    · -- hpad: fr.padding.val = 0#u64
+      rfl
+    · -- hw2: (forsPkAdrs vAdrs).word2 = 0
+      simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress]
+    · -- hw3: (forsPkAdrs vAdrs).word3 = 0
+      simp [forsPkAdrs, Adrs.setTypeAndClear, Adrs.setKeyPairAddress]
   obtain ⟨out, hout_eq, hout_spec⟩ :=
-    t_refines_vcvio pk_seed ht hinv _ roots3 (forsPkAdrs vAdrs) hadrs_fr
-  refine ⟨out, hout_eq, ?_⟩
-  refine hout_spec.trans ?_
-  have hspec := forsPkFromSig_eq_tl prims128s (toVcvioFors sig) (List.map u8ToByte md.val) (arrayToBytes pk_seed) vAdrs
-  rw [hspec]
-  change shakeTl (arrayToBytes pk_seed) (forsPkAdrs vAdrs) (roots3.val.map arrayToBytes) =
-    shakeTl (arrayToBytes pk_seed) (forsPkAdrs vAdrs) _
-  congr 1
-  apply List.ext_getElem
-  · exact Eq.trans (by rw [List.length_map, roots3.property]; rfl) Vector.length_toList.symm
-  · intro t ht1 ht2
-    have ht14 : t < 14 := by simp [roots3.property] at ht1; exact ht1
-    rw [List.getElem_map]
-    refine Eq.trans ?_ (Eq.trans (Vector.getElem_toList ..) (Vector.getElem_ofFn ..)).symm
-    dsimp only
-    have hind_t : (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val =
-        forsIdx p128s (md.val.map u8ToByte) t := by
-      unfold forsIdx
-      have hlen_b : (base2b (md.val.map u8ToByte) 12 14).length = 14 := base2b_length _ _ _
-      rw [List.getD_eq_getElem?_getD,
-        List.getElem?_eq_getElem (by simpa [p128s, FipsParameterSet.params] using ht14)]
-      simp only [Option.getD_some]
-      have := congrArg (fun l => l[t]?) hind_map
-      simp [indices.property, ht14, hlen_b] at this
-      exact this
-    have hspec := hroots3_spec t ht14
-    rw [hspec]
-    have htree_eq : (toVcvioFors sig)[t]'(by simpa [p128s, FipsParameterSet.params] using ht14) =
-        toVcvioForsTree (sig.val[t]'(by rw [sig.property]; simp; exact ht14)) :=
-      Vector.getElem_ofFn ..
-    have hsk : ((toVcvioFors sig)[t]'(by simpa [p128s, FipsParameterSet.params] using ht14)).sk =
-        arrayToBytes (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).sk :=
-      congrArg ForsTreeSigCore.sk htree_eq
-    have hauth : ((toVcvioFors sig)[t]'(by simpa [p128s, FipsParameterSet.params] using ht14)).auth.toList =
-        (sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.val.map arrayToBytes := by
-      rw [congrArg (fun x => x.auth.toList) htree_eq]
-      unfold toVcvioForsTree
-      dsimp only
-      apply List.ext_getElem
-      · exact Eq.trans Vector.length_toList
-          (Eq.trans (by rw [(sig.val[t]'(by rw [sig.property]; simp; exact ht14)).auth.property]; rfl)
-            (List.length_map ..).symm)
-      · intro i hi1 hi2
-        refine Eq.trans (Eq.trans (Vector.getElem_toList ..) (Vector.getElem_ofFn ..)) ?_
-        exact (List.getElem_map ..).symm
-    rw [hsk, hauth, hind_t]
-    rfl
+    t_refines_vcvio pk_seed ht hinv fr roots3 (forsPkAdrs vAdrs) hadrs_fr
+  -- Step 15: Rewrite loop2 and tail into goal
+  -- Use erw to handle the type-correctness pollution
+  -- Build the full execution chain using bind_ok
+  refine ⟨out, ?_, ?_⟩
+  · -- Computation = ok out
+    exact bind_ok_triple hloop2_eq (by simp [hfr, hout_eq])
+  · -- Step 16: Connect to VCVio forsPkFromSig
+    have hfpk := @forsPkFromSig_eq_tl p128s prims128s (toVcvioFors sig)
+      (md.val.map u8ToByte) (arrayToBytes pk_seed) vAdrs
+    rw [hout_spec]
+    -- Unfold forsPkFromSig to reach prims128s.Thash directly
+    have hfpk := @forsPkFromSig_eq_tl p128s prims128s (toVcvioFors sig)
+      (md.val.map u8ToByte) (arrayToBytes pk_seed) vAdrs
+    have h_fn_eq : ∀ (xs : List (Bytes (16#usize).val)),
+        @shakeTl (16#usize).val (arrayToBytes pk_seed) (forsPkAdrs vAdrs) xs =
+        prims128s.Tl (arrayToBytes pk_seed) (forsPkAdrs vAdrs) xs := fun _ => rfl
+    rw [hfpk, h_fn_eq]
+    -- Goal: prims128s.Tl pk adrs L1 = prims128s.Tl pk adrs (Vector.ofFn ...).toList
+    apply congrArg
+    -- Use Fin-indexed helper to avoid WHNF timeout on Vector.ofFn
+    exact list_map_eq_ofFn_toList arrayToBytes roots3.val roots3.property _ fun t ht14 => by
+      -- From loop2 postcondition
+      have hpost := hloop2_post t ht14
+      dsimp only at hpost
+      rw [hpost]
+      -- Match idx
+      have hidx_eq : t * 4096 + (indices.val[t]'(by rw [indices.property]; simp; exact ht14)).val =
+          t * 2 ^ p128s.a + forsIdx p128s (md.val.map u8ToByte) t := by
+        rw [hindices_eq_forsIdx t ht14]
+        simp [p128s, FipsParameterSet.params]
+      rw [hidx_eq]
+      -- Avoid 'congr 1' on climb (it calls whnf which triggers expensive unfolding).
+      -- Instead, rewrite leaf and auth on the LHS to match toVcvioForsTree sig_t,
+      -- then let simp normalise (toVcvioFors sig)[t] in the RHS via lemma rewriting.
+      set sig_t := sig.val[t]'(by rw [sig.property]; simp; exact ht14) with hsig_t_def
+      -- Rewrite leaf: shakeF = prims128s.F, arrayToBytes sig_t.sk = (toVcvioForsTree sig_t).sk
+      have hleaf_eq : shakeF (arrayToBytes pk_seed)
+          (forsNodeAdrs vAdrs 0 (t * 2 ^ p128s.a + forsIdx p128s (md.val.map u8ToByte) t))
+          (arrayToBytes sig_t.sk) =
+        prims128s.F (arrayToBytes pk_seed)
+          (forsNodeAdrs vAdrs 0 (t * 2 ^ p128s.a + forsIdx p128s (md.val.map u8ToByte) t))
+          (toVcvioForsTree sig_t).sk := rfl
+      rw [hleaf_eq]
+      -- Rewrite auth: .take 12 is a no-op, then match toVcvioForsTree sig_t's auth
+      have hauth_len : sig_t.auth.val.length = 12 := by rw [sig_t.auth.property]; simp
+      have hauth_eq : (sig_t.auth.val.map arrayToBytes).take 12 =
+          (toVcvioForsTree sig_t).auth.toList := by
+        rw [List.take_of_length_le (by rw [List.length_map]; omega)]
+        apply List.ext_getElem
+        · rw [List.length_map, hauth_len]; exact Vector.length_toList.symm
+        · intro j hj1 hj2
+          rw [List.getElem_map]
+          refine Eq.trans ?_ (Eq.trans (Vector.getElem_toList ..) (Vector.getElem_ofFn ..)).symm
+          rfl
+      rw [hauth_eq]
+      -- LHS now uses toVcvioForsTree sig_t; RHS uses (toVcvioFors sig)[t].
+      -- Bridge: rewrite sig_t back to (toVcvioFors sig)[t] so both sides match.
+      -- Bridge: (toVcvioFors sig)[t] = toVcvioForsTree sig_t, following the WOTS pattern.
+      -- Provide the RHS in the exact form matching Vector.ofFn's body.
+      have hsig_eq : (toVcvioFors sig)[t]'ht14 =
+          toVcvioForsTree (sig.val[t]'(by rw [sig.property]; exact ht14)) :=
+        Vector.getElem_ofFn ..
+      -- sig_t = sig.val[t]'(by ...; simp; ...) which equals the above by proof irrelevance
+      rw [show sig.val[t]'(by rw [sig.property]; exact ht14) = sig_t from rfl] at hsig_eq
+      -- Rewrite both sides to use (toVcvioFors sig)[t], then rfl closes
+      -- (↑⟨t,ht14⟩ = t definitionally, have-let zeta-reduces).
+      rw [← hsig_eq]; rfl
 
 /-! ### Part 2: WOTS+ `wots_pk_from_sig.default` -/
 
@@ -1159,7 +1452,7 @@ private theorem chain_adrs_irrel (pk : prims128s.PkSeed)
   induction s1 generalizing x i with
   | zero => rfl
   | succ s ih =>
-    rw [chain_step_front, chain_step_front]
+    rw [chain_split_first, chain_split_first]
     have ha_eq : a1.setHashAddress i = a2.setHashAddress i := by
       cases a1; cases a2; simp only [Adrs.setHashAddress] at h1 h2 h3 h4 h5 ⊢
       congr

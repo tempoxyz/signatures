@@ -10,4 +10,4 @@ ctutils = { version = "0.4.7", default-features = false }
 slh-dsa = { path = "../..", default-features = false }
 
 [patch.crates-io]
-keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "b2/first-block-iter" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "1804aac526cf12546dbce1fab662f0ca5a066fd8" }

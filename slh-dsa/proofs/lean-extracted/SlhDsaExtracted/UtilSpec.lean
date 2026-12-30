@@ -335,10 +335,10 @@ theorem split_digest_refines_vcvio (digest : Array Std.U8 30#usize) :
       idx_leaf.val = parts.idxLeaf.val := by
   have h21 : typenum.uint.UInt_25.Insts.TypenumMarker_traitsUnsigned.USIZE = 21#usize := by
     unfold typenum.uint.UInt_25.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
-  have h63u : typenum.uint.UInt_30.Insts.TypenumMarker_traitsUnsigned.USIZE = 63#usize := by
-    unfold typenum.uint.UInt_30.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
-  have h63_32 : typenum.uint.UInt_30.Insts.TypenumMarker_traitsUnsigned.U32 = 63#u32 := by
-    unfold typenum.uint.UInt_30.Insts.TypenumMarker_traitsUnsigned.U32; rfl
+  have h63u : typenum.uint.UInt_29.Insts.TypenumMarker_traitsUnsigned.USIZE = 63#usize := by
+    unfold typenum.uint.UInt_29.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
+  have h63_32 : typenum.uint.UInt_29.Insts.TypenumMarker_traitsUnsigned.U32 = 63#u32 := by
+    unfold typenum.uint.UInt_29.Insts.TypenumMarker_traitsUnsigned.U32; rfl
   have h9u : typenum.uint.UInt_21.Insts.TypenumMarker_traitsUnsigned.USIZE = 9#usize := by
     unfold typenum.uint.UInt_21.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
   have h9_32 : typenum.uint.UInt_21.Insts.TypenumMarker_traitsUnsigned.U32 = 9#u32 := by

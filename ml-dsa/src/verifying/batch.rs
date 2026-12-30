@@ -400,13 +400,34 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     };
     let w1_poly_bytes =
         <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
-    let rhos: Array<Option<&[u8]>, B::ParLanesSize1600> = Array::from_fn(|lane| {
-        if lane < n && sigs[lane].is_some() {
-            Some(P::split_vk(chunk[lane].0).0.as_slice())
-        } else {
-            None
+    // Build dedup map: for lanes sharing a rho (same verifying key), expand A only
+    // once and reuse the expanded row for all matching lanes.
+    let mut dedup_src: Array<usize, B::ParLanesSize1600> = Array::from_fn(|i| i);
+    let rhos: Array<Option<&[u8]>, B::ParLanesSize1600> = {
+        let mut rhos_raw: Array<Option<&[u8]>, B::ParLanesSize1600> = Array::from_fn(|lane| {
+            if lane < n && sigs[lane].is_some() {
+                Some(P::split_vk(chunk[lane].0).0.as_slice())
+            } else {
+                None
+            }
+        });
+        // Deduplicate: for each lane, check if an earlier lane has the same rho.
+        for lane in 1..n {
+            if let Some(rho) = rhos_raw[lane] {
+                for earlier in 0..lane {
+                    if rhos_raw[earlier].is_some()
+                        && dedup_src[earlier] == earlier
+                        && P::split_vk(chunk[earlier].0).0.as_slice() == rho
+                    {
+                        dedup_src[lane] = earlier;
+                        rhos_raw[lane] = None;
+                        break;
+                    }
+                }
+            }
         }
-    });
+        rhos_raw
+    };
 
     struct BatchRowCtx<'a, B: Backend, P: MlDsaParams> {
         n: usize,
@@ -419,6 +440,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
         sigs: &'a Array<Option<Signature<P>>, B::ParLanesSize1600>,
         z_hats: &'a Array<Option<NttVector<P::L>>, B::ParLanesSize1600>,
         c_hats: &'a Array<NttPolynomial, B::ParLanesSize1600>,
+        dedup_src: &'a Array<usize, B::ParLanesSize1600>,
     }
     let ctx = BatchRowCtx::<B, P> {
         n,
@@ -427,6 +449,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
         sigs: &sigs,
         z_hats: &z_hats,
         c_hats: &c_hats,
+        dedup_src: &dedup_src,
     };
 
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
@@ -493,7 +516,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
                         P::L,
                         P::TwoGamma2,
                     >(
-                        &row_buf[lane].0,
+                        &row_buf[ctx.dedup_src[lane]].0,
                         &z_hat.0,
                         &ctx.c_hats[lane],
                         t1_hat,
@@ -517,7 +540,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
             crate::encode::decode_t1_poly::<13>(&t1_enc[r * 320..(r + 1) * 320], t1_2d.0.as_mut());
             <BaseField as module_lattice::ntt::NttField>::forward_into(&t1_2d, &mut t1_i_hat);
             dot_minus_ntt_inverse(
-                &row_buf[lane].0,
+                &row_buf[ctx.dedup_src[lane]].0,
                 &z_hat.0,
                 Some((&ctx.c_hats[lane], &t1_i_hat)),
                 &mut w1p_i,

@@ -294,6 +294,134 @@ theorem new_from_pk_seed_spec (pk_seed : Array Std.U8 16#usize) :
   rw [dite_eq_left (by simp [Slice.from_val])]
   simp [Array.from_val, Slice.from_val]; exact ⟨rfl, rfl⟩
 
+/-- Inner byte-copy loop of store: copies le[0..8] into s at offset o. -/
+private theorem store_inner_copy
+    (le : Array U8 8#usize) (s : Slice U8) (o : Usize)
+    (hlen : o.val + 8 ≤ s.val.length)
+    (hmax : s.val.length ≤ UScalar.cMax UScalarTy.Usize)
+    (hbnd : o.val + 7 < UScalar.cMax UScalarTy.Usize) :
+    ∃ result : Slice U8,
+      slh_dsa.hashes.shake.store_loop0_loop0
+        { start := 0#usize, «end» := 8#usize } s le o = ok result ∧
+      result.val.length = s.val.length ∧
+      result.val = s.val.take o.val ++ le.val ++ s.val.drop (o.val + 8) := by
+  -- Generalized loop via getElem? invariant (avoids proof obligations inside ∀ type)
+  suffices gen : ∀ (k : Nat) (j : Usize) (bytes : Slice U8),
+      j.val + k = 8 →
+      bytes.val.length = s.val.length →
+      (∀ n, bytes.val[n]? =
+        if o.val ≤ n ∧ n < o.val + j.val then le.val[n - o.val]? else s.val[n]?) →
+      ∃ result : Slice U8,
+        slh_dsa.hashes.shake.store_loop0_loop0
+          { start := j, «end» := 8#usize } bytes le o = ok result ∧
+        result.val.length = s.val.length ∧
+        (∀ n, result.val[n]? =
+          if o.val ≤ n ∧ n < o.val + 8 then le.val[n - o.val]? else s.val[n]?) by
+    obtain ⟨result, hrun, hlen_r, hspec⟩ := gen 8 0#usize s (by simp) rfl (by intro n; simp)
+    refine ⟨result, hrun, hlen_r, ?_⟩
+    apply List.ext_getElem?; intro n; rw [hspec n]; symm
+    -- Goal: ((s.take o ++ le) ++ s.drop(o+8))[n]? = if ... then le[n-o]? else s[n]?
+    have ho_le : o.val ≤ s.val.length := by omega
+    have hle_len : le.val.length = 8 := by rw [le.property]; simp
+    rw [List.getElem?_append]
+    simp only [List.length_append, List.length_take, Nat.min_eq_left ho_le, hle_len]
+    split
+    · -- n < o + 8
+      rename_i hn
+      rw [List.getElem?_append]
+      simp only [List.length_take, Nat.min_eq_left ho_le]
+      split
+      · -- n < o
+        rename_i hno
+        rw [List.getElem?_take, if_pos hno]
+        rw [if_neg (by push_neg; intro h; omega)]
+      · -- o ≤ n
+        rename_i hno; push_neg at hno
+        rw [if_pos ⟨hno, hn⟩]
+    · -- n ≥ o + 8
+      rename_i hn; push_neg at hn
+      rw [List.getElem?_drop, show o.val + 8 + (n - (o.val + 8)) = n from by omega]
+      rw [if_neg (by push_neg; intro _; omega)]
+  -- Main induction
+  intro k; induction k with
+  | zero =>
+    intro j bytes hj hlen_b hinv
+    have hj8 : j.val = 8 := by omega
+    refine ⟨bytes, ?_, hlen_b, ?_⟩
+    · unfold slh_dsa.hashes.shake.store_loop0_loop0
+      apply loop_step_done
+      unfold slh_dsa.hashes.shake.store_loop0_loop0.body; dsimp only
+      rw [range_next_usize_ge j 8#usize (by simp; omega), bind_ok_pair]
+    · intro n; rw [hinv n, hj8]
+  | succ k ih =>
+    intro j bytes hj hlen_b hinv
+    have hj_lt : j.val < 8 := by omega
+    set le_j : U8 := le.val[j.val]'(by rw [le.property]; simp; omega)
+    -- Build o+j as explicit BitVec Usize
+    set oj : Usize := ⟨BitVec.ofNat System.Platform.numBits (o.val + j.val)⟩
+    have hoj_val : oj.val = o.val + j.val := by
+      show (BitVec.ofNat System.Platform.numBits (o.val + j.val)).toNat = o.val + j.val
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by scalar_tac)]
+    set bytes1 : Slice U8 := Slice.set bytes oj le_j
+    have hlen_b1 : bytes1.val.length = s.val.length := by
+      simp [bytes1, Slice.set_val_eq, hlen_b]
+    have hoj_lt_len : oj.val < bytes.val.length := by rw [hlen_b, hoj_val]; omega
+    -- Invariant at j+1 using getElem?
+    have hinv1 : ∀ n, bytes1.val[n]? =
+        if o.val ≤ n ∧ n < o.val + (j.val + 1) then le.val[n - o.val]? else s.val[n]? := by
+      intro n
+      simp only [bytes1, Slice.set_val_eq, Slice.setAtNat, List.getElem?_set]
+      by_cases heq : oj.val = n
+      · -- n = o + j: element was set to le_j
+        subst heq
+        rw [if_pos rfl, if_pos hoj_lt_len]
+        rw [if_pos (show o.val ≤ oj.val ∧ oj.val < o.val + (j.val + 1) from by
+          rw [hoj_val]; exact ⟨Nat.le_add_right .., by omega⟩)]
+        show some le_j = le.val[oj.val - o.val]?
+        rw [show oj.val - o.val = j.val from by rw [hoj_val]; omega]
+        exact (getElem?_pos le.val j.val (by rw [le.property]; simp; omega)).symm
+      · -- n ≠ o + j: unchanged
+        rw [if_neg heq, hinv n]
+        apply if_congr _ rfl rfl
+        constructor
+        · exact fun ⟨h1, h2⟩ => ⟨h1, by omega⟩
+        · intro ⟨h1, h2⟩; exact ⟨h1, by rw [hoj_val] at heq; omega⟩
+    -- Build j+1 as Usize
+    set j1 : Usize := ⟨BitVec.ofNat System.Platform.numBits (j.val + 1)⟩
+    have hj1_val : j1.val = j.val + 1 := by
+      show (BitVec.ofNat System.Platform.numBits (j.val + 1)).toNat = j.val + 1
+      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by scalar_tac)]
+    -- Convert hinv1 to use j1
+    have hinv1' : ∀ n, bytes1.val[n]? =
+        if o.val ≤ n ∧ n < o.val + j1.val then le.val[n - o.val]? else s.val[n]? := by
+      intro n; rw [hinv1 n, hj1_val]
+    -- Apply IH
+    obtain ⟨result, hrun, hlen_r, hresult⟩ := ih j1 bytes1 (by rw [hj1_val]; omega) hlen_b1 hinv1'
+    refine ⟨result, ?_, hlen_r, hresult⟩
+    -- Show loop body steps from (j, bytes) to (j1, bytes1)
+    unfold slh_dsa.hashes.shake.store_loop0_loop0
+    apply loop_step_cont (a' := ({ start := j1, «end» := 8#usize }, bytes1))
+    · unfold slh_dsa.hashes.shake.store_loop0_loop0.body; dsimp only
+      rw [range_next_usize_lt j 8#usize (by simp; omega), bind_ok_pair]; dsimp only
+      have hle_read : Array.index_usize le j = ok le_j := by
+        unfold Array.index_usize; simp [le.property, hj_lt, le_j]
+      rw [hle_read, bind_ok]
+      have hoj_add : (o + j : Result Usize) = ok oj := by
+        show UScalar.add o j = ok oj
+        unfold UScalar.add UScalar.tryMk UScalar.tryMkOpt ofOption UScalar.check_bounds
+        rw [dite_eq_left (show decide (o.val + j.val < 2 ^ UScalarTy.Usize.numBits) = true from by
+          simp only [decide_eq_true_eq]; scalar_tac)]
+        dsimp only; congr 1; exact UScalar.eq_of_val_eq (by
+          show o.val + j.val = (⟨BitVec.ofNat System.Platform.numBits (o.val + j.val)⟩ : Usize).val
+          exact hoj_val.symm)
+      rw [hoj_add, bind_ok]
+      have hmut : Slice.index_mut_usize bytes oj =
+          ok (bytes.val[oj.val]'(by omega), Slice.set bytes oj) := by
+        unfold Slice.index_mut_usize Slice.index_usize
+        simp [show oj.val < bytes.val.length from hoj_lt_len]
+      rw [hmut, bind_ok_pair]
+    · exact hrun
+
 theorem store_pk_seed_bind {α : Type} (pk_seed : Array Std.U8 16#usize)
     (ht : slh_dsa.hashes.shake.Shake) (hinv : ShakeSuiteInv pk_seed ht)
     (f : Slice Std.U8 → Result α) :
@@ -350,21 +478,19 @@ theorem store_pk_seed_bind {α : Type} (pk_seed : Array Std.U8 16#usize)
       unfold core.cmp.impls.OrdUsize.min; simp
     rw [hmin]; unfold lift Aeneas.Std.Mono.range_into_iter; rw [bind_ok, bind_ok]
     set mid : Slice Std.U8 := Slice.from (pk_seed.val.take 8 ++ List.replicate 8 0#u8) (by simp [pk_seed.property]; scalar_tac)
-    unfold slh_dsa.hashes.shake.store_loop
+    unfold slh_dsa.hashes.shake.store_loop0
     apply loop_step_cont (a' := ({ start := 1#usize, «end» := 2#usize }, mid))
-    · dsimp only; unfold slh_dsa.hashes.shake.store_loop.body
+    · dsimp only; unfold slh_dsa.hashes.shake.store_loop0.body
       rw [range_next_usize_lt 0#usize 2#usize (by decide), bind_ok_pair]; dsimp only
       have hmul0 : (0#usize * 8#usize : Result Usize) = ok 0#usize := by
         obtain ⟨u, hu, huv⟩ := of_wp (e := 0#usize * 8#usize) (P := fun u => u.val = 0) (by step; omega)
-        rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-      have hadd0 : (0#usize + 8#usize : Result Usize) = ok 8#usize := by
-        obtain ⟨u, hu, huv⟩ := of_wp (e := 0#usize + 8#usize) (P := fun u => u.val = 8) (by step; omega)
         rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
       have hi0 : Slice.index_usize (Slice.from [w0, w1] (by scalar_tac)) 0#usize = ok w0 := by
         obtain ⟨u, hu, heq⟩ := of_wp (e := Slice.index_usize (Slice.from [w0, w1] (by scalar_tac)) 0#usize)
           (P := fun u => u = w0) (by step; simp [Slice.from_val] at *; assumption)
         rw [hu, heq]
-      rw [hmul0, bind_ok, hi0, bind_ok]; unfold lift; rw [bind_ok, hadd0, bind_ok]
+      rw [hi0, bind_ok]; unfold lift; rw [bind_ok, hmul0, bind_ok]
+      unfold Aeneas.Std.Mono.range_into_iter; rw [bind_ok]
       have hle0 : (core.num.U64.to_le_bytes w0).val = pk_seed.val.take 8 := by
         have h := to_le_bytes_from_le_bytes (Array.make 8#usize [
           pk_seed.val[0]'(by rw [pk_seed.property]; decide), pk_seed.val[1]'(by rw [pk_seed.property]; decide),
@@ -376,45 +502,27 @@ theorem store_pk_seed_bind {α : Type} (pk_seed : Array Std.U8 16#usize)
         apply List.ext_getElem (by simp [pk_seed.property])
         intro j hj1 hj2; have hj8 : j < 8 := by simpa using hj1
         interval_cases j <;> simp [Array.make, Array.from_val]
-      obtain ⟨⟨sub0, wb0⟩, hmut0, hsub0_len, hwb0⟩ := of_wp
-        (e := Aeneas.Std.Mono.slice_index_mut_range s1 { start := 0#usize, «end» := 8#usize })
-        (P := fun q => q.1.val.length = 8 ∧ ∀ x : Slice Std.U8, x.val.length = 8 → (q.2 x).val = x.val ++ List.replicate 8 0#u8)
-        (by
-          unfold Aeneas.Std.Mono.slice_index_mut_range
-          have hs1_len : s1.length = 16 := by simp [Slice.length, hs1_val]
-          step as ⟨sub0, hsub0, hsub0_l, hwb0⟩
-          refine ⟨by simpa using hsub0_l, fun x hx => ?_⟩
-          rw [hwb0 x]; simp [Slice.setSlice!, List.setSlice!, hs1_val, hx])
-      rw [hmut0, bind_ok_pair, bind_ok]
-      obtain ⟨s2, hs2, hs2_val⟩ := of_wp
-        (e := Aeneas.Std.Mono.slice_copy_from_slice sub0 (Array.to_slice (core.num.U64.to_le_bytes w0)))
-        (P := fun s2 => s2.val = pk_seed.val.take 8)
-        (by
-          unfold Aeneas.Std.Mono.slice_copy_from_slice
-          step as ⟨s2, hs2⟩
-          simp [hs2, Array.to_slice, Slice.from_val, hle0])
-      rw [hs2, bind_ok]
+      obtain ⟨r0, hr0, _, hr0_val⟩ := store_inner_copy
+        (core.num.U64.to_le_bytes w0) s1 0#usize
+        (by simp [hs1_val]) (by simp [hs1_val]; scalar_tac) (by scalar_tac)
+      rw [hr0, bind_ok]
       congr 1; congr 1; apply Prod.ext
       · dsimp only; congr 1; apply UScalar.eq_of_val_eq
         change (BitVec.ofNat System.Platform.numBits (0 + 1)).toNat = 1
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by rcases System.Platform.numBits_eq with hnb | hnb <;> rw [hnb] <;> decide)]
-      · apply slice_ext_val
-        have hlen_s2 : s2.val.length = 8 := by rw [hs2_val, List.length_take, pk_seed.property]; decide
-        rw [hwb0 s2 hlen_s2, hs2_val]; simp [mid, Slice.from_val]
+      · apply slice_ext_val; rw [hr0_val, hle0]; simp [mid, Slice.from_val, hs1_val]
     · apply loop_step_cont (a' := ({ start := 2#usize, «end» := 2#usize }, Array.to_slice pk_seed))
-      · dsimp only; unfold slh_dsa.hashes.shake.store_loop.body
+      · dsimp only; unfold slh_dsa.hashes.shake.store_loop0.body
         rw [range_next_usize_lt 1#usize 2#usize (by decide), bind_ok_pair]; dsimp only
         have hmul1 : (1#usize * 8#usize : Result Usize) = ok 8#usize := by
           obtain ⟨u, hu, huv⟩ := of_wp (e := 1#usize * 8#usize) (P := fun u => u.val = 8) (by step; omega)
-          rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-        have hadd1 : (8#usize + 8#usize : Result Usize) = ok 16#usize := by
-          obtain ⟨u, hu, huv⟩ := of_wp (e := 8#usize + 8#usize) (P := fun u => u.val = 16) (by step; omega)
           rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
         have hi1 : Slice.index_usize (Slice.from [w0, w1] (by scalar_tac)) 1#usize = ok w1 := by
           obtain ⟨u, hu, heq⟩ := of_wp (e := Slice.index_usize (Slice.from [w0, w1] (by scalar_tac)) 1#usize)
             (P := fun u => u = w1) (by step; simp [Slice.from_val] at *; assumption)
           rw [hu, heq]
-        rw [hmul1, bind_ok, hi1, bind_ok]; unfold lift; rw [bind_ok, hadd1, bind_ok]
+        rw [hi1, bind_ok]; unfold lift; rw [bind_ok, hmul1, bind_ok]
+        unfold Aeneas.Std.Mono.range_into_iter; rw [bind_ok]
         have hle1 : (core.num.U64.to_le_bytes w1).val = pk_seed.val.drop 8 := by
           have h := to_le_bytes_from_le_bytes (Array.make 8#usize [
             pk_seed.val[8]'(by rw [pk_seed.property]; decide), pk_seed.val[9]'(by rw [pk_seed.property]; decide),
@@ -426,33 +534,19 @@ theorem store_pk_seed_bind {α : Type} (pk_seed : Array Std.U8 16#usize)
           apply List.ext_getElem (by simp [pk_seed.property])
           intro j hj1 hj2; have hj8 : j < 8 := by simpa using hj1
           interval_cases j <;> simp [Array.make, Array.from_val]
-        obtain ⟨⟨sub1, wb1⟩, hmut1, hsub1_len, hwb1⟩ := of_wp
-          (e := Aeneas.Std.Mono.slice_index_mut_range mid { start := 8#usize, «end» := 16#usize })
-          (P := fun q => q.1.val.length = 8 ∧ ∀ x : Slice Std.U8, x.val.length = 8 → (q.2 x).val = pk_seed.val.take 8 ++ x.val)
-          (by
-            unfold Aeneas.Std.Mono.slice_index_mut_range
-            have hmid_len : mid.length = 16 := by simp [mid, Slice.length, Slice.from_val, pk_seed.property]
-            step as ⟨sub1, hsub1, hsub1_l, hwb1⟩
-            refine ⟨by simpa using hsub1_l, fun x hx => ?_⟩
-            rw [hwb1 x]; simp [Slice.setSlice!, List.setSlice!, mid, Slice.from_val, pk_seed.property, hx])
-        rw [hmut1, bind_ok_pair, bind_ok]
-        obtain ⟨s2, hs2, hs2_val⟩ := of_wp
-          (e := Aeneas.Std.Mono.slice_copy_from_slice sub1 (Array.to_slice (core.num.U64.to_le_bytes w1)))
-          (P := fun s2 => s2.val = pk_seed.val.drop 8)
-          (by
-            unfold Aeneas.Std.Mono.slice_copy_from_slice
-            step as ⟨s2, hs2⟩
-            simp [hs2, Array.to_slice, Slice.from_val, hle1])
-        rw [hs2, bind_ok]
+        obtain ⟨r1, hr1, _, hr1_val⟩ := store_inner_copy
+          (core.num.U64.to_le_bytes w1) mid 8#usize
+          (by simp [mid, Slice.from_val, pk_seed.property])
+          (by simp [mid, Slice.from_val, pk_seed.property]; scalar_tac)
+          (by scalar_tac)
+        rw [hr1, bind_ok]
         congr 1; congr 1; apply Prod.ext
         · dsimp only; congr 1; apply UScalar.eq_of_val_eq
           change (BitVec.ofNat System.Platform.numBits (1 + 1)).toNat = 2
           rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by rcases System.Platform.numBits_eq with hnb | hnb <;> rw [hnb] <;> decide)]
-        · apply slice_ext_val
-          have hlen_s2 : s2.val.length = 8 := by rw [hs2_val, List.length_drop, pk_seed.property]; decide
-          rw [hwb1 s2 hlen_s2, hs2_val]; simp only [Array.to_slice, Slice.from_val]
-          exact List.take_append_drop 8 pk_seed.val
-      · apply loop_step_done; dsimp only; unfold slh_dsa.hashes.shake.store_loop.body
+        · apply slice_ext_val; rw [hr1_val, hle1]
+          simp [mid, Slice.from_val, Array.to_slice, pk_seed.property]
+      · apply loop_step_done; dsimp only; unfold slh_dsa.hashes.shake.store_loop0.body
         rw [range_next_usize_ge 2#usize 2#usize (by decide), bind_ok_pair]
   rw [hstore, bind_ok]
   obtain ⟨u, hu, huv⟩ := of_wp (e := Aeneas.Std.Mono.array_index_range_to (back (Array.to_slice pk_seed)) { «end» := 16#usize })
@@ -485,19 +579,22 @@ private theorem foldl_ba_append {α : Type _} (f : α → ByteArray) (l : List �
 theorem update_msg_group_spec (g : Slice (Slice Std.U8)) :
     ∀ {acc : ByteArray} {s : _root_.slh_dsa_extract_harness.shake.Shake},
       Shake256AbsorbingInv acc s →
-      ∃ s', slh_dsa.hashes.shake.update_msg_group s g = ok s' ∧
+      ∃ s', slh_dsa.hashes.shake.h_msg_absorb_parts s g = ok s' ∧
         Shake256AbsorbingInv (acc ++ flattenGroup g) s' := by
   have haux : ∀ (n : Nat) (g : Slice (Slice Std.U8)), g.val.length = n →
       ∀ {acc : ByteArray} {s : _root_.slh_dsa_extract_harness.shake.Shake},
         Shake256AbsorbingInv acc s →
-        ∃ s', slh_dsa.hashes.shake.update_msg_group s g = ok s' ∧
+        ∃ s', slh_dsa.hashes.shake.h_msg_absorb_parts s g = ok s' ∧
           Shake256AbsorbingInv (acc ++ flattenGroup g) s' := by
     intro n; induction n with
     | zero =>
       intro g hlen acc s hinv
       have hnil : g.val = [] := List.eq_nil_of_length_eq_zero hlen
       refine ⟨s, ?_, ?_⟩
-      · rw [slh_dsa.hashes.shake.update_msg_group.eq_1, split_first_nil g hnil, bind_ok]
+      · rw [slh_dsa.hashes.shake.h_msg_absorb_parts.eq_1]
+        have hie : core.slice.Slice.is_empty g = ok true := by
+          unfold core.slice.Slice.is_empty; simp [Slice.length, hnil]
+        rw [hie, bind_ok]; rfl
       · simp [flattenGroup, hnil, hinv]
     | succ n ih =>
       intro g hlen acc s hinv
@@ -507,12 +604,24 @@ theorem update_msg_group_spec (g : Slice (Slice Std.U8)) :
       obtain ⟨s1, hs1, hs1_inv⟩ := shake256_update_spec hinv first
       obtain ⟨s2, hs2, hs2_inv⟩ := ih restSlice hrest_len hs1_inv
       refine ⟨s2, ?_, ?_⟩
-      · rw [slh_dsa.hashes.shake.update_msg_group.eq_1]
-        have hsf : core.slice.Slice.split_first g = ok (some (first, restSlice)) :=
-          split_first_cons g first rest hcons (by have := g.property; rw [hcons] at this; simp at this; omega)
-        rw [hsf, bind_ok]; change (do let s_1 ← SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref first; let hasher1 ← _root_.slh_dsa_extract_harness.shake.Shake.Insts.DigestUpdate.update s s_1; slh_dsa.hashes.shake.update_msg_group hasher1 restSlice) = ok s2
+      · rw [slh_dsa.hashes.shake.h_msg_absorb_parts.eq_1]
+        have hie : core.slice.Slice.is_empty g = ok false := by
+          unfold core.slice.Slice.is_empty; simp [Slice.length, hcons]
+        rw [hie, bind_ok, if_neg (by decide)]
+        have hidx : Slice.index_usize g 0#usize = ok first := by
+          obtain ⟨u, hu, heq⟩ := of_wp (e := Slice.index_usize g 0#usize)
+            (P := fun u => u = first) (by step; simp [Slice.from_val, hcons] at *; assumption)
+          rw [hu, heq]
+        rw [hidx, bind_ok]
         unfold SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
-        rw [bind_ok, hs1, bind_ok, hs2]
+        rw [bind_ok, hs1, bind_ok]
+        have hrf : Aeneas.Std.Mono.slice_index_range_from g { start := 1#usize } = ok restSlice := by
+          obtain ⟨u, hu, huv⟩ := of_wp (e := Aeneas.Std.Mono.slice_index_range_from g { start := 1#usize })
+            (P := fun u => u.val = rest)
+            (by unfold Aeneas.Std.Mono.slice_index_range_from; step as ⟨u, hu⟩
+                simp [hcons, Slice.from_val] at hu ⊢; exact hu)
+          rw [hu]; congr 1; apply slice_ext_val; simp [Slice.from_val, huv, restSlice]
+        rw [hrf, bind_ok, hs2]
       · have hfg : flattenGroup g = listU8ToByteArray first.val ++ flattenGroup restSlice := by
           unfold flattenGroup; simp only [hcons, List.foldl_cons, ByteArray.empty_append, restSlice, Slice.from_val]
           exact foldl_ba_append (fun s => listU8ToByteArray s.val) rest (listU8ToByteArray first.val)
@@ -522,19 +631,22 @@ theorem update_msg_group_spec (g : Slice (Slice Std.U8)) :
 theorem update_msg_parts_spec (p : Slice (Slice (Slice Std.U8))) :
     ∀ {acc : ByteArray} {s : _root_.slh_dsa_extract_harness.shake.Shake},
       Shake256AbsorbingInv acc s →
-      ∃ s', slh_dsa.hashes.shake.update_msg_parts s p = ok s' ∧
+      ∃ s', slh_dsa.hashes.shake.h_msg_absorb_msg s p = ok s' ∧
         Shake256AbsorbingInv (acc ++ flattenParts p) s' := by
   have haux : ∀ (n : Nat) (p : Slice (Slice (Slice Std.U8))), p.val.length = n →
       ∀ {acc : ByteArray} {s : _root_.slh_dsa_extract_harness.shake.Shake},
         Shake256AbsorbingInv acc s →
-        ∃ s', slh_dsa.hashes.shake.update_msg_parts s p = ok s' ∧
+        ∃ s', slh_dsa.hashes.shake.h_msg_absorb_msg s p = ok s' ∧
           Shake256AbsorbingInv (acc ++ flattenParts p) s' := by
     intro n; induction n with
     | zero =>
       intro p hlen acc s hinv
       have hnil : p.val = [] := List.eq_nil_of_length_eq_zero hlen
       refine ⟨s, ?_, ?_⟩
-      · rw [slh_dsa.hashes.shake.update_msg_parts.eq_1, split_first_nil p hnil, bind_ok]
+      · rw [slh_dsa.hashes.shake.h_msg_absorb_msg.eq_1]
+        have hie : core.slice.Slice.is_empty p = ok true := by
+          unfold core.slice.Slice.is_empty; simp [Slice.length, hnil]
+        rw [hie, bind_ok]; rfl
       · simp [flattenParts, hnil, hinv]
     | succ n ih =>
       intro p hlen acc s hinv
@@ -544,11 +656,22 @@ theorem update_msg_parts_spec (p : Slice (Slice (Slice Std.U8))) :
       obtain ⟨s1, hs1, hs1_inv⟩ := update_msg_group_spec first hinv
       obtain ⟨s2, hs2, hs2_inv⟩ := ih restSlice hrest_len hs1_inv
       refine ⟨s2, ?_, ?_⟩
-      · rw [slh_dsa.hashes.shake.update_msg_parts.eq_1]
-        have hsf : core.slice.Slice.split_first p = ok (some (first, restSlice)) :=
-          split_first_cons p first rest hcons (by have := p.property; rw [hcons] at this; simp at this; omega)
-        rw [hsf, bind_ok]; change (do let hasher1 ← slh_dsa.hashes.shake.update_msg_group s first; slh_dsa.hashes.shake.update_msg_parts hasher1 restSlice) = ok s2
-        rw [hs1, bind_ok, hs2]
+      · rw [slh_dsa.hashes.shake.h_msg_absorb_msg.eq_1]
+        have hie : core.slice.Slice.is_empty p = ok false := by
+          unfold core.slice.Slice.is_empty; simp [Slice.length, hcons]
+        rw [hie, bind_ok, if_neg (by decide)]
+        have hidx : Slice.index_usize p 0#usize = ok first := by
+          obtain ⟨u, hu, heq⟩ := of_wp (e := Slice.index_usize p 0#usize)
+            (P := fun u => u = first) (by step; simp [Slice.from_val, hcons] at *; assumption)
+          rw [hu, heq]
+        rw [hidx, bind_ok, hs1, bind_ok]
+        have hrf : Aeneas.Std.Mono.slice_index_range_from p { start := 1#usize } = ok restSlice := by
+          obtain ⟨u, hu, huv⟩ := of_wp (e := Aeneas.Std.Mono.slice_index_range_from p { start := 1#usize })
+            (P := fun u => u.val = rest)
+            (by unfold Aeneas.Std.Mono.slice_index_range_from; step as ⟨u, hu⟩
+                simp [hcons, Slice.from_val] at hu ⊢; exact hu)
+          rw [hu]; congr 1; apply slice_ext_val; simp [Slice.from_val, huv, restSlice]
+        rw [hrf, bind_ok, hs2]
       · have hfp : flattenParts p = flattenGroup first ++ flattenParts restSlice := by
           unfold flattenParts; simp only [hcons, List.foldl_cons, ByteArray.empty_append, restSlice, Slice.from_val]
           exact foldl_ba_append flattenGroup rest (flattenGroup first)
@@ -577,7 +700,8 @@ theorem h_msg_refines_vcvio
       Aeneas.Std.Mono.ha_as_slice Aeneas.Std.Mono.ha_as_mut_slice Array.to_slice_mut
       slh_dsa.verifying_key.PkSeed.Insts.CoreConvertAsRefSliceU8.as_ref
       ArrayU816.Insts.CoreConvertAsRefSliceU8.as_ref
-    rw [hh0, bind_ok, bind_ok, hh1, bind_ok, bind_ok, hh2, bind_ok, bind_ok, hh3, bind_ok,
+      digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [hh0, bind_ok, bind_ok, bind_ok, hh1, bind_ok, bind_ok, bind_ok, hh2, bind_ok, bind_ok, hh3, bind_ok,
       hh4, bind_ok, hout_def, bind_ok, bind_ok_pair, hs4, bind_ok]
   · have hfrom : (out0.from_slice s4).val = s4.val := by
       unfold Array.from_slice
@@ -628,10 +752,15 @@ theorem f_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
     have hdiv : (16#usize / 8#usize : Result Usize) = ok 2#usize := by
       obtain ⟨u, hu, huv⟩ := of_wp (e := 16#usize / 8#usize) (P := fun u => u.val = 2) (by step; omega)
       rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-    rw [h16, hdiv, bind_ok, ha_default_u8_16, bind_ok, hh0, bind_ok]
-    rw [store_pk_seed_bind pk_seed ht hinv, hh1, bind_ok]
+    have ha_def : (Aeneas.Std.Mono.ha_default : Result (Array Std.U8 16#usize)) =
+        ok (Array.repeat 16#usize 0#u8) := by
+      simp only [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+    simp only [h16, hdiv, hh0, ha_def, bind_ok]
+    rw [store_pk_seed_bind pk_seed ht hinv]
+    unfold digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [bind_ok, hh1, bind_ok]
     unfold slh_dsa.address.ForsTree.Insts.CoreConvertAsRefSliceU8.as_ref
-    rw [hadrsS, bind_ok, hh2, bind_ok]
+    rw [hadrsS, bind_ok, bind_ok, hh2, bind_ok]
     unfold ArraySharedSliceU81.Insts.CoreIterTraitsCollectIntoIterator.into_iter
     rw [bind_ok]
     have hloop : slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_loop
@@ -644,6 +773,71 @@ theorem f_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
         rw [bind_ok_pair]; dsimp only; rw [hh3, bind_ok]
       · apply loop_step_done; dsimp only
         unfold slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_loop.body
+          core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next
+        rw [bind_ok_pair]
+    simp only [Array.make, Array.from_val]
+    rw [hloop, bind_ok]
+    unfold Aeneas.Std.Mono.ha_as_mut_slice Array.to_slice_mut
+    rw [bind_ok_pair, hs6, bind_ok]
+  · have hfrom : (out0.from_slice s6).val = s6.val := by
+      unfold Array.from_slice
+      rw [dite_eq_left (by simpa [out0, Array.to_slice, Slice.from_val] using hs6_len)]
+      simp [Array.from_val]
+    have hba : listU8ToByteArray (out0.from_slice s6).val =
+        VCVio.Algorithms.Keccak.shake256
+          (bytesToByteArray (arrayToBytes pk_seed) ++ shakeAddress vAdrs ++ bytesToByteArray (arrayToBytes m)) 16 := by
+      rw [hfrom, hs6_eq]
+      have hlen16 : (Array.to_slice out0).val.length = 16 := by simp [out0, Array.to_slice, Slice.from_val]
+      rw [hlen16, ByteArray.empty_append, hadrs_ba]
+      simp only [Array.to_slice, Slice.from_val, listU8ToByteArray_eq_bytesToByteArray]
+    exact arrayToBytes_eq_byteArrayPrefixOrZero (out0.from_slice s6) _ hba
+
+theorem f_1_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.shake.Shake)
+    (hinv : ShakeSuiteInv pk_seed ht) (adrs : slh_dsa.address.WotsHash)
+    (m : Array Std.U8 16#usize) (vAdrs : Adrs)
+    (hadrs : ∀ s, zerocopy.IntoBytes.as_bytes_4.default adrs = ok s → listU8ToByteArray s.val = shakeAddress vAdrs) :
+    ∃ out : Array Std.U8 16#usize,
+      slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.f_1 ht adrs m = ok out ∧
+      arrayToBytes out = shakeF (arrayToBytes pk_seed) vAdrs (arrayToBytes m) := by
+  obtain ⟨adrsS, hadrsS⟩ : ∃ s, zerocopy.IntoBytes.as_bytes_4.default adrs = ok s := ⟨_, rfl⟩
+  have hadrs_ba := hadrs adrsS hadrsS
+  obtain ⟨h0, hh0, hh0_inv⟩ := shake256_default_spec
+  obtain ⟨h1, hh1, hh1_inv⟩ := shake256_update_spec hh0_inv (Array.to_slice pk_seed)
+  obtain ⟨h2, hh2, hh2_inv⟩ := shake256_update_spec hh1_inv adrsS
+  obtain ⟨h3, hh3, hh3_inv⟩ := shake256_update_spec hh2_inv (Array.to_slice m)
+  let out0 : Array Std.U8 16#usize := Array.repeat 16#usize 0#u8
+  obtain ⟨s6, hs6, hs6_len, hs6_eq⟩ := shake256_finalize_xof_into_spec hh3_inv (Array.to_slice out0)
+  refine ⟨out0.from_slice s6, ?_, ?_⟩
+  · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.f_1
+      Aeneas.Std.Mono.ha_as_slice
+      slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_3
+    rw [bind_ok]
+    have h16 : typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE = 16#usize := by
+      unfold typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
+    have hdiv : (16#usize / 8#usize : Result Usize) = ok 2#usize := by
+      obtain ⟨u, hu, huv⟩ := of_wp (e := 16#usize / 8#usize) (P := fun u => u.val = 2) (by step; omega)
+      rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
+    have ha_def : (Aeneas.Std.Mono.ha_default : Result (Array Std.U8 16#usize)) =
+        ok (Array.repeat 16#usize 0#u8) := by
+      simp only [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+    simp only [h16, hdiv, hh0, ha_def, bind_ok]
+    rw [store_pk_seed_bind pk_seed ht hinv]
+    unfold digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [bind_ok, hh1, bind_ok]
+    unfold slh_dsa.address.WotsHash.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [hadrsS, bind_ok, bind_ok, hh2, bind_ok]
+    unfold ArraySharedSliceU81.Insts.CoreIterTraitsCollectIntoIterator.into_iter
+    rw [bind_ok]
+    have hloop : slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_3_loop
+        { rem := [Array.to_slice m] } h2 = ok h3 := by
+      unfold slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_3_loop
+      apply loop_step_cont (a' := ({ rem := [] }, h3))
+      · dsimp only
+        unfold slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_3_loop.body
+          core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next
+        rw [bind_ok_pair]; dsimp only; rw [hh3, bind_ok]
+      · apply loop_step_done; dsimp only
+        unfold slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_3_loop.body
           core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next
         rw [bind_ok_pair]
     simp only [Array.make, Array.from_val]
@@ -689,10 +883,15 @@ theorem h_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
     have hdiv : (16#usize / 8#usize : Result Usize) = ok 2#usize := by
       obtain ⟨u, hu, huv⟩ := of_wp (e := 16#usize / 8#usize) (P := fun u => u.val = 2) (by step; omega)
       rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-    rw [h16, hdiv, bind_ok, ha_default_u8_16, bind_ok, hh0, bind_ok]
-    rw [store_pk_seed_bind pk_seed ht hinv, hh1, bind_ok]
+    have ha_def : (Aeneas.Std.Mono.ha_default : Result (Array Std.U8 16#usize)) =
+        ok (Array.repeat 16#usize 0#u8) := by
+      simp only [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+    simp only [h16, hdiv, hh0, ha_def, bind_ok]
+    rw [store_pk_seed_bind pk_seed ht hinv]
+    unfold digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [bind_ok, hh1, bind_ok]
     unfold slh_dsa.address.ForsTree.Insts.CoreConvertAsRefSliceU8.as_ref
-    rw [hadrsS, bind_ok, hh2, bind_ok]
+    rw [hadrsS, bind_ok, bind_ok, hh2, bind_ok]
     unfold ArraySharedSliceU82.Insts.CoreIterTraitsCollectIntoIterator.into_iter
     rw [bind_ok]
     have hloop : slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_1_loop
@@ -756,10 +955,15 @@ theorem h_1_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes
     have hdiv : (16#usize / 8#usize : Result Usize) = ok 2#usize := by
       obtain ⟨u, hu, huv⟩ := of_wp (e := 16#usize / 8#usize) (P := fun u => u.val = 2) (by step; omega)
       rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-    rw [h16, hdiv, bind_ok, ha_default_u8_16, bind_ok, hh0, bind_ok]
-    rw [store_pk_seed_bind pk_seed ht hinv, hh1, bind_ok]
+    have ha_def : (Aeneas.Std.Mono.ha_default : Result (Array Std.U8 16#usize)) =
+        ok (Array.repeat 16#usize 0#u8) := by
+      simp only [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+    simp only [h16, hdiv, hh0, ha_def, bind_ok]
+    rw [store_pk_seed_bind pk_seed ht hinv]
+    unfold digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [bind_ok, hh1, bind_ok]
     unfold slh_dsa.address.HashTree.Insts.CoreConvertAsRefSliceU8.as_ref
-    rw [hadrsS, bind_ok, hh2, bind_ok]
+    rw [hadrsS, bind_ok, bind_ok, hh2, bind_ok]
     unfold ArraySharedSliceU82.Insts.CoreIterTraitsCollectIntoIterator.into_iter
     rw [bind_ok]
     have hloop : slh_dsa.hashes.shake.ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.direct_2_loop
@@ -811,7 +1015,7 @@ theorem t_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
   obtain ⟨h2, hh2, hh2_inv⟩ := shake256_update_spec hh1_inv adrsS
   have htloop : ∀ (rem : Nat) (i0 : Usize) (acc : ByteArray) (hs : _root_.slh_dsa_extract_harness.shake.Shake),
       i0.val + rem = 14 → Shake256AbsorbingInv acc hs →
-      ∃ hs', slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop { start := i0, «end» := 14#usize } m hs = ok hs' ∧
+      ∃ hs', slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop m hs i0 = ok hs' ∧
         Shake256AbsorbingInv (acc ++ concatBytes ((m.val.drop i0.val).map arrayToBytes)) hs' := by
     intro rem; induction rem with
     | zero =>
@@ -820,7 +1024,9 @@ theorem t_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
       · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop
         apply loop_step_done; dsimp only
         unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop.body
-        rw [range_next_usize_ge i0 14#usize (by show 14 ≤ i0.val; omega), bind_ok_pair]
+          Aeneas.Std.Mono.ha_as_slice
+        rw [bind_ok]; dsimp only
+        rw [if_neg (by show ¬(i0.val < (Slice.len (Array.to_slice m)).val); simp [Slice.len_val, Array.to_slice, Slice.from_val, m.property]; omega)]
       · have hdrop : m.val.drop i0.val = [] := List.drop_eq_nil_iff.mpr (by rw [m.property]; show 14 ≤ i0.val; omega)
         simp [hdrop, concatBytes, hinv']
     | succ rem ih =>
@@ -835,14 +1041,19 @@ theorem t_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
         unfold Aeneas.Std.Mono.ha_index_usize
         obtain ⟨u, hu, heq⟩ := of_wp (e := Array.index_usize m i0) (P := fun u => u = elem) (by step; assumption)
         rw [hu, heq]
+      have hadd : (i0 + 1#usize : Result Usize) = ok i1 := by
+        obtain ⟨u, hu, huv⟩ := of_wp (e := i0 + 1#usize) (P := fun u => u.val = i0.val + 1) (by step; omega)
+        rw [hu]; congr 1; exact UScalar.eq_of_val_eq (by omega)
       obtain ⟨hs1, hhs1, hhs1_inv⟩ := shake256_update_spec hinv' (Array.to_slice elem)
       obtain ⟨hs', hhs', hhs'_inv⟩ := ih i1 _ hs1 (by omega) hhs1_inv
       refine ⟨hs', ?_, ?_⟩
       · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop
-        apply loop_step_cont (a' := ({ start := i1, «end» := 14#usize }, hs1))
+        apply loop_step_cont (a' := (hs1, i1))
         · dsimp only; unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop.body
-          rw [range_next_usize_lt i0 14#usize (by show i0.val < 14; omega), bind_ok_pair]; dsimp only
-          rw [hidx, bind_ok]; unfold Aeneas.Std.Mono.ha_as_slice; rw [bind_ok, hhs1, bind_ok]
+            Aeneas.Std.Mono.ha_as_slice
+          rw [bind_ok]; dsimp only
+          rw [if_pos (by show i0.val < (Slice.len (Array.to_slice m)).val; simp [Slice.len_val, Array.to_slice, Slice.from_val, m.property]; omega)]
+          rw [hidx, bind_ok, bind_ok, hhs1, bind_ok, hadd, bind_ok]
         · exact hhs'
       · have hdrop : m.val.drop i0.val = elem :: m.val.drop i1.val := by
           rw [hi1_val]; exact List.drop_eq_getElem_cons (by rw [m.property]; exact hilt)
@@ -860,17 +1071,18 @@ theorem t_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes.s
   · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t
     have h16 : typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE = 16#usize := by
       unfold typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
-    have h14 : typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE = 14#usize := by
-      unfold typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
     have hdiv : (16#usize / 8#usize : Result Usize) = ok 2#usize := by
       obtain ⟨u, hu, huv⟩ := of_wp (e := 16#usize / 8#usize) (P := fun u => u.val = 2) (by step; omega)
       rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-    rw [h16, hdiv, bind_ok, hh0, bind_ok]
-    rw [store_pk_seed_bind pk_seed ht hinv, hh1, bind_ok]
+    have ha_def : (Aeneas.Std.Mono.ha_default : Result (Array Std.U8 16#usize)) =
+        ok (Array.repeat 16#usize 0#u8) := by
+      simp only [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+    simp only [h16, hdiv, hh0, ha_def, bind_ok]
+    rw [store_pk_seed_bind pk_seed ht hinv]
+    unfold digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [bind_ok, hh1, bind_ok]
     unfold slh_dsa.address.ForsRoots.Insts.CoreConvertAsRefSliceU8.as_ref
-    rw [hadrsS, bind_ok, hh2, bind_ok, h14]
-    unfold Aeneas.Std.Mono.range_into_iter
-    rw [bind_ok, hh3, bind_ok, ha_default_u8_16, bind_ok]
+    rw [hadrsS, bind_ok, bind_ok, hh2, bind_ok, hh3, bind_ok]
     unfold Aeneas.Std.Mono.ha_as_mut_slice Array.to_slice_mut
     rw [bind_ok_pair, hs6, bind_ok]
   · have hfrom : (out0.from_slice s6).val = s6.val := by
@@ -902,7 +1114,7 @@ theorem t_1_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes
   obtain ⟨h2, hh2, hh2_inv⟩ := shake256_update_spec hh1_inv adrsS
   have htloop : ∀ (rem : Nat) (i0 : Usize) (acc : ByteArray) (hs : _root_.slh_dsa_extract_harness.shake.Shake),
       i0.val + rem = 35 → Shake256AbsorbingInv acc hs →
-      ∃ hs', slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop_1 { start := i0, «end» := 35#usize } m hs = ok hs' ∧
+      ∃ hs', slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop_1 m hs i0 = ok hs' ∧
         Shake256AbsorbingInv (acc ++ concatBytes ((m.val.drop i0.val).map arrayToBytes)) hs' := by
     intro rem; induction rem with
     | zero =>
@@ -911,7 +1123,9 @@ theorem t_1_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes
       · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop_1
         apply loop_step_done; dsimp only
         unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop.body_1
-        rw [range_next_usize_ge i0 35#usize (by show 35 ≤ i0.val; omega), bind_ok_pair]
+          Aeneas.Std.Mono.ha_as_slice
+        rw [bind_ok]; dsimp only
+        rw [if_neg (by show ¬(i0.val < (Slice.len (Array.to_slice m)).val); simp [Slice.len_val, Array.to_slice, Slice.from_val, m.property]; omega)]
       · have hdrop : m.val.drop i0.val = [] := List.drop_eq_nil_iff.mpr (by rw [m.property]; show 35 ≤ i0.val; omega)
         simp [hdrop, concatBytes, hinv']
     | succ rem ih =>
@@ -926,14 +1140,19 @@ theorem t_1_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes
         unfold Aeneas.Std.Mono.ha_index_usize
         obtain ⟨u, hu, heq⟩ := of_wp (e := Array.index_usize m i0) (P := fun u => u = elem) (by step; assumption)
         rw [hu, heq]
+      have hadd : (i0 + 1#usize : Result Usize) = ok i1 := by
+        obtain ⟨u, hu, huv⟩ := of_wp (e := i0 + 1#usize) (P := fun u => u.val = i0.val + 1) (by step; omega)
+        rw [hu]; congr 1; exact UScalar.eq_of_val_eq (by omega)
       obtain ⟨hs1, hhs1, hhs1_inv⟩ := shake256_update_spec hinv' (Array.to_slice elem)
       obtain ⟨hs', hhs', hhs'_inv⟩ := ih i1 _ hs1 (by omega) hhs1_inv
       refine ⟨hs', ?_, ?_⟩
       · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop_1
-        apply loop_step_cont (a' := ({ start := i1, «end» := 35#usize }, hs1))
+        apply loop_step_cont (a' := (hs1, i1))
         · dsimp only; unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_loop.body_1
-          rw [range_next_usize_lt i0 35#usize (by show i0.val < 35; omega), bind_ok_pair]; dsimp only
-          rw [hidx, bind_ok]; unfold Aeneas.Std.Mono.ha_as_slice; rw [bind_ok, hhs1, bind_ok]
+            Aeneas.Std.Mono.ha_as_slice
+          rw [bind_ok]; dsimp only
+          rw [if_pos (by show i0.val < (Slice.len (Array.to_slice m)).val; simp [Slice.len_val, Array.to_slice, Slice.from_val, m.property]; omega)]
+          rw [hidx, bind_ok, bind_ok, hhs1, bind_ok, hadd, bind_ok]
         · exact hhs'
       · have hdrop : m.val.drop i0.val = elem :: m.val.drop i1.val := by
           rw [hi1_val]; exact List.drop_eq_getElem_cons (by rw [m.property]; exact hilt)
@@ -951,17 +1170,18 @@ theorem t_1_refines_vcvio (pk_seed : Array Std.U8 16#usize) (ht : slh_dsa.hashes
   · unfold slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.t_1
     have h16 : typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE = 16#usize := by
       unfold typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
-    have h35 : typenum.uint.UInt_23.Insts.TypenumMarker_traitsUnsigned.USIZE = 35#usize := by
-      unfold typenum.uint.UInt_23.Insts.TypenumMarker_traitsUnsigned.USIZE; rfl
     have hdiv : (16#usize / 8#usize : Result Usize) = ok 2#usize := by
       obtain ⟨u, hu, huv⟩ := of_wp (e := 16#usize / 8#usize) (P := fun u => u.val = 2) (by step; omega)
       rw [hu]; congr 1; exact UScalar.eq_of_val_eq huv
-    rw [h16, hdiv, bind_ok, hh0, bind_ok]
-    rw [store_pk_seed_bind pk_seed ht hinv, hh1, bind_ok]
+    have ha_def : (Aeneas.Std.Mono.ha_default : Result (Array Std.U8 16#usize)) =
+        ok (Array.repeat 16#usize 0#u8) := by
+      simp only [Aeneas.Std.Mono.ha_default, Aeneas.Std.Mono.MonoDefault.default, bind_ok]
+    simp only [h16, hdiv, hh0, ha_def, bind_ok]
+    rw [store_pk_seed_bind pk_seed ht hinv]
+    unfold digest.Update.chain.default SharedSliceU8.Insts.CoreConvertAsRefSliceU8.as_ref
+    rw [bind_ok, hh1, bind_ok]
     unfold slh_dsa.address.WotsPk.Insts.CoreConvertAsRefSliceU8.as_ref
-    rw [hadrsS, bind_ok, hh2, bind_ok, h35]
-    unfold Aeneas.Std.Mono.range_into_iter
-    rw [bind_ok, hh3, bind_ok, ha_default_u8_16, bind_ok]
+    rw [hadrsS, bind_ok, bind_ok, hh2, bind_ok, hh3, bind_ok]
     unfold Aeneas.Std.Mono.ha_as_mut_slice Array.to_slice_mut
     rw [bind_ok_pair, hs6, bind_ok]
   · have hfrom : (out0.from_slice s6).val = s6.val := by

@@ -777,10 +777,77 @@ private theorem rho_pi_spec (st : Array Std.U64 25#usize) (arr : Array Std.U64 5
 
 /-! ## Part 5: Chi (`loop0_loop3`) -/
 
+private theorem copy_row_loop_spec (st : Array Std.U64 25#usize) (arr : Array Std.U64 5#usize)
+    (y : Std.Usize) (hy : y.val + 5 ≤ 25) :
+    ∃ row : Array Std.U64 5#usize,
+      keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+        { start := 0#usize, «end» := 5#usize } st arr y = ok row ∧
+      ∀ x (hx : x < 5), row.val[x]'(by rw [row.property]; simp; omega) =
+        st.val[y.val + x]'(by rw [st.property]; simp; omega) := by
+  have hloop : ∀ (rem : ℕ) (start : Std.Usize), rem = 5 - start.val → start.val ≤ 5 →
+      ∀ (acc : Array Std.U64 5#usize),
+      (∀ k (hk : k < 5), k < start.val →
+        acc.val[k]'(by rw [acc.property]; simp; omega) =
+        st.val[y.val + k]'(by rw [st.property]; simp; omega)) →
+      ∃ out : Array Std.U64 5#usize,
+        keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+          { start := start, «end» := 5#usize } st acc y = ok out ∧
+        ∀ x (hx : x < 5), out.val[x]'(by rw [out.property]; simp; omega) =
+          st.val[y.val + x]'(by rw [st.property]; simp; omega) := by
+    intro rem
+    induction rem with
+    | zero =>
+      intro start hrem hle acc hacc
+      refine ⟨acc, ?_, ?_⟩
+      · unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+        apply loop_step_done
+        dsimp only; unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0.body
+        rw [range_next_ge start 5#usize (by simp; omega), bind_ok]; rfl
+      · intro x hx; exact hacc x hx (by omega)
+    | succ r ih =>
+      intro start hrem hle acc hacc
+      have hlt : start.val < 5 := by omega
+      obtain ⟨start1, hnext, hs1⟩ := range_next_lt start 5#usize (by simp; omega)
+      obtain ⟨i1, ha1, hi1⟩ := usize_add_ok y start (by have := y.hBounds; have := start.hBounds; scalar_tac)
+      have hi1' : i1.val = y.val + start.val := by simpa using hi1
+      have hidx : start.val < acc.val.length := by rw [acc.property]; simp; omega
+      have hidx2 : i1.val < st.val.length := by rw [st.property]; simp; omega
+      have hmut : Array.index_mut_usize acc start = ok (acc.val[start.val]'hidx, fun val => acc.set start val) := by
+        unfold Array.index_mut_usize Array.index_usize
+        simp [List.getElem?_eq_getElem hidx]
+      have hread : Array.index_usize st i1 = ok (st.val[i1.val]'hidx2) := by
+        unfold Array.index_usize
+        simp [List.getElem?_eq_getElem hidx2]
+      let acc1 := acc.set start (st.val[i1.val]'hidx2)
+      have hacc1 : ∀ k (hk : k < 5), k < start1.val →
+          acc1.val[k]'(by rw [(acc1 : Array Std.U64 5#usize).property]; simp; omega) =
+          st.val[y.val + k]'(by rw [st.property]; simp; omega) := by
+        intro k hk hks
+        rw [hs1] at hks
+        simp only [acc1, Array.set_val_eq]
+        by_cases heq : k = start.val
+        · subst heq; rw [List.getElem_set_self]; congr 1
+        · rw [List.getElem_set_ne (Ne.symm heq)]; exact hacc k hk (by omega)
+      obtain ⟨out, hout, hout_spec⟩ := ih start1 (by omega) (by omega) acc1 hacc1
+      refine ⟨out, ?_, hout_spec⟩
+      · unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+        apply loop_step_cont (a' := ({ start := start1, «end» := 5#usize }, acc1))
+        · dsimp only; unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0.body
+          apply bind_step hnext
+          change (do
+            let i1 ← y + start
+            let i2 ← Array.index_usize st i1
+            let (_, back) ← Array.index_mut_usize acc start
+            ok (cont (({ start := start1, «end» := 5#usize } : core.ops.range.Range Std.Usize), back i2))) = _
+          simp only [ha1, bind_tc_ok, hread, hmut]; rfl
+        · exact hout
+  obtain ⟨out, hout, hout_spec⟩ := hloop 5 0#usize (by decide) (by decide) arr (fun k hk hks => by simp at hks)
+  exact ⟨out, hout, hout_spec⟩
+
 private theorem chi_inner_spec (row : Array Std.U64 5#usize) (y : Std.Usize) (hy : y.val + 5 ≤ 25)
     (st : Array Std.U64 25#usize) :
     ∃ st1 : Array Std.U64 25#usize,
-      keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+      keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1
         { start := 0#usize, «end» := 5#usize } st row y = ok st1 ∧
       ∀ idx (hidx : idx < 25),
         st1.val[idx]'(by rw [st1.property]; simp; omega) =
@@ -793,7 +860,7 @@ private theorem chi_inner_spec (row : Array Std.U64 5#usize) (y : Std.Usize) (hy
   have hloop : ∀ (rem : ℕ) (start : Std.Usize), rem = 5 - start.val → start.val ≤ 5 →
       ∀ (acc : Array Std.U64 25#usize),
       ∃ out : Array Std.U64 25#usize,
-        keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+        keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1
           { start := start, «end» := 5#usize } acc row y = ok out ∧
         ∀ idx (hidx : idx < 25),
           out.val[idx]'(by rw [out.property]; simp; omega) =
@@ -808,9 +875,9 @@ private theorem chi_inner_spec (row : Array Std.U64 5#usize) (y : Std.Usize) (hy
     | zero =>
       intro start hrem hle acc
       refine ⟨acc, ?_, ?_⟩
-      · unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+      · unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1
         apply loop_step_done
-        dsimp only; unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0.body
+        dsimp only; unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1.body
         rw [range_next_ge start 5#usize (by simp; omega), bind_ok]; rfl
       · intro idx hidx; rw [dite_eq_right (by omega)]
     | succ r ih =>
@@ -835,9 +902,9 @@ private theorem chi_inner_spec (row : Array Std.U64 5#usize) (y : Std.Usize) (hy
       let acc1 := Std.Array.set acc i8 v
       obtain ⟨out, hloop', hout⟩ := ih start1 (by omega) (by omega) acc1
       refine ⟨out, ?_, ?_⟩
-      · unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+      · unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1
         apply loop_step_cont (a' := ({ start := start1, «end» := 5#usize }, acc1))
-        · dsimp only; unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0.body
+        · dsimp only; unfold keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1.body
           apply bind_step hnext
           change (do
             let i ← start + 1#usize
@@ -963,7 +1030,7 @@ private theorem chi_spec (st : Array Std.U64 25#usize) (arr : Array Std.U64 5#us
       obtain ⟨start1, hnext, hs1⟩ := range_next_lt start 5#usize (by simp; omega)
       obtain ⟨y, hy_eq, hy_val⟩ := usize_mul_ok 5#usize start (by have := start.hBounds; scalar_tac)
       have hy_val' : y.val = 5 * start.val := by simpa using hy_val
-      obtain ⟨s1, s2, row, hs1_ok, hs2_ok, hs3_ok, hfrom, hrow_spec⟩ := copy_row_5_ok acc curArr y (by omega)
+      obtain ⟨row, hrow_eq, hrow_spec⟩ := copy_row_loop_spec acc curArr y (by omega)
       obtain ⟨acc1, hinner, hacc1⟩ := chi_inner_spec row y (by omega) acc
       obtain ⟨out, hloop', hout⟩ := ih start1 (by omega) (by omega) acc1 row
       refine ⟨out, ?_, ?_⟩
@@ -973,17 +1040,12 @@ private theorem chi_spec (st : Array Std.U64 25#usize) (arr : Array Std.U64 5#us
           apply bind_step hnext
           change (do
             let y ← 5#usize * start
-            let (s, back) ← lift (Array.to_slice_mut curArr)
-            let s1 ← Aeneas.Std.Mono.array_index_range_from acc { start := y }
-            let s2 ← Aeneas.Std.Mono.slice_index_range_to s1 { «end» := 5#usize }
-            let s3 ← Aeneas.Std.Mono.slice_copy_from_slice s s2
-            let array1 := back s3
-            let state1 ← keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+            let array1 ← keccak.backends.soft.keccak_p_inline_loop0_loop3_loop0
+              { start := 0#usize, «end» := 5#usize } acc curArr y
+            let state1 ← keccak.backends.soft.keccak_p_inline_loop0_loop3_loop1
               { start := 0#usize, «end» := 5#usize } acc array1 y
             ok (cont (({ start := start1, «end» := 5#usize } : core.ops.range.Range Std.Usize), state1, array1))) = _
-          rw [hy_eq, bind_tc_ok]
-          unfold Array.to_slice_mut
-          simp only [lift, bind_tc_ok, hs1_ok, hs2_ok, hs3_ok, hfrom, hinner]
+          rw [hy_eq, bind_tc_ok, hrow_eq, bind_tc_ok, hinner, bind_tc_ok]
         · exact hloop'
       · intro idx hidx
         rw [hout idx hidx]
@@ -1991,9 +2053,9 @@ private theorem with_f1600_1_eq (k : keccak.Keccak) (st : Array Std.U64 25#usize
     apply bind_step (rfl : ok keccak.backends.soft.keccak_p = ok _)
     apply bind_step (by apply bind_step h0; rfl)
     rfl
-  have h2 : keccak.Keccak.with_backend_2 k (st, sc, buf) =
+  have h2 : keccak.Keccak.with_backend_1 k (st, sc, buf) =
       ok ((st1, sc, buf), (st, sc1, buf), (st, sc, out)) := by
-    unfold keccak.Keccak.with_backend_2; apply bind_step h1; rfl
+    unfold keccak.Keccak.with_backend_1; apply bind_step h1; rfl
   have h3 : keccak.Keccak.with_p1600_1 k (st, sc, buf) =
       ok ((st1, sc, buf), (st, sc1, buf), (st, sc, out)) := by
     unfold keccak.Keccak.with_p1600_1; apply bind_step h2; rfl

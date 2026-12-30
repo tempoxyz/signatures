@@ -925,14 +925,17 @@ private theorem fors_sig_try_from_len2912 (sl : Slice Std.U8) (hlen : sl.val.len
         have hmut : Aeneas.Std.Mono.ha_index_mut_usize acc lo = ok (acc.val[lo.val]'hidx, fun val => acc.set lo val) := by
           unfold Aeneas.Std.Mono.ha_index_mut_usize Array.index_mut_usize Array.index_usize
           simp [List.getElem?_eq_getElem hidx]
-        have hbranch : core.result.Result.Insts.CoreOpsTry.branch (core.result.Result.Ok v : core.result.Result slh_dsa.fors.ForsMTSig Unit) =
-            ok (core.ops.control_flow.ControlFlow.Continue v) := rfl
         refine ⟨lo', v, hlo', ?_, ?_⟩
         · rw [hv_bytes, hsub_val, h208]
           have hd : i4.val - i2.val = 208 := by omega
           rw [hd, hi2]
-        · unfold slh_dsa.fors.ForsSignature.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
-          simp [hnext, bind_ok, fors_mt_size_eq, hm1, ha2, hm2, hsub, hv_ok, hbranch, hmut])
+        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := usize_add_ok i2 208#usize (by scalar_tac)
+          rw [h208] at hi2_1
+          have hi2_1_eq : i2_1 = i4 :=
+            UScalar.eq_of_val_eq (by rw [hi2_1, hi4, hi3, hi2]; ring)
+          subst hi2_1_eq
+          unfold slh_dsa.fors.ForsSignature.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
+          simp [hnext, bind_ok, fors_mt_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
       (by change 14 * 208 = _; omega) 0#usize (by decide) sig0 (fun j hj => by simp at hj)
   refine ⟨f, ?_, hf_val⟩
   have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 14#usize } : core.ops.range.Range Std.Usize) =
@@ -1035,14 +1038,17 @@ private theorem ht_sig_try_from_len4928 (sl : Slice Std.U8) (hlen : sl.val.lengt
         have hmut : Aeneas.Std.Mono.ha_index_mut_usize acc lo = ok (acc.val[lo.val]'hidx, fun val => acc.set lo val) := by
           unfold Aeneas.Std.Mono.ha_index_mut_usize Array.index_mut_usize Array.index_usize
           simp [List.getElem?_eq_getElem hidx]
-        have hbranch : core.result.Result.Insts.CoreOpsTry.branch (core.result.Result.Ok v : core.result.Result slh_dsa.xmss.XmssSig Unit) =
-            ok (core.ops.control_flow.ControlFlow.Continue v) := rfl
         refine ⟨lo', v, hlo', ?_, ?_⟩
         · rw [hv_bytes, hsub_val, h704]
           have hd : i4.val - i2.val = 704 := by omega
           rw [hd, hi2]
-        · unfold slh_dsa.hypertree.HypertreeSig.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
-          simp [hnext, bind_ok, xmss_sig_size_eq, hm1, ha2, hm2, hsub, hv_ok, hbranch, hmut])
+        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := usize_add_ok i2 704#usize (by scalar_tac)
+          rw [h704] at hi2_1
+          have hi2_1_eq : i2_1 = i4 :=
+            UScalar.eq_of_val_eq (by rw [hi2_1, hi4, hi3, hi2]; ring)
+          subst hi2_1_eq
+          unfold slh_dsa.hypertree.HypertreeSig.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
+          simp [hnext, bind_ok, xmss_sig_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
       (by change 7 * 704 = _; omega) 0#usize (by decide) sig0 (fun j hj => by simp at hj)
   refine ⟨ht, ?_, hht_val⟩
   have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 7#usize } : core.ops.range.Range Std.Usize) =

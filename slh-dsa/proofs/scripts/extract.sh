@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 (
   cd "$HARNESS_DIR"
-  RUSTFLAGS='--cfg keccak_backend="soft"' "$CHARON" cargo \
+  RUSTFLAGS='--cfg keccak_backend="soft" --cfg aeneas' "$CHARON" cargo \
     --monomorphize \
     --start-from-pub \
     --lift-associated-types '*' \
@@ -62,6 +62,10 @@ for p in sys.argv[2:]:
     s = re.sub(r"Source: '[^']*?/git/checkouts/[^/]+/[^/]+/", "Source: '<cargo-git>/", s)
     open(p, "w", encoding="utf-8").write(s)
 PY
+
+# Aeneas emits Result.unwrap without the required explicit core.fmt.Debug argument;
+# supply Unit.Insts.CoreFmtDebug (defined in FunsExternal.lean) for every call site.
+sed -i 's/core\.result\.Result\.unwrap \([a-z][a-z_0-9]*\)$/core.result.Result.unwrap Unit.Insts.CoreFmtDebug \1/' "$TMP_DIR/out/Funs.lean"
 
 if [ "${1:-}" = "--check" ]; then
   diff -u "$OUT_DIR/Types.lean" "$TMP_DIR/out/Types.lean"

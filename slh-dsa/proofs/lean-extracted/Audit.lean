@@ -58,8 +58,6 @@ import SlhDsaExtracted.StackEquiv
 #print axioms SlhDsaExtracted.UtilSpec.base_2b_refines_vcvio
 #print axioms SlhDsaExtracted.UtilSpec.base_2b_1_refines_vcvio
 #print axioms SlhDsaExtracted.UtilSpec.base_2b_2_refines_vcvio
-#print axioms SlhDsaExtracted.ChainsSpec.f_many_refines_vcvio
-#print axioms SlhDsaExtracted.ChainsSpec.h_many_refines_vcvio
 #print axioms SlhDsaExtracted.ChainsSpec.f_chains_refines_vcvio
 #print axioms SlhDsaExtracted.ForsWotsSpec.fors_pk_from_sig_refines_vcvio
 #print axioms SlhDsaExtracted.ForsWotsSpec.wots_pk_from_sig_refines_vcvio

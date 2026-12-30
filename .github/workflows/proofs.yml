@@ -64,10 +64,16 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
+      - name: Cache Charon + patched Aeneas binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/charon-aeneas
+          key: charon-aeneas-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
       - name: Setup pinned Lean proof dependencies
         run: |
           sh ml-dsa/proofs/scripts/setup-vcvio.sh
           sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+          python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs
           sh ml-dsa/proofs/scripts/setup-janus.sh
           sh ml-dsa/proofs/scripts/setup-sail-x86.sh
           cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
@@ -100,10 +106,16 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
+      - name: Cache Charon + patched Aeneas binaries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/charon-aeneas
+          key: charon-aeneas-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
       - name: Setup pinned SLH-DSA Lean proof dependencies
         run: |
           sh slh-dsa/proofs/scripts/setup-vcvio.sh
           sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+          python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs
       - name: Audit SLH-DSA Lean sources for forbidden tokens
         run: |
           bash slh-dsa/proofs/scripts/kernel-bypass-ban.sh slh-dsa/proofs/lean slh-dsa/proofs/lean-extracted

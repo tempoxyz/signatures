@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reproducible Charon + Aeneas Lean 4 extraction for ml-dsa/proofs/extract-harness.
-# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0032.
+# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0035.
 # Usage:
 #   ./ml-dsa/proofs/scripts/extract.sh            # regenerate MlDsaExtracted/{Types,Funs}.lean
 #   ./ml-dsa/proofs/scripts/extract.sh --check    # regenerate into tmpdir and fail on diff
@@ -24,7 +24,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 (
   cd "$HARNESS_DIR"
-  RUSTFLAGS='--cfg keccak_backend="soft" --cfg aeneas' "$CHARON" cargo \
+  RUSTFLAGS='--cfg keccak_backend="soft" --cfg ml_dsa_backend="scalar" --cfg aeneas' "$CHARON" cargo \
     --monomorphize \
     --start-from-pub \
     --lift-associated-types '*' \
@@ -45,7 +45,14 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     --opaque ml_dsa::ntt::kernel::avx2_cpuid \
     --opaque ml_dsa::ntt::kernel::avx512_cpuid \
     --opaque ml_dsa::ntt::kernel::avx512 \
+    --opaque ml_dsa::ntt::kernel::avx2 \
     --opaque ml_dsa::sampling::avx2_cpuid \
+    --opaque ml_dsa::sampling::rejection::avx2 \
+    --opaque ml_dsa::sampling::parallel \
+    --opaque ml_dsa::ntt::avx512_ntt \
+    --opaque 'ml_dsa::verifying::_::raw_verify_mu::verify_rows_cached_avx512' \
+    --opaque 'ml_dsa::verifying::_::verify_encoded_with_context::verify_rows_cold_avx512' \
+    --opaque 'keccak::backends::soft::Backend::get_par_f1600_lanes' \
     --dest-file "$TMP_DIR/ml_dsa_extract_harness.llbc" \
     -- --lib
 )
