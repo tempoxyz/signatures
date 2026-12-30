@@ -1,9 +1,9 @@
 /-
 Binary-level correctness proofs of the three sibling live-linked RustCrypto `ml-dsa`
 AVX-512 ELF kernels under Janus Amd64 EVEX semantics:
-  1. `mldsa_reduce_avx512_correct`             (`0x201300`, 49B, 8 instructions)
-  2. `mldsa_canonical_centered_avx512_correct` (`0x201260`, 36B, 7 instructions, masked store)
-  3. `mldsa_inv_butterfly_avx512_correct`      (`0x201290`, 111B, 18 instructions)
+  1. `mldsa_reduce_avx512_correct`             (`0x204e40`, 49B, 8 instructions)
+  2. `mldsa_canonical_centered_avx512_correct` (`0x203f00`, 36B, 7 instructions, masked store)
+  3. `mldsa_inv_butterfly_avx512_correct`      (`0x203f30`, 111B, 18 instructions)
 -/
 import MldsaAvx512X86.Code
 import MldsaAvx512X86.Decodes
@@ -172,7 +172,7 @@ private theorem lane_muldq_ev (v1 zbar_v old : Nat) (b : Nat → BitVec 32) (zba
       hb (2 * k) (by omega), hz (2 * k) (by omega),
       truncInt64_mul_eq, Nat.mod_eq_of_lt (BitVec.isLt _)]
 
-/-! ## 1. `mldsa_reduce_avx512` (0x201300, 49B, 8 instructions) -/
+/-! ## 1. `mldsa_reduce_avx512` (0x204e40, 49B, 8 instructions) -/
 
 private theorem fetch_windowRed {off : Nat} (hoff : off < codeRedLen) :
     program.fetch (baseRed + off) = some (windowRed off) := by
@@ -182,12 +182,12 @@ private theorem fetch_windowRed {off : Nat} (hoff : off < codeRedLen) :
   have hlenNtt : codeNtt.length = 5 := by decide
   have hlenInvNtt : codeInvNtt.length = 3718 := codeInvNtt_length
   have hlenRed : codeRed.length = 49 := by decide
-  have h1 : ¬ (0x203e50 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203e50 + codeCan.length) := by omega
-  have h2 : ¬ (0x203e80 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203e80 + codeInv.length) := by omega
-  have h3 : ¬ (0x203ef0 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203ef0 + codeNtt.length) := by omega
-  have h4 : ¬ (0x203f00 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203f00 + codeInvNtt.length) := by omega
-  have hle : 0x204d90 ≤ 0x204d90 + off := Nat.le_add_right _ _
-  have hlt : 0x204d90 + off < 0x204d90 + codeRed.length := by omega
+  have h1 : ¬ (0x203f00 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203f00 + codeCan.length) := by omega
+  have h2 : ¬ (0x203f30 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203f30 + codeInv.length) := by omega
+  have h3 : ¬ (0x203fa0 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h4 : ¬ (0x203fb0 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have hle : 0x204e40 ≤ 0x204e40 + off := Nat.le_add_right _ _
+  have hlt : 0x204e40 + off < 0x204e40 + codeRed.length := by omega
   simp [h1, h2, h3, h4, hle, hlt]
 
 private theorem ripRed_toNat {off : Nat} (hoff : off ≤ codeRedLen) :
@@ -208,12 +208,12 @@ private theorem next_ripRed_eq (off len : Nat) (hoff : off + len ≤ codeRedLen)
 
 private theorem eaNat_red_half23 (s : State) :
     eaNat s (BitVec.ofNat 64 (baseRed + 16))
-      { base := none, index := none, scale := 0, disp := 18446744073709532136, rip := true, fs := false } = 0x200188 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709531960, rip := true, fs := false } = 0x200188 := by
   simp only [eaNat, ea, eaOff, baseRed, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem eaNat_red_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseRed + 33))
-      { base := none, index := none, scale := 0, disp := 18446744073709532171, rip := true, fs := false } = 0x2001bc := by
+      { base := none, index := none, scale := 0, disp := 18446744073709531995, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, baseRed, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem run_stepRed_zmm {n off len d : Nat} {s : State} {v : Nat}
@@ -234,7 +234,7 @@ private theorem run_stepRed_zmm {n off len d : Nat} {s : State} {v : Nat}
   · simpa [State.zmm, State.ymm] using zmm_setZ_self s d v
   · intro m hm; simpa [State.zmm, State.ymm] using zmm_setZ_ne s hm v
 
-/-- **Binary correctness of live-linked `mldsa_reduce_avx512` (49 bytes at `0x201300`).** -/
+/-- **Binary correctness of live-linked `mldsa_reduce_avx512` (49 bytes at `0x204e40`).** -/
 theorem mldsa_reduce_avx512_correct
     (s0 : State) (Pa SP : Nat) (a : Nat → BitVec 32)
     (hrip : s0.rip = BitVec.ofNat 64 baseRed)
@@ -272,7 +272,7 @@ theorem mldsa_reduce_avx512_correct
     rfl
   obtain ⟨s1, hrun1, hs1_rip, hs1_mem, hs1_regs, hs1_z0, _⟩ :=
     run_stepRed_zmm (n := 8) (off := 0) (len := 6) (by decide) (by decide) hrip0 hs0_step
-  -- Step 1: vpaddd 0x200158(%rip){1to16}, %zmm0, %zmm1
+  -- Step 1: vpaddd 0x200188(%rip){1to16}, %zmm0, %zmm1
   let v1 := ExecEVEX.evalOp (.pint (.add 32)) 32 512 (s1.zmm 1) (v0 % 2 ^ 512) (ExecEVEX.repl 32 512 0x00400000)
   have hs1_step : Janus.Amd64.step (windowRed 6) s1 =
       .ok { ExecEVEX.setZ s1 512 1 v1 with rip := BitVec.ofNat 64 (baseRed + 16) } := by
@@ -293,7 +293,7 @@ theorem mldsa_reduce_avx512_correct
       ExecEVEX.getZ, hs2_z1, ↓reduceIte, ExecEVEX.done, ExecEVEX.merge, v2]
   obtain ⟨s3, hrun3, hs3_rip, hs3_mem, hs3_regs, hs3_z1, hs3_other⟩ :=
     run_stepRed_zmm (n := 6) (off := 16) (len := 7) (by decide) (by decide) hs2_rip hs2_step
-  -- Step 3: vpmulld 0x20015c(%rip){1to16}, %zmm1, %zmm1
+  -- Step 3: vpmulld 0x2001bc(%rip){1to16}, %zmm1, %zmm1
   let v3 := ExecEVEX.evalOp (.pint (.mull 32)) 32 512 (v2 % 2 ^ 512) (v2 % 2 ^ 512) (ExecEVEX.repl 32 512 0xff801fff)
   have hs3_step : Janus.Amd64.step (windowRed 23) s3 =
       .ok { ExecEVEX.setZ s3 512 1 v3 with rip := BitVec.ofNat 64 (baseRed + 33) } := by
@@ -402,14 +402,14 @@ theorem mldsa_reduce_avx512_correct
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-/-! ## 2. `mldsa_canonical_centered_avx512` (0x201260, 36B, 7 instructions) -/
+/-! ## 2. `mldsa_canonical_centered_avx512` (0x203f00, 36B, 7 instructions) -/
 
 private theorem fetch_windowCan {off : Nat} (hoff : off < codeCanLen) :
     program.fetch (baseCan + off) = some (windowCan off) := by
   simp only [program, Program.fetch, Program.fetchIn, baseCan, codeCanLen, windowCan] at hoff ⊢
   have hlenCan : codeCan.length = 36 := by decide
-  have hle : 0x203e50 ≤ 0x203e50 + off := Nat.le_add_right _ _
-  have hlt : 0x203e50 + off < 0x203e50 + codeCan.length := by omega
+  have hle : 0x203f00 ≤ 0x203f00 + off := Nat.le_add_right _ _
+  have hlt : 0x203f00 + off < 0x203f00 + codeCan.length := by omega
   simp [hle, hlt]
 
 private theorem ripCan_toNat {off : Nat} (hoff : off ≤ codeCanLen) :
@@ -430,7 +430,7 @@ private theorem next_ripCan_eq (off len : Nat) (hoff : off + len ≤ codeCanLen)
 
 private theorem eaNat_can_posQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseCan + 26))
-      { base := none, index := none, scale := 0, disp := 18446744073709536102, rip := true, fs := false } = 0x2001d0 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709535926, rip := true, fs := false } = 0x2001d0 := by
   simp only [eaNat, ea, eaOff, baseCan, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem bit_maskN (n : Nat) (p : Nat → Bool) {j : Nat} (hj : j < n) :
@@ -534,7 +534,7 @@ private theorem accessible_sub (m : Memory) (Pa : Nat) (w : Bool) (h : m.accessi
         · exact Or.inl (Or.inr (by omega))
       · exact Or.inr (by omega)
 
-/-- **Binary correctness of live-linked `mldsa_canonical_centered_avx512` (36 bytes at `0x201260`).** -/
+/-- **Binary correctness of live-linked `mldsa_canonical_centered_avx512` (36 bytes at `0x203f00`).** -/
 theorem mldsa_canonical_centered_avx512_correct
     (s0 : State) (Pa SP : Nat) (a : Nat → BitVec 32)
     (hrip : s0.rip = BitVec.ofNat 64 baseCan)

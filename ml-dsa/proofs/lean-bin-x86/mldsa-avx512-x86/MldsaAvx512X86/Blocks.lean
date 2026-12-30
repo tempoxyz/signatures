@@ -78,9 +78,9 @@ theorem eaNat_reg_idx_sub (s : State) (next : W64) (rb ri P I d : Nat)
     omega
 
 theorem zmmHi32Mask_of_rodata {m : Memory} (hro : RodataLoaded m) :
-    ExecEVEX.repl 64 512 (m.readLE (roBase + 752) 8 % 2 ^ 64) % 2 ^ 512 =
+    ExecEVEX.repl 64 512 (m.readLE (roBase + 880) 8 % 2 ^ 64) % 2 ^ 512 =
       ExecEVEX.repl 64 512 0xFFFFFFFF00000000 := by
-  have hlt8 : m.readLE (roBase + 752) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
+  have hlt8 : m.readLE (roBase + 880) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
   rw [Nat.mod_eq_of_lt hlt8, hro.readLE8 (by decide), ro_hi32mask]
   have hlt512 : ExecEVEX.repl 64 512 0xFFFFFFFF00000000 < 2 ^ 512 := by
     dsimp only [ExecEVEX.repl]

@@ -1,7 +1,7 @@
 /-
 Binary-level functional correctness and coupled live `execTrace` constant-time non-interference
 proofs for live-linked `mldsa_transpose_8x8_avx512` (AVX-512F 8×8 `u64` lane-slice transpose
-from `ml-dsa/src/sampling/parallel.rs`, 274 bytes at `0x204e40`, 42 instructions).
+from `ml-dsa/src/sampling/parallel.rs`, 274 bytes at `0x204ef0`, 42 instructions).
 -/
 import MldsaAvx512X86.Code
 import MldsaAvx512X86.Decodes
@@ -588,7 +588,7 @@ theorem mldsa_transpose_8x8_avx512_exec
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- **Headline binary correctness theorem for live-linked `mldsa_transpose_8x8_avx512`
-    (274 bytes at `0x204e40`, 42 instructions):**
+    (274 bytes at `0x204ef0`, 42 instructions):**
     for any 8×8 matrix of `u64` words at `Pin`, running `program.run 43 s0` writes the exact
     transposed 8×8 matrix `transpose8x8Spec rows lane w = rows w lane` to `Pout`. -/
 theorem mldsa_transpose_8x8_avx512_correct

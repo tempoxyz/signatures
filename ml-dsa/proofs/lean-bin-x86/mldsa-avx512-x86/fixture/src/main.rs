@@ -81,6 +81,13 @@ pub unsafe extern "C" fn mldsa_ntt_avx512(in_ptr: *const i32, out_ptr: *mut i32)
     unsafe { ml_dsa::proof_harness::avx512_ntt(in_ptr, out_ptr) };
 }
 
+/// Live forward AVX-512F NTT without the final reduction.
+#[unsafe(no_mangle)]
+#[target_feature(enable = "avx512f")]
+pub unsafe extern "C" fn mldsa_ntt_unreduced_avx512(in_ptr: *const i32, out_ptr: *mut i32) {
+    unsafe { ml_dsa::proof_harness::avx512_ntt_raw_unreduced_ptr(in_ptr.cast(), out_ptr.cast()) };
+}
+
 /// Live full 8-layer 256-coefficient inverse AVX-512F NTT from `ml_dsa::proof_harness`.
 #[unsafe(no_mangle)]
 #[target_feature(enable = "avx512f")]
@@ -107,3 +114,5 @@ static KEEP_TRANS: unsafe extern "C" fn(*const u64, *mut u64) = mldsa_transpose_
 static KEEP_NTT: unsafe extern "C" fn(*const i32, *mut i32) = mldsa_ntt_avx512;
 #[used]
 static KEEP_NTT_INV: unsafe extern "C" fn(*const i32, *mut i32) = mldsa_ntt_inverse_avx512;
+#[used]
+static KEEP_NTT_UNREDUCED: unsafe extern "C" fn(*const i32, *mut i32) = mldsa_ntt_unreduced_avx512;

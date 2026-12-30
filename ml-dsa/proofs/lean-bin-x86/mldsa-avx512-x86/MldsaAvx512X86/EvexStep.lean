@@ -94,14 +94,14 @@ theorem fetch_windowTrans (off : Nat) (hoff : off < codeTransLen := by decide) :
   have hc4 : codeRed.length = 49 := by decide
   have hc5 : code.length = 111 := by decide
   have hc6 : codeTrans.length = 274 := codeTrans_length
-  have h0 : ¬ (0x203e50 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203e50 + codeCan.length) := by omega
-  have h1 : ¬ (0x203e80 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203e80 + codeInv.length) := by omega
-  have h2 : ¬ (0x203ef0 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203ef0 + codeNtt.length) := by omega
-  have h3 : ¬ (0x203f00 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203f00 + codeInvNtt.length) := by omega
-  have h4 : ¬ (0x204d90 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x204d90 + codeRed.length) := by omega
-  have h5 : ¬ (0x204dd0 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x204dd0 + code.length) := by omega
-  have hle : 0x204e40 ≤ 0x204e40 + off := Nat.le_add_right _ _
-  have hlt : 0x204e40 + off < 0x204e40 + codeTrans.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x204ef0 + off ∧ 0x204ef0 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x204ef0 + off ∧ 0x204ef0 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x204ef0 + off ∧ 0x204ef0 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h3 : ¬ (0x203fb0 ≤ 0x204ef0 + off ∧ 0x204ef0 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have h4 : ¬ (0x204e40 ≤ 0x204ef0 + off ∧ 0x204ef0 + off < 0x204e40 + codeRed.length) := by omega
+  have h5 : ¬ (0x204e80 ≤ 0x204ef0 + off ∧ 0x204ef0 + off < 0x204e80 + code.length) := by omega
+  have hle : 0x204ef0 ≤ 0x204ef0 + off := Nat.le_add_right _ _
+  have hlt : 0x204ef0 + off < 0x204ef0 + codeTrans.length := by omega
   simp [h0, h1, h2, h3, h4, h5, hle, hlt]
 
 theorem fetch_windowNtt (off : Nat) (hoff : off < codeNttLen := by decide) :
@@ -111,10 +111,10 @@ theorem fetch_windowNtt (off : Nat) (hoff : off < codeNttLen := by decide) :
   have hc0 : codeCan.length = 36 := by decide
   have hc1 : codeInv.length = 111 := by decide
   have hc2 : codeNtt.length = 5 := by decide
-  have h0 : ¬ (0x203e50 ≤ 0x203ef0 + off ∧ 0x203ef0 + off < 0x203e50 + codeCan.length) := by omega
-  have h1 : ¬ (0x203e80 ≤ 0x203ef0 + off ∧ 0x203ef0 + off < 0x203e80 + codeInv.length) := by omega
-  have hle : 0x203ef0 ≤ 0x203ef0 + off := Nat.le_add_right _ _
-  have hlt : 0x203ef0 + off < 0x203ef0 + codeNtt.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x203fa0 + off ∧ 0x203fa0 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x203fa0 + off ∧ 0x203fa0 + off < 0x203f30 + codeInv.length) := by omega
+  have hle : 0x203fa0 ≤ 0x203fa0 + off := Nat.le_add_right _ _
+  have hlt : 0x203fa0 + off < 0x203fa0 + codeNtt.length := by omega
   simp [h0, h1, hle, hlt]
 
 theorem fetch_windowNttPtr (off : Nat) (hoff : off < codeNttPtrLen := by decide) :
@@ -129,16 +129,68 @@ theorem fetch_windowNttPtr (off : Nat) (hoff : off < codeNttPtrLen := by decide)
   have hc5 : code.length = 111 := by decide
   have hc6 : codeTrans.length = 274 := codeTrans_length
   have hc7 : codeNttPtr.length = 1838 := codeNttPtr_length
-  have h0 : ¬ (0x203e50 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203e50 + codeCan.length) := by omega
-  have h1 : ¬ (0x203e80 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203e80 + codeInv.length) := by omega
-  have h2 : ¬ (0x203ef0 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203ef0 + codeNtt.length) := by omega
-  have h3 : ¬ (0x203f00 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x203f00 + codeInvNtt.length) := by omega
-  have h4 : ¬ (0x204d90 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x204d90 + codeRed.length) := by omega
-  have h5 : ¬ (0x204dd0 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x204dd0 + code.length) := by omega
-  have h6 : ¬ (0x204e40 ≤ 0x204f60 + off ∧ 0x204f60 + off < 0x204e40 + codeTrans.length) := by omega
-  have hle : 0x204f60 ≤ 0x204f60 + off := Nat.le_add_right _ _
-  have hlt : 0x204f60 + off < 0x204f60 + codeNttPtr.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x205660 + off ∧ 0x205660 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x205660 + off ∧ 0x205660 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x205660 + off ∧ 0x205660 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h3 : ¬ (0x203fb0 ≤ 0x205660 + off ∧ 0x205660 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have h4 : ¬ (0x204e40 ≤ 0x205660 + off ∧ 0x205660 + off < 0x204e40 + codeRed.length) := by omega
+  have h5 : ¬ (0x204e80 ≤ 0x205660 + off ∧ 0x205660 + off < 0x204e80 + code.length) := by omega
+  have h6 : ¬ (0x204ef0 ≤ 0x205660 + off ∧ 0x205660 + off < 0x204ef0 + codeTrans.length) := by omega
+  have hle : 0x205660 ≤ 0x205660 + off := Nat.le_add_right _ _
+  have hlt : 0x205660 + off < 0x205660 + codeNttPtr.length := by omega
   simp [h0, h1, h2, h3, h4, h5, h6, hle, hlt]
+
+theorem fetch_windowUnred (off : Nat) (hoff : off < codeUnredLen := by decide) :
+    program.fetch (baseUnred + off) = some (windowUnred off) := by
+  simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, baseNtt, baseInvNtt,
+    baseRed, base, baseTrans, baseNttPtr, baseUnred, codeUnredLen, windowUnred] at hoff ⊢
+  have hc0 : codeCan.length = 36 := by decide
+  have hc1 : codeInv.length = 111 := by decide
+  have hc2 : codeNtt.length = 5 := by decide
+  have hc3 : codeInvNtt.length = 3718 := codeInvNtt_length
+  have hc4 : codeRed.length = 49 := by decide
+  have hc5 : code.length = 111 := by decide
+  have hc6 : codeTrans.length = 274 := codeTrans_length
+  have hc7 : codeNttPtr.length = 1838 := codeNttPtr_length
+  have hc8 : codeUnred.length = 5 := by decide
+  have h0 : ¬ (0x203f00 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h3 : ¬ (0x203fb0 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have h4 : ¬ (0x204e40 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x204e40 + codeRed.length) := by omega
+  have h5 : ¬ (0x204e80 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x204e80 + code.length) := by omega
+  have h6 : ¬ (0x204ef0 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x204ef0 + codeTrans.length) := by omega
+  have h7 : ¬ (0x205660 ≤ 0x204e38 + off ∧ 0x204e38 + off < 0x205660 + codeNttPtr.length) := by omega
+  have hle : 0x204e38 ≤ 0x204e38 + off := Nat.le_add_right _ _
+  have hlt : 0x204e38 + off < 0x204e38 + codeUnred.length := by omega
+  simp [h0, h1, h2, h3, h4, h5, h6, h7, hle, hlt]
+
+theorem fetch_windowUnredPtr (off : Nat) (hoff : off < codeUnredPtrLen := by decide) :
+    program.fetch (baseUnredPtr + off) = some (windowUnredPtr off) := by
+  simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, baseNtt, baseInvNtt,
+    baseRed, base, baseTrans, baseNttPtr, baseUnred, baseUnredPtr, codeUnredPtrLen, windowUnredPtr] at hoff ⊢
+  have hc0 : codeCan.length = 36 := by decide
+  have hc1 : codeInv.length = 111 := by decide
+  have hc2 : codeNtt.length = 5 := by decide
+  have hc3 : codeInvNtt.length = 3718 := codeInvNtt_length
+  have hc4 : codeRed.length = 49 := by decide
+  have hc5 : code.length = 111 := by decide
+  have hc6 : codeTrans.length = 274 := codeTrans_length
+  have hc7 : codeNttPtr.length = 1838 := codeNttPtr_length
+  have hc8 : codeUnred.length = 5 := by decide
+  have hc9 : codeUnredPtr.length = 1610 := codeUnredPtr_length
+  have h0 : ¬ (0x203f00 ≤ 0x205010 + off ∧ 0x205010 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x205010 + off ∧ 0x205010 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x205010 + off ∧ 0x205010 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h3 : ¬ (0x203fb0 ≤ 0x205010 + off ∧ 0x205010 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have h4 : ¬ (0x204e40 ≤ 0x205010 + off ∧ 0x205010 + off < 0x204e40 + codeRed.length) := by omega
+  have h5 : ¬ (0x204e80 ≤ 0x205010 + off ∧ 0x205010 + off < 0x204e80 + code.length) := by omega
+  have h6 : ¬ (0x204ef0 ≤ 0x205010 + off ∧ 0x205010 + off < 0x204ef0 + codeTrans.length) := by omega
+  have h7 : ¬ (0x205660 ≤ 0x205010 + off ∧ 0x205010 + off < 0x205660 + codeNttPtr.length) := by omega
+  have h8 : ¬ (0x204e38 ≤ 0x205010 + off ∧ 0x205010 + off < 0x204e38 + codeUnred.length) := by omega
+  have hle : 0x205010 ≤ 0x205010 + off := Nat.le_add_right _ _
+  have hlt : 0x205010 + off < 0x205010 + codeUnredPtr.length := by omega
+  simp [h0, h1, h2, h3, h4, h5, h6, h7, h8, hle, hlt]
 
 theorem fetch_windowInvNtt (off : Nat) (hoff : off < codeInvNttLen := by decide) :
     program.fetch (baseInvNtt + off) = some (windowInvNtt off) := by
@@ -148,11 +200,11 @@ theorem fetch_windowInvNtt (off : Nat) (hoff : off < codeInvNttLen := by decide)
   have hc1 : codeInv.length = 111 := by decide
   have hc2 : codeNtt.length = 5 := by decide
   have hc3 : codeInvNtt.length = 3718 := codeInvNtt_length
-  have h0 : ¬ (0x203e50 ≤ 0x203f00 + off ∧ 0x203f00 + off < 0x203e50 + codeCan.length) := by omega
-  have h1 : ¬ (0x203e80 ≤ 0x203f00 + off ∧ 0x203f00 + off < 0x203e80 + codeInv.length) := by omega
-  have h2 : ¬ (0x203ef0 ≤ 0x203f00 + off ∧ 0x203f00 + off < 0x203ef0 + codeNtt.length) := by omega
-  have hle : 0x203f00 ≤ 0x203f00 + off := Nat.le_add_right _ _
-  have hlt : 0x203f00 + off < 0x203f00 + codeInvNtt.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x203fb0 + off ∧ 0x203fb0 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x203fb0 + off ∧ 0x203fb0 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x203fb0 + off ∧ 0x203fb0 + off < 0x203fa0 + codeNtt.length) := by omega
+  have hle : 0x203fb0 ≤ 0x203fb0 + off := Nat.le_add_right _ _
+  have hlt : 0x203fb0 + off < 0x203fb0 + codeInvNtt.length := by omega
   simp [h0, h1, h2, hle, hlt]
 
 /-! ## Lane & Memory predicates -/

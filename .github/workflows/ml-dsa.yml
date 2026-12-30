@@ -119,8 +119,11 @@ jobs:
         if: steps.sde-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$HOME/.cache/intel-sde-10.17.0"
-          curl -fsSL "https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz" \
-            | tar -xJ --strip-components=1 -C "$HOME/.cache/intel-sde-10.17.0"
+          tmp_tar="$(mktemp)"
+          trap 'rm -f "$tmp_tar"' EXIT
+          curl -fsSL "https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz" -o "$tmp_tar"
+          echo "3e09681a4580a9385fb9446b949797ac2a36478aa0af6486ccab96481361035c  $tmp_tar" | sha256sum -c -
+          tar -xJf "$tmp_tar" --strip-components=1 -C "$HOME/.cache/intel-sde-10.17.0"
       - name: Run AVX-512 differential and rigorous verification tests under Intel SDE (-spr)
         env:
           ML_DSA_REQUIRE_AVX512: "1"
@@ -129,7 +132,7 @@ jobs:
           bins=$(cargo test -p ml-dsa --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification --no-run --message-format=json | python3 -c 'import json, sys; print("\n".join(m["executable"] for line in sys.stdin if (m := json.loads(line)).get("reason") == "compiler-artifact" and m.get("executable")))')
           for bin in $bins; do
             echo "Running $bin under Intel SDE (-spr)..."
-            "$HOME/.cache/intel-sde-10.17.0/sde64" -spr -- "$bin"
+            setarch x86_64 -R "$HOME/.cache/intel-sde-10.17.0/sde64" -spr -- "$bin" --test-threads=1
           done
 
   miri:
@@ -147,5 +150,16 @@ jobs:
           MIRIFLAGS: "-Zmiri-recursive-validation"
           RUSTFLAGS: ""
         run: |
-          cargo miri test -p ml-dsa --lib sampling::parallel::tests
-          cargo miri test -p ml-dsa --lib encode::tests
+          cargo miri test -p ml-dsa --lib -- \
+            --skip for_every_field_element \
+            --skip div_rem_all_coefficients \
+            --skip use_hint_matches_scalar \
+            --skip decompose_arrays_match_scalar \
+            --skip polynomial_infinity_norm_matches_scalar \
+            --skip avx2 \
+            --skip dot_minus_matches_portable \
+            --skip ntt_matches_the_kernel \
+            --skip ntt::test \
+            --skip sampling::test \
+            --skip signing::tests \
+            --skip hint_decode_regression

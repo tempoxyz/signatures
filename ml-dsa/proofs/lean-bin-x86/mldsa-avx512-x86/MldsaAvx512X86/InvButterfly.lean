@@ -1,7 +1,7 @@
 /-
 Binary-level correctness proof of live-linked `mldsa_inv_butterfly_avx512`
 (16-lane AVX-512 Shoup Gentleman-Sande inverse butterfly from RustCrypto `ml-dsa`,
-111 bytes at `0x201290`) under Janus Amd64 EVEX semantics.
+111 bytes at `0x203f30`) under Janus Amd64 EVEX semantics.
 -/
 import MldsaAvx512X86.Code
 import MldsaAvx512X86.Decodes
@@ -24,9 +24,9 @@ private theorem fetch_windowInv {off : Nat} (hoff : off < codeInvLen) :
   simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, codeInvLen, windowInv] at hoff ⊢
   have hlenCan : codeCan.length = 36 := by decide
   have hlenInv : codeInv.length = 111 := by decide
-  have h1 : ¬ (0x203e50 ≤ 0x203e80 + off ∧ 0x203e80 + off < 0x203e50 + codeCan.length) := by omega
-  have hle : 0x203e80 ≤ 0x203e80 + off := Nat.le_add_right _ _
-  have hlt : 0x203e80 + off < 0x203e80 + codeInv.length := by omega
+  have h1 : ¬ (0x203f00 ≤ 0x203f30 + off ∧ 0x203f30 + off < 0x203f00 + codeCan.length) := by omega
+  have hle : 0x203f30 ≤ 0x203f30 + off := Nat.le_add_right _ _
+  have hlt : 0x203f30 + off < 0x203f30 + codeInv.length := by omega
   simp [h1, hle, hlt]
 
 private theorem stub_none (a : Nat) : program.stubAt a = none := rfl
@@ -54,12 +54,12 @@ private theorem eaNat_reg0 (s : State) (next : W64) (r : Nat) (P : Nat)
 
 private theorem eaNat_inv_hi32mask (s : State) :
     eaNat s (BitVec.ofNat 64 (baseInv + 73))
-      { base := none, index := none, scale := 0, disp := 18446744073709536679, rip := true, fs := false } = 0x200470 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709536631, rip := true, fs := false } = 0x2004f0 := by
   simp only [eaNat, ea, eaOff, baseInv, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem eaNat_inv_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseInv + 83))
-      { base := none, index := none, scale := 0, disp := 18446744073709535977, rip := true, fs := false } = 0x2001bc := by
+      { base := none, index := none, scale := 0, disp := 18446744073709535801, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, baseInv, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem next_ripInv_eq (off len : Nat) (hoff : off + len ≤ codeInvLen) :
@@ -189,7 +189,7 @@ private theorem run_stepInv_zmm {n off len d : Nat} {s : State} {v : Nat}
   · simpa [State.zmm, State.ymm] using zmm_setZ_self s d v
   · intro m hm; simpa [State.zmm, State.ymm] using zmm_setZ_ne s hm v
 
-/-- **Binary correctness of live-linked `mldsa_inv_butterfly_avx512` (111 bytes at `0x201290`).** -/
+/-- **Binary correctness of live-linked `mldsa_inv_butterfly_avx512` (111 bytes at `0x203f30`).** -/
 theorem mldsa_inv_butterfly_avx512_correct
     (s0 : State) (Pa Pb SP : Nat)
     (a b : Nat → BitVec 32) (z zbar : BitVec 32)
@@ -210,9 +210,9 @@ theorem mldsa_inv_butterfly_avx512_correct
     (hdisj_ab : Pa + 64 ≤ Pb ∨ Pb + 64 ≤ Pa)
     (hdisj_a_sp : Pa + 64 ≤ SP ∨ SP + 8 ≤ Pa)
     (hdisj_b_sp : Pb + 64 ≤ SP ∨ SP + 8 ≤ Pb)
-    (hRoMask_r : s0.mem.accessible 0x200470 8 false = true)
+    (hRoMask_r : s0.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
-    (hRoMask_val : s0.mem.readLE 0x200470 8 = 0xFFFFFFFF00000000)
+    (hRoMask_val : s0.mem.readLE 0x2004f0 8 = 0xFFFFFFFF00000000)
     (hRoNegQ_val : s0.mem.readLE 0x2001bc 4 = 0xff801fff)
     (ha : ∀ j < 16, s0.mem.readLE (Pa + 4 * j) 4 = (a j).toNat)
     (hb : ∀ j < 16, s0.mem.readLE (Pb + 4 * j) 4 = (b j).toNat)
@@ -315,13 +315,13 @@ theorem mldsa_inv_butterfly_avx512_correct
   have hs10_mem : s10.mem = s0.mem := by
     rw [hmem10, hmem9, hmem8, hmem7, hmem6, hmem5, hmem4, hmem3, hmem2, hmem1]
   have hs10_z3 : s10.zmm 3 = v8 % 2 ^ 512 := by rw [hz10_ne 3 (by decide), hz9_3]
-  -- Step 10: vpternlogq $0xf8, 0x200168(%rip){1to8}, %zmm3, %zmm4
+  -- Step 10: vpternlogq $0xf8, 0x2004f0(%rip){1to8}, %zmm3, %zmm4
   let v10 := ExecEVEX.evalOp (.ternlog 248) 64 512 (v9 % 2 ^ 512) (v8 % 2 ^ 512) (ExecEVEX.repl 64 512 0xFFFFFFFF00000000)
   obtain ⟨s11, h10, hrip11, hmem11, hregs11, hz11_4, hz11_ne⟩ :=
     run_stepInv_zmm (n := 8) (off := 62) (len := 11) (d := 4) (v := v10) (by decide) (by decide) hrip10 (by
       rw [step_of_decode decodeInv_10]
       simp only [exec, hrip10, next_ripInv_eq 62 11 (by decide), ExecEVEX.exec, ExecEVEX.rdV,
-        ExecEVEX.EOp.count, eaNat_inv_hi32mask, load, show ¬(0x200470 + 8 > 2 ^ 47) by decide,
+        ExecEVEX.EOp.count, eaNat_inv_hi32mask, load, show ¬(0x2004f0 + 8 > 2 ^ 47) by decide,
         hs10_mem, hRoMask_r, hRoMask_val, Bool.false_eq_true, ↓reduceIte, ExecEVEX.getZ,
         hz10_4, hs10_z3, ExecEVEX.done, ExecEVEX.merge, v10]; rfl)
   -- Step 11: vpmulld 0x2001bc(%rip){1to16}, %zmm4, %zmm3

@@ -690,7 +690,7 @@ pub(crate) fn ntt_inverse_256_regs(
 #[inline(never)]
 #[allow(unsafe_code, reason = "valid 256-Elem raw pointer read/write")]
 #[target_feature(enable = "avx512f")]
-unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut Elem) {
+pub(crate) unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut Elem) {
     const {
         assert!(size_of::<Elem>() == size_of::<i32>());
         assert!(align_of::<Elem>() == align_of::<i32>());

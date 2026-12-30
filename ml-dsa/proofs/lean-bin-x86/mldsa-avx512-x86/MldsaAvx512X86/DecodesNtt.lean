@@ -11,7 +11,7 @@ theorem decodeNttPtr_1 : decode (windowNttPtr 7) = some (Janus.Amd64.Instr.evex
     512
     2
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532319, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709530655, rip := true, fs := false })
     0
     false), 10) := by rw [show (7 : Nat) = 64 * 0 + 7 from rfl, windowNttPtr_pair 0 7 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_2 : decode (windowNttPtr 17) = some (Janus.Amd64.Instr.evex
@@ -21,7 +21,7 @@ theorem decodeNttPtr_2 : decode (windowNttPtr 17) = some (Janus.Amd64.Instr.evex
     512
     0
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532405, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709530741, rip := true, fs := false })
     0
     false), 10) := by rw [show (17 : Nat) = 64 * 0 + 17 from rfl, windowNttPtr_pair 0 17 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_3 : decode (windowNttPtr 27) = some (Janus.Amd64.Instr.evex
@@ -31,7 +31,7 @@ theorem decodeNttPtr_3 : decode (windowNttPtr 27) = some (Janus.Amd64.Instr.evex
     512
     3
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531647, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709529855, rip := true, fs := false })
     0
     false), 10) := by rw [show (27 : Nat) = 64 * 0 + 27 from rfl, windowNttPtr_pair 0 27 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_4 : decode (windowNttPtr 37) = some (Janus.Amd64.Instr.evex
@@ -41,7 +41,7 @@ theorem decodeNttPtr_4 : decode (windowNttPtr 37) = some (Janus.Amd64.Instr.evex
     512
     1
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531693, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709529901, rip := true, fs := false })
     0
     false), 10) := by rw [show (37 : Nat) = 64 * 0 + 37 from rfl, windowNttPtr_pair 0 37 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_5 : decode (windowNttPtr 47) = some (Janus.Amd64.Instr.evex
@@ -51,7 +51,7 @@ theorem decodeNttPtr_5 : decode (windowNttPtr 47) = some (Janus.Amd64.Instr.evex
     512
     4
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532287, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709530623, rip := true, fs := false })
     0
     false), 10) := by rw [show (47 : Nat) = 64 * 0 + 47 from rfl, windowNttPtr_pair 0 47 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_6 : decode (windowNttPtr 57) = some (Janus.Amd64.Instr.evex
@@ -61,7 +61,7 @@ theorem decodeNttPtr_6 : decode (windowNttPtr 57) = some (Janus.Amd64.Instr.evex
     512
     5
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531649, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709529857, rip := true, fs := false })
     0
     false), 10) := by rw [show (57 : Nat) = 64 * 0 + 57 from rfl, windowNttPtr_pair 0 57 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_7 : decode (windowNttPtr 67) = some (Janus.Amd64.Instr.evex
@@ -71,7 +71,7 @@ theorem decodeNttPtr_7 : decode (windowNttPtr 67) = some (Janus.Amd64.Instr.evex
     512
     6
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532339, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709530675, rip := true, fs := false })
     0
     false), 10) := by rw [show (67 : Nat) = 64 * 1 + 3 from rfl, windowNttPtr_pair 1 3 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_8 : decode (windowNttPtr 77) = some (Janus.Amd64.Instr.evex
@@ -81,7 +81,7 @@ theorem decodeNttPtr_8 : decode (windowNttPtr 77) = some (Janus.Amd64.Instr.evex
     512
     7
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531617, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709529825, rip := true, fs := false })
     0
     false), 10) := by rw [show (77 : Nat) = 64 * 1 + 13 from rfl, windowNttPtr_pair 1 13 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_9 : decode (windowNttPtr 87) = some (Janus.Amd64.Instr.nop, 9) := by rw [show (87 : Nat) = 64 * 1 + 23 from rfl, windowNttPtr_pair 1 23 (by decide) (by decide)]; decide +kernel
@@ -571,7 +571,7 @@ theorem decodeNttPtr_61 : decode (windowNttPtr 424) = some (Janus.Amd64.Instr.ev
     true
     (Janus.Amd64.XLoc.xmm 2)
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531758, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709530094, rip := true, fs := false })
     0
     false), 10) := by rw [show (424 : Nat) = 64 * 6 + 40 from rfl, windowNttPtr_pair 6 40 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_62 : decode (windowNttPtr 434) = some (Janus.Amd64.Instr.evex
@@ -581,7 +581,7 @@ theorem decodeNttPtr_62 : decode (windowNttPtr 434) = some (Janus.Amd64.Instr.ev
     true
     (Janus.Amd64.XLoc.xmm 3)
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531812, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709530148, rip := true, fs := false })
     0
     false), 10) := by rw [show (434 : Nat) = 64 * 6 + 50 from rfl, windowNttPtr_pair 6 50 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_63 : decode (windowNttPtr 444) = some (Janus.Amd64.Instr.evex
@@ -591,7 +591,7 @@ theorem decodeNttPtr_63 : decode (windowNttPtr 444) = some (Janus.Amd64.Instr.ev
     512
     4
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531234, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709529442, rip := true, fs := false })
     0
     false), 10) := by rw [show (444 : Nat) = 64 * 6 + 60 from rfl, windowNttPtr_pair 6 60 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_64 : decode (windowNttPtr 454) = some (Janus.Amd64.Instr.vop (Janus.Amd64.SseOp.xor) 128 5 5 (Janus.Amd64.XLoc.xmm 5), 4) := by rw [show (454 : Nat) = 64 * 7 + 6 from rfl, windowNttPtr_pair 7 6 (by decide) (by decide)]; decide +kernel
@@ -602,7 +602,7 @@ theorem decodeNttPtr_65 : decode (windowNttPtr 458) = some (Janus.Amd64.Instr.ev
     512
     6
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709531292, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709529500, rip := true, fs := false })
     0
     false), 10) := by rw [show (458 : Nat) = 64 * 7 + 10 from rfl, windowNttPtr_pair 7 10 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_66 : decode (windowNttPtr 468) = some (Janus.Amd64.Instr.alu (Janus.Amd64.AluOp.xor) 32 (Janus.Amd64.Loc.reg 1) (Janus.Amd64.Src.loc (Janus.Amd64.Loc.reg 1)), 2) := by rw [show (468 : Nat) = 64 * 7 + 20 from rfl, windowNttPtr_pair 7 20 (by decide) (by decide)]; decide +kernel
@@ -640,7 +640,7 @@ theorem decodeNttPtr_71 : decode (windowNttPtr 503) = some (Janus.Amd64.Instr.ev
     32
     512
     10
-    (Janus.Amd64.XLoc.mem { base := some 0, index := none, scale := 0, disp := 2098408, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 0, index := none, scale := 0, disp := 2098544, rip := false, fs := false })
     0
     false), 10) := by rw [show (503 : Nat) = 64 * 7 + 55 from rfl, windowNttPtr_pair 7 55 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_72 : decode (windowNttPtr 513) = some (Janus.Amd64.Instr.evex
@@ -658,7 +658,7 @@ theorem decodeNttPtr_73 : decode (windowNttPtr 521) = some (Janus.Amd64.Instr.ev
     32
     512
     12
-    (Janus.Amd64.XLoc.mem { base := some 0, index := none, scale := 0, disp := 2099432, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 0, index := none, scale := 0, disp := 2099568, rip := false, fs := false })
     0
     false), 10) := by rw [show (521 : Nat) = 64 * 8 + 9 from rfl, windowNttPtr_pair 8 9 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_74 : decode (windowNttPtr 531) = some (Janus.Amd64.Instr.evex
@@ -858,7 +858,7 @@ theorem decodeNttPtr_93 : decode (windowNttPtr 651) = some (Janus.Amd64.Instr.ev
     32
     512
     11
-    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2099448, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2099584, rip := false, fs := false })
     0
     false), 11) := by rw [show (651 : Nat) = 64 * 10 + 11 from rfl, windowNttPtr_pair 10 11 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_94 : decode (windowNttPtr 662) = some (Janus.Amd64.Instr.evex
@@ -925,7 +925,7 @@ theorem decodeNttPtr_100 : decode (windowNttPtr 701) = some (Janus.Amd64.Instr.e
     512
     10
     10
-    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2098424, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2098560, rip := false, fs := false })
     32
     0
     false), 11) := by rw [show (701 : Nat) = 64 * 10 + 61 from rfl, windowNttPtr_pair 10 61 (by decide) (by decide)]; decide +kernel
@@ -979,7 +979,7 @@ theorem decodeNttPtr_105 : decode (windowNttPtr 736) = some (Janus.Amd64.Instr.e
     512
     false
     (Janus.Amd64.XLoc.xmm 11)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2100952, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101088, rip := false, fs := false })
     0
     false), 10) := by rw [show (736 : Nat) = 64 * 11 + 32 from rfl, windowNttPtr_pair 11 32 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_106 : decode (windowNttPtr 746) = some (Janus.Amd64.Instr.evex
@@ -988,7 +988,7 @@ theorem decodeNttPtr_106 : decode (windowNttPtr 746) = some (Janus.Amd64.Instr.e
     512
     false
     (Janus.Amd64.XLoc.xmm 12)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101976, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102112, rip := false, fs := false })
     0
     false), 10) := by rw [show (746 : Nat) = 64 * 11 + 42 from rfl, windowNttPtr_pair 11 42 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_107 : decode (windowNttPtr 756) = some (Janus.Amd64.Instr.evex
@@ -997,7 +997,7 @@ theorem decodeNttPtr_107 : decode (windowNttPtr 756) = some (Janus.Amd64.Instr.e
     512
     false
     (Janus.Amd64.XLoc.xmm 13)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103000, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103136, rip := false, fs := false })
     0
     false), 10) := by rw [show (756 : Nat) = 64 * 11 + 52 from rfl, windowNttPtr_pair 11 52 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_108 : decode (windowNttPtr 766) = some (Janus.Amd64.Instr.evex
@@ -1006,7 +1006,7 @@ theorem decodeNttPtr_108 : decode (windowNttPtr 766) = some (Janus.Amd64.Instr.e
     512
     false
     (Janus.Amd64.XLoc.xmm 14)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2104024, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2104160, rip := false, fs := false })
     0
     false), 10) := by rw [show (766 : Nat) = 64 * 11 + 62 from rfl, windowNttPtr_pair 11 62 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_109 : decode (windowNttPtr 776) = some (Janus.Amd64.Instr.evex (Janus.Amd64.EvexI.insert 64 512 256 15 10 (Janus.Amd64.XLoc.xmm 8) 1 0 false), 7) := by rw [show (776 : Nat) = 64 * 12 + 8 from rfl, windowNttPtr_pair 12 8 (by decide) (by decide)]; decide +kernel
@@ -1063,7 +1063,7 @@ theorem decodeNttPtr_115 : decode (windowNttPtr 816) = some (Janus.Amd64.Instr.e
     512
     8
     8
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2100440, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2100576, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (816 : Nat) = 64 * 12 + 48 from rfl, windowNttPtr_pair 12 48 (by decide) (by decide)]; decide +kernel
@@ -1170,7 +1170,7 @@ theorem decodeNttPtr_128 : decode (windowNttPtr 904) = some (Janus.Amd64.Instr.e
     512
     8
     8
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101464, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101600, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (904 : Nat) = 64 * 14 + 8 from rfl, windowNttPtr_pair 14 8 (by decide) (by decide)]; decide +kernel
@@ -1293,7 +1293,7 @@ theorem decodeNttPtr_140 : decode (windowNttPtr 983) = some (Janus.Amd64.Instr.e
     512
     8
     8
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102488, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102624, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (983 : Nat) = 64 * 15 + 23 from rfl, windowNttPtr_pair 15 23 (by decide) (by decide)]; decide +kernel
@@ -1407,7 +1407,7 @@ theorem decodeNttPtr_152 : decode (windowNttPtr 1064) = some (Janus.Amd64.Instr.
     512
     11
     11
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103512, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103648, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (1064 : Nat) = 64 * 16 + 40 from rfl, windowNttPtr_pair 16 40 (by decide) (by decide)]; decide +kernel
@@ -1622,7 +1622,7 @@ theorem decodeNttPtr_177 : decode (windowNttPtr 1221) = some (Janus.Amd64.Instr.
     32
     512
     11
-    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2099452, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2099588, rip := false, fs := false })
     0
     false), 11) := by rw [show (1221 : Nat) = 64 * 19 + 5 from rfl, windowNttPtr_pair 19 5 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_178 : decode (windowNttPtr 1232) = some (Janus.Amd64.Instr.evex
@@ -1676,7 +1676,7 @@ theorem decodeNttPtr_182 : decode (windowNttPtr 1258) = some (Janus.Amd64.Instr.
     512
     9
     9
-    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2098428, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 0, index := some 0, scale := 0, disp := 2098564, rip := false, fs := false })
     32
     0
     false), 11) := by rw [show (1258 : Nat) = 64 * 19 + 42 from rfl, windowNttPtr_pair 19 42 (by decide) (by decide)]; decide +kernel
@@ -1732,7 +1732,7 @@ theorem decodeNttPtr_188 : decode (windowNttPtr 1300) = some (Janus.Amd64.Instr.
     512
     false
     (Janus.Amd64.XLoc.xmm 9)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101016, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101152, rip := false, fs := false })
     0
     false), 10) := by rw [show (1300 : Nat) = 64 * 20 + 20 from rfl, windowNttPtr_pair 20 20 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_189 : decode (windowNttPtr 1310) = some (Janus.Amd64.Instr.evex
@@ -1741,7 +1741,7 @@ theorem decodeNttPtr_189 : decode (windowNttPtr 1310) = some (Janus.Amd64.Instr.
     512
     false
     (Janus.Amd64.XLoc.xmm 12)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102040, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102176, rip := false, fs := false })
     0
     false), 10) := by rw [show (1310 : Nat) = 64 * 20 + 30 from rfl, windowNttPtr_pair 20 30 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_190 : decode (windowNttPtr 1320) = some (Janus.Amd64.Instr.evex
@@ -1750,7 +1750,7 @@ theorem decodeNttPtr_190 : decode (windowNttPtr 1320) = some (Janus.Amd64.Instr.
     512
     false
     (Janus.Amd64.XLoc.xmm 13)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103064, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103200, rip := false, fs := false })
     0
     false), 10) := by rw [show (1320 : Nat) = 64 * 20 + 40 from rfl, windowNttPtr_pair 20 40 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_191 : decode (windowNttPtr 1330) = some (Janus.Amd64.Instr.evex
@@ -1759,7 +1759,7 @@ theorem decodeNttPtr_191 : decode (windowNttPtr 1330) = some (Janus.Amd64.Instr.
     512
     false
     (Janus.Amd64.XLoc.xmm 14)
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2104088, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2104224, rip := false, fs := false })
     0
     false), 10) := by rw [show (1330 : Nat) = 64 * 20 + 50 from rfl, windowNttPtr_pair 20 50 (by decide) (by decide)]; decide +kernel
 theorem decodeNttPtr_192 : decode (windowNttPtr 1340) = some (Janus.Amd64.Instr.evex (Janus.Amd64.EvexI.insert 64 512 256 15 11 (Janus.Amd64.XLoc.xmm 7) 1 0 false), 7) := by rw [show (1340 : Nat) = 64 * 20 + 60 from rfl, windowNttPtr_pair 20 60 (by decide) (by decide)]; decide +kernel
@@ -1818,7 +1818,7 @@ theorem decodeNttPtr_199 : decode (windowNttPtr 1387) = some (Janus.Amd64.Instr.
     512
     7
     7
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2100504, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2100640, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (1387 : Nat) = 64 * 21 + 43 from rfl, windowNttPtr_pair 21 43 (by decide) (by decide)]; decide +kernel
@@ -1923,7 +1923,7 @@ theorem decodeNttPtr_211 : decode (windowNttPtr 1468) = some (Janus.Amd64.Instr.
     512
     7
     7
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101528, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2101664, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (1468 : Nat) = 64 * 22 + 60 from rfl, windowNttPtr_pair 22 60 (by decide) (by decide)]; decide +kernel
@@ -2046,7 +2046,7 @@ theorem decodeNttPtr_223 : decode (windowNttPtr 1547) = some (Janus.Amd64.Instr.
     512
     7
     7
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102552, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2102688, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (1547 : Nat) = 64 * 24 + 11 from rfl, windowNttPtr_pair 24 11 (by decide) (by decide)]; decide +kernel
@@ -2158,7 +2158,7 @@ theorem decodeNttPtr_234 : decode (windowNttPtr 1621) = some (Janus.Amd64.Instr.
     512
     11
     11
-    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103576, rip := false, fs := false })
+    (Janus.Amd64.XLoc.mem { base := some 1, index := none, scale := 0, disp := 2103712, rip := false, fs := false })
     0
     0
     false), 10) := by rw [show (1621 : Nat) = 64 * 25 + 21 from rfl, windowNttPtr_pair 25 21 (by decide) (by decide)]; decide +kernel

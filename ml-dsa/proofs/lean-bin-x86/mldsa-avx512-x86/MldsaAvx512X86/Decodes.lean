@@ -76,7 +76,7 @@ theorem decode_8 : decode (window 50) = some (Janus.Amd64.Instr.evex
     4
     3
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532771, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709532723, rip := true, fs := false })
     64
     0
     false), 11) := by decide +kernel
@@ -99,7 +99,7 @@ theorem decode_10 : decode (window 67) = some (Janus.Amd64.Instr.evex
     2
     4
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532063, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709531887, rip := true, fs := false })
     32
     0
     false), 10) := by decide +kernel
@@ -252,7 +252,7 @@ theorem decodeInv_10 : decode (windowInv 62) = some (Janus.Amd64.Instr.evex
     4
     3
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709536679, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709536631, rip := true, fs := false })
     64
     0
     false), 11) := by decide +kernel
@@ -264,7 +264,7 @@ theorem decodeInv_11 : decode (windowInv 73) = some (Janus.Amd64.Instr.evex
     3
     4
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709535977, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709535801, rip := true, fs := false })
     32
     0
     false), 10) := by decide +kernel
@@ -329,7 +329,7 @@ theorem decodeRed_1 : decode (windowRed 6) = some (Janus.Amd64.Instr.evex
     1
     0
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532136, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709531960, rip := true, fs := false })
     32
     0
     false), 10) := by decide +kernel
@@ -352,7 +352,7 @@ theorem decodeRed_3 : decode (windowRed 23) = some (Janus.Amd64.Instr.evex
     1
     1
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709532171, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709531995, rip := true, fs := false })
     32
     0
     false), 10) := by decide +kernel
@@ -399,7 +399,7 @@ theorem decodeCan_3 : decode (windowCan 16) = some (Janus.Amd64.Instr.evex
     0
     0
     (Janus.Amd64.XLoc.mem
-      { base := none, index := none, scale := 0, disp := 18446744073709536102, rip := true, fs := false })
+      { base := none, index := none, scale := 0, disp := 18446744073709535926, rip := true, fs := false })
     32
     0
     false), 10) := by decide +kernel
@@ -680,5 +680,5 @@ theorem decodeTrans_40 : decode (windowTrans 270) = some (Janus.Amd64.Instr.vzer
 theorem decodeTrans_41 : decode (windowTrans 273) = some (Janus.Amd64.Instr.ret 0, 1) := by rw [show (273 : Nat) = 256 + 17 from rfl, windowTrans_last 17]; decide +kernel
 
 /-! ## mldsa_ntt_avx512 -/
-theorem decodeNtt_0 : decode (windowNtt 0) = some (Janus.Amd64.Instr.jmp 4203, 5) := by decide +kernel
+theorem decodeNtt_0 : decode (windowNtt 0) = some (Janus.Amd64.Instr.jmp 5819, 5) := by decide +kernel
 end MldsaAvx512X86

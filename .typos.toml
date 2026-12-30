@@ -36,9 +36,12 @@ nd_length = "nd_length"
 nd_node = "nd_node"
 secHom = "secHom"
 secHom_query = "secHom_query"
+THM = "THM"
+helper_thm = "helper_thm"
 sorry_thm = "sorry_thm"
 thm = "thm"
 thmInfo = "thmInfo"
+thm_list = "thm_list"
 valid_thm = "valid_thm"
 
 [default.extend-words]

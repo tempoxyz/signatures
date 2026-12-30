@@ -540,6 +540,23 @@ pub mod proof_harness {
         }
     }
 
+    /// Forward NTT without the final reduction, for the ELF proof fixture.
+    ///
+    /// # Safety
+    /// AVX-512F must be available. The buffers must permit reading 256 initialized
+    /// elements from `input` and writing 256 elements to `out`. They must be
+    /// disjoint or identical with provenance permitting both reads and writes.
+    #[cfg(target_arch = "x86_64")]
+    #[allow(
+        unsafe_code,
+        reason = "valid 256-Elem raw buffers for ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt_raw_unreduced_ptr(input: *const Elem, out: *mut Elem) {
+        // SAFETY: the caller guarantees the kernel's buffer and CPU requirements.
+        unsafe { crate::ntt::avx512_ntt::ntt_raw_ptr::<false>(input, out) };
+    }
+
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     #[allow(
         unsafe_code,

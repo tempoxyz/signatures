@@ -6,6 +6,7 @@ specifications in `MlDsaAvx512` (`ml-dsa/proofs/lean-avx512`).
 import MldsaAvx512X86.Spec
 import MlDsaAvx512.NttEquiv
 import MlDsaAvx512.NttAlgebra
+import MlDsaAvx512.VerifyPath
 
 namespace MldsaAvx512X86
 
@@ -154,13 +155,21 @@ private theorem avx_invLayer128_cases (z zb : BitVec 32) (f : Nat → BitVec 32)
 
 /-! ## Main bridge theorems -/
 
+set_option maxHeartbeats 1600000 in
+/-- The unreduced ELF reference uses exactly the verify-path layers and twiddles. -/
+theorem scalarFwdNtt256Unreduced_bridge (f : Nat → BitVec 32) (i : Nat) :
+    scalarFwdNtt256Unreduced f i =
+    MlDsaAvx512.scalarFwdNtt256Unreduced MlDsaAvx512.mlDsaZetaStd MlDsaAvx512.mlDsaZetaBar f i := by
+  unfold scalarFwdNtt256Unreduced MlDsaAvx512.scalarFwdNtt256Unreduced
+  simp only [fwdLayer_zeta_rw]
+
 /-- **Bridge: forward NTT.** The x86 ELF binary's forward NTT equals the
 Aeneas-extracted `MlDsaAvx512.scalarFwdNtt256` instantiated with
 the ML-DSA zeta constants. -/
 theorem scalarFwdNtt256_bridge (f : Nat → BitVec 32) (i : Nat) :
     scalarFwdNtt256 f i =
     MlDsaAvx512.scalarFwdNtt256 MlDsaAvx512.mlDsaZetaStd MlDsaAvx512.mlDsaZetaBar f i := by
-  unfold scalarFwdNtt256 MlDsaAvx512.scalarFwdNtt256
+  unfold scalarFwdNtt256 scalarFwdNtt256Unreduced MlDsaAvx512.scalarFwdNtt256
   simp only [fwdLayer_zeta_rw, canonicalLane_eq, reduceLane_eq]
 
 set_option maxHeartbeats 1600000 in

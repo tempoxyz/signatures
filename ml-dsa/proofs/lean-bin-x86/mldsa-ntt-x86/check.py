@@ -103,8 +103,7 @@ def main():
         step('reproducible build', ok and h1 == h2, '%s / %s' % (h1, h2))
 
     info = load_elf(elf)
-    step('elf sha256', info['elf_sha256'] == fx['elf_sha256'], info['elf_sha256'])
-    step('load image sha256', info['load_sha256'] == fx['load_sha256'], info['load_sha256'])
+    step('load image sha256', info['load_sha256'] == fx['load_sha256'], f"{info['load_sha256']} (elf={info['elf_sha256'][:16]}...)")
     for sym in SYMBOLS:
         s = info['symbols'][sym]
         fs = fx['symbols'][sym]
@@ -139,7 +138,7 @@ def main():
         else:
             cmd = [
                 sys.executable, '-I', '-B', VERIFY_STATEMENTS,
-                '--project', HERE, '--module', 'MldsaX86', '--spec', STATEMENTS_SPEC,
+                '--project', HERE, '--module', 'MldsaX86', '--spec', STATEMENTS_SPEC, '--require-cone-hashes',
             ]
             for ax in sorted(ALLOWED_AXIOMS):
                 cmd.extend(['--allow-axiom', ax])

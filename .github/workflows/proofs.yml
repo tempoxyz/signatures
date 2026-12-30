@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/proofs.yml"
+      - "proofs/**"
       - "ml-dsa/**"
       - "slh-dsa/**"
       - "Cargo.toml"
@@ -13,6 +14,7 @@ on:
       - pq/main
     paths:
       - ".github/workflows/proofs.yml"
+      - "proofs/**"
       - "ml-dsa/**"
       - "slh-dsa/**"
       - "Cargo.toml"
@@ -46,11 +48,25 @@ jobs:
         run: python3 -I ml-dsa/proofs/scripts/audit-lean-source.py ml-dsa/proofs/lean
       - name: Run Lean audit negative self-tests
         run: sh ml-dsa/proofs/scripts/test-lean-audit-negative.sh
+      - name: Validate unified proof manifest
+        run: python3 -I -B proofs/gate.py --list
 
-  lean-proofs:
-    name: ML-DSA Lean 4 formal proof checks
+  lean-suite:
+    name: "Lean 4 / ${{ matrix.suite }}"
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - ml-dsa-lean
+          - ml-dsa-extracted
+          - ml-dsa-avx512
+          - ml-dsa-avx512-x86
+          - ml-dsa-ntt-x86
+          - ml-dsa-sail-x86
+          - slh-dsa-lean
+          - slh-dsa-extracted
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,113 +81,54 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
       - name: Cache Charon + patched Aeneas binaries (ML-DSA)
+        if: matrix.suite == 'ml-dsa-extracted' || matrix.suite == 'ml-dsa-avx512'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-mldsa
           key: charon-aeneas-mldsa-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
-      - name: Setup pinned Lean proof dependencies
-        run: |
-          sh ml-dsa/proofs/scripts/setup-vcvio.sh
-          sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
-          python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
-          sh ml-dsa/proofs/scripts/setup-janus.sh
-          sh ml-dsa/proofs/scripts/setup-sail-x86.sh
-          cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
-          cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/fixture/Cargo.toml
-      - name: Run verify_statements.py negative self-tests
-        run: python3 -I -B ml-dsa/proofs/scripts/test_verify_statements_negative.py
-      - name: Check ml-dsa/proofs/lean (Spec, MlDsa, Ct)
-        run: sh ml-dsa/proofs/scripts/check-ml-dsa-lean.sh
-      - name: Check ml-dsa/proofs/lean-extracted proofs
-        run: sh ml-dsa/proofs/lean-extracted/check.sh
-      - name: Check lean-avx512 proofs
-        run: python3 -I -B ml-dsa/proofs/lean-avx512/check.py
-      - name: Check mldsa-avx512-x86 binary & CT proofs
-        run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/check.py
-      - name: Check mldsa-ntt-x86 binary & CT proofs
-        run: python3 -I -B ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py
-      - name: Check sail-x86 operand-form coverage
-        run: python3 -I -B ml-dsa/proofs/sail-x86-crosscheck/check_coverage.py
-
-  slh-dsa-lean-proofs:
-    name: SLH-DSA Lean 4 formal proof checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Lean v4.36.0 via elan
-        run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/lean" --version
       - name: Cache Charon + patched Aeneas binaries (SLH-DSA)
+        if: matrix.suite == 'slh-dsa-extracted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-slhdsa
           key: charon-aeneas-slhdsa-${{ runner.os }}-${{ hashFiles('slh-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
-      - name: Setup pinned SLH-DSA Lean proof dependencies
+      - name: Setup pinned dependencies for ${{ matrix.suite }}
         run: |
-          sh slh-dsa/proofs/scripts/setup-vcvio.sh
-          sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
-          python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
-      - name: Audit SLH-DSA Lean sources for forbidden tokens
-        run: |
-          bash slh-dsa/proofs/scripts/kernel-bypass-ban.sh slh-dsa/proofs/lean slh-dsa/proofs/lean-extracted
-          python3 -I - slh-dsa/proofs/lean slh-dsa/proofs/lean-extracted <<'PY'
-          import os, re, sys
-
-          def strip_lean_comments(src: str) -> str:
-              out, i, n, depth = [], 0, len(src), 0
-              while i < n:
-                  if depth == 0 and src[i : i + 2] == "--":
-                      while i < n and src[i] != "\n":
-                          i += 1
-                      continue
-                  if src[i : i + 2] == "/-":
-                      depth += 1
-                      i += 2
-                      continue
-                  if depth > 0 and src[i : i + 2] == "-/":
-                      depth -= 1
-                      i += 2
-                      continue
-                  if depth == 0:
-                      out.append(src[i])
-                  i += 1
-              return "".join(out)
-
-          FORBIDDEN = re.compile(
-              r"\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|skipKernelTC)\b"
-              r"|^\s*(private\s+|protected\s+|noncomputable\s+)*(axiom|opaque)\s",
-              re.M,
-          )
-          errors = []
-          scanned = 0
-          for root in sys.argv[1:]:
-              for dirpath, dirs, files in os.walk(root):
-                  dirs[:] = sorted(d for d in dirs if d not in (".lake", ".git"))
-                  for fn in sorted(files):
-                      if fn.endswith(".lean"):
-                          scanned += 1
-                          p = os.path.join(dirpath, fn)
-                          src = strip_lean_comments(open(p, encoding="utf-8").read())
-                          m = FORBIDDEN.search(src)
-                          if m:
-                              errors.append(f"{p}: forbidden token {m.group(0).strip()!r}")
-          if errors:
-              for e in errors:
-                  print("ERROR:", e, file=sys.stderr)
-              sys.exit(1)
-          print(f"OK: {scanned} SLH-DSA Lean files passed forbidden-token audit.")
-          PY
-      - name: Check slh-dsa/proofs/lean (lake build & statement pinning)
-        run: |
-          (cd slh-dsa/proofs/lean && lake build)
-          python3 -I -B ml-dsa/proofs/scripts/verify_statements.py \
-            --project slh-dsa/proofs/lean \
-            --spec slh-dsa/proofs/lean/statements.json \
-            --allow-axiom propext --allow-axiom Classical.choice --allow-axiom Quot.sound
-      - name: Check slh-dsa/proofs/lean-extracted proofs
-        run: bash slh-dsa/proofs/lean-extracted/check.sh
+          case "${{ matrix.suite }}" in
+            ml-dsa-lean)
+              sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              python3 -I -B ml-dsa/proofs/scripts/test_verify_statements_negative.py
+              ;;
+            ml-dsa-extracted)
+              sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
+              ;;
+            ml-dsa-avx512)
+              sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
+              ;;
+            ml-dsa-avx512-x86)
+              sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/fixture/Cargo.toml
+              ;;
+            ml-dsa-ntt-x86)
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
+              ;;
+            ml-dsa-sail-x86)
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              sh ml-dsa/proofs/scripts/setup-sail-x86.sh
+              ;;
+            slh-dsa-lean)
+              sh slh-dsa/proofs/scripts/setup-vcvio.sh
+              ;;
+            slh-dsa-extracted)
+              sh slh-dsa/proofs/scripts/setup-vcvio.sh
+              sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
+              ;;
+          esac
+      - name: Run unified proof gate (${{ matrix.suite }})
+        run: python3 -I -B proofs/gate.py --suite "${{ matrix.suite }}"

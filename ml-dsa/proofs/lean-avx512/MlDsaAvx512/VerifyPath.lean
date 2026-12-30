@@ -1407,7 +1407,7 @@ private theorem fused_loop1_spec (masks : Aeneas.Std.Array U16 16#usize) (mode :
     (last last_b scale scale_b : I32)
     (tmp : Aeneas.Std.Array __m512i 16#usize) (u ub v vb : I32)
     (z zb f : Nat → BitVec 32)
-    (htmp : ∀ r (hr : r < 16), RegAt f r (tmp.val[r]'(by rw [tmp.property]; scalar_tac)))
+    (hTmp : ∀ r (hr : r < 16), RegAt f r (tmp.val[r]'(by rw [tmp.property]; scalar_tac)))
     (hu : u.bv = z 3) (hub : ub.bv = zb 3) (hv : v.bv = z 2) (hvb : vb.bv = zb 2)
     (hfeat : target_feature_enabled "avx512f" = true) :
     let g := scalarInvLayer 64 (fun b => z (3 - b)) (fun b => zb (3 - b)) f
@@ -1441,10 +1441,10 @@ private theorem fused_loop1_spec (masks : Aeneas.Std.Array U16 16#usize) (mode :
       subst ho; subst hiter1
       step*
       step with inv_splat_at 64 3 0 s.val i1.val z zb f t0 t1 u ub
-        (by rw [t0_post]; exact htmp _ (by omega)) (by rw [t1_post]; exact htmp _ (by omega))
+        (by rw [t0_post]; exact hTmp _ (by omega)) (by rw [t1_post]; exact hTmp _ (by omega))
         hu hub (by omega) (by intro l hl; omega) hfeat as ⟨v0, v1, hv0, hv1⟩
       step with inv_splat_at 64 3 1 i2.val i3.val z zb f t2 t3 v vb
-        (by rw [t2_post]; exact htmp _ (by omega)) (by rw [t3_post]; exact htmp _ (by omega))
+        (by rw [t2_post]; exact hTmp _ (by omega)) (by rw [t3_post]; exact hTmp _ (by omega))
         hv hvb (by omega) (by intro l hl; omega) hfeat as ⟨v2, v3, hv2, hv3⟩
       step with inv_splat_spec v0 v2 last last_b hfeat as ⟨lo0, hi0, hp0⟩
       step with finish_mul_spec lo0 scale scale_b hfeat as ⟨mi, hm0⟩
@@ -1524,7 +1524,7 @@ theorem avx512_fused_verify_row_spec
   apply WP.spec_bind (fused_loop0_spec a b c d hab z_long zb_long z4 z4q z5 z5q z6 z6q z7 z7q
     zf zb hz_long hzb_long hz4 hz4q hz5 hz5q hz6 hz6q hz7 hz7q hfeat 4 0#usize _ (by decide)
     (fun r _ h => by have : (0#usize).val = 0 := rfl; omega))
-  intro tmp htmp
+  intro tmp hTmp
   have hm3 := (hz_long 3 (by decide)).1
   have hmb3 := (hzb_long 3 (by decide)).1
   have hm2 := (hz_long 2 (by decide)).1
@@ -1540,7 +1540,7 @@ theorem avx512_fused_verify_row_spec
     rw [i32_bv_neg_of_val z1_1b_post, i3_post]; exact (hzb_long 2 (by decide)).2
   apply WP.spec_mono (fused_loop1_spec h_masks is_44 last last_b scale scale_b tmp
     z1_0 z1_0b z1_1 z1_1b zf zb (invFirstSix zf zb (scalarDotMinusPoly a b c d))
-    htmp hu hub hv hvb hfeat 4 0#usize _ (by decide)
+    hTmp hu hub hv hvb hfeat 4 0#usize _ (by decide)
     (fun r _ h => by have : (0#usize).val = 0 := rfl; omega))
   intro out hout j hj
   have h := hout (j / 16) (by omega) (j % 16) (by omega)

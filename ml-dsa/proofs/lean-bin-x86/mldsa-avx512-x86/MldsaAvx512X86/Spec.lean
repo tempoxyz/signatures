@@ -287,9 +287,8 @@ def scalarInvLayer (len : Nat) (z zb : Nat → BitVec 32) (f : Nat → BitVec 32
   else
     shoupMul (f (i - len) - f i) (z blk) (zb blk)
 
-/-- Full 8-layer 256-coefficient forward ML-DSA NTT (FIPS 204 Algorithm 41) with Shoup butterflies
-    and final Barrett + canonical reduction to `[0, Q)`. -/
-def scalarFwdNtt256 (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
+/-- Eight Cooley-Tukey layers before Barrett and canonical reduction. -/
+def scalarFwdNtt256Unreduced (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
   let l0 := scalarFwdLayer 128 (fun b => mlDsaZetaStd (1 + b))   (fun b => mlDsaZetaBar (1 + b))   f
   let l1 := scalarFwdLayer 64  (fun b => mlDsaZetaStd (2 + b))   (fun b => mlDsaZetaBar (2 + b))   l0
   let l2 := scalarFwdLayer 32  (fun b => mlDsaZetaStd (4 + b))   (fun b => mlDsaZetaBar (4 + b))   l1
@@ -298,7 +297,12 @@ def scalarFwdNtt256 (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
   let l5 := scalarFwdLayer 4   (fun b => mlDsaZetaStd (32 + b))  (fun b => mlDsaZetaBar (32 + b))  l4
   let l6 := scalarFwdLayer 2   (fun b => mlDsaZetaStd (64 + b))  (fun b => mlDsaZetaBar (64 + b))  l5
   let l7 := scalarFwdLayer 1   (fun b => mlDsaZetaStd (128 + b)) (fun b => mlDsaZetaBar (128 + b)) l6
-  canonicalLane (reduceLane (l7 i))
+  l7 i
+
+/-- Full 8-layer 256-coefficient forward ML-DSA NTT (FIPS 204 Algorithm 41) with Shoup butterflies
+    and final Barrett + canonical reduction to `[0, Q)`. -/
+def scalarFwdNtt256 (f : Nat → BitVec 32) (i : Nat) : BitVec 32 :=
+  canonicalLane (reduceLane (scalarFwdNtt256Unreduced f i))
 
 /-- Full 8-layer 256-coefficient inverse ML-DSA NTT (FIPS 204 Algorithm 42) with Gentleman-Sande
     Shoup butterflies, folded `256^{-1}` final scaling on layer 0, and canonical reduction. -/

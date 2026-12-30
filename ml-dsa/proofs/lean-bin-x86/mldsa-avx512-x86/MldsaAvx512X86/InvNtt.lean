@@ -1,7 +1,7 @@
 /-
 Binary-level functional correctness and coupled live `execTrace` constant-time non-interference
 proofs for live-linked `mldsa_ntt_inverse_avx512` (full 8-layer 256-coefficient AVX-512F inverse
-NTT ELF binary: 3,718 bytes at `0x203f00`, 533 static instructions, 1,212 dynamic instructions).
+NTT ELF binary: 3,718 bytes at `0x203fb0`, 533 static instructions, 1,212 dynamic instructions).
 -/
 import MldsaAvx512X86.Code
 import MldsaAvx512X86.DecodesInvNtt
@@ -154,9 +154,9 @@ private theorem rodata_bcast64_zmmEven32 {m : Memory} (hro : RodataLoaded m) {of
   simpa [Nat.mod_eq_of_lt hlt] using hro.bcast64_zmmEven32 hoff hv
 
 private theorem rodata_bcast64_hi32mask {m : Memory} (hro : RodataLoaded m) :
-    ExecEVEX.repl 64 512 (m.readLE (roBase + 752) 8) % 2 ^ 512 =
+    ExecEVEX.repl 64 512 (m.readLE (roBase + 880) 8) % 2 ^ 512 =
       ExecEVEX.repl 64 512 0xFFFFFFFF00000000 := by
-  have hlt : m.readLE (roBase + 752) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
+  have hlt : m.readLE (roBase + 880) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
   simpa [Nat.mod_eq_of_lt hlt] using zmmHi32Mask_of_rodata hro
 
 /-! ## Named scalar inverse-NTT layers and slice/chunk algebra -/
@@ -298,7 +298,7 @@ def invNttPrologueTrace (Pin SP : Nat) : List StepObs :=
     { rip := baseInvNtt + 237, mem := [.write (F + 896) 64] },
     { rip := baseInvNtt + 245, mem := [.write (F + 960) 64] },
     { rip := baseInvNtt + 253, mem := [] },
-    { rip := baseInvNtt + 255, mem := [.read (roBase + 752) 8] },
+    { rip := baseInvNtt + 255, mem := [.read (roBase + 880) 8] },
     { rip := baseInvNtt + 265, mem := [.read (roBase + 60) 4] },
     { rip := baseInvNtt + 275, mem := [.read (roBase + 192) 64] },
     { rip := baseInvNtt + 285, mem := [.read (roBase + 256) 64] },
@@ -566,7 +566,7 @@ private theorem invNtt_prologue
     (rip_norm hrip36) (fetch_windowInvNtt 253) decodeInvNtt_36
   obtain ⟨s38, ht37, hrip38, hm38, hr38, _, hz38, hz38_ne⟩ := exec_evex_bcast_mem (by decide) (by decide)
     (rip_norm hrip37) (fetch_windowInvNtt 255) decodeInvNtt_37
-    (eaNat_rip s37 _ _ (roBase + 752) (by decide)) (by decide) (by rw [hm37]; exact hro36.accessible (by decide))
+    (eaNat_rip s37 _ _ (roBase + 880) (by decide)) (by decide) (by rw [hm37]; exact hro36.accessible (by decide))
   obtain ⟨s39, ht38, hrip39, hm39, hr39, _, hz39, hz39_ne⟩ := exec_evex_bcast_mem (by decide) (by decide)
     (rip_norm hrip38) (fetch_windowInvNtt 265) decodeInvNtt_38
     (eaNat_rip s38 _ _ (roBase + 60) (by decide)) (by decide) (by rw [hm38, hm37]; exact hro36.accessible (by decide))
@@ -628,10 +628,10 @@ private theorem invNtt_prologue
 def invNttLoop1L7Trace (F p : Nat) : List StepObs := [
   { rip := baseInvNtt + 320, mem := [.read (F + 128 * p) 64] },
   { rip := baseInvNtt + 327, mem := [.read (F + 128 * p + 64) 64] },
-  { rip := baseInvNtt + 335, mem := [.read (roBase + 7552 + 64 * p) 64] },
-  { rip := baseInvNtt + 345, mem := [.read (roBase + 8576 + 64 * p) 64] },
-  { rip := baseInvNtt + 355, mem := [.read (roBase + 9600 + 64 * p) 64] },
-  { rip := baseInvNtt + 365, mem := [.read (roBase + 10624 + 64 * p) 64] },
+  { rip := baseInvNtt + 335, mem := [.read (roBase + 7680 + 64 * p) 64] },
+  { rip := baseInvNtt + 345, mem := [.read (roBase + 8704 + 64 * p) 64] },
+  { rip := baseInvNtt + 355, mem := [.read (roBase + 9728 + 64 * p) 64] },
+  { rip := baseInvNtt + 365, mem := [.read (roBase + 10752 + 64 * p) 64] },
   { rip := baseInvNtt + 375, mem := [] },
   { rip := baseInvNtt + 382, mem := [] },
   { rip := baseInvNtt + 389, mem := [] },
@@ -642,7 +642,7 @@ def invNttLoop1L7Trace (F p : Nat) : List StepObs := [
   { rip := baseInvNtt + 421, mem := [] },
   { rip := baseInvNtt + 427, mem := [] },
   { rip := baseInvNtt + 434, mem := [] },
-  { rip := baseInvNtt + 441, mem := [.read (roBase + 10112 + 64 * p) 64] },
+  { rip := baseInvNtt + 441, mem := [.read (roBase + 10240 + 64 * p) 64] },
   { rip := baseInvNtt + 451, mem := [] },
   { rip := baseInvNtt + 457, mem := [] }
 ]
@@ -657,7 +657,7 @@ def invNttLoop1L6Trace (p : Nat) : List StepObs := [
   { rip := baseInvNtt + 499, mem := [] },
   { rip := baseInvNtt + 506, mem := [] },
   { rip := baseInvNtt + 512, mem := [] },
-  { rip := baseInvNtt + 519, mem := [.read (roBase + 9088 + 64 * p) 64] },
+  { rip := baseInvNtt + 519, mem := [.read (roBase + 9216 + 64 * p) 64] },
   { rip := baseInvNtt + 529, mem := [] },
   { rip := baseInvNtt + 536, mem := [] },
   { rip := baseInvNtt + 542, mem := [] }
@@ -677,7 +677,7 @@ def invNttLoop1PartBTrace (F p : Nat) : List StepObs := [
   { rip := baseInvNtt + 591, mem := [] },
   { rip := baseInvNtt + 597, mem := [] },
   { rip := baseInvNtt + 604, mem := [] },
-  { rip := baseInvNtt + 611, mem := [.read (roBase + 8064 + 64 * p) 64] },
+  { rip := baseInvNtt + 611, mem := [.read (roBase + 8192 + 64 * p) 64] },
   { rip := baseInvNtt + 621, mem := [] },
   { rip := baseInvNtt + 627, mem := [] },
   { rip := baseInvNtt + 633, mem := [] },
@@ -689,7 +689,7 @@ def invNttLoop1PartBTrace (F p : Nat) : List StepObs := [
   { rip := baseInvNtt + 672, mem := [] },
   { rip := baseInvNtt + 678, mem := [] },
   { rip := baseInvNtt + 685, mem := [] },
-  { rip := baseInvNtt + 692, mem := [.read (roBase + 7040 + 64 * p) 64] },
+  { rip := baseInvNtt + 692, mem := [.read (roBase + 7168 + 64 * p) 64] },
   { rip := baseInvNtt + 702, mem := [] },
   { rip := baseInvNtt + 708, mem := [] },
   { rip := baseInvNtt + 714, mem := [] },
@@ -755,26 +755,26 @@ private theorem invNtt_loop1_l7
     (rip_norm hrip1) (fetch_windowInvNtt 327) decodeInvNtt_45 hea_hi (by intro _; omega) (by omega)
     (by rw [hm1, hfom.1]; exact accessible_sub m0 hF_r (by omega) (by omega))
   have hea_z4q : eaNat s2 (BitVec.ofNat 64 (baseInvNtt + 335 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2105088, rip := false, fs := false } = roBase + 7552 + 64 * p := by
-    rw [eaNat_reg_disp' s2 _ 0 (64 * p) 2105088 (by rw [hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2105216, rip := false, fs := false } = roBase + 7680 + 64 * p := by
+    rw [eaNat_reg_disp' s2 _ 0 (64 * p) 2105216 (by rw [hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s3, ht46, hrip3, hm3, hr3, _, hz3_8, hz3_ne⟩ := exec_evex_load64 (by decide) (by decide)
     (rip_norm hrip2) (fetch_windowInvNtt 335) decodeInvNtt_46 hea_z4q (by intro _; unfold roBase; omega) (by unfold roBase; omega)
     (by rw [hm2, hm1, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
   have hea_z5q : eaNat s3 (BitVec.ofNat 64 (baseInvNtt + 345 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2106112, rip := false, fs := false } = roBase + 8576 + 64 * p := by
-    rw [eaNat_reg_disp' s3 _ 0 (64 * p) 2106112 (by rw [hr3, hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2106240, rip := false, fs := false } = roBase + 8704 + 64 * p := by
+    rw [eaNat_reg_disp' s3 _ 0 (64 * p) 2106240 (by rw [hr3, hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s4, ht47, hrip4, hm4, hr4', _, hz4_9, hz4_ne⟩ := exec_evex_load64 (by decide) (by decide)
     (rip_norm hrip3) (fetch_windowInvNtt 345) decodeInvNtt_47 hea_z5q (by intro _; unfold roBase; omega) (by unfold roBase; omega)
     (by rw [hm3, hm2, hm1, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
   have hea_z6q : eaNat s4 (BitVec.ofNat 64 (baseInvNtt + 355 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2107136, rip := false, fs := false } = roBase + 9600 + 64 * p := by
-    rw [eaNat_reg_disp' s4 _ 0 (64 * p) 2107136 (by rw [hr4', hr3, hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2107264, rip := false, fs := false } = roBase + 9728 + 64 * p := by
+    rw [eaNat_reg_disp' s4 _ 0 (64 * p) 2107264 (by rw [hr4', hr3, hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s5, ht48, hrip5, hm5, hr5, _, hz5_10, hz5_ne⟩ := exec_evex_load64 (by decide) (by decide)
     (rip_norm hrip4) (fetch_windowInvNtt 355) decodeInvNtt_48 hea_z6q (by intro _; unfold roBase; omega) (by unfold roBase; omega)
     (by rw [hm4, hm3, hm2, hm1, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
   have hea_z7q : eaNat s5 (BitVec.ofNat 64 (baseInvNtt + 365 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2108160, rip := false, fs := false } = roBase + 10624 + 64 * p := by
-    rw [eaNat_reg_disp' s5 _ 0 (64 * p) 2108160 (by rw [hr5, hr4', hr3, hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2108288, rip := false, fs := false } = roBase + 10752 + 64 * p := by
+    rw [eaNat_reg_disp' s5 _ 0 (64 * p) 2108288 (by rw [hr5, hr4', hr3, hr2, hr1, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s6, ht49, hrip6, hm6, hr6, _, hz6_11, hz6_ne⟩ := exec_evex_load64 (by decide) (by decide)
     (rip_norm hrip5) (fetch_windowInvNtt 365) decodeInvNtt_49 hea_z7q (by intro _; unfold roBase; omega) (by unfold roBase; omega)
     (by rw [hm5, hm4, hm3, hm2, hm1, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
@@ -796,16 +796,16 @@ private theorem invNtt_loop1_l7
     simpa [fSlice, show 16 * (2 * p + 1) + j = 32 * p + (16 + j) by omega] using zmm32_of_load64 hc j hj
   have hZ4q : Zmm32 s6 8 (fun j => z4b (invZ4Blk j)) := fun j hj => by
     rw [hz6_ne 8 (by decide), hz5_ne 8 (by decide), hz4_ne 8 (by decide), hz3_8, hm2, hm1, Nat.add_assoc]
-    exact rodata_load64_zmm32 hro (off := 7552 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z4q p hp i hi) j hj
+    exact rodata_load64_zmm32 hro (off := 7680 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z4q p hp i hi) j hj
   have hZ5q : Zmm32 s6 9 (fun j => z5b (invZ5Blk j)) := fun j hj => by
     rw [hz6_ne 9 (by decide), hz5_ne 9 (by decide), hz4_9, hm3, hm2, hm1, Nat.add_assoc]
-    exact rodata_load64_zmm32 hro (off := 8576 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z5q p hp i hi) j hj
+    exact rodata_load64_zmm32 hro (off := 8704 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z5q p hp i hi) j hj
   have hZ6q : Zmm32 s6 10 (fun j => z6b (invZ6Blk j)) := fun j hj => by
     rw [hz6_ne 10 (by decide), hz5_10, hm4, hm3, hm2, hm1, Nat.add_assoc]
-    exact rodata_load64_zmm32 hro (off := 9600 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z6q p hp i hi) j hj
+    exact rodata_load64_zmm32 hro (off := 9728 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z6q p hp i hi) j hj
   have hZ7q : Zmm32 s6 11 (fun j => z7b (invZ7Blk j)) := fun j hj => by
     rw [hz6_11, hm5, hm4, hm3, hm2, hm1, Nat.add_assoc]
-    exact rodata_load64_zmm32 hro (off := 10624 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z7q p hp i hi) j hj
+    exact rodata_load64_zmm32 hro (off := 10752 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z7q p hp i hi) j hj
   -- Layer 7 (50..62)
   obtain ⟨s7, ht50, hrip7, hm7, hr7, _, hz7_12, hz7_ne⟩ := exec_evex_op_rr (by decide) (by decide) (rip_norm hrip6) (fetch_windowInvNtt 375) decodeInvNtt_50 rfl
   obtain ⟨s8, ht51, hrip8, hm8, hr8, _, hz8_6,  hz8_ne⟩ := exec_evex_op_rr (by decide) (by decide) (rip_norm hrip7) (fetch_windowInvNtt 382) decodeInvNtt_51 rfl
@@ -838,15 +838,15 @@ private theorem invNtt_loop1_l7
   have hs16_mem : s16.mem = s.mem := by rw [hm16, hm15, hm10, hm9, hm8, hm7, hs6_mem]
   have hs16_regs : s16.regs = s.regs := by rw [hr16, hr15, hr10, hr9, hr8, hr7, hs6_regs]
   have hea_z7 : eaNat s16 (BitVec.ofNat 64 (baseInvNtt + 441 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2107648, rip := false, fs := false } = roBase + 10112 + 64 * p := by
-    rw [eaNat_reg_disp' s16 _ 0 (64 * p) 2107648 (by rw [hs16_regs, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2107776, rip := false, fs := false } = roBase + 10240 + 64 * p := by
+    rw [eaNat_reg_disp' s16 _ 0 (64 * p) 2107776 (by rw [hs16_regs, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s19, ht60_62, hrip19, hm19, hr19, _, hHi7, hz19_ne⟩ := exec_shoup_tail3_mem (by decide)
     (by decide) (by decide) (by decide) (rip_norm hrip16)
     (fetch_windowInvNtt 441) decodeInvNtt_60 (fetch_windowInvNtt 451) decodeInvNtt_61
     (fetch_windowInvNtt 457) decodeInvNtt_62
     hea_z7 (Or.inl rfl) (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; unfold roBase; omega)
     (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs16_mem, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs16_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 10112 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z7 p hp i hi))
+    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs16_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 10240 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z7 p hp i hi))
     (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
     (hDiff7.of_zmm_eq (by rw [hz16_ne 6 (by decide), hz15_ne 6 (by decide) (by decide) (by decide) (by decide)]))
     hQ7
@@ -926,8 +926,8 @@ private theorem invNtt_loop1_l6
   have hs28_mem : s28.mem = s19.mem := by rw [hm28, hm24, hm23, hm22, hm21, hm20]
   have hs28_regs : s28.regs = s19.regs := by rw [hr28, hr24, hr23, hr22, hr21, hr20]
   have hea_z6 : eaNat s28 (BitVec.ofNat 64 (baseInvNtt + 519 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2106624, rip := false, fs := false } = roBase + 9088 + 64 * p := by
-    rw [eaNat_reg_disp' s28 _ 0 (64 * p) 2106624 (by rw [hs28_regs, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2106752, rip := false, fs := false } = roBase + 9216 + 64 * p := by
+    rw [eaNat_reg_disp' s28 _ 0 (64 * p) 2106752 (by rw [hs28_regs, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s32, ht72_75, hrip32, hm32, hr32, _, hHi6, hz32_ne⟩ :=
     exec_shoup_tail4_mem_interleaved (fz := fun j => z6 (invZ6Blk j)) (fzb := fun j => z6b (invZ6Blk j)) (by decide)
     (by decide) (by decide) (by decide) (by decide) (rip_norm hrip28)
@@ -935,7 +935,7 @@ private theorem invNtt_loop1_l6
     (fetch_windowInvNtt 536) decodeInvNtt_74 (fetch_windowInvNtt 542) decodeInvNtt_75
     hea_z6 (Or.inl rfl) (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; unfold roBase; omega)
     (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs28_mem, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs28_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 9088 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z6 p hp i hi))
+    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs28_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 9216 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z6 p hp i hi))
     (Or.inl ⟨rfl, rfl⟩)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (hDiff6.of_zmm_eq (hz28_ne 7 (by decide) (by decide) (by decide))) hE6 hO6
@@ -1053,15 +1053,15 @@ private theorem invNtt_loop1_partB
   have hs42_mem : s42.mem = s32.mem := by rw [hm42, hm37, hm36, hm35, hm34, hm33]
   have hs42_regs : s42.regs = s32.regs := by rw [hr42, hr37, hr36, hr35, hr34, hr33]
   have hea_z5 : eaNat s42 (BitVec.ofNat 64 (baseInvNtt + 611 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2105600, rip := false, fs := false } = roBase + 8064 + 64 * p := by
-    rw [eaNat_reg_disp' s42 _ 0 (64 * p) 2105600 (by rw [hs42_regs, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2105728, rip := false, fs := false } = roBase + 8192 + 64 * p := by
+    rw [eaNat_reg_disp' s42 _ 0 (64 * p) 2105728 (by rw [hs42_regs, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s45, ht86_88, hrip45, hm45, hr45, _, hHi5, hz45_ne⟩ := exec_shoup_tail3_mem (by decide)
     (by decide) (by decide) (by decide) (rip_norm hrip42)
     (fetch_windowInvNtt 611) decodeInvNtt_86 (fetch_windowInvNtt 621) decodeInvNtt_87
     (fetch_windowInvNtt 627) decodeInvNtt_88
     hea_z5 (Or.inl rfl) (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; unfold roBase; omega)
     (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs42_mem, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs42_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 8064 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z5 p hp i hi))
+    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs42_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 8192 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z5 p hp i hi))
     (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
     (hDiff5.of_zmm_eq (hz42_ne 6 (by decide) (by decide) (by decide))) hQ5
     (hz1.of_zmm_eq (by rw [hz42_ne 1 (by decide) (by decide) (by decide), hs37_keep 1 (by omega), hs6_z05 1 (by decide)]))
@@ -1103,15 +1103,15 @@ private theorem invNtt_loop1_partB
   have hs54_mem : s54.mem = s32.mem := by rw [hm54, hm49, hm48, hm47, hm46, hs45_mem]
   have hs54_regs : s54.regs = s32.regs := by rw [hr54, hr49, hr48, hr47, hr46, hs45_regs]
   have hea_z4 : eaNat s54 (BitVec.ofNat 64 (baseInvNtt + 692 + 10))
-      { base := some 0, index := none, scale := 0, disp := 2104576, rip := false, fs := false } = roBase + 7040 + 64 * p := by
-    rw [eaNat_reg_disp' s54 _ 0 (64 * p) 2104576 (by rw [hs54_regs, hr0]) (by omega)]; unfold roBase; omega
+      { base := some 0, index := none, scale := 0, disp := 2104704, rip := false, fs := false } = roBase + 7168 + 64 * p := by
+    rw [eaNat_reg_disp' s54 _ 0 (64 * p) 2104704 (by rw [hs54_regs, hr0]) (by omega)]; unfold roBase; omega
   obtain ⟨s57, ht98_100, hrip57, hm57, hr57, _, hHi4, hz57_ne⟩ := exec_shoup_tail3_mem (by decide)
     (by decide) (by decide) (by decide) (rip_norm hrip54)
     (fetch_windowInvNtt 692) decodeInvNtt_98 (fetch_windowInvNtt 702) decodeInvNtt_99
     (fetch_windowInvNtt 708) decodeInvNtt_100
     hea_z4 (Or.inl rfl) (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; unfold roBase; omega)
     (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs54_mem, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs54_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 7040 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z4 p hp i hi))
+    (by simp only [ne_eq, not_true_eq_false, ↓reduceIte]; rw [hs54_mem, Nat.add_assoc]; exact rodata_memZ64 hro (off := 7168 + 64 * p) (by unfold roLen; omega) (fun i hi => ro_inv_z4 p hp i hi))
     (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
     (hDiff4.of_zmm_eq (hz54_ne 6 (by decide) (by decide) (by decide))) hQ4
     (hz1.of_zmm_eq (by rw [hz54_ne 1 (by decide) (by decide) (by decide), hs49_keep 1 (by omega), hs6_z05 1 (by decide)]))
@@ -1706,7 +1706,7 @@ def invNttLayer3LoTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 774, mem := [.read (F + 128) 64] },
   { rip := baseInvNtt + 782, mem := [.read (F + 192) 64] },
   { rip := baseInvNtt + 790, mem := [] }, { rip := baseInvNtt + 796, mem := [] },
-  { rip := baseInvNtt + 802, mem := [.read (roBase + 776) 8] },
+  { rip := baseInvNtt + 802, mem := [.read (roBase + 904) 8] },
   { rip := baseInvNtt + 812, mem := [] }, { rip := baseInvNtt + 818, mem := [] },
   { rip := baseInvNtt + 825, mem := [] }, { rip := baseInvNtt + 831, mem := [] },
   { rip := baseInvNtt + 838, mem := [] },
@@ -1715,7 +1715,7 @@ def invNttLayer3LoTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 867, mem := [.write (F + 0) 64] },
   { rip := baseInvNtt + 874, mem := [.write (F + 64) 64] },
   { rip := baseInvNtt + 882, mem := [] }, { rip := baseInvNtt + 888, mem := [] },
-  { rip := baseInvNtt + 894, mem := [.read (roBase + 688) 8] },
+  { rip := baseInvNtt + 894, mem := [.read (roBase + 816) 8] },
   { rip := baseInvNtt + 904, mem := [] }, { rip := baseInvNtt + 910, mem := [] },
   { rip := baseInvNtt + 917, mem := [] }, { rip := baseInvNtt + 923, mem := [] },
   { rip := baseInvNtt + 930, mem := [] },
@@ -1726,7 +1726,7 @@ def invNttLayer3LoTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 975, mem := [.read (F + 256) 64] },
   { rip := baseInvNtt + 983, mem := [.read (F + 320) 64] },
   { rip := baseInvNtt + 991, mem := [] }, { rip := baseInvNtt + 997, mem := [] },
-  { rip := baseInvNtt + 1003, mem := [.read (roBase + 792) 8] },
+  { rip := baseInvNtt + 1003, mem := [.read (roBase + 920) 8] },
   { rip := baseInvNtt + 1013, mem := [] }, { rip := baseInvNtt + 1019, mem := [] },
   { rip := baseInvNtt + 1026, mem := [] }, { rip := baseInvNtt + 1032, mem := [] },
   { rip := baseInvNtt + 1039, mem := [] },
@@ -1737,7 +1737,7 @@ def invNttLayer3LoTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1084, mem := [.read (F + 384) 64] },
   { rip := baseInvNtt + 1092, mem := [.read (F + 448) 64] },
   { rip := baseInvNtt + 1100, mem := [] },
-  { rip := baseInvNtt + 1106, mem := [.read (roBase + 744) 8] },
+  { rip := baseInvNtt + 1106, mem := [.read (roBase + 872) 8] },
   { rip := baseInvNtt + 1116, mem := [] }, { rip := baseInvNtt + 1122, mem := [] },
   { rip := baseInvNtt + 1128, mem := [] }, { rip := baseInvNtt + 1135, mem := [] },
   { rip := baseInvNtt + 1141, mem := [] }, { rip := baseInvNtt + 1148, mem := [] },
@@ -1751,7 +1751,7 @@ def invNttLayer3HiTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1193, mem := [.read (F + 512) 64] },
   { rip := baseInvNtt + 1201, mem := [.read (F + 576) 64] },
   { rip := baseInvNtt + 1209, mem := [] }, { rip := baseInvNtt + 1215, mem := [] },
-  { rip := baseInvNtt + 1221, mem := [.read (roBase + 648) 8] },
+  { rip := baseInvNtt + 1221, mem := [.read (roBase + 776) 8] },
   { rip := baseInvNtt + 1231, mem := [] }, { rip := baseInvNtt + 1237, mem := [] },
   { rip := baseInvNtt + 1244, mem := [] }, { rip := baseInvNtt + 1250, mem := [] },
   { rip := baseInvNtt + 1257, mem := [.read (roBase + 40) 4] },
@@ -1762,7 +1762,7 @@ def invNttLayer3HiTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1302, mem := [.read (F + 640) 64] },
   { rip := baseInvNtt + 1310, mem := [.read (F + 704) 64] },
   { rip := baseInvNtt + 1318, mem := [] }, { rip := baseInvNtt + 1324, mem := [] },
-  { rip := baseInvNtt + 1330, mem := [.read (roBase + 640) 8] },
+  { rip := baseInvNtt + 1330, mem := [.read (roBase + 768) 8] },
   { rip := baseInvNtt + 1340, mem := [] }, { rip := baseInvNtt + 1346, mem := [] },
   { rip := baseInvNtt + 1353, mem := [] }, { rip := baseInvNtt + 1359, mem := [] },
   { rip := baseInvNtt + 1366, mem := [] },
@@ -1773,7 +1773,7 @@ def invNttLayer3HiTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1411, mem := [.read (F + 768) 64] },
   { rip := baseInvNtt + 1419, mem := [.read (F + 832) 64] },
   { rip := baseInvNtt + 1427, mem := [] }, { rip := baseInvNtt + 1433, mem := [] },
-  { rip := baseInvNtt + 1439, mem := [.read (roBase + 672) 8] },
+  { rip := baseInvNtt + 1439, mem := [.read (roBase + 800) 8] },
   { rip := baseInvNtt + 1449, mem := [] }, { rip := baseInvNtt + 1455, mem := [] },
   { rip := baseInvNtt + 1462, mem := [] }, { rip := baseInvNtt + 1468, mem := [] },
   { rip := baseInvNtt + 1475, mem := [] },
@@ -1784,7 +1784,7 @@ def invNttLayer3HiTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1520, mem := [.read (F + 896) 64] },
   { rip := baseInvNtt + 1528, mem := [.read (F + 960) 64] },
   { rip := baseInvNtt + 1536, mem := [] },
-  { rip := baseInvNtt + 1542, mem := [.read (roBase + 720) 8] },
+  { rip := baseInvNtt + 1542, mem := [.read (roBase + 848) 8] },
   { rip := baseInvNtt + 1552, mem := [] }, { rip := baseInvNtt + 1558, mem := [] },
   { rip := baseInvNtt + 1564, mem := [] }, { rip := baseInvNtt + 1571, mem := [] },
   { rip := baseInvNtt + 1577, mem := [] }, { rip := baseInvNtt + 1584, mem := [] },
@@ -1831,7 +1831,7 @@ private theorem invNtt_layer3_lo
       (fetch_windowInvNtt 831) decodeInvNtt_118 (fetch_windowInvNtt 838) decodeInvNtt_119
       (fetch_windowInvNtt 845) decodeInvNtt_120 (fetch_windowInvNtt 855) decodeInvNtt_121
       (fetch_windowInvNtt 861) decodeInvNtt_122
-      (offZB := 776) (offZ := 48) (by decide) (by decide) (by decide) (by decide) ro_nzb15 ro_nz15
+      (offZB := 904) (offZ := 48) (by decide) (by decide) (by decide) (by decide) ro_nzb15 ro_nz15
       (by rw [hs4_mem]; exact hfom.rodata hro0 hF_ro) (by decide)
       (hC0_1.of_zmm_eq (by rw [hz4_ne 2 (by decide), hz3_ne 2 (by decide), hz2_ne 2 (by decide)]))
       (hC1_2.of_zmm_eq (by rw [hz4_ne 3 (by decide), hz3_ne 3 (by decide)])) hs4_z0 hs4_z1
@@ -1856,7 +1856,7 @@ private theorem invNtt_layer3_lo
       (fetch_windowInvNtt 923) decodeInvNtt_131 (fetch_windowInvNtt 930) decodeInvNtt_132
       (fetch_windowInvNtt 937) decodeInvNtt_133 (fetch_windowInvNtt 947) decodeInvNtt_134
       (fetch_windowInvNtt 953) decodeInvNtt_135
-      (offZB := 688) (offZ := 0) (by decide) (by decide) (by decide) (by decide) ro_nzb14 ro_nz14
+      (offZB := 816) (offZ := 0) (by decide) (by decide) (by decide) (by decide) ro_nzb14 ro_nz14
       (hfom17.rodata hro0 hF_ro) (by decide)
       (hC2_3.of_zmm_eq (by rw [hs17_z 4 (by omega), hz4_ne 4 (by decide)]))
       (hC3_4.of_zmm_eq (hs17_z 5 (by omega)))
@@ -1887,7 +1887,7 @@ private theorem invNtt_layer3_lo
       (fetch_windowInvNtt 1032) decodeInvNtt_146 (fetch_windowInvNtt 1039) decodeInvNtt_147
       (fetch_windowInvNtt 1046) decodeInvNtt_148 (fetch_windowInvNtt 1056) decodeInvNtt_149
       (fetch_windowInvNtt 1062) decodeInvNtt_150
-      (offZB := 792) (offZ := 56) (by decide) (by decide) (by decide) (by decide) ro_nzb13 ro_nz13
+      (offZB := 920) (offZ := 56) (by decide) (by decide) (by decide) (by decide) ro_nzb13 ro_nz13
       (by rw [hm32, hm31]; exact hfom30.rodata hro0 hF_ro) (by decide)
       (hC4_31.of_zmm_eq (hz32_ne 2 (by decide))) hC5_32
       (by show s32.zmm 0 = _; rw [hz32_ne 0 (by decide), hz31_ne 0 (by decide)]; exact hs30_z0)
@@ -1917,7 +1917,7 @@ private theorem invNtt_layer3_lo
       (fetch_windowInvNtt 1141) decodeInvNtt_161 (fetch_windowInvNtt 1148) decodeInvNtt_162
       (fetch_windowInvNtt 1155) decodeInvNtt_163 (fetch_windowInvNtt 1165) decodeInvNtt_164
       (fetch_windowInvNtt 1171) decodeInvNtt_165
-      (offZB := 744) (offZ := 12) (by decide) (by decide) (by decide) (by decide) ro_nzb12 ro_nz12
+      (offZB := 872) (offZ := 12) (by decide) (by decide) (by decide) (by decide) ro_nzb12 ro_nz12
       (by rw [hm47, hm46]; exact hfom45.rodata hro0 hF_ro) (by decide)
       (hC6_46.of_zmm_eq (hz47_ne 2 (by decide))) hC7_47
       (by show s47.zmm 0 = _; rw [hz47_ne 0 (by decide), hz46_ne 0 (by decide)]; exact hs45_z0)
@@ -1984,7 +1984,7 @@ private theorem invNtt_layer3_hi
       (fetch_windowInvNtt 1250) decodeInvNtt_176 (fetch_windowInvNtt 1257) decodeInvNtt_177
       (fetch_windowInvNtt 1267) decodeInvNtt_178 (fetch_windowInvNtt 1274) decodeInvNtt_179
       (fetch_windowInvNtt 1280) decodeInvNtt_180
-      (offZB := 648) (offZ := 40) (by decide) (by decide) (by decide) (by decide) ro_nzb11 ro_nz11
+      (offZB := 776) (offZ := 40) (by decide) (by decide) (by decide) (by decide) ro_nzb11 ro_nz11
       (by rw [hm2, hm1]; exact hfom.rodata hro0 hF_ro) (by decide)
       (hC8_1.of_zmm_eq (hz2_ne 2 (by decide))) hC9_2
       (by show s2.zmm 0 = _; rw [hz2_ne 0 (by decide), hz1_ne 0 (by decide)]; exact hz0)
@@ -2014,7 +2014,7 @@ private theorem invNtt_layer3_hi
       (fetch_windowInvNtt 1359) decodeInvNtt_191 (fetch_windowInvNtt 1366) decodeInvNtt_192
       (fetch_windowInvNtt 1373) decodeInvNtt_193 (fetch_windowInvNtt 1383) decodeInvNtt_194
       (fetch_windowInvNtt 1389) decodeInvNtt_195
-      (offZB := 640) (offZ := 16) (by decide) (by decide) (by decide) (by decide) ro_nzb10 ro_nz10
+      (offZB := 768) (offZ := 16) (by decide) (by decide) (by decide) (by decide) ro_nzb10 ro_nz10
       (by rw [hm17, hm16]; exact hfom15.rodata hro0 hF_ro) (by decide)
       (hC10_16.of_zmm_eq (hz17_ne 2 (by decide))) hC11_17
       (by show s17.zmm 0 = _; rw [hz17_ne 0 (by decide), hz16_ne 0 (by decide)]; exact hs15_z0)
@@ -2044,7 +2044,7 @@ private theorem invNtt_layer3_hi
       (fetch_windowInvNtt 1468) decodeInvNtt_206 (fetch_windowInvNtt 1475) decodeInvNtt_207
       (fetch_windowInvNtt 1482) decodeInvNtt_208 (fetch_windowInvNtt 1492) decodeInvNtt_209
       (fetch_windowInvNtt 1498) decodeInvNtt_210
-      (offZB := 672) (offZ := 52) (by decide) (by decide) (by decide) (by decide) ro_nzb9 ro_nz9
+      (offZB := 800) (offZ := 52) (by decide) (by decide) (by decide) (by decide) ro_nzb9 ro_nz9
       (by rw [hm32, hm31]; exact hfom30.rodata hro0 hF_ro) (by decide)
       (hC12_31.of_zmm_eq (hz32_ne 2 (by decide))) hC13_32
       (by show s32.zmm 0 = _; rw [hz32_ne 0 (by decide), hz31_ne 0 (by decide)]; exact hs30_z0)
@@ -2074,7 +2074,7 @@ private theorem invNtt_layer3_hi
       (fetch_windowInvNtt 1577) decodeInvNtt_221 (fetch_windowInvNtt 1584) decodeInvNtt_222
       (fetch_windowInvNtt 1591) decodeInvNtt_223 (fetch_windowInvNtt 1601) decodeInvNtt_224
       (fetch_windowInvNtt 1607) decodeInvNtt_225
-      (offZB := 720) (offZ := 72) (by decide) (by decide) (by decide) (by decide) ro_nzb8 ro_nz8
+      (offZB := 848) (offZ := 72) (by decide) (by decide) (by decide) (by decide) ro_nzb8 ro_nz8
       (by rw [hm47, hm46]; exact hfom45.rodata hro0 hF_ro) (by decide)
       (hC14_46.of_zmm_eq (hz47_ne 2 (by decide))) hC15_47
       (by show s47.zmm 0 = _; rw [hz47_ne 0 (by decide), hz46_ne 0 (by decide)]; exact hs45_z0)
@@ -2513,7 +2513,7 @@ def invNttLayer2LoTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1629, mem := [.read (F + 0) 64] },
   { rip := baseInvNtt + 1636, mem := [.read (F + 128) 64] },
   { rip := baseInvNtt + 1644, mem := [] }, { rip := baseInvNtt + 1650, mem := [] },
-  { rip := baseInvNtt + 1656, mem := [.read (roBase + 760) 8] },
+  { rip := baseInvNtt + 1656, mem := [.read (roBase + 888) 8] },
   { rip := baseInvNtt + 1666, mem := [] }, { rip := baseInvNtt + 1672, mem := [] },
   { rip := baseInvNtt + 1679, mem := [] }, { rip := baseInvNtt + 1685, mem := [] },
   { rip := baseInvNtt + 1692, mem := [.read (roBase + 84) 4] },
@@ -2533,7 +2533,7 @@ def invNttLayer2LoTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 1837, mem := [.read (F + 256) 64] },
   { rip := baseInvNtt + 1845, mem := [.read (F + 384) 64] },
   { rip := baseInvNtt + 1853, mem := [] }, { rip := baseInvNtt + 1859, mem := [] },
-  { rip := baseInvNtt + 1865, mem := [.read (roBase + 728) 8] },
+  { rip := baseInvNtt + 1865, mem := [.read (roBase + 856) 8] },
   { rip := baseInvNtt + 1875, mem := [] }, { rip := baseInvNtt + 1881, mem := [] },
   { rip := baseInvNtt + 1888, mem := [] }, { rip := baseInvNtt + 1894, mem := [] },
   { rip := baseInvNtt + 1901, mem := [.read (roBase + 28) 4] },
@@ -2554,7 +2554,7 @@ def invNttLayer2HiTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 2031, mem := [.read (F + 512) 64] },
   { rip := baseInvNtt + 2039, mem := [.read (F + 640) 64] },
   { rip := baseInvNtt + 2047, mem := [] }, { rip := baseInvNtt + 2053, mem := [] },
-  { rip := baseInvNtt + 2059, mem := [.read (roBase + 680) 8] },
+  { rip := baseInvNtt + 2059, mem := [.read (roBase + 808) 8] },
   { rip := baseInvNtt + 2069, mem := [] }, { rip := baseInvNtt + 2075, mem := [] },
   { rip := baseInvNtt + 2082, mem := [] }, { rip := baseInvNtt + 2088, mem := [] },
   { rip := baseInvNtt + 2095, mem := [] },
@@ -2575,7 +2575,7 @@ def invNttLayer2HiTrace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 2241, mem := [.read (F + 768) 64] },
   { rip := baseInvNtt + 2249, mem := [.read (F + 896) 64] },
   { rip := baseInvNtt + 2257, mem := [] }, { rip := baseInvNtt + 2263, mem := [] },
-  { rip := baseInvNtt + 2269, mem := [.read (roBase + 768) 8] },
+  { rip := baseInvNtt + 2269, mem := [.read (roBase + 896) 8] },
   { rip := baseInvNtt + 2279, mem := [] }, { rip := baseInvNtt + 2285, mem := [] },
   { rip := baseInvNtt + 2292, mem := [] }, { rip := baseInvNtt + 2298, mem := [] },
   { rip := baseInvNtt + 2305, mem := [] },
@@ -2625,7 +2625,7 @@ private theorem invNtt_layer2_lo
       (fetch_windowInvNtt 1685) decodeInvNtt_236 (fetch_windowInvNtt 1692) decodeInvNtt_237
       (fetch_windowInvNtt 1702) decodeInvNtt_238 (fetch_windowInvNtt 1709) decodeInvNtt_239
       (fetch_windowInvNtt 1715) decodeInvNtt_240 (fetch_windowInvNtt 1721) decodeInvNtt_241
-      (offZB := 760) (offZ := 84) (by decide) (by decide) (by decide) (by decide) ro_nzb7 ro_nz7
+      (offZB := 888) (offZ := 84) (by decide) (by decide) (by decide) (by decide) ro_nzb7 ro_nz7
       (by rw [hm2, hm1]; exact hfom.rodata hro0 hF_ro) (by decide)
       (hC0_1.of_zmm_eq (hz2_ne 2 (by decide))) hC2_2
       (by show s2.zmm 0 = _; rw [hz2_ne 0 (by decide), hz1_ne 0 (by decide)]; exact hz0)
@@ -2684,7 +2684,7 @@ private theorem invNtt_layer2_lo
       (fetch_windowInvNtt 1894) decodeInvNtt_266 (fetch_windowInvNtt 1901) decodeInvNtt_267
       (fetch_windowInvNtt 1911) decodeInvNtt_268 (fetch_windowInvNtt 1918) decodeInvNtt_269
       (fetch_windowInvNtt 1924) decodeInvNtt_270 (fetch_windowInvNtt 1930) decodeInvNtt_271
-      (offZB := 728) (offZ := 28) (by decide) (by decide) (by decide) (by decide) ro_nzb6 ro_nz6
+      (offZB := 856) (offZ := 28) (by decide) (by decide) (by decide) (by decide) ro_nzb6 ro_nz6
       (by rw [hm32, hm31]; exact hfom30.rodata hro0 hF_ro) (by decide)
       (hC4_31.of_zmm_eq (hz32_ne 3 (by decide))) hC6_32
       (by show s32.zmm 0 = _; rw [hz32_ne 0 (by decide), hz31_ne 0 (by decide)]; exact hs30_z0)
@@ -2779,7 +2779,7 @@ private theorem invNtt_layer2_hi
       (fetch_windowInvNtt 2088) decodeInvNtt_294 (fetch_windowInvNtt 2095) decodeInvNtt_295
       (fetch_windowInvNtt 2102) decodeInvNtt_296 (fetch_windowInvNtt 2112) decodeInvNtt_297
       (fetch_windowInvNtt 2118) decodeInvNtt_298 (fetch_windowInvNtt 2124) decodeInvNtt_299
-      (offZB := 680) (offZ := 76) (by decide) (by decide) (by decide) (by decide) ro_nzb5 ro_nz5
+      (offZB := 808) (offZ := 76) (by decide) (by decide) (by decide) (by decide) ro_nzb5 ro_nz5
       (by rw [hm2, hm1]; exact hfom.rodata hro0 hF_ro) (by decide)
       (hC8_1.of_zmm_eq (hz2_ne 4 (by decide))) hC10_2
       (by show s2.zmm 0 = _; rw [hz2_ne 0 (by decide), hz1_ne 0 (by decide)]; exact hz0)
@@ -2840,7 +2840,7 @@ private theorem invNtt_layer2_hi
       (fetch_windowInvNtt 2298) decodeInvNtt_324 (fetch_windowInvNtt 2305) decodeInvNtt_325
       (fetch_windowInvNtt 2312) decodeInvNtt_326 (fetch_windowInvNtt 2322) decodeInvNtt_327
       (fetch_windowInvNtt 2328) decodeInvNtt_328 (fetch_windowInvNtt 2334) decodeInvNtt_329
-      (offZB := 768) (offZ := 44) (by decide) (by decide) (by decide) (by decide) ro_nzb4 ro_nz4
+      (offZB := 896) (offZ := 44) (by decide) (by decide) (by decide) (by decide) ro_nzb4 ro_nz4
       (by rw [hm32, hm31]; exact hfom30.rodata hro0 hF_ro) (by decide)
       (hC12_31.of_zmm_eq (hz32_ne 5 (by decide))) hC14_32
       (by show s32.zmm 0 = _; rw [hz32_ne 0 (by decide), hz31_ne 0 (by decide), hs30_z03 0 (by decide)]; exact hz0)
@@ -2934,7 +2934,7 @@ private theorem invNtt_layer2
 def invNttLayer1B0Trace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 2435, mem := [.read (F + 0) 64] },
   { rip := baseInvNtt + 2442, mem := [] },
-  { rip := baseInvNtt + 2448, mem := [.read (roBase + 712) 8] },
+  { rip := baseInvNtt + 2448, mem := [.read (roBase + 840) 8] },
   { rip := baseInvNtt + 2458, mem := [] }, { rip := baseInvNtt + 2464, mem := [] },
   { rip := baseInvNtt + 2470, mem := [] }, { rip := baseInvNtt + 2477, mem := [] },
   { rip := baseInvNtt + 2483, mem := [] }, { rip := baseInvNtt + 2490, mem := [] },
@@ -2974,7 +2974,7 @@ def invNttLayer1B0Trace (F : Nat) : List StepObs := [
 def invNttLayer1B1Trace (F : Nat) : List StepObs := [
   { rip := baseInvNtt + 2817, mem := [.read (F + 512) 64] },
   { rip := baseInvNtt + 2825, mem := [] }, { rip := baseInvNtt + 2831, mem := [] },
-  { rip := baseInvNtt + 2837, mem := [.read (roBase + 784) 8] },
+  { rip := baseInvNtt + 2837, mem := [.read (roBase + 912) 8] },
   { rip := baseInvNtt + 2847, mem := [] }, { rip := baseInvNtt + 2853, mem := [] },
   { rip := baseInvNtt + 2860, mem := [] }, { rip := baseInvNtt + 2866, mem := [] },
   { rip := baseInvNtt + 2873, mem := [] },
@@ -3046,7 +3046,7 @@ private theorem invNtt_layer1_b0
       (fetch_windowInvNtt 2483) decodeInvNtt_351 (fetch_windowInvNtt 2490) decodeInvNtt_352
       (fetch_windowInvNtt 2497) decodeInvNtt_353 (fetch_windowInvNtt 2507) decodeInvNtt_354
       (fetch_windowInvNtt 2513) decodeInvNtt_355 (fetch_windowInvNtt 2519) decodeInvNtt_356
-      (offZB := 712) (offZ := 20) (by decide) (by decide) (by decide) (by decide) ro_nzb3 ro_nz3
+      (offZB := 840) (offZ := 20) (by decide) (by decide) (by decide) (by decide) ro_nzb3 ro_nz3
       (by rw [hm1]; exact hfom.rodata hro0 hF_ro) (by decide)
       hC0_1 (hz2.of_zmm_eq (hz1_ne 2 (by decide)))
       (by show s1.zmm 0 = _; rw [hz1_ne 0 (by decide)]; exact hz0)
@@ -3203,7 +3203,7 @@ private theorem invNtt_layer1_b1
       (fetch_windowInvNtt 2866) decodeInvNtt_407 (fetch_windowInvNtt 2873) decodeInvNtt_408
       (fetch_windowInvNtt 2880) decodeInvNtt_409 (fetch_windowInvNtt 2890) decodeInvNtt_410
       (fetch_windowInvNtt 2896) decodeInvNtt_411 (fetch_windowInvNtt 2902) decodeInvNtt_412
-      (offZB := 784) (offZ := 64) (by decide) (by decide) (by decide) (by decide) ro_nzb2 ro_nz2
+      (offZB := 912) (offZ := 64) (by decide) (by decide) (by decide) (by decide) ro_nzb2 ro_nz2
       (by rw [hm1]; exact hfom.rodata hro0 hF_ro) (by decide)
       hC8_1 (hz4.of_zmm_eq (hz1_ne 4 (by decide)))
       (by show s1.zmm 0 = _; rw [hz1_ne 0 (by decide)]; exact hz0)
@@ -3356,9 +3356,9 @@ private theorem invNtt_layer1
 /-! ## Section 6: Layer 0 setup (8 steps: 456..463) and Loop 2 (264 steps: 8 × 33, 464..496) -/
 
 def invNttLayer0SetupTrace : List StepObs := [
-  { rip := baseInvNtt + 3201, mem := [.read (roBase + 696) 8] },
+  { rip := baseInvNtt + 3201, mem := [.read (roBase + 824) 8] },
   { rip := baseInvNtt + 3211, mem := [.read (roBase + 32) 4] },
-  { rip := baseInvNtt + 3221, mem := [.read (roBase + 704) 8] },
+  { rip := baseInvNtt + 3221, mem := [.read (roBase + 832) 8] },
   { rip := baseInvNtt + 3231, mem := [.read (roBase + 68) 4] },
   { rip := baseInvNtt + 3241, mem := [] },
   { rip := baseInvNtt + 3246, mem := [] },
@@ -3387,23 +3387,23 @@ private theorem invNtt_layer0_setup
   have hro : RodataLoaded s.mem := hfom.rodata hro0 hF_ro
   obtain ⟨s1, ht0, hrip1, hm1, hr1, _, hz1_2, hz1_ne⟩ := exec_evex_bcast_mem (by decide) (by decide) hrip
     (fetch_windowInvNtt 3201) decodeInvNtt_456
-    (eaNat_rip s _ 18446744073709533357 (roBase + 696) (by decide)) (by decide) (hro.accessible (by decide))
+    (eaNat_rip s _ 18446744073709533309 (roBase + 824) (by decide)) (by decide) (hro.accessible (by decide))
   obtain ⟨s2, ht1, hrip2, hm2, hr2, _, hz2_3, hz2_ne⟩ := exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip1)
     (fetch_windowInvNtt 3211) decodeInvNtt_457
-    (eaNat_rip s1 _ 18446744073709532683 (roBase + 32) (by decide)) (by decide) (by rw [hm1]; exact hro.accessible (by decide))
+    (eaNat_rip s1 _ 18446744073709532507 (roBase + 32) (by decide)) (by decide) (by rw [hm1]; exact hro.accessible (by decide))
   obtain ⟨s3, ht2, hrip3, hm3, hr3, _, hz3_4, hz3_ne⟩ := exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip2)
     (fetch_windowInvNtt 3221) decodeInvNtt_458
-    (eaNat_rip s2 _ 18446744073709533345 (roBase + 704) (by decide)) (by decide) (by rw [hm2, hm1]; exact hro.accessible (by decide))
+    (eaNat_rip s2 _ 18446744073709533297 (roBase + 832) (by decide)) (by decide) (by rw [hm2, hm1]; exact hro.accessible (by decide))
   obtain ⟨s4, ht3, hrip4, hm4, hr4, _, hz4_5, hz4_ne⟩ := exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip3)
     (fetch_windowInvNtt 3231) decodeInvNtt_459
-    (eaNat_rip s3 _ 18446744073709532699 (roBase + 68) (by decide)) (by decide) (by rw [hm3, hm2, hm1]; exact hro.accessible (by decide))
+    (eaNat_rip s3 _ 18446744073709532523 (roBase + 68) (by decide)) (by decide) (by rw [hm3, hm2, hm1]; exact hro.accessible (by decide))
   obtain ⟨s5, ht4, hrip5, hm5, _, hr5_0, hr5_ne, hz5⟩ := exec_mov32_imm (by decide) (by decide) (rip_norm hrip4)
     (fetch_windowInvNtt 3241) decodeInvNtt_460
   obtain ⟨s6, ht5, hrip6, hm6, hr6, _, hz6_6, hz6_ne⟩ := exec_vpxor_zero (by decide) (by decide) (rip_norm hrip5)
     (fetch_windowInvNtt 3246) decodeInvNtt_461
   obtain ⟨s7, ht6, hrip7, hm7, hr7, _, hz7_7, hz7_ne⟩ := exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip6)
     (fetch_windowInvNtt 3250) decodeInvNtt_462
-    (eaNat_rip s6 _ 18446744073709532692 (roBase + 80) (by decide)) (by decide)
+    (eaNat_rip s6 _ 18446744073709532516 (roBase + 80) (by decide)) (by decide)
     (by rw [hm6, hm5, hm4, hm3, hm2, hm1]; exact hro.accessible (by decide))
   obtain ⟨s8, ht7, hrip8, hm8, hr8, _, hz8⟩ := exec_nop (by decide) (by decide) (rip_norm hrip7)
     (fetch_windowInvNtt 3260) decodeInvNtt_463
@@ -4171,7 +4171,7 @@ private theorem mldsa_ntt_inverse_avx512_exec
     · rw [hrF_ne 15 (by decide) (by decide), hs6_ne0 15 (by decide)]; exact hrPcs 15 (by decide)
 
 /-- **Headline binary correctness theorem for live-linked `mldsa_ntt_inverse_avx512`
-    (3,718 bytes at `0x203f00`, 533 static instructions, 1,212 dynamic instructions):**
+    (3,718 bytes at `0x203fb0`, 533 static instructions, 1,212 dynamic instructions):**
     for any 256-coefficient polynomial `f` at `Pin` (including in-place `Pin = Pout`),
     running `program.run 1213 s0` returns cleanly with `Pout` holding the exact
     8-layer inverse ML-DSA NTT `scalarInvNtt256 f`, preserving all callee-saved registers

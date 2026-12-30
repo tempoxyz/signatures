@@ -1,8 +1,8 @@
 /-
-Byte-exact verification of the ELF `.rodata` section (`0x200180..0x202d00`, 11,136 bytes)
+Byte-exact verification of the ELF `.rodata` section (`0x200180..0x202d80`, 11,264 bytes)
 against the pure FIPS 204 ML-DSA twiddle definitions in `MldsaAvx512X86.Spec`.
 
-Every constant read by `mldsa_ntt_avx512` (`ntt_ptr::<true>`) and `mldsa_ntt_inverse_avx512`
+Every constant read by both forward NTT variants and `mldsa_ntt_inverse_avx512`
 is proved to match its mathematical specification directly from the 22 byte-verified
 `.rodata` chunks `roBytes_0 .. roBytes_21` in `Code.lean` via `decide +kernel`.
 -/
@@ -31,7 +31,7 @@ def roChunk : Nat → List Nat
   | 20 => roBytes_20 | 21 => roBytes_21
   | _  => []
 
-/-- Byte `i` of the ELF `.rodata` section (`0 ≤ i < roLen = 11136`). -/
+/-- Byte `i` of the ELF `.rodata` section (`0 ≤ i < roLen = 11264`). -/
 def roByteAt (i : Nat) : Nat := (roChunk (i / 512)).getD (i % 512) 0
 
 /-- 4-byte little-endian read from `.rodata` at byte offset `off`. -/
@@ -42,7 +42,7 @@ def roReadLE4 (off : Nat) : Nat :=
 def roReadLE8 (off : Nat) : Nat :=
   roReadLE4 off + 2 ^ 32 * roReadLE4 (off + 4)
 
-/-- Hypothesis that the ELF `.rodata` section (`0x200180..0x202d00`) is loaded
+/-- Hypothesis that the ELF `.rodata` section (`0x200180..0x202d80`) is loaded
     byte-for-byte into `m` with read permission. -/
 def RodataLoaded (m : Memory) : Prop :=
   m.accessible roBase roLen false = true ∧
@@ -186,7 +186,7 @@ def invZ7Blk (l : Nat) : Nat :=
   | 8 => 4 | 9 => 5 | 10 => 12 | 11 => 13
   | 12 => 6 | 13 => 7 | 14 => 14 | _ => 15
 
-/-- Forward unshuffle `vpermt2d` index tables (`0x200380`, `0x2003c0`). -/
+/-- Forward unshuffle `vpermt2d` index tables (`0x200400`, `0x200440`). -/
 def fwdPermt2dLo (j : Nat) : BitVec 32 :=
   BitVec.ofNat 32 ([0,16,2,18,1,17,3,19,8,24,10,26,9,25,11,27].getD j 0)
 
@@ -211,21 +211,21 @@ def invPermt2qHi (k : Nat) : BitVec 64 :=
 theorem ro_half23 : BitVec.ofNat 32 (roReadLE4 8) = half23 := by decide +kernel
 theorem ro_negQ32 : BitVec.ofNat 32 (roReadLE4 60) = negQ32 := by decide +kernel
 theorem ro_posQ32 : BitVec.ofNat 32 (roReadLE4 80) = posQ32 := by decide +kernel
-theorem ro_hi32mask : roReadLE8 752 = 0xFFFFFFFF00000000 := by decide +kernel
+theorem ro_hi32mask : roReadLE8 880 = 0xFFFFFFFF00000000 := by decide +kernel
 
 -- Forward scalar zetas 1..3 and their bars
 theorem ro_z1  : BitVec.ofNat 32 (roReadLE4 4) = mlDsaZetaStd 1 := by decide +kernel
 theorem ro_z2  : BitVec.ofNat 32 (roReadLE4 36) = mlDsaZetaStd 2 := by decide +kernel
 theorem ro_z3  : BitVec.ofNat 32 (roReadLE4 24) = mlDsaZetaStd 3 := by decide +kernel
-theorem ro_zb1 : BitVec.ofNat 32 (roReadLE4 656) = mlDsaZetaBar 1 := by decide +kernel
-theorem ro_zb2 : BitVec.ofNat 32 (roReadLE4 664) = mlDsaZetaBar 2 := by decide +kernel
-theorem ro_zb3 : BitVec.ofNat 32 (roReadLE4 736) = mlDsaZetaBar 3 := by decide +kernel
+theorem ro_zb1 : BitVec.ofNat 32 (roReadLE4 784) = mlDsaZetaBar 1 := by decide +kernel
+theorem ro_zb2 : BitVec.ofNat 32 (roReadLE4 792) = mlDsaZetaBar 2 := by decide +kernel
+theorem ro_zb3 : BitVec.ofNat 32 (roReadLE4 864) = mlDsaZetaBar 3 := by decide +kernel
 
 -- Inverse scaling constants
 theorem ro_scaling_last     : BitVec.ofNat 32 (roReadLE4 32) = mlDsaScalingLast := by decide +kernel
-theorem ro_scaling_last_b   : BitVec.ofNat 32 (roReadLE4 696) = mlDsaScalingLastBar := by decide +kernel
+theorem ro_scaling_last_b   : BitVec.ofNat 32 (roReadLE4 824) = mlDsaScalingLastBar := by decide +kernel
 theorem ro_scaling_scale    : BitVec.ofNat 32 (roReadLE4 68) = mlDsaScalingScale := by decide +kernel
-theorem ro_scaling_scale_b  : BitVec.ofNat 32 (roReadLE4 704) = mlDsaScalingScaleBar := by decide +kernel
+theorem ro_scaling_scale_b  : BitVec.ofNat 32 (roReadLE4 832) = mlDsaScalingScaleBar := by decide +kernel
 
 -- Inverse negative scalar zetas 2..15 and their bars
 theorem ro_nz2  : BitVec.ofNat 32 (roReadLE4 64) = mlDsaNegZetaStd 2 := by decide +kernel
@@ -243,24 +243,26 @@ theorem ro_nz13 : BitVec.ofNat 32 (roReadLE4 56) = mlDsaNegZetaStd 13 := by deci
 theorem ro_nz14 : BitVec.ofNat 32 (roReadLE4 0)  = mlDsaNegZetaStd 14 := by decide +kernel
 theorem ro_nz15 : BitVec.ofNat 32 (roReadLE4 48) = mlDsaNegZetaStd 15 := by decide +kernel
 
-theorem ro_nzb2  : BitVec.ofNat 32 (roReadLE4 784) = mlDsaNegZetaBar 2 := by decide +kernel
-theorem ro_nzb3  : BitVec.ofNat 32 (roReadLE4 712) = mlDsaNegZetaBar 3 := by decide +kernel
-theorem ro_nzb4  : BitVec.ofNat 32 (roReadLE4 768) = mlDsaNegZetaBar 4 := by decide +kernel
-theorem ro_nzb5  : BitVec.ofNat 32 (roReadLE4 680) = mlDsaNegZetaBar 5 := by decide +kernel
-theorem ro_nzb6  : BitVec.ofNat 32 (roReadLE4 728) = mlDsaNegZetaBar 6 := by decide +kernel
-theorem ro_nzb7  : BitVec.ofNat 32 (roReadLE4 760) = mlDsaNegZetaBar 7 := by decide +kernel
-theorem ro_nzb8  : BitVec.ofNat 32 (roReadLE4 720) = mlDsaNegZetaBar 8 := by decide +kernel
-theorem ro_nzb9  : BitVec.ofNat 32 (roReadLE4 672) = mlDsaNegZetaBar 9 := by decide +kernel
-theorem ro_nzb10 : BitVec.ofNat 32 (roReadLE4 640) = mlDsaNegZetaBar 10 := by decide +kernel
-theorem ro_nzb11 : BitVec.ofNat 32 (roReadLE4 648) = mlDsaNegZetaBar 11 := by decide +kernel
-theorem ro_nzb12 : BitVec.ofNat 32 (roReadLE4 744) = mlDsaNegZetaBar 12 := by decide +kernel
-theorem ro_nzb13 : BitVec.ofNat 32 (roReadLE4 792) = mlDsaNegZetaBar 13 := by decide +kernel
-theorem ro_nzb14 : BitVec.ofNat 32 (roReadLE4 688) = mlDsaNegZetaBar 14 := by decide +kernel
-theorem ro_nzb15 : BitVec.ofNat 32 (roReadLE4 776) = mlDsaNegZetaBar 15 := by decide +kernel
+theorem ro_nzb2  : BitVec.ofNat 32 (roReadLE4 912) = mlDsaNegZetaBar 2 := by decide +kernel
+theorem ro_nzb3  : BitVec.ofNat 32 (roReadLE4 840) = mlDsaNegZetaBar 3 := by decide +kernel
+theorem ro_nzb4  : BitVec.ofNat 32 (roReadLE4 896) = mlDsaNegZetaBar 4 := by decide +kernel
+theorem ro_nzb5  : BitVec.ofNat 32 (roReadLE4 808) = mlDsaNegZetaBar 5 := by decide +kernel
+theorem ro_nzb6  : BitVec.ofNat 32 (roReadLE4 856) = mlDsaNegZetaBar 6 := by decide +kernel
+theorem ro_nzb7  : BitVec.ofNat 32 (roReadLE4 888) = mlDsaNegZetaBar 7 := by decide +kernel
+theorem ro_nzb8  : BitVec.ofNat 32 (roReadLE4 848) = mlDsaNegZetaBar 8 := by decide +kernel
+theorem ro_nzb9  : BitVec.ofNat 32 (roReadLE4 800) = mlDsaNegZetaBar 9 := by decide +kernel
+theorem ro_nzb10 : BitVec.ofNat 32 (roReadLE4 768) = mlDsaNegZetaBar 10 := by decide +kernel
+theorem ro_nzb11 : BitVec.ofNat 32 (roReadLE4 776) = mlDsaNegZetaBar 11 := by decide +kernel
+theorem ro_nzb12 : BitVec.ofNat 32 (roReadLE4 872) = mlDsaNegZetaBar 12 := by decide +kernel
+theorem ro_nzb13 : BitVec.ofNat 32 (roReadLE4 920) = mlDsaNegZetaBar 13 := by decide +kernel
+theorem ro_nzb14 : BitVec.ofNat 32 (roReadLE4 816) = mlDsaNegZetaBar 14 := by decide +kernel
+theorem ro_nzb15 : BitVec.ofNat 32 (roReadLE4 904) = mlDsaNegZetaBar 15 := by decide +kernel
 
 -- Permute index tables
-theorem ro_fwdPermt2dLo : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (512 + 4 * j)) = fwdPermt2dLo j := by decide +kernel
-theorem ro_fwdPermt2dHi : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (576 + 4 * j)) = fwdPermt2dHi j := by decide +kernel
+theorem ro_fwdPermt2dLo : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (640 + 4 * j)) = fwdPermt2dLo j := by decide +kernel
+theorem ro_fwdPermt2dHi : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (704 + 4 * j)) = fwdPermt2dHi j := by decide +kernel
+theorem ro_unredPermt2dLo : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (512 + 4 * j)) = fwdPermt2dLo j := by decide +kernel
+theorem ro_unredPermt2dHi : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (576 + 4 * j)) = fwdPermt2dHi j := by decide +kernel
 theorem ro_invPermt2dLo : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (192 + 4 * j)) = invPermt2dLo j := by decide +kernel
 theorem ro_invPermt2dHi : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (256 + 4 * j)) = invPermt2dHi j := by decide +kernel
 theorem ro_invPermt2qLo : ∀ k < 8, BitVec.ofNat 64 (roReadLE8 (320 + 8 * k)) = invPermt2qLo k := by decide +kernel
@@ -268,75 +270,75 @@ theorem ro_invPermt2qHi : ∀ k < 8, BitVec.ofNat 64 (roReadLE8 (384 + 8 * k)) =
 
 -- ZETAS_STD[4..15] and ZETAS_BAR[4..15] used in forward NTT Pass 2
 theorem ro_zetas_std_4_15 :
-    ∀ k < 12, BitVec.ofNat 32 (roReadLE4 (872 + 4 * k)) = mlDsaZetaStd (4 + k) := by decide +kernel
+    ∀ k < 12, BitVec.ofNat 32 (roReadLE4 (1008 + 4 * k)) = mlDsaZetaStd (4 + k) := by decide +kernel
 
 theorem ro_zetas_bar_4_15 :
-    ∀ k < 12, BitVec.ofNat 32 (roReadLE4 (1896 + 4 * k)) = mlDsaZetaBar (4 + k) := by decide +kernel
+    ∀ k < 12, BitVec.ofNat 32 (roReadLE4 (2032 + 4 * k)) = mlDsaZetaBar (4 + k) := by decide +kernel
 
 -- FWD_SHORT 8 tables (each 8 pairs × 16 lanes = 128 entries)
 theorem ro_fwd_z4 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (2904 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (3040 + 64 * p + 4 * j)) =
       mlDsaZetaStd (16 + 2 * p + fwdZ4Blk j) := by decide +kernel
 
 theorem ro_fwd_z4q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (3416 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (3552 + 64 * p + 4 * j)) =
       mlDsaZetaBar (16 + 2 * p + fwdZ4Blk j) := by decide +kernel
 
 theorem ro_fwd_z5 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (3928 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (4064 + 64 * p + 4 * j)) =
       mlDsaZetaStd (32 + 4 * p + fwdZ5Blk j) := by decide +kernel
 
 theorem ro_fwd_z5q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (4440 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (4576 + 64 * p + 4 * j)) =
       mlDsaZetaBar (32 + 4 * p + fwdZ5Blk j) := by decide +kernel
 
 theorem ro_fwd_z6 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (4952 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (5088 + 64 * p + 4 * j)) =
       mlDsaZetaStd (64 + 8 * p + fwdZ6Blk j) := by decide +kernel
 
 theorem ro_fwd_z6q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (5464 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (5600 + 64 * p + 4 * j)) =
       mlDsaZetaBar (64 + 8 * p + fwdZ6Blk j) := by decide +kernel
 
 theorem ro_fwd_z7 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (5976 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (6112 + 64 * p + 4 * j)) =
       mlDsaZetaStd (128 + 16 * p + fwdZ7Blk j) := by decide +kernel
 
 theorem ro_fwd_z7q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (6488 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (6624 + 64 * p + 4 * j)) =
       mlDsaZetaBar (128 + 16 * p + fwdZ7Blk j) := by decide +kernel
 
 -- INV_SHORT 8 tables (each 8 pairs × 16 lanes = 128 entries)
 theorem ro_inv_z4 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (7040 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (7168 + 64 * p + 4 * j)) =
       mlDsaNegZetaStd (31 - (2 * p + invZ4Blk j)) := by decide +kernel
 
 theorem ro_inv_z4q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (7552 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (7680 + 64 * p + 4 * j)) =
       mlDsaNegZetaBar (31 - (2 * p + invZ4Blk j)) := by decide +kernel
 
 theorem ro_inv_z5 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (8064 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (8192 + 64 * p + 4 * j)) =
       mlDsaNegZetaStd (63 - (4 * p + invZ5Blk j)) := by decide +kernel
 
 theorem ro_inv_z5q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (8576 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (8704 + 64 * p + 4 * j)) =
       mlDsaNegZetaBar (63 - (4 * p + invZ5Blk j)) := by decide +kernel
 
 theorem ro_inv_z6 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (9088 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (9216 + 64 * p + 4 * j)) =
       mlDsaNegZetaStd (127 - (8 * p + invZ6Blk j)) := by decide +kernel
 
 theorem ro_inv_z6q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (9600 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (9728 + 64 * p + 4 * j)) =
       mlDsaNegZetaBar (127 - (8 * p + invZ6Blk j)) := by decide +kernel
 
 theorem ro_inv_z7 :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (10112 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (10240 + 64 * p + 4 * j)) =
       mlDsaNegZetaStd (255 - (16 * p + invZ7Blk j)) := by decide +kernel
 
 theorem ro_inv_z7q :
-    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (10624 + 64 * p + 4 * j)) =
+    ∀ p < 8, ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (10752 + 64 * p + 4 * j)) =
       mlDsaNegZetaBar (255 - (16 * p + invZ7Blk j)) := by decide +kernel
 
 end MldsaAvx512X86

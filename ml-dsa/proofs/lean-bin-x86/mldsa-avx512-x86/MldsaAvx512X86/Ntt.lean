@@ -1,7 +1,7 @@
 /-
 Binary-level functional correctness and coupled live `execTrace` constant-time non-interference
 proofs for live-linked `mldsa_ntt_avx512` (full 8-layer 256-coefficient AVX-512F forward
-NTT ELF binary: 5-byte JMP trampoline at `0x203ef0` to `ntt_ptr` at `0x204f60`, 1,838 bytes,
+NTT ELF binary: 5-byte JMP trampoline at `0x203fa0` to `ntt_raw_ptr::<true>` at `0x205660`, 1,838 bytes,
 270 static instructions, 1,021 dynamic instructions).
 -/
 import MldsaAvx512X86.Code
@@ -94,7 +94,7 @@ private theorem scalarFwdLayer_congr_slice {len : Nat} (hlen : 0 < len) (h32 : 2
       have := Nat.div_add_mod i (2 * len); omega
     rw [hg (i - len) (by omega), hg i hi]
 
-private theorem fwdL3_slice32 (f : Nat → BitVec 32) (p : Nat) (i : Nat) (hi : i < 32) :
+theorem fwdL3_slice32 (f : Nat → BitVec 32) (p : Nat) (i : Nat) (hi : i < 32) :
     fwdL7 f (32 * p + i) =
       scalarFwdLayer 1 (fun b => mlDsaZetaStd (128 + 16 * p + b)) (fun b => mlDsaZetaBar (128 + 16 * p + b))
         (scalarFwdLayer 2 (fun b => mlDsaZetaStd (64 + 8 * p + b)) (fun b => mlDsaZetaBar (64 + 8 * p + b))
@@ -147,36 +147,36 @@ def OutOnlyMod (m0 m : Memory) (Pout : Nat) : Prop :=
   (∀ a n w, m.accessible a n w = m0.accessible a n w) ∧
   (∀ addr, (addr < Pout ∨ Pout + 1024 ≤ addr) → m.bytes addr = m0.bytes addr)
 
-private theorem OutOnlyMod.refl (m : Memory) (Pout : Nat) : OutOnlyMod m m Pout :=
+theorem OutOnlyMod.refl (m : Memory) (Pout : Nat) : OutOnlyMod m m Pout :=
   ⟨fun _ _ _ => rfl, fun _ _ => rfl⟩
 
-private theorem OutOnlyMod.trans {m0 m1 m2 : Memory} {Pout : Nat}
+theorem OutOnlyMod.trans {m0 m1 m2 : Memory} {Pout : Nat}
     (h1 : OutOnlyMod m0 m1 Pout) (h2 : OutOnlyMod m1 m2 Pout) : OutOnlyMod m0 m2 Pout :=
   ⟨fun a n w => (h2.1 a n w).trans (h1.1 a n w),
    fun addr h => (h2.2 addr h).trans (h1.2 addr h)⟩
 
-private theorem OutOnlyMod.of_write64 {m0 m : Memory} {Pout c v : Nat} (hc : c < 16)
+theorem OutOnlyMod.of_write64 {m0 m : Memory} {Pout c v : Nat} (hc : c < 16)
     (h : OutOnlyMod m0 m Pout) :
     OutOnlyMod m0 (m.writeLE (Pout + 64 * c) 64 v) Pout := by
   refine ⟨fun a n w => by rw [accessible_writeLE]; exact h.1 a n w, fun addr haddr => ?_⟩
   rw [bytes_writeLE_outside _ (by omega)]
   exact h.2 addr haddr
 
-private theorem OutOnlyMod.rodata {m0 m : Memory} {Pout : Nat}
+theorem OutOnlyMod.rodata {m0 m : Memory} {Pout : Nat}
     (h : OutOnlyMod m0 m Pout) (hro : RodataLoaded m0)
     (hdisj : Pout + 1024 ≤ roBase ∨ roBase + roLen ≤ Pout) : RodataLoaded m := by
   refine ⟨by rw [h.1]; exact hro.1, fun i hi => ?_⟩
   rw [h.2 (roBase + i) (by omega)]
   exact hro.2 i hi
 
-private theorem OutOnlyMod.readLE_disjoint {m0 m : Memory} {Pout addr n : Nat}
+theorem OutOnlyMod.readLE_disjoint {m0 m : Memory} {Pout addr n : Nat}
     (h : OutOnlyMod m0 m Pout) (hdisj : addr + n ≤ Pout ∨ Pout + 1024 ≤ addr) :
     m.readLE addr n = m0.readLE addr n := by
   induction n generalizing addr with
   | zero => simp [readLE_zero]
   | succ k ih => rw [readLE_succ, readLE_succ, h.2 addr (by omega), ih (by omega)]
 
-private theorem rodata_load64_zmm32 {m : Memory} (hro : RodataLoaded m) {off : Nat} {fz : Nat → BitVec 32}
+theorem rodata_load64_zmm32 {m : Memory} (hro : RodataLoaded m) {off : Nat} {fz : Nat → BitVec 32}
     (hoff : off + 64 ≤ roLen) (hval : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (off + 4 * j)) = fz j) :
     ∀ j < 16, elem (m.readLE (roBase + off) 64 % 2 ^ 512) 32 j = (fz j).toNat := by
   intro j hj
@@ -185,7 +185,7 @@ private theorem rodata_load64_zmm32 {m : Memory} (hro : RodataLoaded m) {off : N
     rw [← hro.readLE4 (by omega), ← pow256_4']; exact readLE_lt _ _ _
   exact (Nat.mod_eq_of_lt hlt).symm
 
-private theorem rodata_load64_elem {m : Memory} (hro : RodataLoaded m) {off : Nat} {fz : Nat → BitVec 32}
+theorem rodata_load64_elem {m : Memory} (hro : RodataLoaded m) {off : Nat} {fz : Nat → BitVec 32}
     (hoff : off + 64 ≤ roLen) (hval : ∀ j < 16, BitVec.ofNat 32 (roReadLE4 (off + 4 * j)) = fz j) :
     ∀ j < 16, elem (m.readLE (roBase + off) 64) 32 j = (fz j).toNat := by
   intro j hj
@@ -193,7 +193,7 @@ private theorem rodata_load64_elem {m : Memory} (hro : RodataLoaded m) {off : Na
     rw [← pow256_64']; exact readLE_lt _ _ _
   simpa only [Nat.mod_eq_of_lt hlt] using rodata_load64_zmm32 hro hoff hval j hj
 
-private theorem rodata_bcast32_zmm32 {m : Memory} (hro : RodataLoaded m) {off : Nat} {v : BitVec 32}
+theorem rodata_bcast32_zmm32 {m : Memory} (hro : RodataLoaded m) {off : Nat} {v : BitVec 32}
     (hoff : off + 4 ≤ roLen) (hval : BitVec.ofNat 32 (roReadLE4 off) = v) :
     ∀ j < 16, elem (ExecEVEX.repl 32 512 (m.readLE (roBase + off) 4) % 2 ^ 512) 32 j = v.toNat := by
   have hlt : m.readLE (roBase + off) 4 < 2 ^ 32 := by rw [← pow256_4']; exact readLE_lt _ _ _
@@ -205,13 +205,13 @@ private theorem elem_mod512 (x j : Nat) (hj : j < 16) : elem (x % 2 ^ 512) 32 j 
     rw [← Nat.pow_add, ← Nat.pow_add]; congr 1; omega
   rw [h1, Nat.mod_mul_right_div_self, Nat.mod_mul_right_mod]
 
-private theorem rodata_bcast32_elem {m : Memory} (hro : RodataLoaded m) {off : Nat} {v : BitVec 32}
+theorem rodata_bcast32_elem {m : Memory} (hro : RodataLoaded m) {off : Nat} {v : BitVec 32}
     (hoff : off + 4 ≤ roLen) (hval : BitVec.ofNat 32 (roReadLE4 off) = v) :
     ∀ j < 16, elem (ExecEVEX.repl 32 512 (m.readLE (roBase + off) 4)) 32 j = v.toNat := fun j hj => by
   rw [← elem_mod512 _ j hj]
   exact rodata_bcast32_zmm32 hro hoff hval j hj
 
-private theorem rodata_bcast64_zmmEven32 {m : Memory} (hro : RodataLoaded m) {off : Nat} {v : BitVec 32}
+theorem rodata_bcast64_zmmEven32 {m : Memory} (hro : RodataLoaded m) {off : Nat} {v : BitVec 32}
     (hoff : off + 8 ≤ roLen) (hval : BitVec.ofNat 32 (roReadLE4 off) = v) :
     ∀ k < 8, elem (ExecEVEX.repl 64 512 (m.readLE (roBase + off) 8) % 2 ^ 512) 32 (2 * k) = v.toNat := by
   have hlt : m.readLE (roBase + off) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
@@ -223,13 +223,13 @@ private theorem bv64_or_chunk (k d : Nat) (hk : k < 4) (hd : d = 256 ∨ d = 512
     (have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega;
      rcases this with rfl | rfl | rfl | rfl <;> decide)
 
-private theorem bv64_sub_neg128 (k : Nat) (hk : k < 4) :
+theorem bv64_sub_neg128 (k : Nat) (hk : k < 4) :
     BitVec.ofNat 64 (128 * k) - BitVec.ofNat 64 18446744073709551488 =
       BitVec.ofNat 64 (128 * (k + 1)) := by
   have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
   rcases this with rfl | rfl | rfl | rfl <;> decide
 
-private theorem eaNat_base_disp (s : State) (next : W64) (rb P disp : Nat)
+theorem eaNat_base_disp (s : State) (next : W64) (rb P disp : Nat)
     (hr : s.regs rb = BitVec.ofNat 64 P) (hhi : P + disp < 2 ^ 64) :
     eaNat s next { base := some rb, index := none, scale := 0, disp := disp, rip := false, fs := false } = P + disp :=
   eaNat_reg_disp' s next rb P disp hr hhi
@@ -241,28 +241,28 @@ private theorem eaNat_base_idx_scale0 (s : State) (next : W64) (rb ri P I : Nat)
   have h := eaNat_reg_idx_scale_disp s next rb ri P I 0 0 hrb hri (by omega) (by omega)
   simpa using h
 
-private theorem eaNat_base_idx_scale0_disp (s : State) (next : W64) (rb ri P I disp : Nat)
+theorem eaNat_base_idx_scale0_disp (s : State) (next : W64) (rb ri P I disp : Nat)
     (hrb : s.regs rb = BitVec.ofNat 64 P) (hri : s.regs ri = BitVec.ofNat 64 I)
     (hhi : P + I + disp < 2 ^ 64) :
     eaNat s next { base := some rb, index := some ri, scale := 0, disp := disp, rip := false, fs := false } = P + I + disp := by
   have h := eaNat_reg_idx_scale_disp s next rb ri P I 0 disp hrb hri (by omega) (by omega)
   simpa using h
 
-private theorem eaNat_base_idx_scale1_disp (s : State) (next : W64) (rb ri P I disp : Nat)
+theorem eaNat_base_idx_scale1_disp (s : State) (next : W64) (rb ri P I disp : Nat)
     (hrb : s.regs rb = BitVec.ofNat 64 P) (hri : s.regs ri = BitVec.ofNat 64 I)
     (hhi : P + 2 * I + disp < 2 ^ 64) :
     eaNat s next { base := some rb, index := some ri, scale := 1, disp := disp, rip := false, fs := false } = P + 2 * I + disp := by
   have h := eaNat_reg_idx_scale_disp s next rb ri P I 1 disp hrb hri (by omega) (by omega)
   simpa only [Nat.mul_comm] using h
 
-private theorem memChunk32_of_write64_zmm {m : Memory} {P c v : Nat} {f : Nat → BitVec 32}
+theorem memChunk32_of_write64_zmm {m : Memory} {P c v : Nat} {f : Nat → BitVec 32}
     (h : ∀ j < 16, elem v 32 j = (f j).toNat) :
     MemChunk32 (m.writeLE (P + 64 * c) 64 v) P c f := by
   intro j hj
   rw [← elem32_readLE64 _ (P + 64 * c) hj, readLE_writeLE_self, pow256_64', elem_mod512 _ j hj]
   exact h j hj
 
-private theorem memArray32_of_coeff_eq {m : Memory} {base : Nat} {f : Nat → BitVec 32}
+theorem memArray32_of_coeff_eq {m : Memory} {base : Nat} {f : Nat → BitVec 32}
     (hf : ∀ i < 256, BitVec.ofNat 32 (m.readLE (base + 4 * i) 4) = f i) :
     MemArray32 m base f :=
   MemArray32.of_coeffs fun i hi => by
@@ -271,7 +271,7 @@ private theorem memArray32_of_coeff_eq {m : Memory} {base : Nat} {f : Nat → Bi
     simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt] at h
     exact h
 
-private theorem coeff_eq_of_memArray32 {m : Memory} {base : Nat} {f : Nat → BitVec 32}
+theorem coeff_eq_of_memArray32 {m : Memory} {base : Nat} {f : Nat → BitVec 32}
     (h : MemArray32 m base f) :
     ∀ i < 256, BitVec.ofNat 32 (m.readLE (base + 4 * i) 4) = f i :=
   MemArray32.to_coeffs h
@@ -281,13 +281,13 @@ private theorem coeff_eq_of_memArray32 {m : Memory} {base : Nat} {f : Nat → Bi
 def nttPrologueTrace : List StepObs :=
   [ { rip := baseNtt,          mem := [] },
     { rip := baseNttPtr,       mem := [] },
-    { rip := baseNttPtr + 7,   mem := [.read (roBase + 656) 8] },
-    { rip := baseNttPtr + 17,  mem := [.read (roBase + 752) 8] },
+    { rip := baseNttPtr + 7,   mem := [.read (roBase + 784) 8] },
+    { rip := baseNttPtr + 17,  mem := [.read (roBase + 880) 8] },
     { rip := baseNttPtr + 27,  mem := [.read (roBase + 4) 4] },
     { rip := baseNttPtr + 37,  mem := [.read (roBase + 60) 4] },
-    { rip := baseNttPtr + 47,  mem := [.read (roBase + 664) 8] },
+    { rip := baseNttPtr + 47,  mem := [.read (roBase + 792) 8] },
     { rip := baseNttPtr + 57,  mem := [.read (roBase + 36) 4] },
-    { rip := baseNttPtr + 67,  mem := [.read (roBase + 736) 8] },
+    { rip := baseNttPtr + 67,  mem := [.read (roBase + 864) 8] },
     { rip := baseNttPtr + 77,  mem := [.read (roBase + 24) 4] },
     { rip := baseNttPtr + 87,  mem := [] } ]
 
@@ -325,8 +325,8 @@ def nttPass1IterTrace (Pin Pout k : Nat) : List StepObs :=
 
 def nttPass2PrologueTrace : List StepObs :=
   [ { rip := baseNttPtr + 422, mem := [] },
-    { rip := baseNttPtr + 424, mem := [.read (roBase + 512) 64] },
-    { rip := baseNttPtr + 434, mem := [.read (roBase + 576) 64] },
+    { rip := baseNttPtr + 424, mem := [.read (roBase + 640) 64] },
+    { rip := baseNttPtr + 434, mem := [.read (roBase + 704) 64] },
     { rip := baseNttPtr + 444, mem := [.read (roBase + 8) 4] },
     { rip := baseNttPtr + 454, mem := [] },
     { rip := baseNttPtr + 458, mem := [.read (roBase + 80) 4] },
@@ -337,9 +337,9 @@ def nttPass2L2L3aTrace (Pout k : Nat) : List StepObs :=
   [ { rip := baseNttPtr + 480, mem := [.read (Pout + 256 * k) 64] },
     { rip := baseNttPtr + 487, mem := [.read (Pout + 256 * k + 64) 64] },
     { rip := baseNttPtr + 495, mem := [.read (Pout + 256 * k + 128) 64] },
-    { rip := baseNttPtr + 503, mem := [.read (roBase + 872 + 4 * k) 4] },
+    { rip := baseNttPtr + 503, mem := [.read (roBase + 1008 + 4 * k) 4] },
     { rip := baseNttPtr + 513, mem := [.read (Pout + 256 * k + 192) 64] },
-    { rip := baseNttPtr + 521, mem := [.read (roBase + 1896 + 4 * k) 4] },
+    { rip := baseNttPtr + 521, mem := [.read (roBase + 2032 + 4 * k) 4] },
     { rip := baseNttPtr + 531, mem := [] }, { rip := baseNttPtr + 537, mem := [] },
     { rip := baseNttPtr + 544, mem := [] }, { rip := baseNttPtr + 550, mem := [] },
     { rip := baseNttPtr + 557, mem := [] }, { rip := baseNttPtr + 564, mem := [] },
@@ -350,30 +350,30 @@ def nttPass2L2L3aTrace (Pout k : Nat) : List StepObs :=
     { rip := baseNttPtr + 620, mem := [] }, { rip := baseNttPtr + 627, mem := [] },
     { rip := baseNttPtr + 633, mem := [] }, { rip := baseNttPtr + 639, mem := [] },
     { rip := baseNttPtr + 645, mem := [] },
-    { rip := baseNttPtr + 651, mem := [.read (roBase + 1912 + 8 * k) 4] },
+    { rip := baseNttPtr + 651, mem := [.read (roBase + 2048 + 8 * k) 4] },
     { rip := baseNttPtr + 662, mem := [] }, { rip := baseNttPtr + 668, mem := [] },
     { rip := baseNttPtr + 674, mem := [] }, { rip := baseNttPtr + 681, mem := [] },
     { rip := baseNttPtr + 687, mem := [] }, { rip := baseNttPtr + 694, mem := [] },
-    { rip := baseNttPtr + 701, mem := [.read (roBase + 888 + 8 * k) 4] },
+    { rip := baseNttPtr + 701, mem := [.read (roBase + 1024 + 8 * k) 4] },
     { rip := baseNttPtr + 712, mem := [] }, { rip := baseNttPtr + 718, mem := [] },
     { rip := baseNttPtr + 724, mem := [] }, { rip := baseNttPtr + 730, mem := [] } ]
 
 def nttPass2Short0ATrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 736,  mem := [.read (roBase + 3416 + 128 * k) 64] },
-    { rip := baseNttPtr + 746,  mem := [.read (roBase + 4440 + 128 * k) 64] },
-    { rip := baseNttPtr + 756,  mem := [.read (roBase + 5464 + 128 * k) 64] },
-    { rip := baseNttPtr + 766,  mem := [.read (roBase + 6488 + 128 * k) 64] },
+  [ { rip := baseNttPtr + 736,  mem := [.read (roBase + 3552 + 128 * k) 64] },
+    { rip := baseNttPtr + 746,  mem := [.read (roBase + 4576 + 128 * k) 64] },
+    { rip := baseNttPtr + 756,  mem := [.read (roBase + 5600 + 128 * k) 64] },
+    { rip := baseNttPtr + 766,  mem := [.read (roBase + 6624 + 128 * k) 64] },
     { rip := baseNttPtr + 776,  mem := [] }, { rip := baseNttPtr + 783,  mem := [] },
     { rip := baseNttPtr + 790,  mem := [] }, { rip := baseNttPtr + 796,  mem := [] },
     { rip := baseNttPtr + 803,  mem := [] }, { rip := baseNttPtr + 809,  mem := [] },
-    { rip := baseNttPtr + 816,  mem := [.read (roBase + 2904 + 128 * k) 64] },
+    { rip := baseNttPtr + 816,  mem := [.read (roBase + 3040 + 128 * k) 64] },
     { rip := baseNttPtr + 826,  mem := [] }, { rip := baseNttPtr + 833,  mem := [] },
     { rip := baseNttPtr + 839,  mem := [] }, { rip := baseNttPtr + 845,  mem := [] },
     { rip := baseNttPtr + 851,  mem := [] }, { rip := baseNttPtr + 857,  mem := [] },
     { rip := baseNttPtr + 864,  mem := [] }, { rip := baseNttPtr + 871,  mem := [] },
     { rip := baseNttPtr + 877,  mem := [] }, { rip := baseNttPtr + 884,  mem := [] },
     { rip := baseNttPtr + 890,  mem := [] }, { rip := baseNttPtr + 897,  mem := [] },
-    { rip := baseNttPtr + 904,  mem := [.read (roBase + 3928 + 128 * k) 64] },
+    { rip := baseNttPtr + 904,  mem := [.read (roBase + 4064 + 128 * k) 64] },
     { rip := baseNttPtr + 914,  mem := [] }, { rip := baseNttPtr + 920,  mem := [] },
     { rip := baseNttPtr + 926,  mem := [] }, { rip := baseNttPtr + 932,  mem := [] } ]
 
@@ -382,14 +382,14 @@ def nttPass2Short0BTrace (k : Nat) : List StepObs :=
     { rip := baseNttPtr + 950,  mem := [] }, { rip := baseNttPtr + 956,  mem := [] },
     { rip := baseNttPtr + 963,  mem := [] }, { rip := baseNttPtr + 969, mem := [] },
     { rip := baseNttPtr + 976, mem := [] },
-    { rip := baseNttPtr + 983, mem := [.read (roBase + 4952 + 128 * k) 64] },
+    { rip := baseNttPtr + 983, mem := [.read (roBase + 5088 + 128 * k) 64] },
     { rip := baseNttPtr + 993, mem := [] }, { rip := baseNttPtr + 999, mem := [] },
     { rip := baseNttPtr + 1005, mem := [] }, { rip := baseNttPtr + 1011, mem := [] },
     { rip := baseNttPtr + 1017, mem := [] }, { rip := baseNttPtr + 1024, mem := [] },
     { rip := baseNttPtr + 1030, mem := [] }, { rip := baseNttPtr + 1037, mem := [] },
     { rip := baseNttPtr + 1044, mem := [] }, { rip := baseNttPtr + 1050, mem := [] },
     { rip := baseNttPtr + 1057, mem := [] },
-    { rip := baseNttPtr + 1064, mem := [.read (roBase + 5976 + 128 * k) 64] },
+    { rip := baseNttPtr + 1064, mem := [.read (roBase + 6112 + 128 * k) 64] },
     { rip := baseNttPtr + 1074, mem := [] }, { rip := baseNttPtr + 1080, mem := [] },
     { rip := baseNttPtr + 1086, mem := [] }, { rip := baseNttPtr + 1093, mem := [] },
     { rip := baseNttPtr + 1099, mem := [] }, { rip := baseNttPtr + 1105, mem := [] },
@@ -407,31 +407,31 @@ def nttPass2Short0Trace (k : Nat) : List StepObs :=
   nttPass2Short0ATrace k ++ nttPass2Short0BTrace k
 
 def nttPass2L3bTrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1221, mem := [.read (roBase + 1916 + 8 * k) 4] },
+  [ { rip := baseNttPtr + 1221, mem := [.read (roBase + 2052 + 8 * k) 4] },
     { rip := baseNttPtr + 1232, mem := [] }, { rip := baseNttPtr + 1238, mem := [] },
     { rip := baseNttPtr + 1245, mem := [] }, { rip := baseNttPtr + 1251, mem := [] },
-    { rip := baseNttPtr + 1258, mem := [.read (roBase + 892 + 8 * k) 4] },
+    { rip := baseNttPtr + 1258, mem := [.read (roBase + 1028 + 8 * k) 4] },
     { rip := baseNttPtr + 1269, mem := [] }, { rip := baseNttPtr + 1276, mem := [] },
     { rip := baseNttPtr + 1282, mem := [] }, { rip := baseNttPtr + 1288, mem := [] },
     { rip := baseNttPtr + 1294, mem := [] } ]
 
 def nttPass2Short1ATrace (k : Nat) : List StepObs :=
-  [ { rip := baseNttPtr + 1300, mem := [.read (roBase + 3480 + 128 * k) 64] },
-    { rip := baseNttPtr + 1310, mem := [.read (roBase + 4504 + 128 * k) 64] },
-    { rip := baseNttPtr + 1320, mem := [.read (roBase + 5528 + 128 * k) 64] },
-    { rip := baseNttPtr + 1330, mem := [.read (roBase + 6552 + 128 * k) 64] },
+  [ { rip := baseNttPtr + 1300, mem := [.read (roBase + 3616 + 128 * k) 64] },
+    { rip := baseNttPtr + 1310, mem := [.read (roBase + 4640 + 128 * k) 64] },
+    { rip := baseNttPtr + 1320, mem := [.read (roBase + 5664 + 128 * k) 64] },
+    { rip := baseNttPtr + 1330, mem := [.read (roBase + 6688 + 128 * k) 64] },
     { rip := baseNttPtr + 1340, mem := [] }, { rip := baseNttPtr + 1347, mem := [] },
     { rip := baseNttPtr + 1354, mem := [] }, { rip := baseNttPtr + 1360, mem := [] },
     { rip := baseNttPtr + 1367, mem := [] }, { rip := baseNttPtr + 1373, mem := [] },
     { rip := baseNttPtr + 1380, mem := [] },
-    { rip := baseNttPtr + 1387, mem := [.read (roBase + 2968 + 128 * k) 64] },
+    { rip := baseNttPtr + 1387, mem := [.read (roBase + 3104 + 128 * k) 64] },
     { rip := baseNttPtr + 1397, mem := [] }, { rip := baseNttPtr + 1403, mem := [] },
     { rip := baseNttPtr + 1409, mem := [] }, { rip := baseNttPtr + 1415, mem := [] },
     { rip := baseNttPtr + 1421, mem := [] }, { rip := baseNttPtr + 1428, mem := [] },
     { rip := baseNttPtr + 1435, mem := [] }, { rip := baseNttPtr + 1441, mem := [] },
     { rip := baseNttPtr + 1448, mem := [] }, { rip := baseNttPtr + 1454, mem := [] },
     { rip := baseNttPtr + 1461, mem := [] },
-    { rip := baseNttPtr + 1468, mem := [.read (roBase + 3992 + 128 * k) 64] },
+    { rip := baseNttPtr + 1468, mem := [.read (roBase + 4128 + 128 * k) 64] },
     { rip := baseNttPtr + 1478, mem := [] }, { rip := baseNttPtr + 1484, mem := [] },
     { rip := baseNttPtr + 1490, mem := [] }, { rip := baseNttPtr + 1496, mem := [] } ]
 
@@ -443,13 +443,13 @@ def nttPass2L3bShort1BTrace (k : Nat) : List StepObs :=
     { rip := baseNttPtr + 1514, mem := [] }, { rip := baseNttPtr + 1520, mem := [] },
     { rip := baseNttPtr + 1527, mem := [] }, { rip := baseNttPtr + 1533, mem := [] },
     { rip := baseNttPtr + 1540, mem := [] },
-    { rip := baseNttPtr + 1547, mem := [.read (roBase + 5016 + 128 * k) 64] },
+    { rip := baseNttPtr + 1547, mem := [.read (roBase + 5152 + 128 * k) 64] },
     { rip := baseNttPtr + 1557, mem := [] }, { rip := baseNttPtr + 1563, mem := [] },
     { rip := baseNttPtr + 1569, mem := [] }, { rip := baseNttPtr + 1575, mem := [] },
     { rip := baseNttPtr + 1581, mem := [] }, { rip := baseNttPtr + 1588, mem := [] },
     { rip := baseNttPtr + 1594, mem := [] }, { rip := baseNttPtr + 1601, mem := [] },
     { rip := baseNttPtr + 1608, mem := [] }, { rip := baseNttPtr + 1614, mem := [] },
-    { rip := baseNttPtr + 1621, mem := [.read (roBase + 6040 + 128 * k) 64] },
+    { rip := baseNttPtr + 1621, mem := [.read (roBase + 6176 + 128 * k) 64] },
     { rip := baseNttPtr + 1631, mem := [] }, { rip := baseNttPtr + 1638, mem := [] },
     { rip := baseNttPtr + 1644, mem := [] }, { rip := baseNttPtr + 1650, mem := [] },
     { rip := baseNttPtr + 1657, mem := [] }, { rip := baseNttPtr + 1663, mem := [] },
@@ -496,7 +496,7 @@ def fwdNttExpectedTrace (Pin Pout SP : Nat) : List StepObs :=
   nttPass2IterTrace Pout 2 ++ nttPass2IterTrace Pout 3 ++
   nttEpilogueTrace SP
 
-/-! ## Trampoline JMP from `mldsa_ntt_avx512` to `ntt_ptr<true>` -/
+/-! ## Trampoline JMP from `mldsa_ntt_avx512` to `ntt_raw_ptr::<true>` -/
 
 private theorem ntt_trampoline
     (s0 : State)
@@ -512,7 +512,7 @@ private theorem ntt_trampoline
 
 /-! ## Pass-1 prologue: mov rax,-256 + 8 twiddle broadcasts + nop (10 steps) -/
 
-private theorem eaNat_base_idx_neg256 (s : State) (next : W64) (rb ri P k disp : Nat)
+theorem eaNat_base_idx_neg256 (s : State) (next : W64) (rb ri P k disp : Nat)
     (hrb : s.regs rb = BitVec.ofNat 64 P)
     (hri : s.regs ri = BitVec.ofNat 64 (2 ^ 64 - 256 + 64 * k))
     (hk : k < 4) (hdisp : 256 ≤ disp) (hlt : P + 64 * k + disp < 2 ^ 64) :
@@ -530,13 +530,13 @@ private theorem ntt_pass1_prologue
     (hro : RodataLoaded s0.mem) :
     ∃ s1, ExecTo 10 s0 s1
       [ { rip := baseNttPtr,        mem := [] },
-        { rip := baseNttPtr + 7,    mem := [.read (roBase + 656) 8] },
-        { rip := baseNttPtr + 17,   mem := [.read (roBase + 752) 8] },
+        { rip := baseNttPtr + 7,    mem := [.read (roBase + 784) 8] },
+        { rip := baseNttPtr + 17,   mem := [.read (roBase + 880) 8] },
         { rip := baseNttPtr + 27,   mem := [.read (roBase + 4) 4] },
         { rip := baseNttPtr + 37,   mem := [.read (roBase + 60) 4] },
-        { rip := baseNttPtr + 47,   mem := [.read (roBase + 664) 8] },
+        { rip := baseNttPtr + 47,   mem := [.read (roBase + 792) 8] },
         { rip := baseNttPtr + 57,   mem := [.read (roBase + 36) 4] },
-        { rip := baseNttPtr + 67,   mem := [.read (roBase + 736) 8] },
+        { rip := baseNttPtr + 67,   mem := [.read (roBase + 864) 8] },
         { rip := baseNttPtr + 77,   mem := [.read (roBase + 24) 4] },
         { rip := baseNttPtr + 87,   mem := [] } ] ∧
       s1.rip = BitVec.ofNat 64 (baseNttPtr + 96) ∧ s1.mem = s0.mem ∧
@@ -553,35 +553,35 @@ private theorem ntt_pass1_prologue
     exec_mov64_imm (by decide) (by decide) hrip (fetch_windowNttPtr 0) decodeNttPtr_0
   obtain ⟨t1, ht1, hrip1, hm1, hr1, hk1, hz1_2, hz1_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) hrip0 (fetch_windowNttPtr 7) decodeNttPtr_1
-      (eaNat_rip _ (baseNttPtr + 17) 18446744073709532319 (roBase + 656) (by decide))
+      (eaNat_rip _ (baseNttPtr + 17) 18446744073709530655 (roBase + 784) (by decide))
       (by decide) (by rw [hm0]; exact hro.accessible (by decide))
   obtain ⟨t2, ht2, hrip2, hm2, hr2, hk2, hz2_0, hz2_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip1) (fetch_windowNttPtr 17) decodeNttPtr_2
-      (eaNat_rip _ (baseNttPtr + 27) 18446744073709532405 (roBase + 752) (by decide))
+      (eaNat_rip _ (baseNttPtr + 27) 18446744073709530741 (roBase + 880) (by decide))
       (by decide) (by rw [hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t3, ht3, hrip3, hm3, hr3, hk3, hz3_3, hz3_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip2) (fetch_windowNttPtr 27) decodeNttPtr_3
-      (eaNat_rip _ (baseNttPtr + 37) 18446744073709531647 (roBase + 4) (by decide))
+      (eaNat_rip _ (baseNttPtr + 37) 18446744073709529855 (roBase + 4) (by decide))
       (by decide) (by rw [hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t4, ht4, hrip4, hm4, hr4, hk4, hz4_1, hz4_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip3) (fetch_windowNttPtr 37) decodeNttPtr_4
-      (eaNat_rip _ (baseNttPtr + 47) 18446744073709531693 (roBase + 60) (by decide))
+      (eaNat_rip _ (baseNttPtr + 47) 18446744073709529901 (roBase + 60) (by decide))
       (by decide) (by rw [hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t5, ht5, hrip5, hm5, hr5, hk5, hz5_4, hz5_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip4) (fetch_windowNttPtr 47) decodeNttPtr_5
-      (eaNat_rip _ (baseNttPtr + 57) 18446744073709532287 (roBase + 664) (by decide))
+      (eaNat_rip _ (baseNttPtr + 57) 18446744073709530623 (roBase + 792) (by decide))
       (by decide) (by rw [hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t6, ht6, hrip6, hm6, hr6, hk6, hz6_5, hz6_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip5) (fetch_windowNttPtr 57) decodeNttPtr_6
-      (eaNat_rip _ (baseNttPtr + 67) 18446744073709531649 (roBase + 36) (by decide))
+      (eaNat_rip _ (baseNttPtr + 67) 18446744073709529857 (roBase + 36) (by decide))
       (by decide) (by rw [hm5, hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t7, ht7, hrip7, hm7, hr7, hk7, hz7_6, hz7_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip6) (fetch_windowNttPtr 67) decodeNttPtr_7
-      (eaNat_rip _ (baseNttPtr + 77) 18446744073709532339 (roBase + 736) (by decide))
+      (eaNat_rip _ (baseNttPtr + 77) 18446744073709530675 (roBase + 864) (by decide))
       (by decide) (by rw [hm6, hm5, hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t8, ht8, hrip8, hm8, hr8, hk8, hz8_7, hz8_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip7) (fetch_windowNttPtr 77) decodeNttPtr_8
-      (eaNat_rip _ (baseNttPtr + 87) 18446744073709531617 (roBase + 24) (by decide))
+      (eaNat_rip _ (baseNttPtr + 87) 18446744073709529825 (roBase + 24) (by decide))
       (by decide) (by rw [hm7, hm6, hm5, hm4, hm3, hm2, hm1, hm0]; exact hro.accessible (by decide))
   obtain ⟨t9, ht9, hrip9, hm9, hr9, hk9, hz9⟩ :=
     exec_nop (by decide) (by decide) (rip_norm hrip8) (fetch_windowNttPtr 87) decodeNttPtr_9
@@ -592,10 +592,10 @@ private theorem ntt_pass1_prologue
   · rw [hr9, hr8, hr7, hr6, hr5, hr4, hr3, hr2, hr1]; exact hr0_0
   · intro r hr; rw [hr9, hr8, hr7, hr6, hr5, hr4, hr3, hr2, hr1]; exact hr0_ne r hr
   · rw [hk9, hk8, hk7, hk6, hk5, hk4, hk3, hk2, hk1, hk0]
-  · have hz9_0 : t9.zmm 0 = ExecEVEX.repl 64 512 (s0.mem.readLE (roBase + 752) 8) % 2 ^ 512 := by
+  · have hz9_0 : t9.zmm 0 = ExecEVEX.repl 64 512 (s0.mem.readLE (roBase + 880) 8) % 2 ^ 512 := by
       rw [hz9 0, hz8_ne 0 (by decide), hz7_ne 0 (by decide), hz6_ne 0 (by decide),
           hz5_ne 0 (by decide), hz4_ne 0 (by decide), hz3_ne 0 (by decide), hz2_0, hm1, hm0]
-    have hlt : s0.mem.readLE (roBase + 752) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
+    have hlt : s0.mem.readLE (roBase + 880) 8 < 2 ^ 64 := by rw [← pow256_8']; exact readLE_lt _ _ _
     rw [ZmmHi32Mask, hz9_0, ← Nat.mod_eq_of_lt hlt]
     exact zmmHi32Mask_of_rodata hro
   · intro j hj
@@ -1097,21 +1097,21 @@ private theorem ntt_pass2_prologue
     exec_xor32_self (by decide) (by decide) hrip (fetch_windowNttPtr 422) decodeNttPtr_60
   obtain ⟨t61, ht61, hrip61, hm61, hr61, hk61, hz61_2, hz61_ne⟩ :=
     exec_evex_load64 (by decide) (by decide) (rip_norm hrip60) (fetch_windowNttPtr 424) decodeNttPtr_61
-      (eaNat_rip _ (baseNttPtr + 434) 18446744073709531758 (roBase + 512) (by decide))
+      (eaNat_rip _ (baseNttPtr + 434) 18446744073709530094 (roBase + 640) (by decide))
       (fun _ => by decide) (by decide) (by rw [hm60]; exact hro.accessible (by decide))
   obtain ⟨t62, ht62, hrip62, hm62, hr62, hk62, hz62_3, hz62_ne⟩ :=
     exec_evex_load64 (by decide) (by decide) (rip_norm hrip61) (fetch_windowNttPtr 434) decodeNttPtr_62
-      (eaNat_rip _ (baseNttPtr + 444) 18446744073709531812 (roBase + 576) (by decide))
+      (eaNat_rip _ (baseNttPtr + 444) 18446744073709530148 (roBase + 704) (by decide))
       (fun _ => by decide) (by decide) (by rw [hm61, hm60]; exact hro.accessible (by decide))
   obtain ⟨t63, ht63, hrip63, hm63, hr63, hk63, hz63_4, hz63_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip62) (fetch_windowNttPtr 444) decodeNttPtr_63
-      (eaNat_rip _ (baseNttPtr + 454) 18446744073709531234 (roBase + 8) (by decide))
+      (eaNat_rip _ (baseNttPtr + 454) 18446744073709529442 (roBase + 8) (by decide))
       (by decide) (by rw [hm62, hm61, hm60]; exact hro.accessible (by decide))
   obtain ⟨t64, ht64, hrip64, hm64, hr64, hk64, hz64_5, hz64_ne⟩ :=
     exec_vpxor_zero (by decide) (by decide) (rip_norm hrip63) (fetch_windowNttPtr 454) decodeNttPtr_64
   obtain ⟨t65, ht65, hrip65, hm65, hr65, hk65, hz65_6, hz65_ne⟩ :=
     exec_evex_bcast_mem (by decide) (by decide) (rip_norm hrip64) (fetch_windowNttPtr 458) decodeNttPtr_65
-      (eaNat_rip _ (baseNttPtr + 468) 18446744073709531292 (roBase + 80) (by decide))
+      (eaNat_rip _ (baseNttPtr + 468) 18446744073709529500 (roBase + 80) (by decide))
       (by decide) (by rw [hm64, hm63, hm62, hm61, hm60]; exact hro.accessible (by decide))
   obtain ⟨t66, ht66, hrip66, hm66, hk66, hr66_1, hr66_ne, hz66⟩ :=
     exec_xor32_self (by decide) (by decide) (rip_norm hrip65) (fetch_windowNttPtr 468) decodeNttPtr_66
@@ -1171,20 +1171,20 @@ private theorem ntt_pass2_l2_l3a
     exec_evex_load64 (addrVal := Pout + 256 * k + 128) (by decide) (by decide) (rip_norm hrip76) (fetch_windowNttPtr 495) decodeNttPtr_70
       (eaNat_base_idx_scale1_disp t76 _ 6 1 Pout (128 * k) 128 (by rw [hr76, hr75, hrsi]) (by rw [hr76, hr75, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm76, hm75]; exact accessible_sub _ hPout_r (by omega) (by omega))
-  -- 78: bcast32 zmm10 from [r0 + 2098408] = roBase + 872 + 4*k
+  -- 78: bcast32 zmm10 from [r0 + 2098544] = roBase + 1008 + 4*k
   obtain ⟨t78, ht78, hrip78, hm78, hr78, hk78, hz78_10, hz78_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 872 + 4 * k) (by decide) (by decide) (rip_norm hrip77) (fetch_windowNttPtr 503) decodeNttPtr_71
-      (eaNat_base_disp t77 _ 0 (4 * k) 2098408 (by rw [hr77, hr76, hr75, hr0]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_bcast_mem (addrVal := roBase + 1008 + 4 * k) (by decide) (by decide) (rip_norm hrip77) (fetch_windowNttPtr 503) decodeNttPtr_71
+      (eaNat_base_disp t77 _ 0 (4 * k) 2098544 (by rw [hr77, hr76, hr75, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) (by rw [hm77, hm76, hm75]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   -- 79: load zmm11 from Pout + 256*k + 192
   obtain ⟨t79, ht79, hrip79, hm79, hr79, hk79, hz79_11, hz79_ne⟩ :=
     exec_evex_load64 (addrVal := Pout + 256 * k + 192) (by decide) (by decide) (rip_norm hrip78) (fetch_windowNttPtr 513) decodeNttPtr_72
       (eaNat_base_idx_scale1_disp t78 _ 6 1 Pout (128 * k) 192 (by rw [hr78, hr77, hr76, hr75, hrsi]) (by rw [hr78, hr77, hr76, hr75, hr1]) (by omega) |>.trans (by omega))
       (fun h => by cases h) (by omega) (by rw [hm78, hm77, hm76, hm75]; exact accessible_sub _ hPout_r (by omega) (by omega))
-  -- 80: bcast32 zmm12 from [r0 + 2099432] = roBase + 1896 + 4*k
+  -- 80: bcast32 zmm12 from [r0 + 2099568] = roBase + 2032 + 4*k
   obtain ⟨t80, ht80, hrip80, hm80, hr80, hk80, hz80_12, hz80_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 1896 + 4 * k) (by decide) (by decide) (rip_norm hrip79) (fetch_windowNttPtr 521) decodeNttPtr_73
-      (eaNat_base_disp t79 _ 0 (4 * k) 2099432 (by rw [hr79, hr78, hr77, hr76, hr75, hr0]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_bcast_mem (addrVal := roBase + 2032 + 4 * k) (by decide) (by decide) (rip_norm hrip79) (fetch_windowNttPtr 521) decodeNttPtr_73
+      (eaNat_base_disp t79 _ 0 (4 * k) 2099568 (by rw [hr79, hr78, hr77, hr76, hr75, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) (by rw [hm79, hm78, hm77, hm76, hm75]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hm80_eq : t80.mem = s0.mem := by rw [hm80, hm79, hm78, hm77, hm76, hm75]
   have hr80_eq : t80.regs = s0.regs := by rw [hr80, hr79, hr78, hr77, hr76, hr75]
@@ -1208,10 +1208,10 @@ private theorem ntt_pass2_l2_l3a
     simpa only [show 64 * (4 * k + 3) = 256 * k + 192 by omega, show 16 * (4 * k + 3) = 64 * k + 48 by omega, Nat.add_assoc] using h
   have hZ10 : Zmm32 t80 10 (fun _ => mlDsaZetaStd (4 + k)) := by
     rw [Zmm32, hz80_ne 10 (by decide), hz79_ne 10 (by decide), hz78_10, hm77, hm76, hm75]
-    simpa only [Nat.add_assoc] using rodata_bcast32_zmm32 hro (off := 872 + 4 * k) (by unfold roLen; omega) (ro_zetas_std_4_15 k (by omega))
+    simpa only [Nat.add_assoc] using rodata_bcast32_zmm32 hro (off := 1008 + 4 * k) (by unfold roLen; omega) (ro_zetas_std_4_15 k (by omega))
   have hZ12 : Zmm32 t80 12 (fun _ => mlDsaZetaBar (4 + k)) := by
     rw [Zmm32, hz80_12, hm79, hm78, hm77, hm76, hm75]
-    simpa only [Nat.add_assoc] using rodata_bcast32_zmm32 hro (off := 1896 + 4 * k) (by unfold roLen; omega) (ro_zetas_bar_4_15 k (by omega))
+    simpa only [Nat.add_assoc] using rodata_bcast32_zmm32 hro (off := 2032 + 4 * k) (by unfold roLen; omega) (ro_zetas_bar_4_15 k (by omega))
   -- 81-85: qhat5 (zmm9 * zmm12 -> zmm13)
   obtain ⟨t85, ht85, hrip85, hm85, hr85, hk85, hQ85, hz85_ne⟩ :=
     exec_shoup_qhat5 (fzb := fun _ => mlDsaZetaBar (4 + k)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -1283,12 +1283,12 @@ private theorem ntt_pass2_l2_l3a
   -- 99: add zmm10, zmm9, zmm8
   obtain ⟨t99, ht99, hrip99, hm99, hr99, hk99, hz99_10, hz99_ne⟩ :=
     exec_evex_op_rr (by decide) (by decide) (rip_norm hrip98) (fetch_windowNttPtr 645) decodeNttPtr_92 rfl
-  -- 100: bcast32 zmm11 from [r0 + r0 + 2099448] = roBase + 1912 + 8*k
+  -- 100: bcast32 zmm11 from [r0 + r0 + 2099584] = roBase + 2048 + 8*k
   have hm99_eq : t99.mem = s0.mem := by rw [hm99, hm98, hm95, hm90, hm89, hm88, hm85, hm80_eq]
   have hr99_eq : t99.regs = s0.regs := by rw [hr99, hr98, hr95, hr90, hr89, hr88, hr85, hr80_eq]
   obtain ⟨t100, ht100, hrip100, hm100, hr100, hk100, hz100_11, hz100_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 1912 + 8 * k) (by decide) (by decide) (rip_norm hrip99) (fetch_windowNttPtr 651) decodeNttPtr_93
-      (eaNat_base_idx_scale0_disp t99 _ 0 0 (4 * k) (4 * k) 2099448 (by rw [hr99_eq, hr0]) (by rw [hr99_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_bcast_mem (addrVal := roBase + 2048 + 8 * k) (by decide) (by decide) (rip_norm hrip99) (fetch_windowNttPtr 651) decodeNttPtr_93
+      (eaNat_base_idx_scale0_disp t99 _ 0 0 (4 * k) (4 * k) 2099584 (by rw [hr99_eq, hr0]) (by rw [hr99_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) (by rw [hm99_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   -- 101: sub zmm9, zmm8, zmm9
   obtain ⟨t101, ht101, hrip101, hm101, hr101, hk101, hz101_9, hz101_ne⟩ :=
@@ -1308,8 +1308,8 @@ private theorem ntt_pass2_l2_l3a
     dsimp only; rw [scalarFwdLayer_hi (by omega)]; simp [show 64 * k + 48 + j - 32 = 64 * k + 16 + j by omega, show (64 * k + 48 + j) / 64 = k by omega]
   have hZ11_zb : Zmm32 t101 11 (fun _ => mlDsaZetaBar (8 + 2 * k)) := by
     rw [Zmm32, hz101_ne 11 (by decide), hz100_11, hm99_eq]
-    have h := rodata_bcast32_zmm32 hro (off := 1896 + 4 * (4 + 2 * k)) (by unfold roLen; omega) (ro_zetas_bar_4_15 (4 + 2 * k) (by omega))
-    simpa only [show 1896 + 4 * (4 + 2 * k) = 1912 + 8 * k by omega, show 4 + (4 + 2 * k) = 8 + 2 * k by omega, Nat.add_assoc] using h
+    have h := rodata_bcast32_zmm32 hro (off := 2032 + 4 * (4 + 2 * k)) (by unfold roLen; omega) (ro_zetas_bar_4_15 (4 + 2 * k) (by omega))
+    simpa only [show 2032 + 4 * (4 + 2 * k) = 2048 + 8 * k by omega, show 4 + (4 + 2 * k) = 8 + 2 * k by omega, Nat.add_assoc] using h
   have hz101_lt7 : ∀ m < 7, t101.zmm m = s0.zmm m := fun m hm => by
     rw [hz101_ne m (by omega), hz100_ne m (by omega), hz99_ne m (by omega), hz98_ne m (by omega) (by omega) (by omega), hz95_ne m (by omega) (by omega) (by omega), hz90_lt7 m hm]
   -- 102-106: qhat5 (zmm10 * zmm11 -> zmm8)
@@ -1323,21 +1323,21 @@ private theorem ntt_pass2_l2_l3a
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       hL2_1 hZ11_zb.toEven (fun _ _ => rfl)
       (by unfold ZmmHi32Mask; rw [hz101_lt7 0 (by decide)]; exact hz0)
-  -- 107-109: tail3_mem (zmm10 * [r0+r0+2098424] + zmm8 * negQ -> zmm8)
+  -- 107-109: tail3_mem (zmm10 * [r0+r0+2098560] + zmm8 * negQ -> zmm8)
   have hm106_eq : t106.mem = s0.mem := by rw [hm106, hm101, hm100, hm99_eq]
   have hr106_eq : t106.regs = s0.regs := by rw [hr106, hr101, hr100, hr99_eq]
   obtain ⟨t109, ht109, hrip109, hm109, hr109, hk109, hT109, hz109_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 888 + 8 * k) (fz := fun _ => mlDsaZetaStd (8 + 2 * k)) (by decide) (by decide) (by decide) (by decide)
+    exec_shoup_tail3_mem (addrVal := roBase + 1024 + 8 * k) (fz := fun _ => mlDsaZetaStd (8 + 2 * k)) (by decide) (by decide) (by decide) (by decide)
       (rip_norm hrip106)
       (fetch_windowNttPtr 701) decodeNttPtr_100 (fetch_windowNttPtr 712) decodeNttPtr_101
       (fetch_windowNttPtr 718) decodeNttPtr_102
-      (eaNat_base_idx_scale0_disp t106 _ 0 0 (4 * k) (4 * k) 2098424 (by rw [hr106_eq, hr0]) (by rw [hr106_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_idx_scale0_disp t106 _ 0 0 (4 * k) (4 * k) 2098560 (by rw [hr106_eq, hr0]) (by rw [hr106_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inr rfl) (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl]; unfold roBase; omega)
       (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl, hm106_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by
         intro j hj; change elem (ExecEVEX.repl 32 512 (t106.mem.readLE _ 4)) 32 j = _; rw [hm106_eq]
-        have h := rodata_bcast32_elem hro (off := 872 + 4 * (4 + 2 * k)) (by unfold roLen; omega) (ro_zetas_std_4_15 (4 + 2 * k) (by omega)) j hj
-        simpa only [show 872 + 4 * (4 + 2 * k) = 888 + 8 * k by omega, show 4 + (4 + 2 * k) = 8 + 2 * k by omega, Nat.add_assoc] using h)
+        have h := rodata_bcast32_elem hro (off := 1008 + 4 * (4 + 2 * k)) (by unfold roLen; omega) (ro_zetas_std_4_15 (4 + 2 * k) (by omega)) j hj
+        simpa only [show 1008 + 4 * (4 + 2 * k) = 1024 + 8 * k by omega, show 4 + (4 + 2 * k) = 8 + 2 * k by omega, Nat.add_assoc] using h)
       (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hL2_1 (hz106_ne 10 (by decide) (by decide) (by decide)))
       hQ106
@@ -1369,24 +1369,24 @@ private theorem ntt_pass2_l2_l3a
   · exact Zmm32.of_zmm_eq hL2_3 (by rw [hz111_ne 9 (by decide), hz110_ne 9 (by decide), hz109_ne 9 (by decide) (by decide) (by decide), hz106_ne 9 (by decide) (by decide) (by decide)])
 
 
-private def fwdS4Lo (z4 z4b lo hi : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS4Lo (z4 z4b lo hi : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => insert256_1_32F lo hi j + shoupMul (shuf128_32F 238 lo hi j) (z4 (fwdZ4Blk j)) (z4b (fwdZ4Blk j))
-private def fwdS4Hi (z4 z4b lo hi : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS4Hi (z4 z4b lo hi : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => insert256_1_32F lo hi j - shoupMul (shuf128_32F 238 lo hi j) (z4 (fwdZ4Blk j)) (z4b (fwdZ4Blk j))
-private def fwdS5Lo (z5 z5b lo4 hi4 : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS5Lo (z5 z5b lo4 hi4 : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => shuf128_32F 136 lo4 hi4 j + shoupMul (shuf128_32F 221 lo4 hi4 j) (z5 (fwdZ5Blk j)) (z5b (fwdZ5Blk j))
-private def fwdS5Hi (z5 z5b lo4 hi4 : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS5Hi (z5 z5b lo4 hi4 : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => shuf128_32F 136 lo4 hi4 j - shoupMul (shuf128_32F 221 lo4 hi4 j) (z5 (fwdZ5Blk j)) (z5b (fwdZ5Blk j))
-private def fwdS6Lo (z6 z6b lo5 hi5 : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS6Lo (z6 z6b lo5 hi5 : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => unpckl64_32F lo5 hi5 j + shoupMul (unpckh64_32F lo5 hi5 j) (z6 (fwdZ6Blk j)) (z6b (fwdZ6Blk j))
-private def fwdS6Hi (z6 z6b lo5 hi5 : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS6Hi (z6 z6b lo5 hi5 : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => unpckl64_32F lo5 hi5 j - shoupMul (unpckh64_32F lo5 hi5 j) (z6 (fwdZ6Blk j)) (z6b (fwdZ6Blk j))
-private def fwdS7Lo (z7 z7b lo6 hi6 : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS7Lo (z7 z7b lo6 hi6 : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => shufps_32F 136 lo6 hi6 j + shoupMul (shufps_32F 221 lo6 hi6 j) (z7 (fwdZ7Blk j)) (z7b (fwdZ7Blk j))
-private def fwdS7Hi (z7 z7b lo6 hi6 : Nat → BitVec 32) : Nat → BitVec 32 :=
+def fwdS7Hi (z7 z7b lo6 hi6 : Nat → BitVec 32) : Nat → BitVec 32 :=
   fun j => shufps_32F 136 lo6 hi6 j - shoupMul (shufps_32F 221 lo6 hi6 j) (z7 (fwdZ7Blk j)) (z7b (fwdZ7Blk j))
 
-private theorem fwdShortPair_defs_eq
+theorem fwdShortPair_defs_eq
     (z4 z4b z5 z5b z6 z6b z7 z7b f : Nat → BitVec 32) :
     let lo4 := fwdS4Lo z4 z4b (fun j => f j) (fun j => f (16 + j))
     let hi4 := fwdS4Hi z4 z4b (fun j => f j) (fun j => f (16 + j))
@@ -1401,7 +1401,7 @@ private theorem fwdShortPair_defs_eq
     (∀ j < 16, permt2d_32F fwdPermt2dHi lo7 hi7 j = g (16 + j)) :=
   fwdShortPair_eq_scalar z4 z4b z5 z5b z6 z6b z7 z7b f
 
-private theorem fwdZ4Blk_pair (j : Nat) : fwdZ4Blk (2 * j + 1) = fwdZ4Blk (2 * j) := by
+theorem fwdZ4Blk_pair (j : Nat) : fwdZ4Blk (2 * j + 1) = fwdZ4Blk (2 * j) := by
   unfold fwdZ4Blk; by_cases h : j < 4 <;> simp [show 2 * j < 8 ↔ j < 4 by omega, show 2 * j + 1 < 8 ↔ j < 4 by omega, h]
 
 set_option maxHeartbeats 1000000 in
@@ -1437,20 +1437,20 @@ private theorem ntt_pass2_short0_a
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
   -- 112-115: load zmm11, 12, 13, 14 = z4b, z5b, z6b, z7b
   obtain ⟨t112, ht112, hrip112, hm112, hr112, hk112, hz112_11, hz112_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 3416 + 128 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 736) decodeNttPtr_105
-      (eaNat_base_disp s0 _ 1 (128 * k) 2100952 hr1 (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 3552 + 128 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 736) decodeNttPtr_105
+      (eaNat_base_disp s0 _ 1 (128 * k) 2101088 hr1 (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) ((by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t113, ht113, hrip113, hm113, hr113, hk113, hz113_12, hz113_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 4440 + 128 * k) (by decide) (by decide) (rip_norm hrip112) (fetch_windowNttPtr 746) decodeNttPtr_106
-      (eaNat_base_disp t112 _ 1 (128 * k) 2101976 (by rw [hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 4576 + 128 * k) (by decide) (by decide) (rip_norm hrip112) (fetch_windowNttPtr 746) decodeNttPtr_106
+      (eaNat_base_disp t112 _ 1 (128 * k) 2102112 (by rw [hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm112]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t114, ht114, hrip114, hm114, hr114, hk114, hz114_13, hz114_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 5464 + 128 * k) (by decide) (by decide) (rip_norm hrip113) (fetch_windowNttPtr 756) decodeNttPtr_107
-      (eaNat_base_disp t113 _ 1 (128 * k) 2103000 (by rw [hr113, hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 5600 + 128 * k) (by decide) (by decide) (rip_norm hrip113) (fetch_windowNttPtr 756) decodeNttPtr_107
+      (eaNat_base_disp t113 _ 1 (128 * k) 2103136 (by rw [hr113, hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm113, hm112]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t115, ht115, hrip115, hm115, hr115, hk115, hz115_14, hz115_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 6488 + 128 * k) (by decide) (by decide) (rip_norm hrip114) (fetch_windowNttPtr 766) decodeNttPtr_108
-      (eaNat_base_disp t114 _ 1 (128 * k) 2104024 (by rw [hr114, hr113, hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 6624 + 128 * k) (by decide) (by decide) (rip_norm hrip114) (fetch_windowNttPtr 766) decodeNttPtr_108
+      (eaNat_base_disp t114 _ 1 (128 * k) 2104160 (by rw [hr114, hr113, hr112, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm114, hm113, hm112]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hm115_eq : t115.mem = s0.mem := by rw [hm115, hm114, hm113, hm112]
   have hr115_eq : t115.regs = s0.regs := by rw [hr115, hr114, hr113, hr112]
@@ -1458,19 +1458,19 @@ private theorem ntt_pass2_short0_a
     rw [hz115_ne m (by omega), hz114_ne m (by omega), hz113_ne m (by omega), hz112_ne m (by omega)]
   have hZB4 : Zmm32 t115 11 (fun j => z4b (fwdZ4Blk j)) := by
     rw [Zmm32, hz115_ne 11 (by decide), hz114_ne 11 (by decide), hz113_ne 11 (by decide), hz112_11]
-    have h := rodata_load64_zmm32 hro (off := 3416 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4q p (by omega))
+    have h := rodata_load64_zmm32 hro (off := 3552 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4q p (by omega))
     simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h
   have hZB5 : Zmm32 t115 12 (fun j => z5b (fwdZ5Blk j)) := by
     rw [Zmm32, hz115_ne 12 (by decide), hz114_ne 12 (by decide), hz113_12, hm112]
-    have h := rodata_load64_zmm32 hro (off := 4440 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5q p (by omega))
+    have h := rodata_load64_zmm32 hro (off := 4576 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5q p (by omega))
     simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h
   have hZB6 : Zmm32 t115 13 (fun j => z6b (fwdZ6Blk j)) := by
     rw [Zmm32, hz115_ne 13 (by decide), hz114_13, hm113, hm112]
-    have h := rodata_load64_zmm32 hro (off := 5464 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6q p (by omega))
+    have h := rodata_load64_zmm32 hro (off := 5600 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6q p (by omega))
     simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h
   have hZB7 : Zmm32 t115 14 (fun j => z7b (fwdZ7Blk j)) := by
     rw [Zmm32, hz115_14, hm114, hm113, hm112]
-    have h := rodata_load64_zmm32 hro (off := 6488 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7q p (by omega))
+    have h := rodata_load64_zmm32 hro (off := 6624 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7q p (by omega))
     simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h
   -- Stage 4: 116-127
   have hz8' : Zmm32 s0 8 hi0 := hz8
@@ -1500,13 +1500,13 @@ private theorem ntt_pass2_short0_a
   have hm121_eq : t121.mem = s0.mem := by rw [hm121, hm117, hm116, hm115_eq]
   have hr121_eq : t121.regs = s0.regs := by rw [hr121, hr117, hr116, hr115_eq]
   obtain ⟨t125, ht125, hrip125, hm125, hr125, hk125, hT4, hz125_ne⟩ :=
-    exec_shoup_tail4_mem_interleaved (addrVal := roBase + 2904 + 128 * k) (fz := fun j => z4 (fwdZ4Blk j)) (fzb := fun j => z4b (fwdZ4Blk j))
+    exec_shoup_tail4_mem_interleaved (addrVal := roBase + 3040 + 128 * k) (fz := fun j => z4 (fwdZ4Blk j)) (fzb := fun j => z4b (fwdZ4Blk j))
       (by decide) (by decide) (by decide) (by decide) (by decide) (rip_norm hrip121)
       (fetch_windowNttPtr 816) decodeNttPtr_115 (fetch_windowNttPtr 826) decodeNttPtr_116
       (fetch_windowNttPtr 833) decodeNttPtr_117 (fetch_windowNttPtr 839) decodeNttPtr_118
-      (eaNat_base_disp t121 _ 1 (128 * k) 2100440 (by rw [hr121_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t121 _ 1 (128 * k) 2100576 (by rw [hr121_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm121_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t121.mem.readLE _ 64) 32 j = _; rw [hm121_eq]; have h := rodata_load64_elem hro (off := 2904 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4 p (by omega)) j hj
+      (by intro j hj; change elem (t121.mem.readLE _ 64) 32 j = _; rw [hm121_eq]; have h := rodata_load64_elem hro (off := 3040 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4 p (by omega)) j hj
           simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h)
       (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB4 (hz121_ne 8 (by decide) (by decide) (by decide))) hE121 hO121
@@ -1554,13 +1554,13 @@ private theorem ntt_pass2_short0_a
   have hm134_eq : t134.mem = s0.mem := by rw [hm134, hm129, hm128, hm127_eq]
   have hr134_eq : t134.regs = s0.regs := by rw [hr134, hr129, hr128, hr127_eq]
   obtain ⟨t137, ht137, hrip137, hm137, hr137, hk137, hT5, hz137_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 3928 + 128 * k) (fz := fun j => z5 (fwdZ5Blk j)) (fzb := fun j => z5b (fwdZ5Blk j))
+    exec_shoup_tail3_mem (addrVal := roBase + 4064 + 128 * k) (fz := fun j => z5 (fwdZ5Blk j)) (fzb := fun j => z5b (fwdZ5Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip134)
       (fetch_windowNttPtr 904) decodeNttPtr_128 (fetch_windowNttPtr 914) decodeNttPtr_129
       (fetch_windowNttPtr 920) decodeNttPtr_130
-      (eaNat_base_disp t134 _ 1 (128 * k) 2101464 (by rw [hr134_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t134 _ 1 (128 * k) 2101600 (by rw [hr134_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm134_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t134.mem.readLE _ 64) 32 j = _; rw [hm134_eq]; have h := rodata_load64_elem hro (off := 3928 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5 p (by omega)) j hj
+      (by intro j hj; change elem (t134.mem.readLE _ 64) 32 j = _; rw [hm134_eq]; have h := rodata_load64_elem hro (off := 4064 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5 p (by omega)) j hj
           simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h)
       (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB5 (hz134_ne 8 (by decide) (by decide) (by decide))) hQ5
@@ -1663,13 +1663,13 @@ private theorem ntt_pass2_short0_b
   have hm146_eq : t146.mem = s0.mem := by rw [hm146, hm141, hm140, hm139_eq]
   have hr146_eq : t146.regs = s0.regs := by rw [hr146, hr141, hr140, hr139_eq]
   obtain ⟨t149, ht149, hrip149, hm149, hr149, hk149, hT6, hz149_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 4952 + 128 * k) (fz := fun j => z6 (fwdZ6Blk j)) (fzb := fun j => z6b (fwdZ6Blk j))
+    exec_shoup_tail3_mem (addrVal := roBase + 5088 + 128 * k) (fz := fun j => z6 (fwdZ6Blk j)) (fzb := fun j => z6b (fwdZ6Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip146)
       (fetch_windowNttPtr 983) decodeNttPtr_140 (fetch_windowNttPtr 993) decodeNttPtr_141
       (fetch_windowNttPtr 999) decodeNttPtr_142
-      (eaNat_base_disp t146 _ 1 (128 * k) 2102488 (by rw [hr146_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t146 _ 1 (128 * k) 2102624 (by rw [hr146_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm146_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t146.mem.readLE _ 64) 32 j = _; rw [hm146_eq]; have h := rodata_load64_elem hro (off := 4952 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6 p (by omega)) j hj
+      (by intro j hj; change elem (t146.mem.readLE _ 64) 32 j = _; rw [hm146_eq]; have h := rodata_load64_elem hro (off := 5088 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6 p (by omega)) j hj
           simpa only [p, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h)
       (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB6 (hz146_ne 8 (by decide) (by decide) (by decide))) hQ6
@@ -1718,13 +1718,13 @@ private theorem ntt_pass2_short0_b
   have hm158_eq : t158.mem = s0.mem := by rw [hm158, hm157, hm152, hm151_eq]
   have hr158_eq : t158.regs = s0.regs := by rw [hr158, hr157, hr152, hr151_eq]
   obtain ⟨t161, ht161, hrip161, hm161, hr161, hk161, hT7, hz161_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 5976 + 128 * k) (fz := fun j => z7 (fwdZ7Blk j)) (fzb := fun j => z7b (fwdZ7Blk j))
+    exec_shoup_tail3_mem (addrVal := roBase + 6112 + 128 * k) (fz := fun j => z7 (fwdZ7Blk j)) (fzb := fun j => z7b (fwdZ7Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip158)
       (fetch_windowNttPtr 1064) decodeNttPtr_152 (fetch_windowNttPtr 1074) decodeNttPtr_153
       (fetch_windowNttPtr 1080) decodeNttPtr_154
-      (eaNat_base_disp t158 _ 1 (128 * k) 2103512 (by rw [hr158_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t158 _ 1 (128 * k) 2103648 (by rw [hr158_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm158_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t158.mem.readLE _ 64) 32 j = _; rw [hm158_eq]; have h := rodata_load64_elem hro (off := 5976 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7 p (by omega)) j hj
+      (by intro j hj; change elem (t158.mem.readLE _ 64) 32 j = _; rw [hm158_eq]; have h := rodata_load64_elem hro (off := 6112 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7 p (by omega)) j hj
           simpa only [p, z6, z6b, z7, z7b, show 64 * (2 * k) = 128 * k by omega, Nat.add_assoc] using h)
       (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB7 (by rw [hz158_ne 11 (by decide), hz157_ne 11 (by decide) (by decide) (by decide) (by decide)])) hQ7
@@ -1881,15 +1881,15 @@ private theorem ntt_pass2_l3b
   let z6b : Nat → BitVec 32 := fun b => mlDsaZetaBar (64 + 8 * p + b)
   let z7 : Nat → BitVec 32 := fun b => mlDsaZetaStd (128 + 16 * p + b)
   let z7b : Nat → BitVec 32 := fun b => mlDsaZetaBar (128 + 16 * p + b)
-  -- 184: bcast32 zmm11 from [r0 + r0 + 2099452] = roBase + 1916 + 8*k
+  -- 184: bcast32 zmm11 from [r0 + r0 + 2099588] = roBase + 2052 + 8*k
   obtain ⟨t184, ht184, hrip184, hm184, hr184, hk184, hz184_11, hz184_ne⟩ :=
-    exec_evex_bcast_mem (addrVal := roBase + 1916 + 8 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 1221) decodeNttPtr_177
-      (eaNat_base_idx_scale0_disp s0 _ 0 0 (4 * k) (4 * k) 2099452 hr0 hr0 (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_bcast_mem (addrVal := roBase + 2052 + 8 * k) (by decide) (by decide) hrip (fetch_windowNttPtr 1221) decodeNttPtr_177
+      (eaNat_base_idx_scale0_disp s0 _ 0 0 (4 * k) (4 * k) 2099588 hr0 hr0 (by omega) |>.trans (by unfold roBase; omega))
       (by unfold roBase; omega) ((by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hZ11_zb : Zmm32 t184 11 (fun _ => mlDsaZetaBar (9 + 2 * k)) := by
     rw [Zmm32, hz184_11]
-    have h := rodata_bcast32_zmm32 hro (off := 1896 + 4 * (5 + 2 * k)) (by unfold roLen; omega) (ro_zetas_bar_4_15 (5 + 2 * k) (by omega))
-    simpa only [show 1896 + 4 * (5 + 2 * k) = 1916 + 8 * k by omega, show 4 + (5 + 2 * k) = 9 + 2 * k by omega, Nat.add_assoc] using h
+    have h := rodata_bcast32_zmm32 hro (off := 2032 + 4 * (5 + 2 * k)) (by unfold roLen; omega) (ro_zetas_bar_4_15 (5 + 2 * k) (by omega))
+    simpa only [show 2032 + 4 * (5 + 2 * k) = 2052 + 8 * k by omega, show 4 + (5 + 2 * k) = 9 + 2 * k by omega, Nat.add_assoc] using h
   -- 185-188: qhat4 (zmm9 * zmm11 -> zmm12, zmm11)
   obtain ⟨t188, ht188, hrip188, hm188, hr188, hk188, hE188, hO188, hz188_ne⟩ :=
     exec_shoup_qhat4 (fzb := fun _ => mlDsaZetaBar (9 + 2 * k)) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -1900,17 +1900,17 @@ private theorem ntt_pass2_l3b
       (Zmm32.of_zmm_eq hz9 (hz184_ne 9 (by decide))) hZ11_zb.toEven (fun _ _ => rfl)
   have hm188_eq : t188.mem = s0.mem := by rw [hm188, hm184]
   have hr188_eq : t188.regs = s0.regs := by rw [hr188, hr184]
-  -- 189-192: tail4_mem_interleaved (zmm9 * [r0+r0+2098428] + ternlog(zmm12,zmm11) * negQ -> zmm9)
+  -- 189-192: tail4_mem_interleaved (zmm9 * [r0+r0+2098564] + ternlog(zmm12,zmm11) * negQ -> zmm9)
   obtain ⟨t192, ht192, hrip192, hm192, hr192, hk192, hT192, hz192_ne⟩ :=
-    exec_shoup_tail4_mem_interleaved (addrVal := roBase + 892 + 8 * k) (fz := fun _ => mlDsaZetaStd (9 + 2 * k)) (fzb := fun _ => mlDsaZetaBar (9 + 2 * k))
+    exec_shoup_tail4_mem_interleaved (addrVal := roBase + 1028 + 8 * k) (fz := fun _ => mlDsaZetaStd (9 + 2 * k)) (fzb := fun _ => mlDsaZetaBar (9 + 2 * k))
       (by decide) (by decide) (by decide) (by decide) (by decide) (rip_norm hrip188)
       (fetch_windowNttPtr 1258) decodeNttPtr_182 (fetch_windowNttPtr 1269) decodeNttPtr_183
       (fetch_windowNttPtr 1276) decodeNttPtr_184 (fetch_windowNttPtr 1282) decodeNttPtr_185
-      (eaNat_base_idx_scale0_disp t188 _ 0 0 (4 * k) (4 * k) 2098428 (by rw [hr188_eq, hr0]) (by rw [hr188_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_idx_scale0_disp t188 _ 0 0 (4 * k) (4 * k) 2098564 (by rw [hr188_eq, hr0]) (by rw [hr188_eq, hr0]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inr rfl) (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl]; unfold roBase; omega) (by rw [show (if 32 ≠ 0 then 32 / 8 else 64) = 4 from rfl, hm188_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
       (by intro j hj; change elem (ExecEVEX.repl 32 512 (t188.mem.readLE _ 4)) 32 j = _; rw [hm188_eq]
-          have h := rodata_bcast32_elem hro (off := 872 + 4 * (5 + 2 * k)) (by unfold roLen; omega) (ro_zetas_std_4_15 (5 + 2 * k) (by omega)) j hj
-          simpa only [show 872 + 4 * (5 + 2 * k) = 892 + 8 * k by omega, show 4 + (5 + 2 * k) = 9 + 2 * k by omega, Nat.add_assoc] using h)
+          have h := rodata_bcast32_elem hro (off := 1008 + 4 * (5 + 2 * k)) (by unfold roLen; omega) (ro_zetas_std_4_15 (5 + 2 * k) (by omega)) j hj
+          simpa only [show 1008 + 4 * (5 + 2 * k) = 1028 + 8 * k by omega, show 4 + (5 + 2 * k) = 9 + 2 * k by omega, Nat.add_assoc] using h)
       (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hz9 (by rw [hz188_ne 9 (by decide) (by decide) (by decide), hz184_ne 9 (by decide)])) hE188 hO188
       (by unfold ZmmHi32Mask; rw [hz188_ne 0 (by decide) (by decide) (by decide), hz184_ne 0 (by decide)]; exact hz0)
@@ -1980,20 +1980,20 @@ private theorem ntt_pass2_short1_a
   have hz194_keep : ∀ m, m < 7 ∨ m = 8 ∨ m = 10 → t194.zmm m = s0.zmm m := fun _ _ => rfl
   -- 195-198: load zmm9, 12, 13, 14 = z4b, z5b, z6b, z7b for p = 2*k+1
   obtain ⟨t195, ht195, hrip195, hm195, hr195, hk195, hz195_9, hz195_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 3480 + 128 * k) (by decide) (by decide) (rip_norm hrip194) (fetch_windowNttPtr 1300) decodeNttPtr_188
-      (eaNat_base_disp t194 _ 1 (128 * k) 2101016 (by rw [hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 3616 + 128 * k) (by decide) (by decide) (rip_norm hrip194) (fetch_windowNttPtr 1300) decodeNttPtr_188
+      (eaNat_base_disp t194 _ 1 (128 * k) 2101152 (by rw [hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t196, ht196, hrip196, hm196, hr196, hk196, hz196_12, hz196_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 4504 + 128 * k) (by decide) (by decide) (rip_norm hrip195) (fetch_windowNttPtr 1310) decodeNttPtr_189
-      (eaNat_base_disp t195 _ 1 (128 * k) 2102040 (by rw [hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 4640 + 128 * k) (by decide) (by decide) (rip_norm hrip195) (fetch_windowNttPtr 1310) decodeNttPtr_189
+      (eaNat_base_disp t195 _ 1 (128 * k) 2102176 (by rw [hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm195, hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t197, ht197, hrip197, hm197, hr197, hk197, hz197_13, hz197_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 5528 + 128 * k) (by decide) (by decide) (rip_norm hrip196) (fetch_windowNttPtr 1320) decodeNttPtr_190
-      (eaNat_base_disp t196 _ 1 (128 * k) 2103064 (by rw [hr196, hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 5664 + 128 * k) (by decide) (by decide) (rip_norm hrip196) (fetch_windowNttPtr 1320) decodeNttPtr_190
+      (eaNat_base_disp t196 _ 1 (128 * k) 2103200 (by rw [hr196, hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm196, hm195, hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   obtain ⟨t198, ht198, hrip198, hm198, hr198, hk198, hz198_14, hz198_ne⟩ :=
-    exec_evex_load64 (addrVal := roBase + 6552 + 128 * k) (by decide) (by decide) (rip_norm hrip197) (fetch_windowNttPtr 1330) decodeNttPtr_191
-      (eaNat_base_disp t197 _ 1 (128 * k) 2104088 (by rw [hr197, hr196, hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+    exec_evex_load64 (addrVal := roBase + 6688 + 128 * k) (by decide) (by decide) (rip_norm hrip197) (fetch_windowNttPtr 1330) decodeNttPtr_191
+      (eaNat_base_disp t197 _ 1 (128 * k) 2104224 (by rw [hr197, hr196, hr195, hr194_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (fun h => by cases h) (by unfold roBase; omega) (by rw [hm197, hm196, hm195, hm194_eq]; exact (by rw [Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega)))
   have hm198_eq : t198.mem = s0.mem := by rw [hm198, hm197, hm196, hm195, hm194_eq]
   have hr198_eq : t198.regs = s0.regs := by rw [hr198, hr197, hr196, hr195, hr194_eq]
@@ -2001,20 +2001,20 @@ private theorem ntt_pass2_short1_a
     rw [hz198_ne m (by omega), hz197_ne m (by omega), hz196_ne m (by omega), hz195_ne m (by omega), hz194_keep m hm]
   have hZB4 : Zmm32 t198 9 (fun j => z4b (fwdZ4Blk j)) := by
     rw [Zmm32, hz198_ne 9 (by decide), hz197_ne 9 (by decide), hz196_ne 9 (by decide), hz195_9, hm194_eq]
-    have h := rodata_load64_zmm32 hro (off := 3416 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4q p (by omega))
-    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 3416 + 64 * (2 * k + 1) = 3480 + 128 * k by omega, Nat.add_assoc] using h
+    have h := rodata_load64_zmm32 hro (off := 3552 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4q p (by omega))
+    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 3552 + 64 * (2 * k + 1) = 3616 + 128 * k by omega, Nat.add_assoc] using h
   have hZB5 : Zmm32 t198 12 (fun j => z5b (fwdZ5Blk j)) := by
     rw [Zmm32, hz198_ne 12 (by decide), hz197_ne 12 (by decide), hz196_12, hm195, hm194_eq]
-    have h := rodata_load64_zmm32 hro (off := 4440 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5q p (by omega))
-    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 4440 + 64 * (2 * k + 1) = 4504 + 128 * k by omega, Nat.add_assoc] using h
+    have h := rodata_load64_zmm32 hro (off := 4576 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5q p (by omega))
+    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 4576 + 64 * (2 * k + 1) = 4640 + 128 * k by omega, Nat.add_assoc] using h
   have hZB6 : Zmm32 t198 13 (fun j => z6b (fwdZ6Blk j)) := by
     rw [Zmm32, hz198_ne 13 (by decide), hz197_13, hm196, hm195, hm194_eq]
-    have h := rodata_load64_zmm32 hro (off := 5464 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6q p (by omega))
-    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 5464 + 64 * (2 * k + 1) = 5528 + 128 * k by omega, Nat.add_assoc] using h
+    have h := rodata_load64_zmm32 hro (off := 5600 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6q p (by omega))
+    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 5600 + 64 * (2 * k + 1) = 5664 + 128 * k by omega, Nat.add_assoc] using h
   have hZB7 : Zmm32 t198 14 (fun j => z7b (fwdZ7Blk j)) := by
     rw [Zmm32, hz198_14, hm197, hm196, hm195, hm194_eq]
-    have h := rodata_load64_zmm32 hro (off := 6488 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7q p (by omega))
-    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 6488 + 64 * (2 * k + 1) = 6552 + 128 * k by omega, Nat.add_assoc] using h
+    have h := rodata_load64_zmm32 hro (off := 6624 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7q p (by omega))
+    simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 6624 + 64 * (2 * k + 1) = 6688 + 128 * k by omega, Nat.add_assoc] using h
   -- Stage 4: 199-210
   let a4 := insert256_1_32F lo0 hi0
   let b4 := shuf128_32F 238 lo0 hi0
@@ -2042,14 +2042,14 @@ private theorem ntt_pass2_short1_a
   have hm205_eq : t205.mem = s0.mem := by rw [hm205, hm200, hm199, hm198_eq]
   have hr205_eq : t205.regs = s0.regs := by rw [hr205, hr200, hr199, hr198_eq]
   obtain ⟨t208, ht208, hrip208, hm208, hr208, hk208, hT4, hz208_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 2968 + 128 * k) (fz := fun j => z4 (fwdZ4Blk j)) (fzb := fun j => z4b (fwdZ4Blk j))
+    exec_shoup_tail3_mem (addrVal := roBase + 3104 + 128 * k) (fz := fun j => z4 (fwdZ4Blk j)) (fzb := fun j => z4b (fwdZ4Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip205)
       (fetch_windowNttPtr 1387) decodeNttPtr_199 (fetch_windowNttPtr 1397) decodeNttPtr_200
       (fetch_windowNttPtr 1403) decodeNttPtr_201
-      (eaNat_base_disp t205 _ 1 (128 * k) 2100504 (by rw [hr205_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t205 _ 1 (128 * k) 2100640 (by rw [hr205_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm205_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t205.mem.readLE _ 64) 32 j = _; rw [hm205_eq]; have h := rodata_load64_elem hro (off := 2904 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4 p (by omega)) j hj
-          simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 2904 + 64 * (2 * k + 1) = 2968 + 128 * k by omega, Nat.add_assoc] using h)
+      (by intro j hj; change elem (t205.mem.readLE _ 64) 32 j = _; rw [hm205_eq]; have h := rodata_load64_elem hro (off := 3040 + 64 * p) (by unfold roLen; omega) (ro_fwd_z4 p (by omega)) j hj
+          simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 3040 + 64 * (2 * k + 1) = 3104 + 128 * k by omega, Nat.add_assoc] using h)
       (Or.inr ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB4 (hz205_ne 7 (by decide) (by decide) (by decide))) hQ4
       (Zmm32.of_zmm_eq hz1 (by rw [hz205_ne 1 (by decide) (by decide) (by decide), hz200_ne 1 (by decide), hz199_ne 1 (by decide), hz198_keep 1 (by omega)]))
@@ -2095,14 +2095,14 @@ private theorem ntt_pass2_short1_a
   have hm217_eq : t217.mem = s0.mem := by rw [hm217, hm212, hm211, hm210_eq]
   have hr217_eq : t217.regs = s0.regs := by rw [hr217, hr212, hr211, hr210_eq]
   obtain ⟨t220, ht220, hrip220, hm220, hr220, hk220, hT5, hz220_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 3992 + 128 * k) (fz := fun j => z5 (fwdZ5Blk j)) (fzb := fun j => z5b (fwdZ5Blk j))
+    exec_shoup_tail3_mem (addrVal := roBase + 4128 + 128 * k) (fz := fun j => z5 (fwdZ5Blk j)) (fzb := fun j => z5b (fwdZ5Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip217)
       (fetch_windowNttPtr 1468) decodeNttPtr_211 (fetch_windowNttPtr 1478) decodeNttPtr_212
       (fetch_windowNttPtr 1484) decodeNttPtr_213
-      (eaNat_base_disp t217 _ 1 (128 * k) 2101528 (by rw [hr217_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t217 _ 1 (128 * k) 2101664 (by rw [hr217_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm217_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t217.mem.readLE _ 64) 32 j = _; rw [hm217_eq]; have h := rodata_load64_elem hro (off := 3928 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5 p (by omega)) j hj
-          simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 3928 + 64 * (2 * k + 1) = 3992 + 128 * k by omega, Nat.add_assoc] using h)
+      (by intro j hj; change elem (t217.mem.readLE _ 64) 32 j = _; rw [hm217_eq]; have h := rodata_load64_elem hro (off := 4064 + 64 * p) (by unfold roLen; omega) (ro_fwd_z5 p (by omega)) j hj
+          simpa only [p, z4, z4b, z5, z5b, z6, z6b, z7, z7b, show 4064 + 64 * (2 * k + 1) = 4128 + 128 * k by omega, Nat.add_assoc] using h)
       (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB5 (hz217_ne 7 (by decide) (by decide) (by decide))) hQ5
       (Zmm32.of_zmm_eq hz1 (by rw [hz217_ne 1 (by decide) (by decide) (by decide), hz212_ne 1 (by decide), hz211_ne 1 (by decide), hz210_keep 1 (by omega), hz198_keep 1 (by omega)]))
@@ -2235,14 +2235,14 @@ private theorem ntt_pass2_l3b_short1_b
   have hm229_eq : t229.mem = s0.mem := by rw [hm229, hm224, hm223, hm222_eq]
   have hr229_eq : t229.regs = s0.regs := by rw [hr229, hr224, hr223, hr222_eq]
   obtain ⟨t232, ht232, hrip232, hm232, hr232, hk232, hT6, hz232_ne⟩ :=
-    exec_shoup_tail3_mem (addrVal := roBase + 5016 + 128 * k) (fz := fun j => z6 (fwdZ6Blk j)) (fzb := fun j => z6b (fwdZ6Blk j))
+    exec_shoup_tail3_mem (addrVal := roBase + 5152 + 128 * k) (fz := fun j => z6 (fwdZ6Blk j)) (fzb := fun j => z6b (fwdZ6Blk j))
       (by decide) (by decide) (by decide) (by decide) (rip_norm hrip229)
       (fetch_windowNttPtr 1547) decodeNttPtr_223 (fetch_windowNttPtr 1557) decodeNttPtr_224
       (fetch_windowNttPtr 1563) decodeNttPtr_225
-      (eaNat_base_disp t229 _ 1 (128 * k) 2102552 (by rw [hr229_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t229 _ 1 (128 * k) 2102688 (by rw [hr229_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm229_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t229.mem.readLE _ 64) 32 j = _; rw [hm229_eq]; have h := rodata_load64_elem hro (off := 4952 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6 p (by omega)) j hj
-          simpa only [p, z6, z6b, z7, z7b, show 4952 + 64 * (2 * k + 1) = 5016 + 128 * k by omega, Nat.add_assoc] using h)
+      (by intro j hj; change elem (t229.mem.readLE _ 64) 32 j = _; rw [hm229_eq]; have h := rodata_load64_elem hro (off := 5088 + 64 * p) (by unfold roLen; omega) (ro_fwd_z6 p (by omega)) j hj
+          simpa only [p, z6, z6b, z7, z7b, show 5088 + 64 * (2 * k + 1) = 5152 + 128 * k by omega, Nat.add_assoc] using h)
       (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB6 (hz229_ne 7 (by decide) (by decide) (by decide))) hQ6
       (Zmm32.of_zmm_eq hz1 (by rw [hz229_ne 1 (by decide) (by decide) (by decide), hz224_ne 1 (by decide), hz223_ne 1 (by decide), hz222_keep 1 (by omega), hz198_keep 1 (by omega)]))
@@ -2283,14 +2283,14 @@ private theorem ntt_pass2_l3b_short1_b
   have hm240_eq : t240.mem = s0.mem := by rw [hm240, hm235, hm234_eq]
   have hr240_eq : t240.regs = s0.regs := by rw [hr240, hr235, hr234_eq]
   obtain ⟨t244, ht244, hrip244, hm244, hr244, hk244, hT7, hz244_ne⟩ :=
-    exec_shoup_tail4_mem_interleaved (addrVal := roBase + 6040 + 128 * k) (fz := fun j => z7 (fwdZ7Blk j)) (fzb := fun j => z7b (fwdZ7Blk j))
+    exec_shoup_tail4_mem_interleaved (addrVal := roBase + 6176 + 128 * k) (fz := fun j => z7 (fwdZ7Blk j)) (fzb := fun j => z7b (fwdZ7Blk j))
       (by decide) (by decide) (by decide) (by decide) (by decide) (rip_norm hrip240)
       (fetch_windowNttPtr 1621) decodeNttPtr_234 (fetch_windowNttPtr 1631) decodeNttPtr_235
       (fetch_windowNttPtr 1638) decodeNttPtr_236 (fetch_windowNttPtr 1644) decodeNttPtr_237
-      (eaNat_base_disp t240 _ 1 (128 * k) 2103576 (by rw [hr240_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
+      (eaNat_base_disp t240 _ 1 (128 * k) 2103712 (by rw [hr240_eq, hr1]) (by omega) |>.trans (by unfold roBase; omega))
       (Or.inl rfl) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl]; unfold roBase; omega) (by rw [show (if 0 ≠ 0 then 0 / 8 else 64) = 64 from rfl, hm240_eq, Nat.add_assoc]; exact hro.accessible (by unfold roLen; omega))
-      (by intro j hj; change elem (t240.mem.readLE _ 64) 32 j = _; rw [hm240_eq]; have h := rodata_load64_elem hro (off := 5976 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7 p (by omega)) j hj
-          simpa only [p, z6, z6b, z7, z7b, show 5976 + 64 * (2 * k + 1) = 6040 + 128 * k by omega, Nat.add_assoc] using h)
+      (by intro j hj; change elem (t240.mem.readLE _ 64) 32 j = _; rw [hm240_eq]; have h := rodata_load64_elem hro (off := 6112 + 64 * p) (by unfold roLen; omega) (ro_fwd_z7 p (by omega)) j hj
+          simpa only [p, z6, z6b, z7, z7b, show 6112 + 64 * (2 * k + 1) = 6176 + 128 * k by omega, Nat.add_assoc] using h)
       (Or.inl ⟨rfl, rfl⟩) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       (Zmm32.of_zmm_eq hB7 (hz240_ne 11 (by decide) (by decide) (by decide) (by decide))) hE240 hO240
       (by unfold ZmmHi32Mask; rw [hz240_ne 0 (by decide) (by decide) (by decide) (by decide), hz235_ne 0 (by decide), hz234_keep 0 (by omega), hz198_keep 0 (by omega)]; exact hz0)
@@ -2711,7 +2711,7 @@ private theorem mldsa_ntt_avx512_exec
           hrL1_ne _ (by decide), hrP1_ne _ (by decide), hrT]
 
 /-- **Headline binary correctness theorem for live-linked `mldsa_ntt_avx512`
-    (1,838 bytes across trampoline `0x203ef0` + `ntt_ptr` `0x204f60`, 270 static instructions,
+    (1,838 bytes across trampoline `0x203fa0` + `ntt_raw_ptr::<true>` `0x205660`, 270 static instructions,
     1,021 dynamic instructions):**
     for any 256-coefficient polynomial `f` at `Pin` (supporting both out-of-place and in-place
     `Pin = Pout`), running `program.run 1022 s0` returns cleanly with `Pout` holding the exact

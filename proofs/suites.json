@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "janus_pin": {
+    "dir": "ml-dsa/proofs/.tools/Janus",
+    "rev": "119fcccaf1e89c5599a0507948c2ff8a45bd4e47",
+    "patch": "ml-dsa/proofs/scripts/janus-evex-v4.36.0.patch",
+    "patch_sha256": "a49362af3568b3921ae02f4962e21904e9b87299d98e1bef57bca532aea61be3"
+  },
+  "suites": [
+    {
+      "id": "ml-dsa-lean",
+      "project": "ml-dsa/proofs/lean",
+      "statements": "ml-dsa/proofs/lean/statements.json",
+      "lake_targets": [
+        "Spec",
+        "MlDsa",
+        "Ct"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean"
+      ],
+      "needs": [
+        "vcvio-mldsa"
+      ],
+      "runner": [
+        "sh",
+        "ml-dsa/proofs/scripts/check-ml-dsa-lean.sh"
+      ]
+    },
+    {
+      "id": "ml-dsa-extracted",
+      "project": "ml-dsa/proofs/lean-extracted",
+      "statements": "ml-dsa/proofs/lean-extracted/statements.json",
+      "lake_targets": [
+        "MlDsaExtracted"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-extracted/MlDsaExtracted",
+        "ml-dsa/proofs/lean-extracted/MlDsaExtracted.lean",
+        "ml-dsa/proofs/lean-extracted/Audit.lean"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/scripts/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "vcvio-mldsa",
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "sh",
+        "ml-dsa/proofs/lean-extracted/check.sh"
+      ]
+    },
+    {
+      "id": "ml-dsa-avx512",
+      "project": "ml-dsa/proofs/lean-avx512",
+      "statements": "ml-dsa/proofs/lean-avx512/statements.json",
+      "module": "MlDsaAvx512",
+      "lake_targets": [
+        "MlDsaAvx512"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-avx512/MlDsaAvx512",
+        "ml-dsa/proofs/lean-avx512/MlDsaExtractAvx512",
+        "ml-dsa/proofs/lean-avx512/MlDsaAvx512.lean",
+        "ml-dsa/proofs/lean-avx512/MlDsaExtractAvx512.lean"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-avx512/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-avx512/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-avx512-x86",
+      "project": "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86",
+      "statements": "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/statements.json",
+      "module": "MldsaAvx512X86",
+      "lake_targets": [
+        "MldsaAvx512X86"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/MldsaAvx512X86",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/MldsaAvx512X86.lean"
+      ],
+      "check_janus": true,
+      "needs": [
+        "aeneas-mldsa-lean",
+        "janus",
+        "fixture-avx512"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-ntt-x86",
+      "project": "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86",
+      "statements": "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/statements.json",
+      "module": "MldsaX86",
+      "lake_targets": [
+        "MldsaX86"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/MldsaX86",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/MldsaX86.lean"
+      ],
+      "check_janus": true,
+      "needs": [
+        "janus",
+        "fixture-ntt"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-sail-x86",
+      "project": "ml-dsa/proofs/sail-x86-crosscheck",
+      "statements": "ml-dsa/proofs/sail-x86-crosscheck/statements.json",
+      "module": "SailX86Crosscheck",
+      "lake_targets": [
+        "SailX86Crosscheck"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/sail-x86-crosscheck/SailX86Crosscheck",
+        "ml-dsa/proofs/sail-x86-crosscheck/SailX86Crosscheck.lean"
+      ],
+      "check_janus": true,
+      "needs": [
+        "janus",
+        "sail-x86"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/sail-x86-crosscheck/check_coverage.py"
+      ]
+    },
+    {
+      "id": "slh-dsa-lean",
+      "project": "slh-dsa/proofs/lean",
+      "statements": "slh-dsa/proofs/lean/statements.json",
+      "lake_targets": [
+        "Spec",
+        "Spec.Compat128"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean"
+      ],
+      "needs": [
+        "vcvio-slhdsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-extracted",
+      "project": "slh-dsa/proofs/lean-extracted",
+      "statements": "slh-dsa/proofs/lean-extracted/statements.json",
+      "lake_targets": [
+        "SlhDsaExtracted"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-extracted/SlhDsaExtracted",
+        "slh-dsa/proofs/lean-extracted/SlhDsaExtracted.lean",
+        "slh-dsa/proofs/lean-extracted/Audit.lean"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/scripts/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "vcvio-slhdsa",
+        "aeneas-slhdsa"
+      ],
+      "runner": [
+        "bash",
+        "slh-dsa/proofs/lean-extracted/check.sh"
+      ]
+    }
+  ]
+}

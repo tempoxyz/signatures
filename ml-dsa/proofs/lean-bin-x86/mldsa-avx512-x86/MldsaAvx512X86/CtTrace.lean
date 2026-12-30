@@ -117,7 +117,7 @@ def shoupButterflyExpectedTrace (Pa Pb SP : Nat) : List StepObs := [
   { rip := base + 30,  mem := [] },
   { rip := base + 37,  mem := [] },
   { rip := base + 43,  mem := [] },
-  { rip := base + 50,  mem := [.read 0x200470 8] },
+  { rip := base + 50,  mem := [.read 0x2004f0 8] },
   { rip := base + 61,  mem := [] },
   { rip := base + 67,  mem := [.read 0x2001bc 4] },
   { rip := base + 77,  mem := [] },
@@ -140,7 +140,7 @@ def invButterflyExpectedTrace (Pa Pb SP : Nat) : List StepObs := [
   { rip := baseInv + 42,  mem := [] },
   { rip := baseInv + 49,  mem := [] },
   { rip := baseInv + 55,  mem := [] },
-  { rip := baseInv + 62,  mem := [.read 0x200470 8] },
+  { rip := baseInv + 62,  mem := [.read 0x2004f0 8] },
   { rip := baseInv + 73,  mem := [.read 0x2001bc 4] },
   { rip := baseInv + 83,  mem := [] },
   { rip := baseInv + 89,  mem := [] },
@@ -228,13 +228,13 @@ private theorem ct_fetch_window (off : Nat) (hoff : off < codeLen := by decide) 
   have hc3 : codeInvNtt.length = 3718 := codeInvNtt_length
   have hc4 : codeRed.length = 49 := by decide
   have hc5 : code.length = 111 := by decide
-  have h0 : ¬ (0x203e50 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203e50 + codeCan.length) := by omega
-  have h1 : ¬ (0x203e80 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203e80 + codeInv.length) := by omega
-  have h2 : ¬ (0x203ef0 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203ef0 + codeNtt.length) := by omega
-  have h3 : ¬ (0x203f00 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203f00 + codeInvNtt.length) := by omega
-  have h4 : ¬ (0x204d90 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x204d90 + codeRed.length) := by omega
-  have hle : 0x204dd0 ≤ 0x204dd0 + off := Nat.le_add_right _ _
-  have hlt : 0x204dd0 + off < 0x204dd0 + code.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h3 : ¬ (0x203fb0 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have h4 : ¬ (0x204e40 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x204e40 + codeRed.length) := by omega
+  have hle : 0x204e80 ≤ 0x204e80 + off := Nat.le_add_right _ _
+  have hlt : 0x204e80 + off < 0x204e80 + code.length := by omega
   simp [h0, h1, h2, h3, h4, hle, hlt]
 
 private theorem ct_fetch_windowInv (off : Nat) (hoff : off < codeInvLen := by decide) :
@@ -242,9 +242,9 @@ private theorem ct_fetch_windowInv (off : Nat) (hoff : off < codeInvLen := by de
   simp only [program, Program.fetch, Program.fetchIn, baseCan, baseInv, codeInvLen, windowInv] at hoff ⊢
   have hc0 : codeCan.length = 36 := by decide
   have hc1 : codeInv.length = 111 := by decide
-  have h0 : ¬ (0x203e50 ≤ 0x203e80 + off ∧ 0x203e80 + off < 0x203e50 + codeCan.length) := by omega
-  have hle : 0x203e80 ≤ 0x203e80 + off := Nat.le_add_right _ _
-  have hlt : 0x203e80 + off < 0x203e80 + codeInv.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x203f30 + off ∧ 0x203f30 + off < 0x203f00 + codeCan.length) := by omega
+  have hle : 0x203f30 ≤ 0x203f30 + off := Nat.le_add_right _ _
+  have hlt : 0x203f30 + off < 0x203f30 + codeInv.length := by omega
   simp [h0, hle, hlt]
 
 private theorem ct_fetch_windowRed (off : Nat) (hoff : off < codeRedLen := by decide) :
@@ -256,20 +256,20 @@ private theorem ct_fetch_windowRed (off : Nat) (hoff : off < codeRedLen := by de
   have hc2 : codeNtt.length = 5 := by decide
   have hc3 : codeInvNtt.length = 3718 := codeInvNtt_length
   have hc4 : codeRed.length = 49 := by decide
-  have h0 : ¬ (0x203e50 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203e50 + codeCan.length) := by omega
-  have h1 : ¬ (0x203e80 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203e80 + codeInv.length) := by omega
-  have h2 : ¬ (0x203ef0 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203ef0 + codeNtt.length) := by omega
-  have h3 : ¬ (0x203f00 ≤ 0x204d90 + off ∧ 0x204d90 + off < 0x203f00 + codeInvNtt.length) := by omega
-  have hle : 0x204d90 ≤ 0x204d90 + off := Nat.le_add_right _ _
-  have hlt : 0x204d90 + off < 0x204d90 + codeRed.length := by omega
+  have h0 : ¬ (0x203f00 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203f00 + codeCan.length) := by omega
+  have h1 : ¬ (0x203f30 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203f30 + codeInv.length) := by omega
+  have h2 : ¬ (0x203fa0 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h3 : ¬ (0x203fb0 ≤ 0x204e40 + off ∧ 0x204e40 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have hle : 0x204e40 ≤ 0x204e40 + off := Nat.le_add_right _ _
+  have hlt : 0x204e40 + off < 0x204e40 + codeRed.length := by omega
   simp [h0, h1, h2, h3, hle, hlt]
 
 private theorem ct_fetch_windowCan (off : Nat) (hoff : off < codeCanLen := by decide) :
     program.fetch (baseCan + off) = some (windowCan off) := by
   simp only [program, Program.fetch, Program.fetchIn, baseCan, codeCanLen, windowCan] at hoff ⊢
   have hc0 : codeCan.length = 36 := by decide
-  have hle : 0x203e50 ≤ 0x203e50 + off := Nat.le_add_right _ _
-  have hlt : 0x203e50 + off < 0x203e50 + codeCan.length := by omega
+  have hle : 0x203f00 ≤ 0x203f00 + off := Nat.le_add_right _ _
+  have hlt : 0x203f00 + off < 0x203f00 + codeCan.length := by omega
   simp [hle, hlt]
 
 private theorem ct_step_load64 {s : State} {b off len e rd addr : Nat} {w : List Nat} {a : Addr}
@@ -509,37 +509,37 @@ private theorem ct_writeMasked_readLE_disjoint (m : Memory) (Pa : Nat) (p : Nat 
 
 private theorem ct_ea_shoup_hi32 (s : State) :
     eaNat s (BitVec.ofNat 64 (base + (50 + 11)))
-      { base := none, index := none, scale := 0, disp := 18446744073709532771, rip := true, fs := false } = 0x200470 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709532723, rip := true, fs := false } = 0x2004f0 := by
   simp only [eaNat, ea, eaOff, base, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem ct_ea_shoup_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (base + (67 + 10)))
-      { base := none, index := none, scale := 0, disp := 18446744073709532063, rip := true, fs := false } = 0x2001bc := by
+      { base := none, index := none, scale := 0, disp := 18446744073709531887, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, base, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem ct_ea_inv_hi32 (s : State) :
     eaNat s (BitVec.ofNat 64 (baseInv + (62 + 11)))
-      { base := none, index := none, scale := 0, disp := 18446744073709536679, rip := true, fs := false } = 0x200470 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709536631, rip := true, fs := false } = 0x2004f0 := by
   simp only [eaNat, ea, eaOff, baseInv, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem ct_ea_inv_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseInv + (73 + 10)))
-      { base := none, index := none, scale := 0, disp := 18446744073709535977, rip := true, fs := false } = 0x2001bc := by
+      { base := none, index := none, scale := 0, disp := 18446744073709535801, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, baseInv, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem ct_ea_red_half23 (s : State) :
     eaNat s (BitVec.ofNat 64 (baseRed + (6 + 10)))
-      { base := none, index := none, scale := 0, disp := 18446744073709532136, rip := true, fs := false } = 0x200188 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709531960, rip := true, fs := false } = 0x200188 := by
   simp only [eaNat, ea, eaOff, baseRed, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem ct_ea_red_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseRed + (23 + 10)))
-      { base := none, index := none, scale := 0, disp := 18446744073709532171, rip := true, fs := false } = 0x2001bc := by
+      { base := none, index := none, scale := 0, disp := 18446744073709531995, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, baseRed, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 private theorem ct_ea_can_posQ (s : State) :
     eaNat s (BitVec.ofNat 64 (baseCan + (16 + 10)))
-      { base := none, index := none, scale := 0, disp := 18446744073709536102, rip := true, fs := false } = 0x2001d0 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709535926, rip := true, fs := false } = 0x2001d0 := by
   simp only [eaNat, ea, eaOff, baseCan, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_zero]
 
 /-! ## 1. Live `execTrace` CT theorem & two-run non-interference for `mldsa_shoup_butterfly_avx512` -/
@@ -556,7 +556,7 @@ theorem mldsa_shoup_butterfly_avx512_ct_trace (s0 : State) (Pa Pb SP : Nat)
     (hPa_r : s0.mem.accessible Pa 64 false = true) (hPa_w : s0.mem.accessible Pa 64 true = true)
     (hPb_r : s0.mem.accessible Pb 64 false = true) (hPb_w : s0.mem.accessible Pb 64 true = true)
     (hSP_r : s0.mem.accessible SP 8 false = true)
-    (hRoHi_r : s0.mem.accessible 0x200470 8 false = true)
+    (hRoHi_r : s0.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
     (hSP_disj_a : SP + 8 ≤ Pa ∨ Pa + 64 ≤ SP)
     (hSP_disj_b : SP + 8 ≤ Pb ∨ Pb + 64 ≤ SP)
@@ -612,12 +612,12 @@ theorem mldsa_shoup_butterfly_avx512_ct_noninterference (s1 s2 : State) (Pa Pb S
     (hPa_r1 : s1.mem.accessible Pa 64 false = true) (hPa_w1 : s1.mem.accessible Pa 64 true = true)
     (hPb_r1 : s1.mem.accessible Pb 64 false = true) (hPb_w1 : s1.mem.accessible Pb 64 true = true)
     (hSP_r1 : s1.mem.accessible SP 8 false = true)
-    (hRoHi_r1 : s1.mem.accessible 0x200470 8 false = true)
+    (hRoHi_r1 : s1.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r1 : s1.mem.accessible 0x2001bc 4 false = true)
     (hPa_r2 : s2.mem.accessible Pa 64 false = true) (hPa_w2 : s2.mem.accessible Pa 64 true = true)
     (hPb_r2 : s2.mem.accessible Pb 64 false = true) (hPb_w2 : s2.mem.accessible Pb 64 true = true)
     (hSP_r2 : s2.mem.accessible SP 8 false = true)
-    (hRoHi_r2 : s2.mem.accessible 0x200470 8 false = true)
+    (hRoHi_r2 : s2.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r2 : s2.mem.accessible 0x2001bc 4 false = true)
     (hSP_disj_a : SP + 8 ≤ Pa ∨ Pa + 64 ≤ SP)
     (hSP_disj_b : SP + 8 ≤ Pb ∨ Pb + 64 ≤ SP)
@@ -643,7 +643,7 @@ theorem mldsa_inv_butterfly_avx512_ct_trace (s0 : State) (Pa Pb SP : Nat)
     (hPa_r : s0.mem.accessible Pa 64 false = true) (hPa_w : s0.mem.accessible Pa 64 true = true)
     (hPb_r : s0.mem.accessible Pb 64 false = true) (hPb_w : s0.mem.accessible Pb 64 true = true)
     (hSP_r : s0.mem.accessible SP 8 false = true)
-    (hRoHi_r : s0.mem.accessible 0x200470 8 false = true)
+    (hRoHi_r : s0.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
     (hSP_disj_a : SP + 8 ≤ Pa ∨ Pa + 64 ≤ SP)
     (hSP_disj_b : SP + 8 ≤ Pb ∨ Pb + 64 ≤ SP)
@@ -699,12 +699,12 @@ theorem mldsa_inv_butterfly_avx512_ct_noninterference (s1 s2 : State) (Pa Pb SP 
     (hPa_r1 : s1.mem.accessible Pa 64 false = true) (hPa_w1 : s1.mem.accessible Pa 64 true = true)
     (hPb_r1 : s1.mem.accessible Pb 64 false = true) (hPb_w1 : s1.mem.accessible Pb 64 true = true)
     (hSP_r1 : s1.mem.accessible SP 8 false = true)
-    (hRoHi_r1 : s1.mem.accessible 0x200470 8 false = true)
+    (hRoHi_r1 : s1.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r1 : s1.mem.accessible 0x2001bc 4 false = true)
     (hPa_r2 : s2.mem.accessible Pa 64 false = true) (hPa_w2 : s2.mem.accessible Pa 64 true = true)
     (hPb_r2 : s2.mem.accessible Pb 64 false = true) (hPb_w2 : s2.mem.accessible Pb 64 true = true)
     (hSP_r2 : s2.mem.accessible SP 8 false = true)
-    (hRoHi_r2 : s2.mem.accessible 0x200470 8 false = true)
+    (hRoHi_r2 : s2.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r2 : s2.mem.accessible 0x2001bc 4 false = true)
     (hSP_disj_a : SP + 8 ≤ Pa ∨ Pa + 64 ≤ SP)
     (hSP_disj_b : SP + 8 ≤ Pb ∨ Pb + 64 ≤ SP)

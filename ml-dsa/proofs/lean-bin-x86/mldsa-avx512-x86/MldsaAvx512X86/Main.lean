@@ -29,13 +29,13 @@ private theorem fetch_window {off : Nat} (hoff : off < codeLen) :
   have hlenInvNtt : codeInvNtt.length = 3718 := codeInvNtt_length
   have hlenRed : codeRed.length = 49 := by decide
   have hlen : code.length = 111 := by decide
-  have h1 : ¬ (0x203e50 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203e50 + codeCan.length) := by omega
-  have h2 : ¬ (0x203e80 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203e80 + codeInv.length) := by omega
-  have h3 : ¬ (0x203ef0 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203ef0 + codeNtt.length) := by omega
-  have h4 : ¬ (0x203f00 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x203f00 + codeInvNtt.length) := by omega
-  have h5 : ¬ (0x204d90 ≤ 0x204dd0 + off ∧ 0x204dd0 + off < 0x204d90 + codeRed.length) := by omega
-  have hle : 0x204dd0 ≤ 0x204dd0 + off := Nat.le_add_right _ _
-  have hlt : 0x204dd0 + off < 0x204dd0 + code.length := by omega
+  have h1 : ¬ (0x203f00 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203f00 + codeCan.length) := by omega
+  have h2 : ¬ (0x203f30 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203f30 + codeInv.length) := by omega
+  have h3 : ¬ (0x203fa0 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203fa0 + codeNtt.length) := by omega
+  have h4 : ¬ (0x203fb0 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x203fb0 + codeInvNtt.length) := by omega
+  have h5 : ¬ (0x204e40 ≤ 0x204e80 + off ∧ 0x204e80 + off < 0x204e40 + codeRed.length) := by omega
+  have hle : 0x204e80 ≤ 0x204e80 + off := Nat.le_add_right _ _
+  have hlt : 0x204e80 + off < 0x204e80 + code.length := by omega
   simp [h1, h2, h3, h4, h5, hle, hlt]
 
 private theorem stub_none (a : Nat) : program.stubAt a = none := rfl
@@ -63,13 +63,13 @@ private theorem eaNat_reg0 (s : State) (next : W64) (r : Nat) (P : Nat)
 
 private theorem eaNat_rip_hi32mask (s : State) :
     eaNat s (BitVec.ofNat 64 (base + 61))
-      { base := none, index := none, scale := 0, disp := 18446744073709532771, rip := true, fs := false } = 0x200470 := by
+      { base := none, index := none, scale := 0, disp := 18446744073709532723, rip := true, fs := false } = 0x2004f0 := by
   simp only [eaNat, ea, eaOff, base, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat,
     BitVec.toNat_zero]
 
 private theorem eaNat_rip_negQ (s : State) :
     eaNat s (BitVec.ofNat 64 (base + 77))
-      { base := none, index := none, scale := 0, disp := 18446744073709532063, rip := true, fs := false } = 0x2001bc := by
+      { base := none, index := none, scale := 0, disp := 18446744073709531887, rip := true, fs := false } = 0x2001bc := by
   simp only [eaNat, ea, eaOff, base, Bool.false_eq_true, ↓reduceIte, BitVec.toNat_add, BitVec.toNat_ofNat,
     BitVec.toNat_zero]
 
@@ -219,14 +219,14 @@ private theorem run_step_zmm {n off len d : Nat} {s : State} {v : Nat}
 
 /-- **Headline binary correctness theorem for `mldsa_shoup_butterfly_avx512`.**
 
-For any initial x86-64 machine state `s0` at `s0.rip = base` (`0x201340`) with:
+For any initial x86-64 machine state `s0` at `s0.rip = base` (`0x204e80`) with:
 - `rdi` holding 64-byte writable buffer pointer `Pa` (holding 16 `i32` lanes `a 0 .. a 15`),
 - `rsi` holding 64-byte writable buffer pointer `Pb` (holding 16 `i32` lanes `b 0 .. b 15`),
   disjoint from `[Pa, Pa + 64)`,
 - `edx` holding `z : BitVec 32`, `ecx` holding `zbar : BitVec 32`,
 - `rsp` holding stack pointer `SP` with readable return address `0` at `[SP, SP + 8)`,
   disjoint from `[Pa, Pa + 64)` and `[Pb, Pb + 64)`,
-- `.rodata` readable at `0x20015c` (`-Q = 0xff801fff`) and `0x200168` (`0xFFFFFFFF00000000`),
+- `.rodata` readable at `0x2001bc` (`-Q = 0xff801fff`) and `0x2004f0` (`0xFFFFFFFF00000000`),
 
 running the exact 111-byte compiled ELF under `program.run 19 s0` terminates cleanly with
 `.ok (.returned s1)` where:
@@ -248,9 +248,9 @@ theorem mldsa_shoup_butterfly_avx512_correct
     (hPa_w : s0.mem.accessible Pa 64 true = true)
     (hPb_w : s0.mem.accessible Pb 64 true = true)
     (hSP_r : s0.mem.accessible SP 8 false = true)
-    (hRoMask_r : s0.mem.accessible 0x200470 8 false = true)
+    (hRoMask_r : s0.mem.accessible 0x2004f0 8 false = true)
     (hRoNegQ_r : s0.mem.accessible 0x2001bc 4 false = true)
-    (hRoMask_val : s0.mem.readLE 0x200470 8 = 0xFFFFFFFF00000000)
+    (hRoMask_val : s0.mem.readLE 0x2004f0 8 = 0xFFFFFFFF00000000)
     (hRoNegQ_val : s0.mem.readLE 0x2001bc 4 = 0xff801fff)
     (hdisj_ab : Pa + 64 ≤ Pb ∨ Pb + 64 ≤ Pa)
     (hdisj_a_sp : Pa + 64 ≤ SP ∨ SP + 8 ≤ Pa)
