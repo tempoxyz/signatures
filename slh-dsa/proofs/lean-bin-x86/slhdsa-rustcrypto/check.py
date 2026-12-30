@@ -29,6 +29,7 @@ HEADLINE = [
     'SlhDsaRustCrypto.sk_ct_eq_nonvacuous',
     'SlhDsaRustCrypto.ct_trace_eq_nonvacuous',
     'SlhDsaRustCrypto.CtTrace.runTrace_agrees_with_run',
+    'SlhDsaRustCrypto.CtTrace.div_secret_divisor_not_ct',
     'SlhDsaRustCrypto.runSym_sound',
     'SlhDsaRustCrypto.checkSym_ok',
 ]

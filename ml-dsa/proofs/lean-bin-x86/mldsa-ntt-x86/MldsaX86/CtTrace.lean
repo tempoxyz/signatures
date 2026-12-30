@@ -41,6 +41,7 @@ structure StepObs where
   mem : List MemAccess
   shiftCount : Option Nat
   branchTarget : Option Nat
+  divOperands : List Nat := []
 deriving Repr, DecidableEq, Inhabited
 
 def locReadMem (s : State) (next : W64) (w : Nat) : Loc → List MemAccess
@@ -100,11 +101,38 @@ def instrObs (s : State) (len : Nat) (i : Instr) : StepObs :=
     { rip := pc, mem := [], shiftCount := none, branchTarget := some tgt }
   | .jmp rel =>
     { rip := pc, mem := [], shiftCount := none, branchTarget := some ((next.toNat + rel) % 2 ^ 64) }
+  | .div _ w src =>
+    let divisor := match src with
+      | .reg r => (s.regs r).toNat % 2 ^ w
+      | .high r => (s.regs r).toNat / 256 % 256
+      | .mem a => s.mem.readLE (ea s next a).toNat (w / 8)
+    let dividendLo := (s.regs 0).toNat % 2 ^ w
+    let dividendHi := if w = 8 then 0 else (s.regs 2).toNat % 2 ^ w
+    { rip := pc,
+      mem := match src with | .mem a => [.read (ea s next a).toNat (w / 8)] | _ => [],
+      shiftCount := none, branchTarget := none,
+      divOperands := [dividendLo, dividendHi, divisor] }
   | .ret _ =>
     let sp := (s.regs 4).toNat
     { rip := pc, mem := [.read sp 8], shiftCount := none,
       branchTarget := some (s.mem.readLE sp 8) }
-  | _ =>
+  -- Fail-closed: every remaining Instr constructor is explicitly listed.
+  -- If a new constructor is added to Janus.Amd64.Instr, this match becomes
+  -- incomplete and the CT proofs will not compile until it is classified.
+  | .mul1 _ _ _ | .rcx _ _ _ _ | .shd _ _ _ _ _ | .bit _ _ _ _
+  | .count _ _ _ _ | .bswap _ _ | .jmpInd _ | .call _ | .callInd _
+  | .push _ | .pop _ | .leave | .nop | .xchg _ _ _ | .cbw _ | .cwd _ | .flagOp _
+  | .sseMov _ _ _ | .sseOp _ _ _ | .pshufd _ _ _ | .pshuflw _ _ _ | .movsd _ _ _
+  | .pmovmskb _ _ _ | .vmov _ _ _ _ | .vop _ _ _ _ _ | .vptest _ _ _
+  | .vpbroadcastb _ _ _ | .vzeroupper | .movdq _ _ _ _ | .movq _ _
+  | .xadd _ _ _ | .cmpxchg _ _ _ | .cmpxchgDbl _ _ | .setDF _ | .movs _ _ | .stos _ _
+  | .sseArith _ _ _ _ | .sseComi _ _ _ _ | .sseCmp _ _ _ _ | .cvtsi2f _ _ _ _
+  | .cvtf2si _ _ _ _ _ | .cvtff _ _ _ | .sseRound _ _ _ _ | .fpLogic _ _ _
+  | .andn _ _ _ _ | .blsx _ _ _ _ | .bextr _ _ _ _ | .bzhi _ _ _ _
+  | .shiftx _ _ _ _ _ | .rorx _ _ _ _ | .mulx _ _ _ _ | .pdep _ _ _ _
+  | .pext _ _ _ _ | .movbe _ _ _ | .vfmas _ _ _ _ _ _ _ | .locked _ _ _
+  | .syscall | .envRead _ | .trap _ | .pushfq | .popfq | .x87 _ _
+  | .sse _ | .crypto _ | .avx _ | .evex _ =>
     { rip := pc, mem := [], shiftCount := none, branchTarget := none }
 
 /-- Instrumented Janus Amd64 execution returning both the architectural leakage trace and final state. -/
@@ -1083,5 +1111,27 @@ theorem elem_decompose_65_87_ct_trace (s0 s0' : State) (x1 x2 : BitVec 32) (SP :
     (by simp) (by simp) hSPge hSPb 95 0 tr hwalk (by rw [hlenC]; decide)
     n2 s0' s1' (by simpa using hrip2) (by simp) hSP2 hra2 hrun2
   rw [hlen] at h1 h2; exact ⟨tr, s1, s1', h1, h2⟩
+
+/-! ## Negative control: secret-divisor distinguishability -/
+
+/-- **Negative control: secret-divisor distinguishability.**
+    Two states differing only in a secret divisor (d₁ = 3, d₂ = 7 in RCX)
+    produce distinct `instrObs` events for `div rcx`, demonstrating that the
+    trace model records variable-time division operands and would reject any
+    kernel that uses data-dependent division (KyberSlash-class). -/
+theorem div_secret_divisor_not_ct (s1 s2 : State) (next : W64)
+    (hrip : s1.rip = s2.rip)
+    (h0 : s1.regs 0 = s2.regs 0)
+    (h2 : s1.regs 2 = s2.regs 2)
+    (hd1 : s1.regs 1 = BitVec.ofNat 64 3)
+    (hd2 : s2.regs 1 = BitVec.ofNat 64 7) :
+    instrObs s1 0 (.div false 64 (.reg 1)) ≠
+    instrObs s2 0 (.div false 64 (.reg 1)) := by
+  simp only [instrObs, hrip, h0, h2, hd1, hd2]
+  intro heq
+  have := congrArg StepObs.divOperands heq
+  simp only [List.cons.injEq, and_true] at this
+  obtain ⟨_, _, h3⟩ := this
+  simp at h3
 
 end MldsaX86

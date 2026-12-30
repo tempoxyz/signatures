@@ -55,6 +55,7 @@ HEADLINE = [
     'MldsaX86.elem_infinity_norm_ct_trace',
     'MldsaX86.elem_decompose_44_ct_trace',
     'MldsaX86.elem_decompose_65_87_ct_trace',
+    'MldsaX86.div_secret_divisor_not_ct',
     'MldsaX86.q_mul_qinv_mod',
     'MldsaX86.reduce32Spec_eq_sub',
 ]

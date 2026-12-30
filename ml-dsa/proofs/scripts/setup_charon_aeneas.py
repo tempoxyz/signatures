@@ -85,7 +85,7 @@ def ensure_charon_toolchain() -> None:
                 "--profile",
                 "minimal",
                 "--component",
-                "rustc-dev,llvm-tools,rust-src",
+                "rustc-dev,llvm-tools,rust-src,rustfmt",
             ]
         )
 

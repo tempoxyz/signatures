@@ -244,7 +244,7 @@ private theorem mul_splat_inner_spec' (x : __m512i) (z zb : I32)
   unfold ml_dsa_avx512_mul_splat ml_dsa.proof_harness.avx512_mul_splat at h
   simpa [massert, hfeat] using h
 
-private theorem butterfly_splat_inner_spec (a b : __m512i) (z zb : I32)
+theorem butterfly_splat_inner_spec (a b : __m512i) (z zb : I32)
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa.ntt.kernel.avx512.butterfly_splat a b z zb ⦃ res =>
       ∀ i < 16,
@@ -665,7 +665,7 @@ def scalarInvNtt256
 
 /-! ### Shift lemmas & `Range<Usize>` iterator specs -/
 
-private theorem scalarFwdLayer_shift (len off : Nat) (hlen : 0 < len) (z zb f : Nat → BitVec 32)
+theorem scalarFwdLayer_shift (len off : Nat) (hlen : 0 < len) (z zb f : Nat → BitVec 32)
     (hdvd : ∃ m, off = m * (2 * len)) (i : Nat) :
     scalarFwdLayer len (fun b => z (off / (2 * len) + b)) (fun b => zb (off / (2 * len) + b))
       (fun j => f (off + j)) i =
@@ -707,7 +707,7 @@ private theorem scalarInvLayer_shift (len off : Nat) (hlen : 0 < len) (z zb f : 
       have := Nat.div_add_mod i (2 * len); omega
     rw [show m * (2 * len) + (i - len) = m * (2 * len) + i - len by omega]
 
-private theorem scalarFwdLayer_congr {len : Nat} {z zb f g : Nat → BitVec 32}
+theorem scalarFwdLayer_congr {len : Nat} {z zb f g : Nat → BitVec 32}
     (h : ∀ j < 32, f j = g j) {i : Nat} (hi : i < 32) (hlen : len ≤ 8) (hdvd : 2 * len ∣ 32) :
     scalarFwdLayer len z zb f i = scalarFwdLayer len z zb g i := by
   unfold scalarFwdLayer
@@ -753,7 +753,7 @@ private theorem scalarInvLayer_congr {len : Nat} {z zb f g : Nat → BitVec 32}
     have h1 : i - len < 32 := by omega
     rw [h (i - len) h1, h i hi]
 
-private theorem range_next_usize_lt (iter : core.ops.range.Range Usize)
+theorem range_next_usize_lt (iter : core.ops.range.Range Usize)
     (hlt : iter.start.val < iter.«end».val) :
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter ⦃ res =>
       ∃ n : Usize, res = (some iter.start, { iter with start := n }) ∧ n.val = iter.start.val + 1 ⦄ := by
@@ -763,7 +763,7 @@ private theorem range_next_usize_lt (iter : core.ops.range.Range Usize)
   simp [liftFun1, liftFun2, core.cmp.impls.PartialOrdUsize.lt, core.clone.impls.CloneUsize.clone,
     hlt, hmax, UScalar.ofNatCore_val_eq]
 
-private theorem range_next_usize_ge (iter : core.ops.range.Range Usize)
+theorem range_next_usize_ge (iter : core.ops.range.Range Usize)
     (hge : ¬(iter.start.val < iter.«end».val)) :
     core.iter.range.IteratorRange.next core.iter.range.StepUsize iter ⦃ res =>
       res = (none, iter) ⦄ := by
@@ -782,7 +782,7 @@ private theorem i32_bv_neg_of_val {a b : I32} (h : b.val = -a.val) : b.bv = -a.b
 
 /-! ### Forward 256-coeff loop specs -/
 
-private theorem fwd_short_pair_inner_spec
+theorem fwd_short_pair_inner_spec
     (a b z4 z4q z5 z5q z6 z6q z7 z7q : __m512i)
     (z4f z4bf z5f z5bf z6f z6bf z7f z7bf : Nat → BitVec 32)
     (hz4 : ∀ l < 16, getLane z4.bits 32 l = z4f (fwdZ4Blk l))

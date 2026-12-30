@@ -113,9 +113,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user
       - name: Run AVX-512 differential and rigorous verification tests under QEMU
         env:
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: "qemu-x86_64 -cpu max,+avx512f,+avx512bw,+avx512dq,+avx512vl"
           ML_DSA_REQUIRE_AVX512: "1"
-        run: cargo test -p ml-dsa --target x86_64-unknown-linux-gnu --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification
+        run: |
+          qemu-x86_64 --version
+          bins=$(cargo test -p ml-dsa --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification --no-run --message-format=json | python3 -c 'import json, sys; print("\n".join(m["executable"] for line in sys.stdin if (m := json.loads(line)).get("reason") == "compiler-artifact" and m.get("executable")))')
+          for bin in $bins; do
+            echo "Running $bin under qemu-x86_64..."
+            qemu-x86_64 -cpu max,+avx512f,+avx512bw,+avx512dq,+avx512vl "$bin"
+          done
 
   miri:
     runs-on: ubuntu-latest

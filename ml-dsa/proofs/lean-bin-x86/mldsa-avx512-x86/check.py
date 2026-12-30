@@ -48,6 +48,7 @@ HEADLINE = [
     'MldsaAvx512X86.mldsa_ntt_avx512_ct_trace',
     'MldsaAvx512X86.mldsa_ntt_inverse_avx512_correct',
     'MldsaAvx512X86.mldsa_ntt_inverse_avx512_ct_trace',
+    'MldsaAvx512X86.div_secret_divisor_not_ct',
 ]
 SECTIONS = [
     ('codeCan',    0x203e50, 36,    None),
