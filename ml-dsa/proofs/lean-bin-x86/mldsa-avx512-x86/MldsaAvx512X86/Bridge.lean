@@ -100,11 +100,9 @@ theorem mlDsaZetaBar_eq (i : Nat) : mlDsaZetaBar i = MlDsaAvx512.mlDsaZetaBar i 
 theorem mlDsaNegZetaStd_eq (i : Nat) : mlDsaNegZetaStd i = MlDsaAvx512.mlDsaNegZetaStd i := by
   unfold mlDsaNegZetaStd MlDsaAvx512.mlDsaNegZetaStd; rw [mlDsaZetaStdInt_eq]
 
--- Note: mlDsaNegZetaBar DIFFERS between packages:
--- x86:  BitVec.ofInt 32 (shoupBarInt (-(zetaStdInt i)))   — bar of negated zeta
--- avx:  BitVec.ofInt 32 (-(shoupBarInt (zetaStdInt i)))   — negated bar of zeta
--- Both are valid Shoup approximations but produce different intermediate values.
--- The inverse NTT bridge uses x86 twiddle factors to avoid this mismatch.
+theorem mlDsaNegZetaBar_eq (i : Nat) : mlDsaNegZetaBar i = MlDsaAvx512.mlDsaNegZetaBar i := by
+  unfold mlDsaNegZetaBar MlDsaAvx512.mlDsaNegZetaBar
+  rw [mlDsaShoupBarInt_eq, mlDsaZetaStdInt_eq]
 
 private theorem mlDsaScalingLastInt_eq : mlDsaScalingLastInt = MlDsaAvx512.mlDsaScalingLastInt := by
   unfold mlDsaScalingLastInt MlDsaAvx512.mlDsaScalingLastInt
@@ -175,23 +173,21 @@ theorem scalarFwdNtt256_bridge (f : Nat → BitVec 32) (i : Nat) :
 set_option maxHeartbeats 1600000 in
 /-- **Bridge: inverse NTT.** The x86 ELF binary's inverse NTT equals the
 Aeneas-extracted `MlDsaAvx512.scalarInvNtt256` instantiated with
-the x86 binary's own twiddle factors (which differ from the avx package's
-`mlDsaNegZetaBar` in Shoup bar approximation sign convention). -/
+the extraction-level inverse twiddles and folded scaling factors. -/
 theorem scalarInvNtt256_bridge (f : Nat → BitVec 32) (i : Nat) (hi : i < 256) :
     scalarInvNtt256 f i =
     MlDsaAvx512.scalarInvNtt256
-      mlDsaNegZetaStd mlDsaNegZetaBar
-      mlDsaScalingLast mlDsaScalingLastBar
-      mlDsaScalingScale mlDsaScalingScaleBar
+      MlDsaAvx512.mlDsaNegZetaStd MlDsaAvx512.mlDsaNegZetaBar
+      MlDsaAvx512.mlDsaScalingLast MlDsaAvx512.mlDsaScalingLastBar
+      MlDsaAvx512.mlDsaScalingScale MlDsaAvx512.mlDsaScalingScaleBar
       f i := by
   unfold scalarInvNtt256
-  -- Rewrite all 8 layers from x86 to avx (keeping the same twiddle factors)
-  simp only [invLayer_rw]
+  simp only [invLayer_rw, mlDsaNegZetaStd_eq, mlDsaNegZetaBar_eq,
+    mlDsaScalingLast_eq, mlDsaScalingLastBar_eq, mlDsaScalingScale_eq, mlDsaScalingScaleBar_eq]
   -- Unfold avx layer 128 into an explicit case split
   simp only [avx_invLayer128_cases _ _ _ _ hi]
   -- Convert remaining x86 building blocks to avx
   simp only [shoupMul_eq_shoupMulLane, canonicalLane_eq]
-  -- Unfold the avx definition (parameterised by x86 twiddle factors)
   unfold MlDsaAvx512.scalarInvNtt256
   -- Case split on i < 128 and simplify both branches
   by_cases h : i < 128

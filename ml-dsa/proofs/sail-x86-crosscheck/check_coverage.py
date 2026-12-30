@@ -275,6 +275,8 @@ def classifyForm : Instr → String
   IO.println s!"TOTAL={total}"
   IO.println ("FORMS=" ++ String.intercalate ";" forms)
 '''
+    r_code = run(['lake', 'build', 'MldsaX86.Code'], cwd=MLDSA_BIN, timeout=300)
+    assert r_code.returncode == 0, f"lake build MldsaX86.Code failed: {r_code.stdout}\n{r_code.stderr}"
     r = run(['lake', 'env', 'lean', '--stdin'], cwd=MLDSA_BIN, input=lean_probe, timeout=120)
     m_seg = re.search(r'SEGMENTS=(\d+)', r.stdout)
     m_tot = re.search(r'TOTAL=(\d+)', r.stdout)

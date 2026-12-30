@@ -105,13 +105,13 @@ def check_janus_pin(pin: dict) -> None:
         raise SystemExit(
             f"FAIL: Janus patch SHA-256 mismatch: got {actual_patch_sha}, expected {pin['patch_sha256']}"
         )
-    r_anc = subprocess.run(
+    r_ancestor = subprocess.run(
         ["git", "-C", str(janus_dir), "merge-base", "--is-ancestor", pin["rev"], "HEAD"],
         capture_output=True,
         text=True,
         check=False,
     )
-    if r_anc.returncode != 0:
+    if r_ancestor.returncode != 0:
         raise SystemExit(f"FAIL: Janus checkout is not based on pinned rev {pin['rev']}")
     r_diff = subprocess.run(
         ["git", "-C", str(janus_dir), "diff", pin["rev"]],

@@ -76,8 +76,8 @@ def mlDsaZetaBar (i : Nat) : BitVec 32 := BitVec.ofInt 32 (mlDsaShoupBarInt (mlD
 /-- Negated standard centered twiddle `-ZETAS_STD[i]` for inverse NTT. -/
 def mlDsaNegZetaStd (i : Nat) : BitVec 32 := BitVec.ofInt 32 (-(mlDsaZetaStdInt i))
 
-/-- Negated Shoup quotient multiplier `-ZETAS_BAR[i]` for inverse NTT. -/
-def mlDsaNegZetaBar (i : Nat) : BitVec 32 := BitVec.ofInt 32 (-(mlDsaShoupBarInt (mlDsaZetaStdInt i)))
+/-- Shoup quotient multiplier `shoup_bar(-ZETAS_STD[i])` for inverse NTT. -/
+def mlDsaNegZetaBar (i : Nat) : BitVec 32 := BitVec.ofInt 32 (mlDsaShoupBarInt (-(mlDsaZetaStdInt i)))
 
 /-- Folded last-layer inverse NTT twiddle `(-ζ^(BitRev8 1) * 256⁻¹) mod q` (centered = `46690`). -/
 def mlDsaScalingLastInt : Int :=
@@ -1137,37 +1137,35 @@ theorem scalarInvNtt256_concrete_bounds_and_mod
       out.toInt = mathInvNtt256 (fun j => (f0 j).toInt) i) := by
   have hneg_bd : ∀ k, -4190208 ≤ -(mlDsaZetaStdInt k) ∧ -(mlDsaZetaStdInt k) ≤ 4190208 := fun k => by
     have := mlDsaZetaStdInt_bounds k; omega
-  have hneg_zb : ∀ k, mlDsaNegZetaBar k = BitVec.ofInt 32 (mlDsaShoupBarInt (-(mlDsaZetaStdInt k))) := fun k => by
-    unfold mlDsaNegZetaBar; rw [mlDsaShoupBarInt_neg]
   have hbd0 : ∀ j < 256, -(8380416 : Int) ≤ (f0 j).toInt ∧ (f0 j).toInt ≤ 8380416 := fun j hj => by
     have := hf0 j hj; unfold QInt at *; omega
   have hL7 := scalarInvLayer_bounds_and_mod (len := 1) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (255 - b)) (fun b => mlDsaNegZetaBar (255 - b)) (fun b => -(mlDsaZetaStdInt (255 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) f0 8380416 (by decide) (by decide) hbd0
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) f0 8380416 (by decide) (by decide) hbd0
     (fun j => (f0 j).toInt) (fun _ _ => rfl)
   have hL6 := scalarInvLayer_bounds_and_mod (len := 2) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (127 - b)) (fun b => mlDsaNegZetaBar (127 - b)) (fun b => -(mlDsaZetaStdInt (127 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) _ _ (by decide) (by decide)
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) _ _ (by decide) (by decide)
     (fun j hj => ⟨(hL7 j hj).1, (hL7 j hj).2.1⟩) _ (fun j hj => (hL7 j hj).2.2)
   have hL5 := scalarInvLayer_bounds_and_mod (len := 4) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (63 - b)) (fun b => mlDsaNegZetaBar (63 - b)) (fun b => -(mlDsaZetaStdInt (63 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) _ _ (by decide) (by decide)
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) _ _ (by decide) (by decide)
     (fun j hj => ⟨(hL6 j hj).1, (hL6 j hj).2.1⟩) _ (fun j hj => (hL6 j hj).2.2)
   have hL4 := scalarInvLayer_bounds_and_mod (len := 8) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (31 - b)) (fun b => mlDsaNegZetaBar (31 - b)) (fun b => -(mlDsaZetaStdInt (31 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) _ _ (by decide) (by decide)
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) _ _ (by decide) (by decide)
     (fun j hj => ⟨(hL5 j hj).1, (hL5 j hj).2.1⟩) _ (fun j hj => (hL5 j hj).2.2)
   have hL3 := scalarInvLayer_bounds_and_mod (len := 16) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (15 - b)) (fun b => mlDsaNegZetaBar (15 - b)) (fun b => -(mlDsaZetaStdInt (15 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) _ _ (by decide) (by decide)
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) _ _ (by decide) (by decide)
     (fun j hj => ⟨(hL4 j hj).1, (hL4 j hj).2.1⟩) _ (fun j hj => (hL4 j hj).2.2)
   have hL2 := scalarInvLayer_bounds_and_mod (len := 32) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (7 - b)) (fun b => mlDsaNegZetaBar (7 - b)) (fun b => -(mlDsaZetaStdInt (7 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) _ _ (by decide) (by decide)
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) _ _ (by decide) (by decide)
     (fun j hj => ⟨(hL3 j hj).1, (hL3 j hj).2.1⟩) _ (fun j hj => (hL3 j hj).2.2)
   have hL1 := scalarInvLayer_bounds_and_mod (len := 64) (by decide) (by decide)
     (fun b => mlDsaNegZetaStd (3 - b)) (fun b => mlDsaNegZetaBar (3 - b)) (fun b => -(mlDsaZetaStdInt (3 - b)))
-    (fun _ => rfl) (fun b => hneg_zb _) (fun b => hneg_bd _) _ _ (by decide) (by decide)
+    (fun _ => rfl) (fun _ => rfl) (fun b => hneg_bd _) _ _ (by decide) (by decide)
     (fun j hj => ⟨(hL2 j hj).1, (hL2 j hj).2.1⟩) _ (fun j hj => (hL2 j hj).2.2)
   intro i hi
   unfold scalarInvNtt256 mathInvNtt256
@@ -1203,6 +1201,21 @@ def mlDsaZLong : Aeneas.Std.Array I32 16#usize :=
 def mlDsaZbLong : Aeneas.Std.Array I32 16#usize :=
   Array.make 16#usize ((List.range 16).map fun j => mkI32 (mlDsaShoupBarInt (mlDsaZetaStdInt j))) (by simp)
 
+theorem mlDsaZLong_inv_spec (j : Nat) (hj : j < 16) :
+    (mlDsaZLong.val[j]'(by rw [mlDsaZLong.property]; scalar_tac)).val > I32.min ∧
+    -(mlDsaZLong.val[j]'(by rw [mlDsaZLong.property]; scalar_tac)).bv = mlDsaNegZetaStd j := by
+  have hbd := mlDsaZetaStdInt_bounds j
+  simp only [mlDsaZLong, Array.make_val, List.getElem_map, List.getElem_range]
+  exact ⟨mkI32_gt_min (by omega) (by omega), mkI32_neg_bv (by omega) (by omega)⟩
+
+theorem mlDsaZbLong_inv_spec (j : Nat) (hj : j < 16) :
+    (mlDsaZbLong.val[j]'(by rw [mlDsaZbLong.property]; scalar_tac)).val > I32.min ∧
+    -(mlDsaZbLong.val[j]'(by rw [mlDsaZbLong.property]; scalar_tac)).bv = mlDsaNegZetaBar j := by
+  have hbd := mlDsaShoupBarInt_bounds _ (mlDsaZetaStdInt_bounds j).1 (mlDsaZetaStdInt_bounds j).2
+  simp only [mlDsaZbLong, Array.make_val, List.getElem_map, List.getElem_range,
+    mlDsaNegZetaBar, mlDsaShoupBarInt_neg]
+  exact ⟨mkI32_gt_min (by omega) (by omega), mkI32_neg_bv (by omega) (by omega)⟩
+
 /-- Helper to pack 8 AVX-512 `__m512i` short-layer twiddle registers from a lane function. -/
 def mkShortTable8 (f : Nat → Nat → BitVec 32) : Aeneas.Std.Array __m512i 8#usize :=
   Array.make 8#usize ((List.range 8).map fun k => (⟨packLanes 512 32 16 (f k)⟩ : __m512i)) (by simp)
@@ -1233,7 +1246,7 @@ def mlDsaLastBarI32  : I32 := mkI32 (mlDsaShoupBarInt mlDsaScalingLastInt)
 def mlDsaScaleI32    : I32 := mkI32 mlDsaScalingScaleInt
 def mlDsaScaleBarI32 : I32 := mkI32 (mlDsaShoupBarInt mlDsaScalingScaleInt)
 
-private theorem mkShortTable8_getLane (f : Nat → Nat → BitVec 32) (k : Nat) (hk : k < 8) (l : Nat) (hl : l < 16) :
+theorem mkShortTable8_getLane (f : Nat → Nat → BitVec 32) (k : Nat) (hk : k < 8) (l : Nat) (hl : l < 16) :
     getLane ((mkShortTable8 f).val[k]'(by rw [(mkShortTable8 f).property]; scalar_tac)).bits 32 l = f k l := by
   simp only [mkShortTable8, Array.make_val, List.getElem_map, List.getElem_range]
   exact getLane_packLanes (f k) l hl (by omega)
@@ -1294,14 +1307,7 @@ theorem avx512_ntt_inverse_256_concrete_spec
     mlDsaInvZ4 mlDsaInvZ4q mlDsaInvZ5 mlDsaInvZ5q mlDsaInvZ6 mlDsaInvZ6q mlDsaInvZ7 mlDsaInvZ7q
     mlDsaLastI32 mlDsaLastBarI32 mlDsaScaleI32 mlDsaScaleBarI32
     mlDsaNegZetaStd mlDsaNegZetaBar
-    (fun j hj => by
-      have hbd := mlDsaZetaStdInt_bounds j
-      simp only [mlDsaZLong, Array.make_val, List.getElem_map, List.getElem_range]
-      exact ⟨mkI32_gt_min (by omega) (by omega), mkI32_neg_bv (by omega) (by omega)⟩)
-    (fun j hj => by
-      have hbd := mlDsaShoupBarInt_bounds _ (mlDsaZetaStdInt_bounds j).1 (mlDsaZetaStdInt_bounds j).2
-      simp only [mlDsaZbLong, Array.make_val, List.getElem_map, List.getElem_range]
-      exact ⟨mkI32_gt_min (by omega) (by omega), mkI32_neg_bv (by omega) (by omega)⟩)
+    mlDsaZLong_inv_spec mlDsaZbLong_inv_spec
     (fun k hk l hl => mkShortTable8_getLane _ k hk l hl)
     (fun k hk l hl => mkShortTable8_getLane _ k hk l hl)
     (fun k hk l hl => mkShortTable8_getLane _ k hk l hl)

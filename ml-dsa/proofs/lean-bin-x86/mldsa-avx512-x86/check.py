@@ -60,6 +60,7 @@ HEADLINE = [
     'MldsaAvx512X86.mlDsaZetaStd_eq',
     'MldsaAvx512X86.mlDsaZetaBar_eq',
     'MldsaAvx512X86.mlDsaNegZetaStd_eq',
+    'MldsaAvx512X86.mlDsaNegZetaBar_eq',
     'MldsaAvx512X86.mlDsaScalingLast_eq',
     'MldsaAvx512X86.mlDsaScalingLastBar_eq',
     'MldsaAvx512X86.mlDsaScalingScale_eq',
