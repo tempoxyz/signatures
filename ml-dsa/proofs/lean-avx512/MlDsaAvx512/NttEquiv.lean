@@ -686,7 +686,7 @@ theorem scalarFwdLayer_shift (len off : Nat) (hlen : 0 < len) (z zb f : Nat → 
       have := Nat.div_add_mod i (2 * len); omega
     rw [show m * (2 * len) + (i - len) = m * (2 * len) + i - len by omega]
 
-private theorem scalarInvLayer_shift (len off : Nat) (hlen : 0 < len) (z zb f : Nat → BitVec 32)
+theorem scalarInvLayer_shift (len off : Nat) (hlen : 0 < len) (z zb f : Nat → BitVec 32)
     (hdvd : ∃ m, off = m * (2 * len)) (i : Nat) :
     scalarInvLayer len (fun b => z (off / (2 * len) + b)) (fun b => zb (off / (2 * len) + b))
       (fun j => f (off + j)) i =
@@ -730,7 +730,7 @@ theorem scalarFwdLayer_congr {len : Nat} {z zb f g : Nat → BitVec 32}
     have h1 : i - len < 32 := by omega
     rw [h (i - len) h1, h i hi]
 
-private theorem scalarInvLayer_congr {len : Nat} {z zb f g : Nat → BitVec 32}
+theorem scalarInvLayer_congr {len : Nat} {z zb f g : Nat → BitVec 32}
     (h : ∀ j < 32, f j = g j) {i : Nat} (hi : i < 32) (hlen : len ≤ 8) (hdvd : 2 * len ∣ 32) :
     scalarInvLayer len z zb f i = scalarInvLayer len z zb g i := by
   unfold scalarInvLayer
@@ -771,7 +771,7 @@ theorem range_next_usize_ge (iter : core.ops.range.Range Usize)
     core.cmp.PartialOrdUsize
   simp [liftFun2, core.cmp.impls.PartialOrdUsize.lt, hge]
 
-private theorem i32_bv_neg_of_val {a b : I32} (h : b.val = -a.val) : b.bv = -a.bv := by
+theorem i32_bv_neg_of_val {a b : I32} (h : b.val = -a.val) : b.bv = -a.bv := by
   apply BitVec.eq_of_toInt_eq
   rw [BitVec.toInt_neg]
   have ha : a.bv.toInt = a.val := rfl

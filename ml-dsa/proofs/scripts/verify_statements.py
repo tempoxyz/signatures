@@ -48,40 +48,40 @@ _LEAN_CONE_HASHER = r'''
 namespace _VerifyStatementsCone
 open Lean
 
-private partial def serLevel : Level → String
+private partial def encodeLevel : Level → String
   | .zero => "Z"
-  | .succ l => "(S " ++ serLevel l ++ ")"
-  | .max l1 l2 => "(M " ++ serLevel l1 ++ " " ++ serLevel l2 ++ ")"
-  | .imax l1 l2 => "(I " ++ serLevel l1 ++ " " ++ serLevel l2 ++ ")"
+  | .succ l => "(S " ++ encodeLevel l ++ ")"
+  | .max l1 l2 => "(M " ++ encodeLevel l1 ++ " " ++ encodeLevel l2 ++ ")"
+  | .imax l1 l2 => "(I " ++ encodeLevel l1 ++ " " ++ encodeLevel l2 ++ ")"
   | .param n => "(P " ++ n.toString ++ ")"
   | .mvar m => "(MV " ++ m.name.toString ++ ")"
 
-private def serBinderInfo : BinderInfo → String
+private def encodeBinderInfo : BinderInfo → String
   | .default => "d"
   | .implicit => "i"
   | .strictImplicit => "s"
   | .instImplicit => "c"
 
-private partial def serExpr : Expr → String
+private partial def encodeExpr : Expr → String
   | .bvar i => "(B " ++ toString i ++ ")"
   | .fvar f => "(F " ++ f.name.toString ++ ")"
   | .mvar m => "(V " ++ m.name.toString ++ ")"
-  | .sort l => "(U " ++ serLevel l ++ ")"
+  | .sort l => "(U " ++ encodeLevel l ++ ")"
   | .const n ls =>
-    "(C " ++ n.toString ++ " [" ++ String.intercalate "," (ls.map serLevel) ++ "])"
-  | .app f a => "(A " ++ serExpr f ++ " " ++ serExpr a ++ ")"
+    "(C " ++ n.toString ++ " [" ++ String.intercalate "," (ls.map encodeLevel) ++ "])"
+  | .app f a => "(A " ++ encodeExpr f ++ " " ++ encodeExpr a ++ ")"
   | .lam _ ty b bi =>
-    "(L " ++ serBinderInfo bi ++ " " ++ serExpr ty ++ " " ++ serExpr b ++ ")"
+    "(L " ++ encodeBinderInfo bi ++ " " ++ encodeExpr ty ++ " " ++ encodeExpr b ++ ")"
   | .forallE _ ty b bi =>
-    "(Pi " ++ serBinderInfo bi ++ " " ++ serExpr ty ++ " " ++ serExpr b ++ ")"
+    "(Pi " ++ encodeBinderInfo bi ++ " " ++ encodeExpr ty ++ " " ++ encodeExpr b ++ ")"
   | .letE _ ty v b nd =>
-    "(Let " ++ (if nd then "1" else "0") ++ " " ++ serExpr ty ++ " " ++ serExpr v ++ " " ++ serExpr b ++ ")"
+    "(Let " ++ (if nd then "1" else "0") ++ " " ++ encodeExpr ty ++ " " ++ encodeExpr v ++ " " ++ encodeExpr b ++ ")"
   | .lit (.natVal n) => "(Nat " ++ toString n ++ ")"
   | .lit (.strVal s) => "(Str " ++ reprStr s ++ ")"
-  | .mdata _ e => serExpr e
-  | .proj n i e => "(Pr " ++ n.toString ++ " " ++ toString i ++ " " ++ serExpr e ++ ")"
+  | .mdata _ e => encodeExpr e
+  | .proj n i e => "(Pr " ++ n.toString ++ " " ++ toString i ++ " " ++ encodeExpr e ++ ")"
 
-private def serParams (ps : List Name) : String :=
+private def encodeParams (ps : List Name) : String :=
   "[" ++ String.intercalate "," (ps.map Name.toString) ++ "]"
 
 private def directDepsAndRecord (env : Environment) (n : Name) : (Array Name × String) :=
@@ -89,36 +89,36 @@ private def directDepsAndRecord (env : Environment) (n : Name) : (Array Name × 
   | none => (#[], "MISSING|" ++ n.toString)
   | some (.defnInfo v) =>
     let deps := v.type.getUsedConstants ++ v.value.getUsedConstants
-    let recStr := "DEF|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ serExpr v.type ++ "|" ++ serExpr v.value
+    let recStr := "DEF|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ encodeExpr v.type ++ "|" ++ encodeExpr v.value
     (deps, recStr)
   | some (.opaqueInfo v) =>
     let deps := v.type.getUsedConstants ++ v.value.getUsedConstants
-    let recStr := "OPAQUE|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ serExpr v.type ++ "|" ++ serExpr v.value
+    let recStr := "OPAQUE|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ encodeExpr v.type ++ "|" ++ encodeExpr v.value
     (deps, recStr)
   | some (.axiomInfo v) =>
     let deps := v.type.getUsedConstants
-    let recStr := "AXIOM|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ serExpr v.type
+    let recStr := "AXIOM|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ encodeExpr v.type
     (deps, recStr)
   | some (.thmInfo v) =>
     -- Proof irrelevance: pin theorem type, omit proof body.
     let deps := v.type.getUsedConstants
-    let recStr := "THM|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ serExpr v.type
+    let recStr := "THM|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ encodeExpr v.type
     (deps, recStr)
   | some (.inductInfo v) =>
     let deps := v.type.getUsedConstants ++ v.all.toArray ++ v.ctors.toArray
-    let recStr := "IND|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ toString v.numParams ++ "|" ++ toString v.numIndices ++ "|" ++ serExpr v.type ++ "|" ++ serParams v.ctors
+    let recStr := "IND|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ toString v.numParams ++ "|" ++ toString v.numIndices ++ "|" ++ encodeExpr v.type ++ "|" ++ encodeParams v.ctors
     (deps, recStr)
   | some (.ctorInfo v) =>
     let deps := v.type.getUsedConstants.push v.induct
-    let recStr := "CTOR|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ v.induct.toString ++ "|" ++ toString v.cidx ++ "|" ++ toString v.numParams ++ "|" ++ toString v.numFields ++ "|" ++ serExpr v.type
+    let recStr := "CTOR|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ v.induct.toString ++ "|" ++ toString v.cidx ++ "|" ++ toString v.numParams ++ "|" ++ toString v.numFields ++ "|" ++ encodeExpr v.type
     (deps, recStr)
   | some (.recInfo v) =>
     let deps := v.type.getUsedConstants ++ v.all.toArray
-    let recStr := "REC|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ serExpr v.type
+    let recStr := "REC|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ encodeExpr v.type
     (deps, recStr)
   | some (.quotInfo v) =>
     let deps := v.type.getUsedConstants
-    let recStr := "QUOT|" ++ n.toString ++ "|" ++ serParams v.levelParams ++ "|" ++ serExpr v.type
+    let recStr := "QUOT|" ++ n.toString ++ "|" ++ encodeParams v.levelParams ++ "|" ++ encodeExpr v.type
     (deps, recStr)
 
 private partial def collectCone (env : Environment) (work : List Name) (visited : NameSet) : NameSet :=
@@ -141,7 +141,7 @@ def dumpCones (outPath : System.FilePath) (thms : List Name) : MetaM Unit := do
     | none =>
       lines := lines.push ("ROOT_MISSING " ++ thm.toString)
     | some info =>
-      let rootRec := "ROOT|" ++ thm.toString ++ "|" ++ serParams info.levelParams ++ "|" ++ serExpr info.type
+      let rootRec := "ROOT|" ++ thm.toString ++ "|" ++ encodeParams info.levelParams ++ "|" ++ encodeExpr info.type
       let cone := collectCone env info.type.getUsedConstants.toList {}
       let depsSorted := (cone.toList.map Name.toString).mergeSort (· ≤ ·)
       for n in cone.toList do

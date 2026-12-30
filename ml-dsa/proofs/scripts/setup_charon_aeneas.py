@@ -166,8 +166,8 @@ def build_from_source(aeneas_dir: pathlib.Path) -> None:
             v = v.split(";")[0].strip().strip("'").strip('"')
             env[k.strip()] = v
 
-    run(["opam", "install", "--yes", "dune", "menhir", "ocamlgraph", "ppx_deriving", "ppx_deriving_yojson", "ppxlib", "zarith", "visitors", "easy_logging", "logs", "calendar", "domainslib", "progress", "unionFind", "yojson", "core_unix", "odoc"], env=env)
-    run(["make", "build-charon-ml"], cwd=charon_dir, env=env)
+    run(["opam", "install", "--yes", "dune", "menhir", "ocamlgraph", "ppx_deriving", "ppx_deriving_hash", "ppx_deriving_yojson", "ppxlib", "zarith", "visitors", "easy_logging", "logs", "calendar", "domainslib", "progress", "unionFind", "yojson", "core_unix"], env=env)
+    run(["dune", "build"], cwd=charon_dir, env=env)
     run(["dune", "build"], cwd=aeneas_dir / "src", env=env)
     (aeneas_dir / "bin").mkdir(parents=True, exist_ok=True)
     shutil.copy2(aeneas_dir / "src" / "_build" / "default" / "main.exe", aeneas_dir / "bin" / "aeneas")

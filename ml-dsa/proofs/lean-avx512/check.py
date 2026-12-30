@@ -71,6 +71,10 @@ THEOREMS = [
     "MlDsaAvx512.avx512_dot_minus_montgomery16_total",
     "MlDsaAvx512.avx512_use_hint_16_total",
     "MlDsaAvx512.avx512_dot_minus_montgomery16_col_total",
+    "MlDsaAvx512.avx512_dot_minus_montgomery16_spec",
+    "MlDsaAvx512.avx512_dot_minus_montgomery16_col_spec",
+    "MlDsaAvx512.avx512_use_hint_16_spec",
+    "MlDsaAvx512.avx512_fused_verify_row_spec",
 ]
 
 
