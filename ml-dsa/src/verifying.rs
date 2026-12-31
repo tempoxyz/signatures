@@ -150,6 +150,47 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         self.raw_verify_with_context(&[M], ctx, sigma)
     }
 
+    /// One-shot cold verification from an encoded public key and encoded signature.
+    ///
+    /// Decodes the signature first (rejecting malformed signatures before expanding `A_hat`),
+    /// co-schedules `tr = H(pk)` with `ExpandA`, and transforms `t1 * 2^d` one polynomial at
+    /// a time on the stack without allocating `VerifyingKey` or `PrecomputedValues`.
+    pub fn verify_encoded_with_context(
+        enc_vk: &EncodedVerifyingKey<P>,
+        M: &[u8],
+        ctx: &[u8],
+        enc_sig: &EncodedSignature<P>,
+    ) -> bool {
+        if ctx.len() > 255 {
+            return false;
+        }
+        let Some(sigma) = Signature::<P>::decode(enc_sig) else {
+            return false;
+        };
+        let (rho, t1_enc) = P::split_vk(enc_vk);
+        let (A_hat, tr) = expand_a_and_hash_tr::<P::K, P::L>(rho, enc_vk);
+        let mu = MuBuilder::new(&tr, ctx).message(&[M]);
+        let t1 = P::decode_t1(t1_enc);
+        let c = sample_in_ball(&sigma.c_tilde, P::TAU);
+        let z_hat = sigma.z.ntt();
+        let c_hat = c.ntt();
+        let mut w1p = Vector::<P::K>::default();
+        let mut t1_i_hat = crate::algebra::NttPolynomial::default();
+        for (i, (t1_i, w1p_i)) in t1.0.iter().zip(w1p.0.iter_mut()).enumerate() {
+            let mut t1_2d = t1_i.clone();
+            shift_left_13(&mut t1_2d);
+            BaseField::forward_into(&t1_2d, &mut t1_i_hat);
+            A_hat.mul_sub_row_ntt_inverse(i, &z_hat, &c_hat, &t1_i_hat, w1p_i);
+        }
+        sigma.h.use_hint(&mut w1p);
+        let w1p_tilde = P::encode_w1(&w1p);
+        let cp_tilde = H::default()
+            .absorb(&mu)
+            .absorb(&w1p_tilde)
+            .squeeze_new::<P::Lambda>();
+        sigma.c_tilde == cp_tilde
+    }
+
     /// Verify a batch of encoded `(VerifyingKey, message, Signature)` tuples under a shared `ctx`,
     /// writing each item's validity into `results`.
     ///

@@ -166,7 +166,7 @@ pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L
         let indexed = row.0.iter_mut().zip(0u8..);
         indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
     });
-    parallel::sample::<parallel::RejNtt>(rho, entries);
+    parallel::expand_a_dynamic(rho, entries);
     matrix
 }
 

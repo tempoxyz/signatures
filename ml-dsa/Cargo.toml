@@ -25,6 +25,7 @@ exclude = [
 ]
 
 [features]
+cpu-features-env = []
 default = ["alloc", "getrandom", "pkcs8"]
 alloc = ["hybrid-array/alloc", "module-lattice/alloc", "pkcs8?/alloc", "signature/alloc"]
 
