@@ -59,6 +59,8 @@ mod cache;
 mod fors;
 mod hashes;
 mod hypertree;
+#[cfg(feature = "parallel")]
+mod parallel_sign;
 mod signature_encoding;
 mod signing_key;
 mod util;
