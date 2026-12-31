@@ -50,6 +50,8 @@ jobs:
         run: sh ml-dsa/proofs/scripts/test-lean-audit-negative.sh
       - name: Validate unified proof manifest
         run: python3 -I -B proofs/gate.py --list
+      - name: Verify shared Spec package link and hygiene
+        run: python3 -I -B proofs/check_spec_link.py
       - name: Verify generated claims manifest
         run: python3 -I -B proofs/claims.py --check
 
@@ -73,6 +75,9 @@ jobs:
           - ml-dsa-quantum
           - slh-dsa-awslc-equiv
           - slh-dsa-rustcrypto
+          - spec
+          - ml-dsa-gate-a
+          - slh-dsa-gate-a
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,6 +144,9 @@ jobs:
               ;;
             slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
               sh slh-dsa/proofs/scripts/setup-janus.sh
+              ;;
+            spec|ml-dsa-gate-a|slh-dsa-gate-a)
+              echo "Zero external Lake dependencies (local proofs/Spec only)"
               ;;
           esac
       - name: Run unified proof gate (${{ matrix.suite }})

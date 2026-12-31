@@ -2,7 +2,7 @@
 
 Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**458 pinned theorems across 12 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**563 pinned theorems across 15 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -18,9 +18,12 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 | [ml-dsa-quantum](../ml-dsa/proofs/quantum/statements.json) | 24 | 0 | 0 | 24 |
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | 6 | 0 | 0 | 6 |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | 9 | 5 | 0 | 4 |
-| **Total** | 458 | 63 | 155 | 240 |
+| [spec](../proofs/Spec/statements.json) | 29 | 0 | 0 | 29 |
+| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | 47 | 0 | 0 | 47 |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | 29 | 0 | 0 | 29 |
+| **Total** | 563 | 63 | 155 | 345 |
 
-Shipping-linked means a selected kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML and the scalar SLH translation, never production verification. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games and the SLH StackEquiv model.
+Shipping-linked means a selected kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML and the scalar SLH translation, never production verification. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier/decoder/dispatch models and the SLH StackEquiv model.
 
 ## Claim map
 
@@ -54,3 +57,17 @@ Follow each ID for open assumptions. Targets use the actual Lean names, not inve
 | [C24](TRUST.md#c24) | Modeled / support | `Standalone fixtures: adrs_wots (AWS-LC and Rust)` | `AwslcSlhDsaX86.rcProgram.run` | `AwslcSlhDsaX86.elf_equiv_slhdsa_adrs_wots` | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | not yet run |
 | [C25](TRUST.md#c25) | Shipping-linked | `SigningKey::<Shake128s>::ct_eq → slhdsa_rustcrypto_sk_ct_eq` | `SlhDsaRustCrypto.Spec.skBytesEq` | `SlhDsaRustCrypto.sk_ct_eq_correct` | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | not yet run |
 | [C26](TRUST.md#c26) | Shipping-linked | `slhdsa_rustcrypto_sk_ct_eq (trace)` | `SlhDsaRustCrypto.CtTrace.runTrace` | `SlhDsaRustCrypto.ct_trace_eq` | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | not yet run |
+| [C27](TRUST.md#c27) | Modeled / support | `Model: Spec.Keccak.keccakF1600 zero-state KAT` | `Spec.Keccak.keccakF1600` | `Spec.Kats.keccakF1600_zero_state_kat` | [spec](../proofs/Spec/statements.json) | not yet run |
+| [C28](TRUST.md#c28) | Modeled / support | `Model: Spec.Ntt forward and inverse round-trip KAT` | `Spec.Ntt.invNtt` | `Spec.Kats.ntt_single_kat` | [spec](../proofs/Spec/statements.json) | not yet run |
+| [C29](TRUST.md#c29) | Modeled / support | `Model: Spec.Fips204.hintBitUnpack strict rejection KATs` | `Spec.Fips204.hintBitUnpack` | `Spec.Kats.mldsa44_hint_decode_strict_kat` | [spec](../proofs/Spec/statements.json) | not yet run |
+| [C30](TRUST.md#c30) | Modeled / support | `Model: Spec.Fips205 all-12 parameter table KATs` | `Spec.Fips205.allParams` | `Spec.Kats.slhdsa_all12_params_valid` | [spec](../proofs/Spec/statements.json) | not yet run |
+| [C31](TRUST.md#c31) | Modeled / support | `Model: Signature::decode canonical injectivity (ML-DSA-44/65/87)` | `MlDsaGateA.DecodeStrict.decodeSig` | `MlDsaGateA.DecodeStrict.decode_sig_strict` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C32](TRUST.md#c32) | Modeled / support | `Model: VerifyingKey::decode strict bijectivity (ML-DSA-44/65/87)` | `MlDsaGateA.DecodeStrict.decodePk` | `MlDsaGateA.DecodeStrict.decode_pk_strict` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C33](TRUST.md#c33) | Modeled / support | `Model: verify_encoded_batch = map verify_encoded_single (orchestration model)` | `MlDsaGateA.BatchEqSingle.BatchPrimitives.verifyEncodedBatch` | `MlDsaGateA.BatchEqSingle.BatchPrimitives.batch_eq_single` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C34](TRUST.md#c34) | Modeled / support | `Model: x86_64 CpuProfile runtime dispatch #UD-freedom` | `MlDsaGateA.DispatchAgrees.dispatchNoUD` | `MlDsaGateA.DispatchAgrees.dispatch_no_ud` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C35](TRUST.md#c35) | Modeled / support | `Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)` | `Spec.Fips204.verify` | `MlDsaGateA.SpecLink.verify_agrees_spec_fips204` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C36](TRUST.md#c36) | Modeled / support | `Model: Signature::try_from strict bijectivity (all 12 FIPS 205 sets)` | `SlhDsaGateA.decodeSig` | `SlhDsaGateA.decode_sig_strict` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C37](TRUST.md#c37) | Modeled / support | `Model: VerifyingKey::try_from strict bijectivity (all 12 FIPS 205 sets)` | `SlhDsaGateA.decodePk` | `SlhDsaGateA.decode_pk_strict` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C38](TRUST.md#c38) | Modeled / support | `Model: lane-sliced verify_batch = map verify_single (all 12 sets, orchestration model)` | `SlhDsaGateA.verifyBatchBytes` | `SlhDsaGateA.batch_eq_single` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C39](TRUST.md#c39) | Modeled / support | `Model: keccak / SHA-256 / SHA-512 runtime dispatch #UD-freedom` | `SlhDsaGateA.insnAllowed` | `SlhDsaGateA.dispatch_no_ud` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C40](TRUST.md#c40) | Modeled / support | `Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)` | `Spec.Fips205.verify` | `SlhDsaGateA.verify_agrees_spec_fips205` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |

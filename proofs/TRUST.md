@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `825b9ef893229ea7c4f80ced9f8516d2960a89077d5dfa827e3e40b2ca99a1d9`.
+[suites.json](suites.json) SHA-256: `f56088186f6be578a5074ddbd12db795bb2475a3254e3c50687386ede55e211e`.
 
 A dash means no manifest extraction step, not a proof of source correspondence. The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. This is not a regeneration result or a statement about the manifest at R.
 
@@ -47,6 +47,9 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-quantum](../ml-dsa/proofs/quantum/statements.json) | vcvio-mldsa | — | 2c016a183581f7e4 |
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 614e56e006c06bae |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 59ca696618281e63 |
+| [spec](../proofs/Spec/statements.json) | — | — | 04cbd02ee3d9c9c5 |
+| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | — | — | b6e70346a3f559c1 |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | — | — | 9be3b67debf1c600 |
 
 ## Open assumptions by claim
 
@@ -153,3 +156,59 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 ### C26
 
 `SlhDsaRustCrypto.ct_trace_eq` ([slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json)) — Two Setup states, same public addresses and allowed return; only the recorded ISA trace.
+
+### C27
+
+`Spec.Kats.keccakF1600_zero_state_kat` ([spec](../proofs/Spec/statements.json)) — Kernel-checked FIPS 202 zero-state permutation KAT in shared zero-dependency Spec; standalone specification check, not linked to Rust or ELF.
+
+### C28
+
+`Spec.Kats.ntt_single_kat` ([spec](../proofs/Spec/statements.json)) — Kernel-checked FIPS 204 NTT evaluation and round-trip KAT on sparse test polynomial; standalone specification check, not linked to Rust or ELF.
+
+### C29
+
+`Spec.Kats.mldsa44_hint_decode_strict_kat` ([spec](../proofs/Spec/statements.json)) — Kernel-checked FIPS 204 ML-DSA-44 strict HintBitUnpack accept/reject KATs; standalone specification check, not linked to Rust or ELF.
+
+### C30
+
+`Spec.Kats.slhdsa_all12_params_valid` ([spec](../proofs/Spec/statements.json)) — Kernel-checked FIPS 205 Table 2 size and algebraic invariants across all 12 parameter sets; standalone specification check, not linked to Rust or ELF.
+
+### C31
+
+`MlDsaGateA.DecodeStrict.decode_sig_strict` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder over valid ParamSet; proves canonical injectivity only: two byte strings that decode to the same Signature are equal. Round-trip bijectivity is pinned for the z component (tryEncodeZ_decodeZ, decodeZ_tryEncodeZ) and the public key (C32), not for the full signature. Not yet composed with extracted Rust or binary ELF.
+
+### C32
+
+`MlDsaGateA.DecodeStrict.decode_pk_strict` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder; proves exact-length acceptance, round-trip bijectivity and canonical injectivity. decodePk_accepts_eq_spec_fips204 proves only that Gate A decodePk and Spec.Fips204.decodePk accept the same byte strings and return the same rho; t1 agreement is not proved. decodeHint_eq_spec_hintBitUnpack proves the Gate A hint decoder has the same acceptance and decoded hint as Spec.Fips204.hintBitUnpack (k > 0). Gate A decodeSig also rejects ‖z‖∞ ≥ γ1 − β at decode time, while Spec.Fips204 performs that check in verify (checkZBound), so the two signature decoders intentionally differ in acceptance. Not yet composed with extracted Rust or binary ELF.
+
+### C33
+
+`MlDsaGateA.BatchEqSingle.BatchPrimitives.batch_eq_single` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Orchestration model over abstract BatchPrimitives, arbitrary lane width W > 0, rho-dedup and chunking; proves elementwise equality to modeled single verify. ParShake256 (modeled by parSponge over an abstract absorb/squeeze), sample_in_ball_batch and the AVX-512 fused reduce_row are abstracted as equal to their scalar counterparts; none is proved against Rust or ELF. Undecodable public keys occur only in the raw-byte item model (the Rust API takes fixed-size EncodedVerifyingKey<P>). Not yet composed with extracted Rust or binary ELF.
+
+### C34
+
+`MlDsaGateA.DispatchAgrees.dispatch_no_ud` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Valid x86_64 CpuProfile (CPUID + OSXSAVE/XCR0 invariants); proves dispatched ml-dsa backend instructions are permitted. Omits the keccak crate's own runtime dispatch (AVX2 backend needs avx2 + bmi1 + bmi2; AVX-512 backend needs avx2 + avx512f + avx512vl) used for ML-DSA hashing, and the compile-time keccak_backend cfg and runtime KECCAK_CPU_FEATURES overrides. Model of runtime detection, not linked to compiled binary.
+
+### C35
+
+`MlDsaGateA.SpecLink.verify_agrees_spec_fips204` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Valid CpuProfiles p1, p2 and the hypothesis suite.Refines (Spec.Fips204.verify sp), which assumes every backend already equals Spec.Fips204.verify. Proves only that dispatch preserves this assumed refinement (backend consensus) and is #UD-free; no refinement of any Rust backend to Spec.Fips204.verify is proved.
+
+### C36
+
+`SlhDsaGateA.decode_sig_strict` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance, round-trip bijectivity, and canonical injectivity (linked to Spec.Fips205.decodeSig by decodeSig_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF.
+
+### C37
+
+`SlhDsaGateA.decode_pk_strict` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance and canonical injectivity (linked to Spec.Fips205.decodePk by decodePk_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF.
+
+### C38
+
+`SlhDsaGateA.batch_eq_single` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Orchestration model over an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF.
+
+### C39
+
+`SlhDsaGateA.dispatch_no_ud` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Valid CpuProfile (x86_64 CPUID + OSXSAVE/XCR0, aarch64 HWCAP). Proves every instruction class of the selected keccak 0.2.4, sha2 0.11.0 SHA-256 and SHA-512 backends (plus the architecture baseline) satisfies the independent insnAllowed predicate; dispatch_no_ud_with_override covers every KECCAK_CPU_FEATURES value and os_disabled_xcr0_would_ud witnesses #UD when XCR0 state is OS-disabled. Does not model the compile-time keccak_backend cfg or sha2 compile-time target_feature builds (the ML-DSA counterpart, C34, also omits keccak BMI1/BMI2 dispatch and KECCAK_CPU_FEATURES). Model of runtime detection, not linked to compiled binary.
+
+### C40
+
+`SlhDsaGateA.verify_agrees_spec_fips205` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Valid CpuProfile plus two assumptions: impls.Sound (every hash-backend configuration equals the all-soft oracle) and that the all-soft model verifier equals Spec.Fips205.verify. Proves only that dispatch preserves this assumed refinement and is #UD-free; no refinement of the Rust verifier to Spec.Fips205.verify is proved.

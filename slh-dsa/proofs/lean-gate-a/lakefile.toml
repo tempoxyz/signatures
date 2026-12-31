@@ -1,0 +1,10 @@
+name = "slhdsa_gate_a"
+version = "0.1.0"
+defaultTargets = ["SlhDsaGateA"]
+
+[[require]]
+name = "Spec"
+path = "../../../proofs/Spec"
+
+[[lean_lib]]
+name = "SlhDsaGateA"

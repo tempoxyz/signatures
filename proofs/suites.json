@@ -254,6 +254,45 @@
       "needs": [
         "janus-slhdsa"
       ]
+    },
+    {
+      "id": "spec",
+      "project": "proofs/Spec",
+      "statements": "proofs/Spec/statements.json",
+      "module": "Spec",
+      "lake_targets": [
+        "Spec"
+      ],
+      "scan_paths": [
+        "proofs/Spec"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ml-dsa-gate-a",
+      "project": "ml-dsa/proofs/lean-gate-a",
+      "statements": "ml-dsa/proofs/lean-gate-a/statements.json",
+      "module": "MlDsaGateA",
+      "lake_targets": [
+        "MlDsaGateA"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-gate-a"
+      ],
+      "needs": []
+    },
+    {
+      "id": "slh-dsa-gate-a",
+      "project": "slh-dsa/proofs/lean-gate-a",
+      "statements": "slh-dsa/proofs/lean-gate-a/statements.json",
+      "module": "SlhDsaGateA",
+      "lake_targets": [
+        "SlhDsaGateA"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-gate-a"
+      ],
+      "needs": []
     }
   ]
 }
