@@ -12,4 +12,4 @@ signature = "3"
 verified-garbage = { git = "https://github.com/pyca/verified-garbage.git", rev = "f1694e009055ecee724008fb2987ccd3696e1d6a" }
 
 [patch.crates-io]
-keccak = { git = "https://github.com/tempoxyz/sponges.git", branch = "b2/first-block-iter" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "1804aac526cf12546dbce1fab662f0ca5a066fd8" }

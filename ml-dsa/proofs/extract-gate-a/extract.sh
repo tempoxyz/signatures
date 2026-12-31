@@ -5,7 +5,8 @@ case "$#:${1-}" in
   0:|1:--check) ;;
   *) echo "Usage: $0 [--check]" >&2; exit 2 ;;
 esac
-cd "$(dirname "$0")"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
 proofs=$(cd .. && pwd)
 out="$proofs/lean-gate-a/MlDsaGateA"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$SCRIPT_DIR/target}"

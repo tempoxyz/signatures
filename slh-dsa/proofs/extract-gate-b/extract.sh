@@ -5,10 +5,11 @@ case "$#:${1-}" in
   0:|1:--check) ;;
   *) echo "Usage: $0 [--check]" >&2; exit 2 ;;
 esac
-cd "$(dirname "$0")"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
 PROOFS_DIR="$(cd .. && pwd)"
 OUT_DIR="$PROOFS_DIR/lean-gate-b/SlhDsaGateB"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/var/tmp/slh-extract-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$SCRIPT_DIR/target}"
 
 CHARON="${CHARON:-$PROOFS_DIR/.tools/aeneas/charon/bin/charon}"
 AENEAS="${AENEAS:-$PROOFS_DIR/.tools/aeneas/bin/aeneas}"

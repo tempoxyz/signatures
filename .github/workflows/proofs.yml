@@ -161,8 +161,45 @@ jobs:
       - name: Check SLH-DSA signing and cache paths with portable Keccak
         if: matrix.suite == 'slh-dsa-gate-b'
         env:
-          CARGO_TARGET_DIR: /var/tmp/slh-extract-target
+          CARGO_TARGET_DIR: ${{ runner.temp }}/slh-extract-target
           RUSTFLAGS: '--cfg keccak_backend="soft"'
         run: cargo test -p slh-dsa --lib --test known_answer_tests
       - name: Run unified proof gate (${{ matrix.suite }})
         run: python3 -I -B proofs/gate.py --suite "${{ matrix.suite }}"
+
+  acvp-spec-kat:
+    name: "ACVP Spec KAT (ML-DSA 180 + SLH-DSA sigVer 45)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install elan / Lean v4.36.0
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build proofs/acvp-kat
+        working-directory: proofs/acvp-kat
+        run: lake build
+      - name: Run ML-DSA ACVP vectors (180/180) and SLH-DSA sigVer (45/45)
+        run: |
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-keyGen
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-sigGen
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-sigVer
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only slh-dsa-sigVer
+
+  second-kernel-check:
+    name: "Independent kernel check (leanchecker --fresh)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install elan / Lean v4.36.0
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Re-check proofs/Spec with leanchecker --fresh
+        run: python3 -I -B proofs/verify_second_kernel.py --checker leanchecker --suite spec

@@ -109,10 +109,10 @@ def main():
     code_lean = os.path.join(HERE, 'MldsaAvx512X86', 'Code.lean')
 
     # 1. Reproducible fresh build from current ml-dsa source
-    r1 = run(['./build_fixture.sh'])
+    r1 = run(['bash', './build_fixture.sh'])
     tmp = tempfile.mkdtemp(prefix='mldsa-avx512-x86-target-')
     try:
-        r2 = run(['./build_fixture.sh', tmp])
+        r2 = run(['bash', './build_fixture.sh', tmp])
         ok_build = (r1.returncode == 0) and (r2.returncode == 0)
         if not ok_build:
             detail = (r1.stderr + '\n' + r2.stderr).strip()[-1000:]

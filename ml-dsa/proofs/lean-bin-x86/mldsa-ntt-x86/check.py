@@ -91,9 +91,9 @@ def main():
 
     # 1. Reproducible build
     if '--skip-build' not in args:
-        r1 = run(['./build.sh'])
+        r1 = run(['bash', './build.sh'])
         tmp = tempfile.mkdtemp(prefix='mldsa-x86-target-')
-        r2 = run(['./build.sh', tmp])
+        r2 = run(['bash', './build.sh', tmp])
         ok = r1.returncode == 0 and r2.returncode == 0
         if not ok:
             print(r1.stderr[-2000:], r2.stderr[-2000:])

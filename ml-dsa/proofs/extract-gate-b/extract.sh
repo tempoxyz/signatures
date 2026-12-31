@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Regenerate Gate B, or compare against freshly translated ML-DSA MIR.
 set -euo pipefail
-cd "$(dirname "$0")"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPT_DIR"
 proofs="$(cd .. && pwd)"
 out="$proofs/lean-gate-b/MlDsaExtractGateB"
 CHARON="${CHARON:-$proofs/.tools/aeneas/charon/bin/charon}"
 AENEAS="${AENEAS:-$proofs/.tools/aeneas/bin/aeneas}"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/var/tmp/ml-extract-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$SCRIPT_DIR/target}"
 export RUSTFLAGS='--cfg keccak_backend="soft" --cfg ml_dsa_backend="scalar"'
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
