@@ -3,7 +3,7 @@
 #[cfg(test)]
 use super::rej_ntt_coeffs;
 use super::{
-    expand_mask_xof, rej_bounded_coeffs, rej_bounded_poly, rej_ntt_poly,
+    NttPolynomial, NttVector, expand_mask_xof, rej_bounded_coeffs, rej_bounded_poly, rej_ntt_poly,
     rejection::rej_ntt_block_168,
 };
 use crate::{
@@ -504,6 +504,193 @@ pub(super) fn expand_a_dynamic<'a>(rho: &'a [u8], entries: impl Iterator<Item = 
     });
 }
 
+/// Streams all `num_rows` rows of public `ExpandA` matrices for up to `ParLanesSize1600`
+/// distinct `rho` seeds through a single continuous multi-lane Keccak pool, invoking
+/// `on_row_done(r, row_polys)` as soon as row `r`'s polynomials finish while lanes continue
+/// expanding row `r + 1` without draining between rows.
+pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
+    num_rows: usize,
+    rhos: &[Option<&[u8]>],
+    mut on_row_done: impl FnMut(usize, &Array<NttVector<L>, B::ParLanesSize1600>),
+) {
+    let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
+    let l_len = L::USIZE;
+    let active_lanes = rhos.iter().filter(|r| r.is_some()).count();
+    if active_lanes == 0 || num_rows == 0 {
+        return;
+    }
+
+    // 2-row ring buffer lets row r+1 expand while row r finishes, initialized so unused lanes
+    // and in-progress polynomial slots are always valid under Stacked Borrows and Miri.
+    let mut ring: [Array<NttVector<L>, B::ParLanesSize1600>; 2] =
+        [Array::default(), Array::default()];
+
+    if width < 2 {
+        for r in 0..num_rows {
+            #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+            let r_u8 = r as u8;
+            for (lane, rho_opt) in rhos.iter().enumerate() {
+                let Some(rho) = rho_opt else { continue };
+                for s in 0..l_len {
+                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+                    let p = rej_ntt_poly(rho, r_u8, s as u8);
+                    ring[0][lane].0[s] = p;
+                }
+            }
+            on_row_done(r, &ring[0]);
+        }
+        return;
+    }
+
+    let permute = B::get_par_f1600_lanes();
+    let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
+
+    #[inline]
+    fn init_lane<B: Backend>(lanes: &mut ParLanes1600<B>, lane: usize, rho: &[u8], nonce: [u8; 2]) {
+        debug_assert_eq!(rho.len(), 32);
+        for (w, chunk) in rho.as_chunks::<8>().0.iter().enumerate() {
+            lanes[w][lane] = u64::from_le_bytes(*chunk);
+        }
+        lanes[4][lane] = u64::from(nonce[0]) | (u64::from(nonce[1]) << 8) | (0x1fu64 << 16);
+        for w in 5..20 {
+            lanes[w][lane] = 0;
+        }
+        lanes[20][lane] = 0x80u64 << 56;
+        for w in 21..25 {
+            lanes[w][lane] = 0;
+        }
+    }
+
+    let polys_per_row = active_lanes * l_len;
+    let mut rem = [0usize; 2];
+    let mut slot_row = [usize::MAX; 2];
+
+    let mut cur_r = 0usize;
+    let mut cur_sig = 0usize;
+    let mut cur_s = 0usize;
+
+    let mut next_job =
+        |rem: &mut [usize; 2], slot_row: &mut [usize; 2]| -> Option<(usize, usize, usize, &[u8])> {
+            while cur_r < num_rows {
+                let slot = cur_r & 1;
+                if slot_row[slot] != cur_r {
+                    if rem[slot] != 0 {
+                        // Ring slot is still in use by row `cur_r - 2`; pause dispatching until it finishes.
+                        return None;
+                    }
+                    slot_row[slot] = cur_r;
+                    rem[slot] = polys_per_row;
+                }
+                while cur_sig < rhos.len() {
+                    if let Some(rho) = rhos[cur_sig] {
+                        let job = (cur_r, cur_sig, cur_s, rho);
+                        cur_s += 1;
+                        if cur_s == l_len {
+                            cur_s = 0;
+                            cur_sig += 1;
+                        }
+                        return Some(job);
+                    }
+                    cur_sig += 1;
+                }
+                cur_sig = 0;
+                cur_s = 0;
+                cur_r += 1;
+            }
+            None
+        };
+
+    // Track (row, raw pointer to [Elem; 256]) for each active Keccak lane.
+    let mut active_row: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| usize::MAX);
+    let mut active_ptr: Array<*mut [Elem; 256], B::ParLanesSize1600> =
+        Array::from_fn(|_| core::ptr::null_mut());
+    let mut counts: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| 256);
+
+    // Derive a single base pointer for `ring` so `active_ptr` entries across lanes never get
+    // invalidated by re-borrowing `ring` inside the loop.
+    let ring_base = ring.as_mut_ptr();
+
+    #[allow(
+        unsafe_code,
+        reason = "indexing disjoint polynomials inside 2-row ring buffer"
+    )]
+    let poly_ptr = |r: usize, sig_lane: usize, s: usize| -> *mut [Elem; 256] {
+        // SAFETY: `r & 1 < 2`, `sig_lane < ParLanesSize1600`, and `s < L`.
+        // `hybrid_array::Array<T, U>` is `#[repr(transparent)]` over `U::ArrayType<T>` (which is
+        // `[T; N]` for `typenum` sizes), while `NttVector` and `NttPolynomial` are accessed via
+        // `addr_of_mut!` on their `.0` fields with no `repr(transparent)` assumption.
+        unsafe {
+            let row_ptr = ring_base.add(r & 1);
+            let vec_ptr = row_ptr.cast::<NttVector<L>>().add(sig_lane);
+            let poly_arr_ptr = core::ptr::addr_of_mut!((*vec_ptr).0);
+            let poly_ptr = poly_arr_ptr.cast::<NttPolynomial>().add(s);
+            core::ptr::addr_of_mut!((*poly_ptr).0).cast::<[Elem; 256]>()
+        }
+    };
+
+    for lane in 0..width {
+        if let Some((r, sig_lane, s, rho)) = next_job(&mut rem, &mut slot_row) {
+            #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+            init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
+            active_row[lane] = r;
+            active_ptr[lane] = poly_ptr(r, sig_lane, s);
+            counts[lane] = 0;
+        }
+    }
+
+    let mut buf = [0u8; SHAKE128_RATE + 8];
+    let words_per_block = SHAKE128_RATE >> 3;
+
+    while active_ptr.iter().any(|p| !p.is_null()) {
+        permute(&mut lanes);
+        for lane in 0..width {
+            if active_ptr[lane].is_null() {
+                continue;
+            }
+            for (dst, word_lane) in buf[..SHAKE128_RATE]
+                .as_chunks_mut::<8>()
+                .0
+                .iter_mut()
+                .zip(&lanes[..words_per_block])
+            {
+                *dst = word_lane[lane].to_le_bytes();
+            }
+            #[allow(unsafe_code, reason = "active lane owns a distinct polynomial slot")]
+            // SAFETY: active lanes hold distinct pointers into `ring`.
+            let coeffs = unsafe { &mut *active_ptr[lane] };
+            counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
+            if counts[lane] == 256 {
+                let done_r = active_row[lane];
+                active_ptr[lane] = core::ptr::null_mut();
+                active_row[lane] = usize::MAX;
+                let slot = done_r & 1;
+                rem[slot] -= 1;
+                if rem[slot] == 0 {
+                    #[allow(
+                        unsafe_code,
+                        reason = "all active polynomials of row done_r are complete and no active lane points into ring[slot]"
+                    )]
+                    // SAFETY: `rem[slot] == 0` guarantees no `active_ptr` references `ring[slot]`;
+                    // deriving via `ring_base` preserves provenance for active lanes in the other slot.
+                    let row_ref = unsafe { &*ring_base.add(slot) };
+                    on_row_done(done_r, row_ref);
+                }
+            }
+        }
+        for lane in 0..width {
+            if active_ptr[lane].is_null()
+                && let Some((r, sig_lane, s, rho)) = next_job(&mut rem, &mut slot_row)
+            {
+                #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+                init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
+                active_row[lane] = r;
+                active_ptr[lane] = poly_ptr(r, sig_lane, s);
+                counts[lane] = 0;
+            }
+        }
+    }
+}
+
 /// Algorithm 30 `RejNTTPoly`, with the nonce `[s, r]`.
 pub(super) struct RejNtt;
 
@@ -848,6 +1035,117 @@ mod tests {
             let mut polys = [[Elem::new(0); 256]; 9];
             sample::<Marker>(&[0; 134], polys[..len].iter_mut().map(|p| (p, [0, 0])));
             assert!(polys[..len].iter().all(|p| p[0].0 == 1));
+        }
+    }
+
+    struct MultiRhoRows;
+
+    impl BackendClosure for MultiRhoRows {
+        fn call_once<B: Backend>(self) {
+            use hybrid_array::sizes::U2;
+            let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
+            let r0 = seed::<32>(1);
+            let r1 = seed::<32>(2);
+            let rhos_full: [Option<&[u8]>; 3] = [Some(&r0), None, Some(&r1)];
+            let rhos = &rhos_full[..width.min(3)];
+            let mut seen = [false; 3];
+            expand_a_multi_rho_rows::<B, U2>(3, rhos, |r, row| {
+                seen[r] = true;
+                for (lane, rho_opt) in rhos.iter().enumerate() {
+                    if let Some(rho) = rho_opt {
+                        for s in 0..2 {
+                            let expected = rej_ntt_poly(rho, r as u8, s as u8);
+                            assert_eq!(row[lane].0[s], expected, "r = {r}, lane = {lane}, s = {s}");
+                        }
+                    } else {
+                        assert_eq!(row[lane], NttVector::<U2>::default());
+                    }
+                }
+                for lane in rhos.len()..width {
+                    assert_eq!(row[lane], NttVector::<U2>::default());
+                }
+            });
+            assert_eq!(seen, [true; 3]);
+        }
+    }
+
+    #[test]
+    fn expand_a_multi_rho_rows_sparse_matches_scalar() {
+        Keccak::new().with_backend(MultiRhoRows);
+    }
+
+    /// Portable 4-lane Keccak backend so Miri (where runtime CPUID selects the 1-lane soft
+    /// backend) still executes the multi-lane `ring_base` / `poly_ptr` / `active_ptr` / `row_ref`
+    /// unsafe pointer path in `expand_a_multi_rho_rows`.
+    struct PortablePar4Backend;
+
+    impl Backend for PortablePar4Backend {
+        type ParSize1600 = hybrid_array::sizes::U4;
+        type ParLanesSize1600 = hybrid_array::sizes::U4;
+
+        fn get_p1600<const ROUNDS: usize>() -> keccak::Fn1600 {
+            fn permute<const ROUNDS: usize>(state: &mut keccak::State1600) {
+                Keccak::new().with_p1600::<ROUNDS>(|f| f(state));
+            }
+            permute::<ROUNDS>
+        }
+    }
+
+    #[test]
+    fn expand_a_multi_rho_rows_multilane_pointer_miri() {
+        use hybrid_array::sizes::U2;
+
+        let r0 = seed::<32>(11);
+        let r1 = seed::<32>(22);
+        let r2 = seed::<32>(33);
+
+        // Exercise sparse mixes of Some and None across 4 lanes and multiple rows so both ring
+        // slots overlap in flight, wrap around, and hit backpressure.
+        let patterns: &[&[Option<&[u8]>]] = if cfg!(miri) {
+            &[&[None, Some(&r0), None, Some(&r1)]]
+        } else {
+            &[
+                &[Some(&r0), None, Some(&r1), None],
+                &[None, Some(&r0), Some(&r1), Some(&r2)],
+                &[Some(&r2), None, Some(&r0)],
+            ]
+        };
+        let num_rows = if cfg!(miri) { 3 } else { 4 };
+
+        for (case_idx, rhos) in patterns.iter().enumerate() {
+            let mut seen = [false; 4];
+            expand_a_multi_rho_rows::<PortablePar4Backend, U2>(num_rows, rhos, |r, row| {
+                assert!(!seen[r], "case {case_idx}: duplicate callback for row {r}");
+                seen[r] = true;
+                for (lane, rho_opt) in rhos.iter().enumerate() {
+                    if let Some(rho) = rho_opt {
+                        for s in 0..2 {
+                            let expected = rej_ntt_poly(rho, r as u8, s as u8);
+                            assert_eq!(
+                                row[lane].0[s], expected,
+                                "case {case_idx}, r = {r}, lane = {lane}, s = {s}"
+                            );
+                        }
+                    } else {
+                        assert_eq!(
+                            row[lane],
+                            NttVector::<U2>::default(),
+                            "case {case_idx}, r = {r}, inactive lane = {lane}"
+                        );
+                    }
+                }
+                for lane in rhos.len()..4 {
+                    assert_eq!(
+                        row[lane],
+                        NttVector::<U2>::default(),
+                        "case {case_idx}, r = {r}, trailing lane = {lane}"
+                    );
+                }
+            });
+            assert!(
+                seen[..num_rows].iter().all(|&s| s),
+                "case {case_idx}: missing rows"
+            );
         }
     }
 }
