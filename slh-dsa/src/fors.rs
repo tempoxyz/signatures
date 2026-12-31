@@ -330,6 +330,7 @@ pub(crate) trait ForsParams: HypertreeParams {
         sig
     }
 
+    #[cfg(not(aeneas))]
     fn fors_pk_from_sig(
         &self,
         sig: &ForsSignature<Self>,
@@ -367,6 +368,47 @@ pub(crate) trait ForsParams: HypertreeParams {
                 },
                 &mut roots,
             );
+        }
+        self.t(&adrs.fors_roots(), &roots)
+    }
+
+    /// Scalar variant for Aeneas extraction: uses f/h instead of f_many/h_many
+    /// to avoid closures that return borrowed HInput values.
+    #[cfg(aeneas)]
+    fn fors_pk_from_sig(
+        &self,
+        sig: &ForsSignature<Self>,
+        md: &Array<u8, Self::MD>,
+        adrs: &address::ForsTree,
+    ) -> Array<u8, Self::N> {
+        let mut adrs = adrs.clone();
+        let indices = base_2b::<Self::K, Self::A>(md);
+
+        let mut roots = Array::<Array<u8, Self::N>, Self::K>::default();
+        for i in 0..Self::K::USIZE {
+            roots[i] = sig.0[i].sk.clone();
+        }
+        adrs.tree_height.set(0);
+        for tree in 0..Self::K::USIZE {
+            let leaf = (index(tree) << Self::A::U32) + u32::from(indices[tree]);
+            adrs.tree_index.set(leaf);
+            let val = roots[tree].clone();
+            roots[tree] = self.f(&adrs, &val);
+        }
+
+        for j in 0..Self::A::U32 {
+            adrs.tree_height.set(j + 1);
+            for tree in 0..Self::K::USIZE {
+                let leaf = (index(tree) << Self::A::U32) + u32::from(indices[tree]);
+                adrs.tree_index.set(leaf >> (j + 1));
+                let auth = &sig.0[tree].auth[j as usize];
+                let val = roots[tree].clone();
+                roots[tree] = if (indices[tree] >> j) & 1 == 0 {
+                    self.h(&adrs, &val, auth)
+                } else {
+                    self.h(&adrs, auth, &val)
+                };
+            }
         }
         self.t(&adrs.fors_roots(), &roots)
     }

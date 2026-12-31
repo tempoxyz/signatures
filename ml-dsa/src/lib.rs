@@ -269,6 +269,515 @@ impl ParameterSet for MlDsa87 {
     const TAU: usize = 60;
 }
 
+/// Internal entrypoints exposed solely for Aeneas MIR-to-Lean formal verification.
+#[doc(hidden)]
+#[cfg(feature = "proof-harness")]
+#[allow(missing_docs)]
+pub mod proof_harness {
+    #[cfg(target_arch = "x86_64")]
+    pub use crate::ntt::avx512_ntt::fused_verify_row as avx512_fused_verify_row;
+
+    use crate::algebra::{AlgebraExt, Decompose, Elem};
+    use crate::{MlDsa44, MlDsa65, ParameterSet};
+
+    #[must_use]
+    pub fn elem_infinity_norm(x: u32) -> u32 {
+        Elem::new(x).infinity_norm()
+    }
+
+    #[must_use]
+    pub fn elem_power2round(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).power2round();
+        (r1.0, r0.0)
+    }
+
+    #[must_use]
+    pub fn elem_decompose_44(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).decompose::<<MlDsa44 as ParameterSet>::TwoGamma2>();
+        (r1.0, r0.0)
+    }
+
+    #[must_use]
+    pub fn elem_decompose_65_87(x: u32) -> (u32, u32) {
+        let (r1, r0) = Elem::new(x).decompose::<<MlDsa65 as ParameterSet>::TwoGamma2>();
+        (r1.0, r0.0)
+    }
+
+    #[must_use]
+    pub fn elem_high_bits_44(x: u32) -> u32 {
+        Elem::new(x)
+            .high_bits::<<MlDsa44 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    #[must_use]
+    pub fn elem_high_bits_65_87(x: u32) -> u32 {
+        Elem::new(x)
+            .high_bits::<<MlDsa65 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    #[must_use]
+    pub fn elem_low_bits_44(x: u32) -> u32 {
+        Elem::new(x)
+            .low_bits::<<MlDsa44 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    #[must_use]
+    pub fn elem_low_bits_65_87(x: u32) -> u32 {
+        Elem::new(x)
+            .low_bits::<<MlDsa65 as ParameterSet>::TwoGamma2>()
+            .0
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_canonical_centered(
+        a: core::arch::x86_64::__m512i,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::canonical_centered(a)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_canonical(a: core::arch::x86_64::__m512i) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::canonical(a)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_reduce(a: core::arch::x86_64::__m512i) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::reduce(a)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_pack_montgomery_halves(
+        even_diff: core::arch::x86_64::__m512i,
+        odd_diff: core::arch::x86_64::__m512i,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::pack_montgomery_halves(even_diff, odd_diff)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_montgomery_reduce(
+        even: core::arch::x86_64::__m512i,
+        odd: core::arch::x86_64::__m512i,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::montgomery_reduce(even, odd)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_mul_splat(
+        x: core::arch::x86_64::__m512i,
+        z: i32,
+        z_bar: i32,
+    ) -> core::arch::x86_64::__m512i {
+        crate::ntt::avx512_ntt::mul_splat(x, z, z_bar)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_butterfly_splat(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z: i32,
+        z_bar: i32,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::butterfly_splat(a, b, z, z_bar)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_inv_butterfly_splat(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z: i32,
+        z_bar: i32,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::inv_butterfly_splat(a, b, z, z_bar)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn avx512_fwd_short_pair_with(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z4: core::arch::x86_64::__m512i,
+        z4q: core::arch::x86_64::__m512i,
+        z5: core::arch::x86_64::__m512i,
+        z5q: core::arch::x86_64::__m512i,
+        z6: core::arch::x86_64::__m512i,
+        z6q: core::arch::x86_64::__m512i,
+        z7: core::arch::x86_64::__m512i,
+        z7q: core::arch::x86_64::__m512i,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::fwd_short_pair_with(a, b, z4, z4q, z5, z5q, z6, z6q, z7, z7q)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn avx512_inv_short_pair_with(
+        a: core::arch::x86_64::__m512i,
+        b: core::arch::x86_64::__m512i,
+        z4: core::arch::x86_64::__m512i,
+        z4q: core::arch::x86_64::__m512i,
+        z5: core::arch::x86_64::__m512i,
+        z5q: core::arch::x86_64::__m512i,
+        z6: core::arch::x86_64::__m512i,
+        z6q: core::arch::x86_64::__m512i,
+        z7: core::arch::x86_64::__m512i,
+        z7q: core::arch::x86_64::__m512i,
+    ) -> (core::arch::x86_64::__m512i, core::arch::x86_64::__m512i) {
+        crate::ntt::avx512_ntt::inv_short_pair_with(a, b, z4, z4q, z5, z5q, z6, z6q, z7, z7q)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn avx512_ntt_256_regs(
+        v: [core::arch::x86_64::__m512i; 16],
+        z_long: &[i32; 16],
+        zb_long: &[i32; 16],
+        z4: &[core::arch::x86_64::__m512i; 8],
+        z4q: &[core::arch::x86_64::__m512i; 8],
+        z5: &[core::arch::x86_64::__m512i; 8],
+        z5q: &[core::arch::x86_64::__m512i; 8],
+        z6: &[core::arch::x86_64::__m512i; 8],
+        z6q: &[core::arch::x86_64::__m512i; 8],
+        z7: &[core::arch::x86_64::__m512i; 8],
+        z7q: &[core::arch::x86_64::__m512i; 8],
+    ) -> [core::arch::x86_64::__m512i; 16] {
+        crate::ntt::avx512_ntt::ntt_256_regs(v, z_long, zb_long, z4, z4q, z5, z5q, z6, z6q, z7, z7q)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    #[allow(clippy::too_many_arguments)]
+    #[must_use]
+    pub fn avx512_ntt_inverse_256_regs(
+        v: [core::arch::x86_64::__m512i; 16],
+        z_long: &[i32; 16],
+        zb_long: &[i32; 16],
+        z4: &[core::arch::x86_64::__m512i; 8],
+        z4q: &[core::arch::x86_64::__m512i; 8],
+        z5: &[core::arch::x86_64::__m512i; 8],
+        z5q: &[core::arch::x86_64::__m512i; 8],
+        z6: &[core::arch::x86_64::__m512i; 8],
+        z6q: &[core::arch::x86_64::__m512i; 8],
+        z7: &[core::arch::x86_64::__m512i; 8],
+        z7q: &[core::arch::x86_64::__m512i; 8],
+        last: i32,
+        last_b: i32,
+        scale: i32,
+        scale_b: i32,
+    ) -> [core::arch::x86_64::__m512i; 16] {
+        crate::ntt::avx512_ntt::ntt_inverse_256_regs(
+            v, z_long, zb_long, z4, z4q, z5, z5q, z6, z6q, z7, z7q, last, last_b, scale, scale_b,
+        )
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[target_feature(enable = "avx512f")]
+    #[must_use]
+    pub fn avx512_transpose_8x8_regs(
+        rows: [core::arch::x86_64::__m512i; 8],
+    ) -> [core::arch::x86_64::__m512i; 8] {
+        crate::sampling::parallel_transpose_8x8_regs(rows)
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(
+        unsafe_code,
+        reason = "valid 64-u64 (512-byte) input/output pointers for ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_transpose_8x8(input: *const u64, out: *mut u64) {
+        use core::arch::x86_64::{__m512i, _mm512_loadu_si512, _mm512_storeu_si512};
+        let rows: [__m512i; 8] = core::array::from_fn(|i| {
+            // SAFETY: caller guarantees `input` points to 64 contiguous readable `u64` values.
+            unsafe { _mm512_loadu_si512(input.add(8 * i).cast()) }
+        });
+        let transposed = crate::sampling::parallel_transpose_8x8_regs(rows);
+        for i in 0..8 {
+            // SAFETY: caller guarantees `out` points to 64 contiguous writable `u64` values.
+            unsafe {
+                _mm512_storeu_si512(out.add(8 * i).cast(), transposed[i]);
+            }
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(
+        unsafe_code,
+        reason = "valid 256-i32 input/output pointers for ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt(input: *const i32, out: *mut i32) {
+        const {
+            assert!(size_of::<Elem>() == size_of::<i32>());
+            assert!(align_of::<Elem>() == align_of::<i32>());
+        }
+        // SAFETY: caller guarantees `input` and `out` are valid, properly aligned, non-aliasing
+        // 256-element buffers with layout matching `Array<Elem, U256>`.
+        unsafe {
+            let inp = &*input.cast::<hybrid_array::Array<Elem, hybrid_array::typenum::U256>>();
+            let dst = &mut *out.cast::<hybrid_array::Array<Elem, hybrid_array::typenum::U256>>();
+            crate::ntt::avx512_ntt::ntt(inp, dst);
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(
+        unsafe_code,
+        reason = "valid 256-Elem raw pointers for unreduced forward NTT ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt_raw_unreduced_ptr(input: *const Elem, out: *mut Elem) {
+        // SAFETY: caller guarantees `input` and `out` are valid for 256 `Elem` reads/writes
+        // and either non-overlapping or identical.
+        unsafe {
+            crate::ntt::avx512_ntt::ntt_raw_ptr::<false>(input, out);
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(
+        unsafe_code,
+        clippy::as_conversions,
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        clippy::cast_sign_loss,
+        clippy::integer_division_remainder_used,
+        reason = "compile-time FIPS 204 twiddle tables and valid 256-i32 pointers for ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt_inverse(input: *const i32, out: *mut i32) {
+        use core::arch::x86_64::{__m512i, _mm512_loadu_si512, _mm512_storeu_si512};
+        use module_lattice::montgomery::{MontgomeryField, Zetas};
+
+        const Q: i32 = crate::algebra::BaseField::MONTGOMERY.q();
+        const QINV: i32 = 58_728_449;
+        const INVERSE_256: u64 = 8_347_681;
+        const ZETAS: [i32; 256] =
+            *Zetas::<i32, 256>::new(crate::algebra::BaseField::MONTGOMERY, 1753).values();
+
+        const fn center_mod_q(x: i32) -> i32 {
+            let mut r = x % Q;
+            if r > (Q - 1) / 2 {
+                r -= Q;
+            } else if r < -(Q - 1) / 2 {
+                r += Q;
+            }
+            r
+        }
+
+        const fn from_montgomery_centered(z_mont: i32) -> i32 {
+            let m = z_mont.wrapping_mul(QINV) as i64;
+            let r = ((z_mont as i64 - m * Q as i64) >> 32) as i32;
+            center_mod_q(r)
+        }
+
+        const fn shoup_bar(z: i32) -> i32 {
+            let q64 = Q as i64;
+            let res = if z >= 0 {
+                (((z as i64) << 32) + (q64 / 2)) / q64
+            } else {
+                -((((-(z as i64)) << 32) + (q64 / 2)) / q64)
+            };
+            res as i32
+        }
+
+        const fn build_std_zetas() -> ([i32; 256], [i32; 256]) {
+            let mut z = [0i32; 256];
+            let mut zb = [0i32; 256];
+            let mut i = 0;
+            while i < 256 {
+                let s = from_montgomery_centered(ZETAS[i]);
+                z[i] = s;
+                zb[i] = shoup_bar(s);
+                i += 1;
+            }
+            (z, zb)
+        }
+
+        const ZETAS_STD_PAIR: ([i32; 256], [i32; 256]) = build_std_zetas();
+        const ZETAS_STD: [i32; 256] = ZETAS_STD_PAIR.0;
+        const ZETAS_BAR: [i32; 256] = ZETAS_STD_PAIR.1;
+
+        const fn build_long() -> ([i32; 16], [i32; 16]) {
+            let mut z = [0i32; 16];
+            let mut zb = [0i32; 16];
+            let mut i = 0;
+            while i < 16 {
+                z[i] = ZETAS_STD[i];
+                zb[i] = ZETAS_BAR[i];
+                i += 1;
+            }
+            (z, zb)
+        }
+        const LONG_PAIR: ([i32; 16], [i32; 16]) = build_long();
+
+        #[repr(C, align(64))]
+        struct InvShort {
+            z4: [[i32; 16]; 8],
+            z4q: [[i32; 16]; 8],
+            z5: [[i32; 16]; 8],
+            z5q: [[i32; 16]; 8],
+            z6: [[i32; 16]; 8],
+            z6q: [[i32; 16]; 8],
+            z7: [[i32; 16]; 8],
+            z7q: [[i32; 16]; 8],
+        }
+
+        const fn build_inv_short() -> InvShort {
+            let mut z4 = [[0i32; 16]; 8];
+            let mut z4q = [[0i32; 16]; 8];
+            let mut z5 = [[0i32; 16]; 8];
+            let mut z5q = [[0i32; 16]; 8];
+            let mut z6 = [[0i32; 16]; 8];
+            let mut z6q = [[0i32; 16]; 8];
+            let mut z7 = [[0i32; 16]; 8];
+            let mut z7q = [[0i32; 16]; 8];
+            let z4_blk: [usize; 16] = [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1];
+            let z5_blk: [usize; 16] = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3];
+            let z6_blk: [usize; 16] = [0, 0, 4, 4, 1, 1, 5, 5, 2, 2, 6, 6, 3, 3, 7, 7];
+            let z7_blk: [usize; 16] = [0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15];
+            let mut k = 0;
+            while k < 8 {
+                let mut l = 0;
+                while l < 16 {
+                    let b4 = 2 * k + z4_blk[l];
+                    let b5 = 4 * k + z5_blk[l];
+                    let b6 = 8 * k + z6_blk[l];
+                    let b7 = 16 * k + z7_blk[l];
+                    let f4 = -ZETAS_STD[31 - b4];
+                    let f5 = -ZETAS_STD[63 - b5];
+                    let f6 = -ZETAS_STD[127 - b6];
+                    let f7 = -ZETAS_STD[255 - b7];
+                    z4[k][l] = f4;
+                    z4q[k][l] = shoup_bar(f4);
+                    z5[k][l] = f5;
+                    z5q[k][l] = shoup_bar(f5);
+                    z6[k][l] = f6;
+                    z6q[k][l] = shoup_bar(f6);
+                    z7[k][l] = f7;
+                    z7q[k][l] = shoup_bar(f7);
+                    l += 1;
+                }
+                k += 1;
+            }
+            InvShort {
+                z4,
+                z4q,
+                z5,
+                z5q,
+                z6,
+                z6q,
+                z7,
+                z7q,
+            }
+        }
+        static INV_SHORT: InvShort = build_inv_short();
+
+        const fn scaling(scale: u64) -> ((i32, i32), (i32, i32)) {
+            let zeta = Q as u64 - module_lattice::montgomery::powers::<256>(Q as u64, 1753)[1];
+            let last = center_mod_q((zeta * scale % Q as u64) as i32);
+            let sc = center_mod_q((scale % Q as u64) as i32);
+            ((last, shoup_bar(last)), (sc, shoup_bar(sc)))
+        }
+        const SCALING: ((i32, i32), (i32, i32)) = scaling(INVERSE_256);
+
+        // SAFETY: caller guarantees `input` points to 256 contiguous readable `i32` values.
+        let v: [__m512i; 16] = unsafe {
+            [
+                _mm512_loadu_si512(input.add(0).cast()),
+                _mm512_loadu_si512(input.add(16).cast()),
+                _mm512_loadu_si512(input.add(32).cast()),
+                _mm512_loadu_si512(input.add(48).cast()),
+                _mm512_loadu_si512(input.add(64).cast()),
+                _mm512_loadu_si512(input.add(80).cast()),
+                _mm512_loadu_si512(input.add(96).cast()),
+                _mm512_loadu_si512(input.add(112).cast()),
+                _mm512_loadu_si512(input.add(128).cast()),
+                _mm512_loadu_si512(input.add(144).cast()),
+                _mm512_loadu_si512(input.add(160).cast()),
+                _mm512_loadu_si512(input.add(176).cast()),
+                _mm512_loadu_si512(input.add(192).cast()),
+                _mm512_loadu_si512(input.add(208).cast()),
+                _mm512_loadu_si512(input.add(224).cast()),
+                _mm512_loadu_si512(input.add(240).cast()),
+            ]
+        };
+        // SAFETY: `INV_SHORT` is `#[repr(C, align(64))]` and each `[[i32; 16]; 8]` field has the
+        // same size and alignment as `[__m512i; 8]`.
+        let res = unsafe {
+            crate::ntt::avx512_ntt::ntt_inverse_256_regs(
+                v,
+                &LONG_PAIR.0,
+                &LONG_PAIR.1,
+                &*core::ptr::from_ref(&INV_SHORT.z4).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z4q).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z5).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z5q).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z6).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z6q).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z7).cast::<[__m512i; 8]>(),
+                &*core::ptr::from_ref(&INV_SHORT.z7q).cast::<[__m512i; 8]>(),
+                SCALING.0.0,
+                SCALING.0.1,
+                SCALING.1.0,
+                SCALING.1.1,
+            )
+        };
+        // SAFETY: caller guarantees `out` points to 256 contiguous writable `i32` values.
+        unsafe {
+            _mm512_storeu_si512(out.add(0).cast(), res[0]);
+            _mm512_storeu_si512(out.add(16).cast(), res[1]);
+            _mm512_storeu_si512(out.add(32).cast(), res[2]);
+            _mm512_storeu_si512(out.add(48).cast(), res[3]);
+            _mm512_storeu_si512(out.add(64).cast(), res[4]);
+            _mm512_storeu_si512(out.add(80).cast(), res[5]);
+            _mm512_storeu_si512(out.add(96).cast(), res[6]);
+            _mm512_storeu_si512(out.add(112).cast(), res[7]);
+            _mm512_storeu_si512(out.add(128).cast(), res[8]);
+            _mm512_storeu_si512(out.add(144).cast(), res[9]);
+            _mm512_storeu_si512(out.add(160).cast(), res[10]);
+            _mm512_storeu_si512(out.add(176).cast(), res[11]);
+            _mm512_storeu_si512(out.add(192).cast(), res[12]);
+            _mm512_storeu_si512(out.add(208).cast(), res[13]);
+            _mm512_storeu_si512(out.add(224).cast(), res[14]);
+            _mm512_storeu_si512(out.add(240).cast(), res[15]);
+        }
+    }
+
+    #[must_use]
+    pub fn parallel_shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
+        crate::sampling::parallel_shake128_init_8_lanes(rho, nonces)
+    }
+
+    #[must_use]
+    pub fn parallel_shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
+        crate::sampling::parallel_shake128_init_1_serial(rho, nonce)
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;

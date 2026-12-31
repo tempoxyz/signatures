@@ -160,6 +160,7 @@ pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
     /// replaced by the result of applying `f` to it `steps[i]` times, starting at hash address
     /// `start[i]`, under `adrs` after `at(&mut adrs, i)`.
     /// May be reimplemented to advance several chains in parallel.
+    #[cfg(not(aeneas))]
     fn f_chains(
         &self,
         adrs: &WotsHash,
@@ -174,6 +175,27 @@ pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
             for j in start[i]..start[i] + steps[i] {
                 adrs.hash_adrs.set(j);
                 *val = self.f(&adrs, val);
+            }
+        }
+    }
+
+    /// Aeneas-compatible variant that avoids iter_mut().enumerate().
+    #[cfg(aeneas)]
+    fn f_chains(
+        &self,
+        adrs: &WotsHash,
+        at: impl Fn(&mut WotsHash, usize),
+        vals: &mut [Array<u8, Self::N>],
+        start: &[u32],
+        steps: &[u32],
+    ) {
+        for i in 0..vals.len() {
+            let mut adrs = adrs.clone();
+            at(&mut adrs, i);
+            for j in start[i]..start[i] + steps[i] {
+                adrs.hash_adrs.set(j);
+                let v = vals[i].clone();
+                vals[i] = self.f(&adrs, &v);
             }
         }
     }

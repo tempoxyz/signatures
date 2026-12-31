@@ -548,6 +548,133 @@ fn inv_short_pair(a: __m512i, b: __m512i, k: usize) -> (__m512i, __m512i) {
     )
 }
 
+/// Pure register-level 256-coefficient forward AVX-512 NTT (Pass 1 + Pass 2, layers 0..7 + reduce/canonical).
+#[cfg(feature = "proof-harness")]
+#[inline]
+#[target_feature(enable = "avx512f")]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ntt_256_regs(
+    mut v: [__m512i; 16],
+    z_long: &[i32; 16],
+    zb_long: &[i32; 16],
+    z4: &[__m512i; 8],
+    z4q: &[__m512i; 8],
+    z5: &[__m512i; 8],
+    z5q: &[__m512i; 8],
+    z6: &[__m512i; 8],
+    z6q: &[__m512i; 8],
+    z7: &[__m512i; 8],
+    z7q: &[__m512i; 8],
+) -> [__m512i; 16] {
+    // Pass 1 (radix-4): Layers 0 (len = 128) and 1 (len = 64)
+    let (z0, z0b) = (z_long[1], zb_long[1]);
+    let (z1_0, z1_0b) = (z_long[2], zb_long[2]);
+    let (z1_1, z1_1b) = (z_long[3], zb_long[3]);
+    for i in 0..4 {
+        let (v0, v2) = butterfly_splat(v[i], v[i + 8], z0, z0b);
+        let (v1, v3) = butterfly_splat(v[i + 4], v[i + 12], z0, z0b);
+        let (v0, v1) = butterfly_splat(v0, v1, z1_0, z1_0b);
+        let (v2, v3) = butterfly_splat(v2, v3, z1_1, z1_1b);
+        v[i] = v0;
+        v[i + 4] = v1;
+        v[i + 8] = v2;
+        v[i + 12] = v3;
+    }
+    // Pass 2 (radix-4): Layers 2..7 + canonical(reduce(_))
+    for q in 0..4 {
+        let base = 4 * q;
+        let (a0, a1, a2, a3) = (v[base], v[base + 1], v[base + 2], v[base + 3]);
+        let (z2, z2b) = (z_long[4 + q], zb_long[4 + q]);
+        let (a0, a2) = butterfly_splat(a0, a2, z2, z2b);
+        let (a1, a3) = butterfly_splat(a1, a3, z2, z2b);
+
+        let k0 = 2 * q;
+        let (a0, a1) = butterfly_splat(a0, a1, z_long[8 + k0], zb_long[8 + k0]);
+        let (a0, a1) = fwd_short_pair_with(
+            a0, a1, z4[k0], z4q[k0], z5[k0], z5q[k0], z6[k0], z6q[k0], z7[k0], z7q[k0],
+        );
+        let (a0, a1) = (canonical(reduce(a0)), canonical(reduce(a1)));
+
+        let k1 = 2 * q + 1;
+        let (a2, a3) = butterfly_splat(a2, a3, z_long[8 + k1], zb_long[8 + k1]);
+        let (a2, a3) = fwd_short_pair_with(
+            a2, a3, z4[k1], z4q[k1], z5[k1], z5q[k1], z6[k1], z6q[k1], z7[k1], z7q[k1],
+        );
+        let (a2, a3) = (canonical(reduce(a2)), canonical(reduce(a3)));
+
+        v[base] = a0;
+        v[base + 1] = a1;
+        v[base + 2] = a2;
+        v[base + 3] = a3;
+    }
+    v
+}
+
+/// Pure register-level 256-coefficient inverse AVX-512 NTT (layers 7..0 + folded scaling).
+#[cfg(feature = "proof-harness")]
+#[inline]
+#[target_feature(enable = "avx512f")]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ntt_inverse_256_regs(
+    mut v: [__m512i; 16],
+    z_long: &[i32; 16],
+    zb_long: &[i32; 16],
+    z4: &[__m512i; 8],
+    z4q: &[__m512i; 8],
+    z5: &[__m512i; 8],
+    z5q: &[__m512i; 8],
+    z6: &[__m512i; 8],
+    z6q: &[__m512i; 8],
+    z7: &[__m512i; 8],
+    z7q: &[__m512i; 8],
+    last: i32,
+    last_b: i32,
+    scale: i32,
+    scale_b: i32,
+) -> [__m512i; 16] {
+    for k in 0..8 {
+        (v[2 * k], v[2 * k + 1]) = inv_short_pair_with(
+            v[2 * k],
+            v[2 * k + 1],
+            z4[k],
+            z4q[k],
+            z5[k],
+            z5q[k],
+            z6[k],
+            z6q[k],
+            z7[k],
+            z7q[k],
+        );
+    }
+    for b in 0..8 {
+        let idx = 15 - b;
+        (v[2 * b], v[2 * b + 1]) =
+            inv_butterfly_splat(v[2 * b], v[2 * b + 1], -z_long[idx], -zb_long[idx]);
+    }
+    for b in 0..4 {
+        let idx = 7 - b;
+        let (z, zb) = (-z_long[idx], -zb_long[idx]);
+        for i in 0..2 {
+            (v[4 * b + i], v[4 * b + i + 2]) =
+                inv_butterfly_splat(v[4 * b + i], v[4 * b + i + 2], z, zb);
+        }
+    }
+    for b in 0..2 {
+        let idx = 3 - b;
+        let (z, zb) = (-z_long[idx], -zb_long[idx]);
+        for i in 0..4 {
+            (v[8 * b + i], v[8 * b + i + 4]) =
+                inv_butterfly_splat(v[8 * b + i], v[8 * b + i + 4], z, zb);
+        }
+    }
+    for i in 0..8 {
+        let (lo, hi) = inv_butterfly_splat(v[i], v[i + 8], last, last_b);
+        v[i] = canonical(mul_splat(lo, scale, scale_b));
+        v[i + 8] = canonical(hi);
+    }
+    v
+}
+
 /// Algorithm 41: single-pass 16-wide AVX-512 `NTT` from raw pointer `src` into `dst`.
 ///
 /// When `REDUCE` is `false`, skips the final Barrett + canonical reduction (outputs lie in
@@ -901,7 +1028,7 @@ fn use_hint_16(x: __m512i, hint_mask: u16, is_44: bool) -> __m512i {
 #[allow(
     clippy::too_many_arguments,
     unreachable_pub,
-    reason = "explicit register inputs"
+    reason = "explicit register inputs; re-exported only with proof-harness"
 )]
 pub fn fused_verify_row<const L: usize>(
     a: &[[[i32; 16]; 16]],

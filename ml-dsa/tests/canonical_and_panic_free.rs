@@ -75,12 +75,12 @@ fn mldsa_decode_rejects_malformed_and_never_panics() {
     let exp = sk.to_expanded();
     assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&exp).is_some());
 
-    // Corrupt tr (bytes 64..128) -> must reject
+    // Tamper with tr (bytes 64..128) -> must reject
     let mut bad_tr = exp;
     bad_tr[64] ^= 0x01;
     assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&bad_tr).is_none());
 
-    // Corrupt t0 (last byte) -> must reject
+    // Tamper with t0 (last byte) -> must reject
     let mut bad_t0 = exp;
     let last = bad_t0.len() - 1;
     bad_t0[last] ^= 0x01;

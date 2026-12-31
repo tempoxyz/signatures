@@ -56,6 +56,9 @@ bench = false
 name = "sign_verify"
 harness = false
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(aeneas)'] }
+
 [features]
 default = ["alloc", "pkcs8"]
 alloc = ["pkcs8?/alloc"]

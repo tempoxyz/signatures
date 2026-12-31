@@ -668,7 +668,7 @@ mod tests {
         let mut sigs = alloc::vec::Vec::with_capacity(MAX_N);
         let mut msgs = alloc::vec::Vec::with_capacity(MAX_N);
 
-        let ctx_small = b"ml-dsa-batch-ctx";
+        let ctx_small = b"tempo-batch-ctx";
         let ctx_255 = [0x42u8; 255];
 
         for i in 0..MAX_N {
@@ -825,8 +825,8 @@ mod tests {
             "same-key dedup positive batch failed: {res_a:?}"
         );
 
-        // 2. Interleaved two-signer batch with valid + corrupted lanes (exercises non-zero
-        //    dedup_src groups and ensures corrupted lanes do not affect deduplicated siblings).
+        // 2. Interleaved two-signer batch with valid + tampered lanes (exercises non-zero
+        //    dedup_src groups and ensures tampered lanes do not corrupt deduplicated siblings).
         let msgs_b: alloc::vec::Vec<alloc::vec::Vec<u8>> = (0..4usize)
             .map(|i| {
                 (0..23 + i * 7)

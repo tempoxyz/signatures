@@ -12,6 +12,17 @@ use zeroize::Zeroize;
 #[path = "sampling/parallel.rs"]
 mod parallel;
 pub(crate) use parallel::expand_a_multi_rho_rows;
+#[cfg(all(
+    feature = "proof-harness",
+    target_arch = "x86_64",
+    target_feature = "sse2"
+))]
+pub(crate) use parallel::transpose_8x8_regs as parallel_transpose_8x8_regs;
+#[cfg(feature = "proof-harness")]
+pub(crate) use parallel::{
+    shake128_init_1_serial as parallel_shake128_init_1_serial,
+    shake128_init_8_lanes as parallel_shake128_init_8_lanes,
+};
 #[path = "sampling/rejection.rs"]
 mod rejection;
 

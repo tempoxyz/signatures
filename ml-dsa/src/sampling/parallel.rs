@@ -599,6 +599,80 @@ unsafe fn transpose_8x8_store(
     }
 }
 
+/// Pure-Rust 8-way lane-sliced SHAKE128 absorb for `ExpandA` (`rho || nonce`), matching
+/// `Shake::new` / `init_ntt_lane` for Aeneas MIR equivalence proofs.
+#[cfg(feature = "proof-harness")]
+pub(crate) fn shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
+    let mut seed_block = [0u8; 168];
+    let mut i = 0;
+    while i < 32 {
+        seed_block[i] = rho[i];
+        i += 1;
+    }
+    seed_block[34] = 0x1f;
+    seed_block[167] ^= 0x80;
+
+    let mut lanes = [[0u64; 8]; 25];
+    let mut w = 0;
+    while w < 21 {
+        let word = u64::from_le_bytes([
+            seed_block[8 * w],
+            seed_block[8 * w + 1],
+            seed_block[8 * w + 2],
+            seed_block[8 * w + 3],
+            seed_block[8 * w + 4],
+            seed_block[8 * w + 5],
+            seed_block[8 * w + 6],
+            seed_block[8 * w + 7],
+        ]);
+        let mut lane = 0;
+        while lane < 8 {
+            lanes[w][lane] = word;
+            lane += 1;
+        }
+        w += 1;
+    }
+    let mut lane = 0;
+    while lane < 8 {
+        lanes[4][lane] ^= u64::from(nonces[lane][0]);
+        lanes[4][lane] ^= u64::from(nonces[lane][1]) << 8;
+        lane += 1;
+    }
+    lanes
+}
+
+/// Pure-Rust serial single-lane SHAKE128 absorb for `ExpandA` (`rho || nonce`).
+#[cfg(feature = "proof-harness")]
+pub(crate) fn shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
+    let mut block = [0u8; 168];
+    let mut i = 0;
+    while i < 32 {
+        block[i] = rho[i];
+        i += 1;
+    }
+    block[32] = nonce[0];
+    block[33] = nonce[1];
+    block[34] = 0x1f;
+    block[167] ^= 0x80;
+
+    let mut state = [0u64; 25];
+    let mut w = 0;
+    while w < 21 {
+        state[w] = u64::from_le_bytes([
+            block[8 * w],
+            block[8 * w + 1],
+            block[8 * w + 2],
+            block[8 * w + 3],
+            block[8 * w + 4],
+            block[8 * w + 5],
+            block[8 * w + 6],
+            block[8 * w + 7],
+        ]);
+        w += 1;
+    }
+    state
+}
+
 /// 16-wide AVX-512 `RejNTTPoly` parser for one 168-byte SHAKE128 block (padded to 192 bytes),
 /// using `vpshufb` + `vpcompressd` (`_mm512_mask_compressstoreu_epi32`) with no lookup tables.
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]

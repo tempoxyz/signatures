@@ -1,0 +1,14 @@
+name = "mldsa-gate-a"
+defaultTargets = ["MlDsaGateA"]
+packagesDir = "../.tools/aeneas/backends/lean/.lake/packages"
+
+[[require]]
+name = "Spec"
+path = "../../../proofs/Spec"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "MlDsaGateA"

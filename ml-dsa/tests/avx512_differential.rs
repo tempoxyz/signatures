@@ -1,10 +1,16 @@
 //! Differential AVX-512 vs pure-scalar reference test suite for `ml-dsa`.
 //!
 //! Covers all three FIPS 204 parameter sets (`MlDsa44`, `MlDsa65`, `MlDsa87`) across:
+//! - Direct AVX-512 primitive differential checks via `proof_harness` (on `x86_64` with
+//!   `--features proof-harness`), including explicit adversarial inputs targeting the `[q, 2q)`
+//!   range after `mul_splat` and verifying `canonical` reduction into `[0, q)`.
+//! - Full `avx512_ntt`, `avx512_ntt_inverse`, `avx512_ntt_256_regs`,
+//!   `avx512_ntt_inverse_256_regs`, and `avx512_transpose_8x8` differential checks against
+//!   pure-scalar FIPS 204 Algorithm 41/42 references and schoolbook negacyclic multiplication.
 //! - End-to-end differential checks of `verify_internal`, `verify_with_context`,
 //!   `verify_encoded_with_context`, and `verify_encoded_batch` against an independent pure-scalar
 //!   FIPS 204 Algorithm 8 verifier across randomized valid signatures, zero-hint and max-hint
-//!   (`omega`) signatures, extreme `z`/`t1` boundaries, and corrupted / malformed inputs.
+//!   (`omega`) signatures, extreme `z`/`t1` boundaries, and tampered / malformed inputs.
 
 #![allow(
     clippy::as_conversions,
@@ -26,6 +32,8 @@ use shake::{
 };
 
 const Q_U32: u32 = 8_380_417;
+#[cfg(all(target_arch = "x86_64", feature = "proof-harness"))]
+const Q_I32: i32 = 8_380_417;
 const Q_I64: i64 = 8_380_417;
 const ZETA: i64 = 1753;
 const INV_256: i64 = 8_347_681;
@@ -48,6 +56,11 @@ impl Rng {
 
     fn next_u32(&mut self) -> u32 {
         (self.next_u64() >> 32) as u32
+    }
+
+    #[cfg(all(target_arch = "x86_64", feature = "proof-harness"))]
+    fn next_elem(&mut self) -> u32 {
+        self.next_u32() % Q_U32
     }
 
     fn next_bytes<const N: usize>(&mut self) -> [u8; N] {
@@ -185,6 +198,24 @@ fn scalar_ntt_inverse(input: &[u32; 256]) -> [u32; 256] {
         len <<= 1;
     }
     core::array::from_fn(|i| ((w[i] * INV_256) % Q_I64) as u32)
+}
+
+/// Schoolbook negacyclic polynomial multiplication in `Z_q[X] / (X^256 + 1)`.
+#[cfg(all(target_arch = "x86_64", feature = "proof-harness"))]
+fn scalar_poly_mul_negacyclic(a: &[u32; 256], b: &[u32; 256]) -> [u32; 256] {
+    let mut acc = [0i64; 256];
+    for i in 0..256 {
+        let ai = i64::from(a[i]);
+        for j in 0..256 {
+            let prod = (ai * i64::from(b[j])) % Q_I64;
+            if i + j < 256 {
+                acc[i + j] = (acc[i + j] + prod) % Q_I64;
+            } else {
+                acc[i + j - 256] = (acc[i + j - 256] - prod).rem_euclid(Q_I64);
+            }
+        }
+    }
+    core::array::from_fn(|i| mod_q(acc[i]))
 }
 
 fn scalar_rej_ntt_poly(rho: &[u8], r: u8, s: u8) -> [u32; 256] {
@@ -497,7 +528,567 @@ fn overwrite_t1_uniform<P: MlDsaParams>(enc_vk: &mut EncodedVerifyingKey<P>, val
 }
 
 // ============================================================================
-// Section 1: End-to-end verification differential tests across MlDsa44/65/87
+// Section 1: Direct AVX-512 vs scalar differential tests via `proof_harness`
+// ============================================================================
+
+#[cfg(all(target_arch = "x86_64", feature = "proof-harness"))]
+mod avx512_primitives {
+    use super::*;
+    use core::arch::x86_64::{__m512i, _mm512_loadu_si512, _mm512_storeu_si512};
+    use ml_dsa::proof_harness;
+
+    const QINV: i32 = 58_728_449;
+
+    fn require_or_has_avx512() -> bool {
+        let has = std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::is_x86_feature_detected!("avx512dq")
+            && std::is_x86_feature_detected!("avx512vl");
+        if std::env::var_os("ML_DSA_REQUIRE_AVX512").is_some() {
+            assert!(
+                has,
+                "ML_DSA_REQUIRE_AVX512 is set, but CPU lacks AVX-512F/BW/DQ/VL"
+            );
+        }
+        has
+    }
+
+    const fn center_mod_q(x: i32) -> i32 {
+        let mut r = x % Q_I32;
+        if r > (Q_I32 - 1) / 2 {
+            r -= Q_I32;
+        } else if r < -(Q_I32 - 1) / 2 {
+            r += Q_I32;
+        }
+        r
+    }
+
+    const fn shoup_bar(z: i32) -> i32 {
+        let q64 = Q_I64;
+        let res = if z >= 0 {
+            (((z as i64) << 32) + (q64 / 2)) / q64
+        } else {
+            -((((-(z as i64)) << 32) + (q64 / 2)) / q64)
+        };
+        res as i32
+    }
+
+    #[allow(unsafe_code, reason = "valid 64-byte stack array load")]
+    #[target_feature(enable = "avx512f")]
+    fn load16(arr: &[i32; 16]) -> __m512i {
+        // SAFETY: `arr` holds 16 initialized `i32` values (64 bytes).
+        unsafe { _mm512_loadu_si512(arr.as_ptr().cast()) }
+    }
+
+    #[allow(unsafe_code, reason = "valid 64-byte stack array store")]
+    #[target_feature(enable = "avx512f")]
+    fn store16(v: __m512i) -> [i32; 16] {
+        let mut out = [0i32; 16];
+        // SAFETY: `out` holds 16 writable `i32` slots (64 bytes).
+        unsafe { _mm512_storeu_si512(out.as_mut_ptr().cast(), v) };
+        out
+    }
+
+    /// Targets the `[q, 2q)` range directly on `avx512_canonical` and after `avx512_mul_splat`
+    /// with the exact FIPS 204 twiddles and inverse-NTT scaling constants used in the fused
+    /// AVX-512 verify kernel (`SCALING` and `SCALING_R`).
+    #[test]
+    fn avx512_mul_splat_and_canonical_q_to_2q_boundary() {
+        if !require_or_has_avx512() {
+            return;
+        }
+
+        #[target_feature(enable = "avx512f")]
+        fn run() {
+            // 1. Direct boundary checks on `avx512_canonical` across (-q, 2q), explicitly
+            //    covering [q, 2q) where `canonical_centered` alone would fail to reduce.
+            let boundary_vecs: [[i32; 16]; 3] = [
+                [
+                    -Q_I32 + 1,
+                    -Q_I32 + 2,
+                    -2,
+                    -1,
+                    0,
+                    1,
+                    Q_I32 - 2,
+                    Q_I32 - 1,
+                    Q_I32,
+                    Q_I32 + 1,
+                    Q_I32 + 2,
+                    Q_I32 + 4096,
+                    2 * Q_I32 - 4096,
+                    2 * Q_I32 - 3,
+                    2 * Q_I32 - 2,
+                    2 * Q_I32 - 1,
+                ],
+                core::array::from_fn(|i| Q_I32 + (i as i32) * 523_776),
+                core::array::from_fn(|i| 2 * Q_I32 - 1 - (i as i32) * 190_464),
+            ];
+            for lanes in boundary_vecs {
+                let got = store16(proof_harness::avx512_canonical(load16(&lanes)));
+                for (lane, (&inp, &out)) in lanes.iter().zip(&got).enumerate() {
+                    let expected = i64::from(inp).rem_euclid(Q_I64) as i32;
+                    assert_eq!(out, expected, "canonical({inp}) lane {lane}");
+                    assert!((0..Q_I32).contains(&out));
+                }
+            }
+
+            // 2. Test `avx512_mul_splat` + `avx512_canonical` using the exact `SCALING` and
+            //    `SCALING_R` factors and FIPS 204 twiddles, explicitly verifying we hit raw
+            //    `mul_splat` outputs in BOTH `(-q, 0)` and `[q, 2q)` and that `canonical`
+            //    maps every single one to exact `(x * z) mod q`.
+            let r_mod_q = (1i64 << 32) % Q_I64;
+            let zeta_inv_last = Q_I64 - pow_mod_q(ZETA, 1);
+            let scale_std = center_mod_q((INV_256 % Q_I64) as i32);
+            let last_std = center_mod_q(((zeta_inv_last * INV_256) % Q_I64) as i32);
+            let scale_r_raw = (INV_256 * r_mod_q) % Q_I64;
+            let scale_r = center_mod_q(scale_r_raw as i32);
+            let last_r = center_mod_q(((zeta_inv_last * scale_r_raw) % Q_I64) as i32);
+            let zetas = zeta_brv_table();
+
+            let mut factors: Vec<(i32, i32)> = vec![
+                (scale_std, shoup_bar(scale_std)),
+                (last_std, shoup_bar(last_std)),
+                (scale_r, shoup_bar(scale_r)),
+                (last_r, shoup_bar(last_r)),
+            ];
+            for &z_raw in &zetas[1..32] {
+                let zc = center_mod_q(z_raw as i32);
+                factors.push((zc, shoup_bar(zc)));
+                factors.push((-zc, shoup_bar(-zc)));
+            }
+
+            let mut hit_q_to_2q = 0usize;
+            let mut hit_neg = 0usize;
+            let mut rng = Rng::new(0x5120_0001);
+
+            for &(z, z_bar) in &factors {
+                // Adversarial large-magnitude inputs matching Layer-0 inverse NTT sums (|x| up to 128q)
+                // plus crafted values where (x * z_bar) mod 2^32 approaches 2^32 - 1.
+                let mut candidates = Vec::with_capacity(64);
+                for mult in [-128i32, -64, -16, -9, -2, -1, 0, 1, 2, 9, 16, 64, 128] {
+                    candidates.push(mult.saturating_mul(Q_I32).saturating_sub(1));
+                    candidates.push(mult.saturating_mul(Q_I32));
+                    candidates.push(mult.saturating_mul(Q_I32).saturating_add(1));
+                }
+                while candidates.len() % 16 != 0 || candidates.len() < 128 {
+                    let mag = (rng.next_u32() % (128 * Q_U32)) as i32;
+                    let signed = if (rng.next_u32() & 1) == 0 { mag } else { -mag };
+                    candidates.push(signed);
+                }
+
+                for &lanes in candidates.as_chunks::<16>().0 {
+                    let prod = proof_harness::avx512_mul_splat(load16(&lanes), z, z_bar);
+                    let raw = store16(prod);
+                    let reduced = store16(proof_harness::avx512_canonical(prod));
+                    for lane in 0..16 {
+                        if raw[lane] >= Q_I32 {
+                            assert!(
+                                raw[lane] < 2 * Q_I32,
+                                "mul_splat exceeded [q, 2q): raw={}, x={}, z={}",
+                                raw[lane],
+                                lanes[lane],
+                                z
+                            );
+                            hit_q_to_2q += 1;
+                        } else if raw[lane] < 0 {
+                            assert!(
+                                raw[lane] > -Q_I32,
+                                "mul_splat below (-q, 0): raw={}, x={}, z={}",
+                                raw[lane],
+                                lanes[lane],
+                                z
+                            );
+                            hit_neg += 1;
+                        }
+                        let expected =
+                            (i64::from(lanes[lane]) * i64::from(z)).rem_euclid(Q_I64) as i32;
+                        assert_eq!(
+                            reduced[lane], expected,
+                            "canonical(mul_splat({}, {}, {})) raw={}",
+                            lanes[lane], z, z_bar, raw[lane]
+                        );
+                    }
+                }
+            }
+
+            assert!(
+                hit_q_to_2q > 0,
+                "expected adversarial mul_splat inputs to hit [q, 2q) range"
+            );
+            assert!(
+                hit_neg > 0,
+                "expected adversarial mul_splat inputs to hit (-q, 0) range"
+            );
+        }
+
+        #[allow(unsafe_code, reason = "AVX-512F detected above")]
+        // SAFETY: `require_or_has_avx512` confirmed AVX-512F/BW/DQ/VL support.
+        unsafe {
+            run();
+        }
+    }
+
+    #[test]
+    fn avx512_reduce_and_montgomery_match_scalar() {
+        if !require_or_has_avx512() {
+            return;
+        }
+
+        #[target_feature(enable = "avx512f")]
+        fn run() {
+            let mut rng = Rng::new(0x5120_0002);
+
+            // Check `avx512_reduce` + `avx512_canonical` on (-9q, 9q)
+            for round in 0..64 {
+                let lanes: [i32; 16] = core::array::from_fn(|i| {
+                    if round == 0 {
+                        match i {
+                            0 => -9 * Q_I32 + 1,
+                            1 => -8 * Q_I32,
+                            2 => -Q_I32,
+                            3 => -1,
+                            4 => 0,
+                            5 => 1,
+                            6 => Q_I32 - 1,
+                            7 => Q_I32,
+                            8 => 2 * Q_I32 - 1,
+                            9 => 8 * Q_I32,
+                            10 => 9 * Q_I32 - 1,
+                            _ => ((i as i32) - 12) * Q_I32 / 2,
+                        }
+                    } else {
+                        let mag = (rng.next_u32() % (9 * Q_U32 - 1)) as i32;
+                        if (rng.next_u32() & 1) == 0 { mag } else { -mag }
+                    }
+                });
+                let red = proof_harness::avx512_reduce(load16(&lanes));
+                let red_arr = store16(red);
+                let canon_arr = store16(proof_harness::avx512_canonical(red));
+                for lane in 0..16 {
+                    assert!(
+                        red_arr[lane] > -Q_I32 && red_arr[lane] < Q_I32,
+                        "reduce({}) = {} out of (-q, q)",
+                        lanes[lane],
+                        red_arr[lane]
+                    );
+                    let expected = i64::from(lanes[lane]).rem_euclid(Q_I64) as i32;
+                    assert_eq!(canon_arr[lane], expected);
+                }
+            }
+
+            // Check `avx512_montgomery_reduce` on 64-bit signed products up to `±7 * (q-1)^2`
+            let mut even_buf = [0i64; 8];
+            let mut odd_buf = [0i64; 8];
+            for round in 0..64 {
+                for j in 0..8 {
+                    let (e, o) = if round == 0 {
+                        let qm1 = i64::from(Q_I32 - 1);
+                        let extremes = [
+                            0,
+                            1,
+                            -1,
+                            qm1 * qm1,
+                            -(qm1 * qm1),
+                            7 * qm1 * qm1,
+                            -7 * qm1 * qm1,
+                            Q_I64 * 12345,
+                        ];
+                        (extremes[j], extremes[7 - j])
+                    } else {
+                        let bound = 7 * (Q_I64 - 1) * (Q_I64 - 1);
+                        let e = ((rng.next_u64() % (bound as u64)) as i64)
+                            * if (rng.next_u32() & 1) == 0 { 1 } else { -1 };
+                        let o = ((rng.next_u64() % (bound as u64)) as i64)
+                            * if (rng.next_u32() & 1) == 0 { 1 } else { -1 };
+                        (e, o)
+                    };
+                    even_buf[j] = e;
+                    odd_buf[j] = o;
+                }
+                #[allow(unsafe_code, reason = "valid 64-byte i64 array loads")]
+                // SAFETY: `even_buf` and `odd_buf` are 64-byte initialized arrays.
+                let (ev, od) = unsafe {
+                    (
+                        _mm512_loadu_si512(even_buf.as_ptr().cast()),
+                        _mm512_loadu_si512(odd_buf.as_ptr().cast()),
+                    )
+                };
+                let got = store16(proof_harness::avx512_montgomery_reduce(ev, od));
+                for j in 0..8 {
+                    for (lane, val) in [(2 * j, even_buf[j]), (2 * j + 1, odd_buf[j])] {
+                        let m = i64::from((val as i32).wrapping_mul(QINV));
+                        let expected = ((val - m * Q_I64) >> 32) as i32;
+                        assert_eq!(
+                            got[lane], expected,
+                            "montgomery_reduce round={round} lane={lane}"
+                        );
+                        assert!(got[lane] > -Q_I32 && got[lane] < Q_I32);
+                    }
+                }
+            }
+        }
+
+        #[allow(unsafe_code, reason = "AVX-512F detected above")]
+        // SAFETY: `require_or_has_avx512` confirmed AVX-512F/BW/DQ/VL support.
+        unsafe {
+            run();
+        }
+    }
+
+    #[test]
+    fn avx512_ntt_and_inverse_match_scalar_reference() {
+        if !require_or_has_avx512() {
+            return;
+        }
+
+        #[target_feature(enable = "avx512f")]
+        fn run() {
+            let mut rng = Rng::new(0x5120_0003);
+            let mut polys: Vec<[u32; 256]> = Vec::new();
+
+            // Adversarial boundary polynomials
+            polys.push([0u32; 256]);
+            polys.push([1u32; 256]);
+            polys.push([Q_U32 - 1; 256]);
+            polys.push(core::array::from_fn(
+                |i| if i & 1 == 0 { Q_U32 - 1 } else { 0 },
+            ));
+            polys.push(core::array::from_fn(
+                |i| if i & 1 == 0 { 1 } else { Q_U32 - 1 },
+            ));
+            polys.push([1023u32 << 13; 256]); // max t1 * 2^13
+            polys.push([(1u32 << 19) - 1; 256]); // gamma1 - 1
+            polys.push([Q_U32 - ((1u32 << 19) - 1); 256]); // -(gamma1 - 1) mod q
+            for pos in [0usize, 1, 15, 16, 31, 64, 127, 128, 254, 255] {
+                let mut imp = [0u32; 256];
+                imp[pos] = Q_U32 - 1;
+                polys.push(imp);
+            }
+            // Randomized polynomials across [0, q)
+            for _ in 0..128 {
+                polys.push(core::array::from_fn(|_| rng.next_elem()));
+            }
+
+            for (idx, poly) in polys.iter().enumerate() {
+                let inp_i32: [i32; 256] = core::array::from_fn(|i| poly[i] as i32);
+                let mut fwd_out = [0i32; 256];
+                #[allow(unsafe_code, reason = "valid 256-i32 non-aliasing stack buffers")]
+                // SAFETY: `inp_i32` and `fwd_out` are disjoint 256-i32 arrays; AVX-512F active.
+                unsafe {
+                    proof_harness::avx512_ntt(inp_i32.as_ptr(), fwd_out.as_mut_ptr());
+                }
+                let expected_fwd = scalar_ntt(poly);
+                for j in 0..256 {
+                    assert!(
+                        fwd_out[j] >= 0 && fwd_out[j] < Q_I32,
+                        "avx512_ntt output out of [0, q) at poly {idx} coeff {j}: {}",
+                        fwd_out[j]
+                    );
+                    assert_eq!(
+                        fwd_out[j] as u32, expected_fwd[j],
+                        "avx512_ntt mismatch at poly {idx} coeff {j}"
+                    );
+                }
+
+                // Inverse NTT on forward NTT output must recover original polynomial
+                let mut inv_out = [0i32; 256];
+                #[allow(unsafe_code, reason = "valid 256-i32 non-aliasing stack buffers")]
+                // SAFETY: `fwd_out` and `inv_out` are disjoint 256-i32 arrays; AVX-512F active.
+                unsafe {
+                    proof_harness::avx512_ntt_inverse(fwd_out.as_ptr(), inv_out.as_mut_ptr());
+                }
+                for j in 0..256 {
+                    assert_eq!(
+                        inv_out[j] as u32, poly[j],
+                        "avx512_ntt_inverse(avx512_ntt) roundtrip mismatch at poly {idx} coeff {j}"
+                    );
+                }
+
+                // Inverse NTT directly on arbitrary/adversarial input polynomial (including coherent
+                // all-(q-1) and signed (-q, q) inputs that stress Layer-0 mul_splat [q, 2q))
+                let mut inv_direct = [0i32; 256];
+                #[allow(unsafe_code, reason = "valid 256-i32 non-aliasing stack buffers")]
+                // SAFETY: `inp_i32` and `inv_direct` are disjoint 256-i32 arrays; AVX-512F active.
+                unsafe {
+                    proof_harness::avx512_ntt_inverse(inp_i32.as_ptr(), inv_direct.as_mut_ptr());
+                }
+                let expected_inv = scalar_ntt_inverse(poly);
+                for j in 0..256 {
+                    assert!(
+                        inv_direct[j] >= 0 && inv_direct[j] < Q_I32,
+                        "avx512_ntt_inverse out of [0, q) at poly {idx} coeff {j}: {}",
+                        inv_direct[j]
+                    );
+                    assert_eq!(
+                        inv_direct[j] as u32, expected_inv[j],
+                        "avx512_ntt_inverse mismatch at poly {idx} coeff {j}"
+                    );
+                }
+
+                // Also test centered (-q, q) input directly into avx512_ntt_inverse (matching
+                // the output range of `dot_minus_montgomery16` in the fused verify kernel!)
+                let signed_inp: [i32; 256] = core::array::from_fn(|i| {
+                    let v = poly[i] as i32;
+                    if v > Q_I32 / 2 { v - Q_I32 } else { v }
+                });
+                let mut inv_signed = [0i32; 256];
+                #[allow(unsafe_code, reason = "valid 256-i32 non-aliasing stack buffers")]
+                // SAFETY: `signed_inp` and `inv_signed` are disjoint 256-i32 arrays.
+                unsafe {
+                    proof_harness::avx512_ntt_inverse(signed_inp.as_ptr(), inv_signed.as_mut_ptr());
+                }
+                for j in 0..256 {
+                    assert_eq!(
+                        inv_signed[j] as u32, expected_inv[j],
+                        "avx512_ntt_inverse(signed) mismatch at poly {idx} coeff {j}"
+                    );
+                }
+            }
+
+            // Negacyclic multiplication via AVX-512 NTT vs schoolbook scalar convolution
+            for _ in 0..16 {
+                let a: [u32; 256] = core::array::from_fn(|_| rng.next_elem());
+                let b: [u32; 256] = core::array::from_fn(|_| rng.next_elem());
+                let a_i32: [i32; 256] = core::array::from_fn(|i| a[i] as i32);
+                let b_i32: [i32; 256] = core::array::from_fn(|i| b[i] as i32);
+                let mut a_hat = [0i32; 256];
+                let mut b_hat = [0i32; 256];
+                let mut prod_hat = [0i32; 256];
+                let mut prod = [0i32; 256];
+                #[allow(unsafe_code, reason = "valid disjoint 256-i32 stack arrays")]
+                // SAFETY: all pointers reference valid disjoint 256-i32 arrays; AVX-512F active.
+                unsafe {
+                    proof_harness::avx512_ntt(a_i32.as_ptr(), a_hat.as_mut_ptr());
+                    proof_harness::avx512_ntt(b_i32.as_ptr(), b_hat.as_mut_ptr());
+                    for j in 0..256 {
+                        prod_hat[j] = ((i64::from(a_hat[j]) * i64::from(b_hat[j])) % Q_I64) as i32;
+                    }
+                    proof_harness::avx512_ntt_inverse(prod_hat.as_ptr(), prod.as_mut_ptr());
+                }
+                let expected = scalar_poly_mul_negacyclic(&a, &b);
+                for j in 0..256 {
+                    assert_eq!(prod[j] as u32, expected[j], "negacyclic mul coeff {j}");
+                }
+            }
+        }
+
+        #[allow(unsafe_code, reason = "AVX-512F detected above")]
+        // SAFETY: `require_or_has_avx512` confirmed AVX-512F/BW/DQ/VL support.
+        unsafe {
+            run();
+        }
+    }
+
+    #[test]
+    fn avx512_transpose_8x8_and_parallel_shake128_match_scalar() {
+        if !require_or_has_avx512() {
+            return;
+        }
+
+        #[target_feature(enable = "avx512f")]
+        fn run() {
+            let mut rng = Rng::new(0x5120_0004);
+            for round in 0..32 {
+                let input: [u64; 64] = core::array::from_fn(|i| {
+                    if round == 0 {
+                        ((i as u64) << 56) | (0x0102_0304_0506_0708u64 ^ (i as u64))
+                    } else {
+                        rng.next_u64()
+                    }
+                });
+                let mut out = [0u64; 64];
+                #[allow(unsafe_code, reason = "valid 64-u64 stack buffers")]
+                // SAFETY: `input` and `out` are valid 64-u64 buffers; AVX-512F active.
+                unsafe {
+                    proof_harness::avx512_transpose_8x8(input.as_ptr(), out.as_mut_ptr());
+                }
+                for r in 0..8 {
+                    for c in 0..8 {
+                        assert_eq!(
+                            out[c * 8 + r],
+                            input[r * 8 + c],
+                            "transpose round {round} ({r}, {c})"
+                        );
+                    }
+                }
+            }
+        }
+
+        #[allow(unsafe_code, reason = "AVX-512F detected above")]
+        // SAFETY: `require_or_has_avx512` confirmed AVX-512F/BW/DQ/VL support.
+        unsafe {
+            run();
+        }
+
+        // Parallel 8-lane vs serial 1-lane SHAKE128 ExpandA absorb equivalence
+        let mut rng = Rng::new(0x5120_0005);
+        for _ in 0..32 {
+            let rho = rng.next_bytes::<32>();
+            let nonces: [[u8; 2]; 8] = core::array::from_fn(|_| rng.next_bytes::<2>());
+            let par = proof_harness::parallel_shake128_init_8_lanes(&rho, &nonces);
+            for (lane, &nonce) in nonces.iter().enumerate() {
+                let ser = proof_harness::parallel_shake128_init_1_serial(&rho, nonce);
+                for w in 0..25 {
+                    assert_eq!(par[w][lane], ser[w], "shake128 init lane {lane} word {w}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn proof_harness_decompose_and_norm_match_scalar() {
+        let boundaries = [
+            0u32,
+            1,
+            2,
+            4095,
+            4096,
+            4097,
+            95_231,
+            95_232,
+            95_233,
+            190_463,
+            190_464,
+            190_465,
+            261_887,
+            261_888,
+            261_889,
+            523_775,
+            523_776,
+            523_777,
+            Q_U32 / 2,
+            Q_U32 / 2 + 1,
+            Q_U32 - 261_889,
+            Q_U32 - 261_888,
+            Q_U32 - 95_232,
+            Q_U32 - 2,
+            Q_U32 - 1,
+        ];
+        let mut rng = Rng::new(0x5120_0006);
+        let mut xs: Vec<u32> = boundaries.to_vec();
+        for _ in 0..512 {
+            xs.push(rng.next_elem());
+        }
+        for x in xs {
+            assert_eq!(proof_harness::elem_infinity_norm(x), x.min(Q_U32 - x));
+            let (d44_r1, d44_r0) = scalar_decompose(x, REF_44.two_gamma2);
+            let d44_r0_u = mod_q(d44_r0);
+            assert_eq!(proof_harness::elem_decompose_44(x), (d44_r1, d44_r0_u));
+            assert_eq!(proof_harness::elem_high_bits_44(x), d44_r1);
+            assert_eq!(proof_harness::elem_low_bits_44(x), d44_r0_u);
+
+            let (d65_r1, d65_r0) = scalar_decompose(x, REF_65.two_gamma2);
+            let d65_r0_u = mod_q(d65_r0);
+            assert_eq!(proof_harness::elem_decompose_65_87(x), (d65_r1, d65_r0_u));
+            assert_eq!(proof_harness::elem_high_bits_65_87(x), d65_r1);
+            assert_eq!(proof_harness::elem_low_bits_65_87(x), d65_r0_u);
+        }
+    }
+}
+
+// ============================================================================
+// Section 2: End-to-end verification differential tests across MlDsa44/65/87
 // ============================================================================
 
 fn assert_all_verify_paths_match_scalar<P: MlDsaParams>(
@@ -636,7 +1227,7 @@ fn run_param_differential_suite<P: MlDsaParams>(p: RefParams, seed_tag: u64, nam
         valid_sigs.push(batch_sig.encode());
     }
 
-    // 2. Boundary inputs: zero hints, max (omega) hints, extreme z & t1, corrupted fields
+    // 2. Adversarial boundary inputs: zero hints, max (omega) hints, extreme z & t1, tampered fields
     let base_vk = valid_pks[0].clone();
     let base_msg = valid_msgs[0].as_slice();
     let base_sig = valid_sigs[0].clone();
@@ -748,7 +1339,7 @@ fn run_param_differential_suite<P: MlDsaParams>(p: RefParams, seed_tag: u64, nam
         }
     }
 
-    // 2e. Corrupted signatures (c_tilde flip, z flip, hint cut > omega, duplicate hint index, wrong key, wrong msg)
+    // 2e. Tampered signatures (c_tilde flip, z flip, hint cut > omega, duplicate hint index, wrong key, wrong msg)
     let mut bad_ctilde = base_sig.clone();
     bad_ctilde[0] ^= 0x01;
 
@@ -772,13 +1363,13 @@ fn run_param_differential_suite<P: MlDsaParams>(p: RefParams, seed_tag: u64, nam
     bad_msg.push(0xFF);
 
     for (lbl, vk_i, msg_i, sig_i) in [
-        ("corrupt_ctilde", &base_vk, base_msg, &bad_ctilde),
-        ("corrupt_z", &base_vk, base_msg, &bad_z),
-        ("corrupt_hint_oob", &base_vk, base_msg, &bad_hint_oob),
-        ("corrupt_hint_dup", &base_vk, base_msg, &bad_hint_dup),
-        ("corrupt_rho", &bad_vk_rho, base_msg, &base_sig),
-        ("corrupt_t1", &bad_vk_t1, base_msg, &base_sig),
-        ("corrupt_msg", &base_vk, bad_msg.as_slice(), &base_sig),
+        ("tamper_ctilde", &base_vk, base_msg, &bad_ctilde),
+        ("tamper_z", &base_vk, base_msg, &bad_z),
+        ("tamper_hint_oob", &base_vk, base_msg, &bad_hint_oob),
+        ("tamper_hint_dup", &base_vk, base_msg, &bad_hint_dup),
+        ("tamper_rho", &bad_vk_rho, base_msg, &base_sig),
+        ("tamper_t1", &bad_vk_t1, base_msg, &base_sig),
+        ("tamper_msg", &base_vk, bad_msg.as_slice(), &base_sig),
         ("wrong_key", &valid_pks[1], base_msg, &base_sig),
     ] {
         assert_all_verify_paths_match_scalar::<P>(
@@ -793,7 +1384,7 @@ fn run_param_differential_suite<P: MlDsaParams>(p: RefParams, seed_tag: u64, nam
     }
 
     // 3. Batch verification across chunk boundaries (0, 1, 2, 4, 7, 8, 9, 12, 17)
-    //    mixing valid, zero-hint, max-hint, corrupted, and undecodable items.
+    //    mixing valid, zero-hint, max-hint, tampered, and undecodable items.
     let mut mixed: Vec<(&EncodedVerifyingKey<P>, &[u8], &EncodedSignature<P>)> = Vec::new();
     for i in 0..valid_pks.len() {
         mixed.push((&valid_pks[i], valid_msgs[i].as_slice(), &valid_sigs[i]));

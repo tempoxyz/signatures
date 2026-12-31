@@ -1,0 +1,46 @@
+diff --git a/Janus/Amd64/DecodeEVEX.lean b/Janus/Amd64/DecodeEVEX.lean
+index 0e9f357b..5e9521b0 100644
+--- a/Janus/Amd64/DecodeEVEX.lean
++++ b/Janus/Amd64/DecodeEVEX.lean
+@@ -317,6 +317,7 @@ def decodeOp (c : Ctx) (mp pp op : Nat) : Option (Instr × Nat) :=
+       else if op = 0x56 then (if fpW then vop c (.logic .or) fpw fpw true true c.n else none)
+       else if op = 0x57 then (if fpW then vop c (.logic .xor) fpw fpw true true c.n else none)
+       else if op = 0xC2 then (if fpW then vfcmp c fpw else none)
++      else if op = 0xC6 then (if fpW then vopI c (if pp = 0 then .shufps else .shufpd) fpw fpw true true else none)
+       else if pp = 0 then none
+       -- 66 0F
+       else if op = 0x6F ∨ op = 0x7F then vmov c ed true (op = 0x6F)
+diff --git a/Janus/Amd64/ExecEVEX.lean b/Janus/Amd64/ExecEVEX.lean
+index 752c46a0..31d1a6b4 100644
+--- a/Janus/Amd64/ExecEVEX.lean
++++ b/Janus/Amd64/ExecEVEX.lean
+@@ -265,6 +265,8 @@ def evalOp (o : EOp) (e l d a b : Nat) : Nat :=
+     let bits := if m = 4 then 2 else 1
+     ofElems 128 m fun j =>
+       elem (if j < m / 2 then a else b) 128 (imm / 2 ^ (bits * j) % 2 ^ bits)
++  | .shufps imm => ExecAVX.pimmV .shufps l a b imm
++  | .shufpd imm => ExecAVX.perLane l (fun j x y => ExecSSE.pimmOp .shufpd x y (imm / 4 ^ j)) a b
+   | .clmul imm =>
+     ExecAVX.perLane l (fun _ x y => clmulN 64 (elem x 64 (imm % 2)) (elem y 64 (imm / 16 % 2))) a b
+ 
+diff --git a/Janus/Amd64/InstrEVEX.lean b/Janus/Amd64/InstrEVEX.lean
+index bcbe4961..665613e3 100644
+--- a/Janus/Amd64/InstrEVEX.lean
++++ b/Janus/Amd64/InstrEVEX.lean
+@@ -84,6 +84,9 @@ inductive EOp where
+   `src1` for the low half of the chunks and of `src2` for the high half (`sel_j` the 1 or 2 bits
+   of `imm8` for chunk `j`). -/
+   | shuf128 (imm : Nat)
++  /-- `VSHUFPS` (EVEX `0F.W0 C6`) and `VSHUFPD` (EVEX `66.0F.W1 C6`) per 128-bit lane. -/
++  | shufps (imm : Nat)
++  | shufpd (imm : Nat)
+   /-- `VPCLMULQDQ` (EVEX and VEX): in each 128-bit lane, the carry-less product of quadword
+   `imm8<0>` of `src1` and quadword `imm8<4>` of `src2`. Never masked. -/
+   | clmul (imm : Nat)
+diff --git a/lean-toolchain b/lean-toolchain
+index ba8ebf2d..00f84835 100644
+--- a/lean-toolchain
++++ b/lean-toolchain
+@@ -1 +1 @@
+-leanprover/lean4:v4.34.1
++leanprover/lean4:v4.36.0

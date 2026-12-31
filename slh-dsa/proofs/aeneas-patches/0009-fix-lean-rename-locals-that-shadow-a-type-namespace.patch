@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:09 +0000
+Subject: [PATCH] fix(lean): rename locals that shadow a type namespace
+
+In Lean a local variable shadows a namespace of the same name: a Rust
+parameter `family: HashFamily` in the `family` module makes
+`family.HashFamily.Sha2` elaborate as a projection of the local. Treat
+the leading namespace of every extracted type name as a collision when
+choosing Lean local names, so the local becomes `family1`.
+---
+ src/extract/ExtractBase.ml | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/src/extract/ExtractBase.ml b/src/extract/ExtractBase.ml
+--- a/src/extract/ExtractBase.ml
++++ b/src/extract/ExtractBase.ml
+@@ -2115,6 +2115,25 @@ let trait_self_clause_basename = "self_clause"
+ let name_append_index (basename : string) (i : int) : string =
+   basename ^ string_of_int i
+
++(** In Lean a local variable shadows a namespace of the same name: with a local
++    [family] in scope, [family.HashFamily.Sha2] elaborates as a projection of
++    the variable. Report whether [s] is the leading namespace of a type name. *)
++let shadows_type_namespace (ctx : extraction_ctx) (s : string) : bool =
++  match backend () with
++  | Lean ->
++      let prefix = s ^ "." in
++      let n = String.length prefix in
++      let starts name =
++        String.length name > n && String.sub name 0 n = prefix
++      in
++      Seq.exists
++        (fun (_, (id, _)) -> match id with TypeId _ -> true | _ -> false)
++        (Seq.take_while
++           (fun (name, _) -> starts name)
++           (StringMap.to_seq_from prefix
++              ctx.names_maps.names_map.name_to_id))
++  | _ -> false
++
+ let basename_to_unique (ctx : extraction_ctx) (name : string) =
+   let collision s =
+     (* Note that we ignore the "unsafe" names which contain in particular
+@@ -2122,6 +2141,7 @@ let basename_to_unique (ctx : extraction_ctx) (name : string) =
+        the backend allows such collisions *)
+     StringSet.mem s ctx.names_maps.names_map.names_set
+     || StringSet.mem s ctx.names_maps.strict_names_map.names_set
++    || shadows_type_namespace ctx s
+   in
+   basename_to_unique_aux collision name_append_index name
+
