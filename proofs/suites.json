@@ -33,7 +33,7 @@
       ]
     },
     {
-      "id": "ml-dsa-extracted",
+      "id": "ml-dsa-extracted-snapshot",
       "project": "ml-dsa/proofs/lean-extracted",
       "statements": "ml-dsa/proofs/lean-extracted/statements.json",
       "lake_targets": [
@@ -44,19 +44,11 @@
         "ml-dsa/proofs/lean-extracted/MlDsaExtracted.lean",
         "ml-dsa/proofs/lean-extracted/Audit.lean"
       ],
-      "extract_check": [
-        "bash",
-        "ml-dsa/proofs/scripts/extract.sh",
-        "--check"
-      ],
       "needs": [
         "vcvio-mldsa",
         "aeneas-mldsa"
       ],
-      "runner": [
-        "sh",
-        "ml-dsa/proofs/lean-extracted/check.sh"
-      ]
+      "scope": "pre-C12 snapshot (historical, NOT a claim about shipping code)"
     },
     {
       "id": "ml-dsa-avx512",

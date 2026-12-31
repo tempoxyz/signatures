@@ -1,3 +1,4 @@
+import Spec.RoundingCoeff
 import Spec.Arithmetic
 import LatticeCrypto.MLDSA.Concrete.Rounding
 
@@ -11,6 +12,11 @@ Bridges FIPS 204 Algorithms 35–40 (`Power2Round`, `Decompose`, `HighBits`, `Lo
 namespace MlDsaSpec
 
 open MLDSA MLDSA.Concrete
+
+/-- The shared Algorithm 40 is definitionally VCVio's coefficient function,
+which `MLDSA.Concrete.useHint` maps over all polynomial coefficients. -/
+theorem useHintNat_eq_useHintCoeff (h : Bool) (r : Coeff) (gamma2 : Nat) :
+    useHintNat h r.val gamma2 = useHintCoeff h r gamma2 := rfl
 
 /-- Re-export VCVio's `Power2Round` decomposition law: `r₁ · 2^d + r₀ = r`. -/
 theorem fips_power2Round_decomp (r : Rq) :

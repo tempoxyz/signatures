@@ -52,7 +52,7 @@ jobs:
         run: python3 -I -B proofs/gate.py --list
 
   lean-suite:
-    name: "Lean 4 / ${{ matrix.suite }}"
+    name: "Lean 4 / ${{ matrix.suite }}${{ matrix.suite == 'ml-dsa-extracted-snapshot' && ' — pre-C12 snapshot (historical, NOT a claim about shipping code)' || '' }}"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -60,7 +60,7 @@ jobs:
       matrix:
         suite:
           - ml-dsa-lean
-          - ml-dsa-extracted
+          - ml-dsa-extracted-snapshot
           - ml-dsa-avx512
           - ml-dsa-avx512-x86
           - ml-dsa-ntt-x86
@@ -85,7 +85,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
       - name: Cache Charon + patched Aeneas binaries (ML-DSA)
-        if: matrix.suite == 'ml-dsa-extracted' || matrix.suite == 'ml-dsa-avx512'
+        if: matrix.suite == 'ml-dsa-avx512'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-mldsa
@@ -103,10 +103,9 @@ jobs:
               sh ml-dsa/proofs/scripts/setup-vcvio.sh
               python3 -I -B ml-dsa/proofs/scripts/test_verify_statements_negative.py
               ;;
-            ml-dsa-extracted)
+            ml-dsa-extracted-snapshot)
               sh ml-dsa/proofs/scripts/setup-vcvio.sh
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
-              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
               ;;
             ml-dsa-avx512)
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh

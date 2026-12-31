@@ -80,6 +80,10 @@ THEOREMS = [
     "MlDsaAvx512.verifyInv_range",
     "MlDsaAvx512.avx512_fused_verify_row_concrete",
     "MlDsaAvx512.avx512_fused_verify_row_fips204",
+    "MlDsaAvx512.fipsUseHint_eq_spec",
+    "MlDsaAvx512.scalarDotMinusPoly_range",
+    "MlDsaAvx512.verify_row_accept_zero",
+    "MlDsaAvx512.verify_row_reject_zero",
 ]
 
 
@@ -93,6 +97,7 @@ def scan_forbidden() -> None:
         list((ROOT / "MlDsaAvx512").rglob("*.lean"))
         + list((ROOT / "MlDsaExtractAvx512").rglob("*.lean"))
         + [ROOT / "MlDsaAvx512.lean", ROOT / "MlDsaExtractAvx512.lean"]
+        + [ROOT.parent / "lean" / "Spec" / "RoundingCoeff.lean"]
     )
     if not files:
         raise SystemExit("FAIL: no Lean source files found")
@@ -100,7 +105,7 @@ def scan_forbidden() -> None:
         cleaned = strip_comments(p.read_text(encoding="utf-8"))
         for pat in FORBIDDEN:
             if re.search(pat, cleaned, flags=re.MULTILINE):
-                raise SystemExit(f"FAIL: forbidden token matching {pat!r} in {p.relative_to(ROOT)}")
+                raise SystemExit(f"FAIL: forbidden token matching {pat!r} in {p.relative_to(ROOT.parent)}")
     print(f"PASS forbidden token scan: clean ({len(files)} files)")
 
 

@@ -1,5 +1,6 @@
 module
 public import MlDsaAvx512.VerifyPath
+public import Spec.RoundingCoeff
 
 @[expose] public section
 
@@ -31,6 +32,24 @@ def fipsUseHint (x : Nat) (h : Bool) (gamma : Nat) : Nat :=
   else d.1
 
 def verifyGamma2 (is44 : Bool) : Nat := (QNat - 1) / (if is44 then 88 else 32)
+
+/-- The nearest-multiple formula agrees with the remainder-based Algorithm 36,
+including the special high-part wrap when the multiple is q-1. -/
+private theorem decompose_eq_spec (x : Nat) (mode : Bool) (hx : x < QNat) :
+    fipsDecompose x (verifyGamma2 mode) = MlDsaSpec.decomposeNat x (verifyGamma2 mode) := by
+  unfold QNat at hx
+  cases mode <;> simp only [show verifyGamma2 true = 95232 from rfl,
+    show verifyGamma2 false = 261888 from rfl, fipsDecompose, MlDsaSpec.decomposeNat,
+    QNat, Nat.reduceMul, Nat.reduceDiv, Nat.reduceSub] <;>
+    split_ifs <;> apply Prod.ext <;> simp only <;> omega
+
+/-- Equality with the shared Algorithm 40 on the entire canonical domain.
+Spec.Rounding identifies the RHS definitionally with VCVio's useHintCoeff. -/
+theorem fipsUseHint_eq_spec (x : Nat) (h mode : Bool) (hx : x < QNat) :
+    fipsUseHint x h (verifyGamma2 mode) = MlDsaSpec.useHintNat h x (verifyGamma2 mode) := by
+  unfold fipsUseHint
+  rw [decompose_eq_spec x mode hx]
+  rfl
 
 private theorem fipsHigh (x g : Nat) :
     (fipsDecompose x g).1 =
@@ -403,15 +422,106 @@ theorem avx512_fused_verify_row_concrete
     (fun k hk l hl => mkShortTable8_getLane _ k hk l hl)
     hfeat
 
-/-- With a signed dot-product bound, the fused row returns exactly Algorithm 40
+/-- A canonical coefficient times an unreduced forward-NTT coefficient.
+The product is signed; sign extension is essential for negative inputs. -/
+private theorem laneProductBound (x y : BitVec 32)
+    (hx : 0 ≤ x.toInt ∧ x.toInt < QInt)
+    (hy : -(9 * QInt) < y.toInt ∧ y.toInt < 9 * QInt) :
+    let p := (x.signExtend 64 * y.signExtend 64).toInt;
+    -(9 * QInt * QInt) ≤ p ∧ p ≤ 9 * QInt * QInt := by
+  dsimp only
+  obtain ⟨hx0, hx1⟩ := hx
+  obtain ⟨hy0, hy1⟩ := hy
+  have lo := Int.mul_le_mul_of_nonneg_left hy0.le hx0
+  have hi := Int.mul_le_mul_of_nonneg_left hy1.le hx0
+  rw [BitVec.toInt_mul, BitVec.toInt_signExtend_of_le (by decide),
+    BitVec.toInt_signExtend_of_le (by decide)]
+  unfold QInt at *
+  rw [Int.bmod_eq_of_le (by omega) (by omega)]
+  constructor <;> omega
+
+private theorem dotAccBound (n : Nat) (a b : Nat → BitVec 512) (l : Nat)
+    (hn : n ≤ 7)
+    (ha : ∀ j < n, 0 ≤ (getLane (a j) 32 l).toInt ∧ (getLane (a j) 32 l).toInt < QInt)
+    (hb : ∀ j < n, -(9 * QInt) < (getLane (b j) 32 l).toInt ∧
+      (getLane (b j) 32 l).toInt < 9 * QInt) :
+    let v := (dotAccLane64 n a b l).toInt;
+    -((n : Int) * (9 * QInt * QInt)) ≤ v ∧ v ≤ n * (9 * QInt * QInt) := by
+  induction n with
+  | zero => simp [dotAccLane64]
+  | succ n ih =>
+    have prev := ih (by omega) (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))
+    have prod := laneProductBound _ _ (ha n (by omega)) (hb n (by omega))
+    dsimp only [dotAccLane64] at *
+    unfold QInt at *
+    rw [BitVec.toInt_add, Int.bmod_eq_of_le (by omega) (by omega)]
+    constructor <;> omega
+
+private theorem highWordSigned (v : BitVec 64) :
+    ((v >>> 32).truncate 32).toInt = v.toInt / 4294967296 := by
+  have hv := v.isLt
+  rw [BitVec.toInt_eq_toNat_cond, BitVec.toInt_eq_toNat_cond]
+  simp only [BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+    Nat.shiftRight_eq_div_pow]
+  split <;> split <;> omega
+
+/-- Seven products and one subtraction leave room for the signed Montgomery
+correction even at either extreme of the low 32-bit word. -/
+private theorem montgomeryRowBound (v : BitVec 64)
+    (hv : -(72 * QInt * QInt) ≤ v.toInt ∧ v.toInt ≤ 72 * QInt * QInt) :
+    -QInt < (montgomeryReduceLane v).toInt ∧ (montgomeryReduceLane v).toInt < QInt := by
+  let m := v.truncate 32 * QINV32
+  have hlo := m.le_toInt
+  have hhi := m.toInt_lt
+  have hcorr : (m.signExtend 64 * Q32.signExtend 64).toInt = m.toInt * QInt := by
+    rw [BitVec.toInt_mul, BitVec.toInt_signExtend_of_le (by decide),
+      show (Q32.signExtend 64).toInt = QInt by rfl]
+    unfold QInt
+    exact Int.bmod_eq_of_le (by omega) (by omega)
+  unfold montgomeryReduceLane
+  dsimp only
+  rw [highWordSigned, BitVec.toInt_sub, hcorr]
+  unfold QInt at *
+  rw [Int.bmod_eq_of_le (by omega) (by omega)]
+  constructor <;> omega
+
+/-- Bounds at the row ABI, before multiplication, accumulation or reduction. -/
+def verifyRowBounds (a b : Slice RegRow) (c d : RegRow) : Prop :=
+  (Slice.len a).val ≤ 7 ∧
+  (∀ j < (Slice.len a).val, ∀ i < 256,
+    let x := (getLane (sliceBitsCol a j (i / 16)) 32 (i % 16)).toInt
+    let y := (getLane (sliceBitsCol b j (i / 16)) 32 (i % 16)).toInt
+    (0 ≤ x ∧ x < QInt) ∧ (-(9 * QInt) < y ∧ y < 9 * QInt)) ∧
+  (∀ i < 256, (-(9 * QInt) < (polyOfRegs c i).toInt ∧ (polyOfRegs c i).toInt < 9 * QInt) ∧
+    (0 ≤ (polyOfRegs d i).toInt ∧ (polyOfRegs d i).toInt < QInt))
+
+theorem scalarDotMinusPoly_range (a b : Slice RegRow) (c d : RegRow)
+    (bounds : verifyRowBounds a b c d) (i : Nat) (hi : i < 256) :
+    -QInt < (scalarDotMinusPoly a b c d i).toInt ∧
+      (scalarDotMinusPoly a b c d i).toInt < QInt := by
+  obtain ⟨hn, hab, hcd⟩ := bounds
+  have acc := dotAccBound (Slice.len a).val (sliceBitsCol a · (i / 16))
+    (sliceBitsCol b · (i / 16)) (i % 16) hn
+    (fun j hj => (hab j hj i hi).1) (fun j hj => (hab j hj i hi).2)
+  have prod := laneProductBound _ _ (hcd i hi).2 (hcd i hi).1
+  simp only [polyOfRegs, dite_eq_left hi] at prod
+  rw [scalarDotMinusPoly, dite_eq_left hi]
+  apply montgomeryRowBound
+  unfold scalarDotMinusAcc64
+  rw [BitVec.mul_comm (getLane _ 32 _ |>.signExtend 64), BitVec.toInt_sub]
+  unfold QInt at *
+  rw [Int.bmod_eq_of_le (by omega) (by omega)]
+  constructor <;> omega
+
+/-- From canonical matrix and public key coefficients and unreduced transform
+bounds, the fused row returns exactly Algorithm 40
 on the mathematical inverse transform, with no canonicality assumption on its output. -/
 theorem avx512_fused_verify_row_fips204
     (a b : Slice (Aeneas.Std.Array __m512i 16#usize))
     (c d : Aeneas.Std.Array __m512i 16#usize)
     (masks : Aeneas.Std.Array U16 16#usize) (mode : Bool)
     (hab : (Slice.len a : Nat) ≤ Slice.len b)
-    (hdot : ∀ i < 256, -QInt < (scalarDotMinusPoly a b c d i).toInt ∧
-      (scalarDotMinusPoly a b c d i).toInt < QInt)
+    (bounds : verifyRowBounds a b c d)
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa.ntt.kernel.avx512.fused_verify_row (Slice.len a) (unpackRows a) (unpackRows b) (unpackRow c) (unpackRow d) masks mode mlDsaZLong mlDsaZbLong
       mlDsaInvZ4 mlDsaInvZ4q mlDsaInvZ5 mlDsaInvZ5q mlDsaInvZ6 mlDsaInvZ6q mlDsaInvZ7 mlDsaInvZ7q
@@ -422,7 +532,117 @@ theorem avx512_fused_verify_row_fips204
           (verifyGamma2 mode) ⦄ := by
   apply WP.spec_mono (avx512_fused_verify_row_concrete a b c d masks mode hab hfeat)
   intro out hout i hi
-  obtain ⟨_, _, hlt, he⟩ := verifyInv_range _ hdot i hi
-  rw [hout i hi, scalarUseHintPoly, dif_pos hi, scalarUseHintLane_eq_fips204 _ _ _ hlt, he]
+  obtain ⟨_, _, hlt, he⟩ := verifyInv_range _ (scalarDotMinusPoly_range a b c d bounds) i hi
+  rw [hout i hi, scalarUseHintPoly, dite_eq_left hi, scalarUseHintLane_eq_fips204 _ _ _ hlt, he]
+
+/-! ## Concrete row and hint witnesses
+
+Neither kernel verifies a signature: acceptance here means that coefficient
+zero matches the expected high bit 0. The model's target-feature predicate
+is opaque, so we also check the data and scalar result unconditionally. -/
+
+def witnessRow : RegRow :=
+  Aeneas.Std.Array.from (List.replicate 16 ⟨0#512⟩) (by rw [List.length_replicate]; rfl)
+
+def witnessRows : Slice RegRow :=
+  Slice.from (List.replicate 4 witnessRow) (by rw [List.length_replicate]; scalar_tac)
+
+def witnessMasks (m : U16) : Aeneas.Std.Array U16 16#usize :=
+  Aeneas.Std.Array.from (List.replicate 16 m) (by rw [List.length_replicate]; rfl)
+
+private theorem zeroLane (i : Nat) : getLane 0#512 32 i = 0#32 := by
+  ext j hj
+  simp [getLane, BitVec.getLsbD_extractLsb', hj]
+
+private theorem zeroCol (j k : Nat) : sliceBitsCol witnessRows j k = 0#512 := by
+  unfold sliceBitsCol
+  split
+  · split
+    · simp only [witnessRows, Slice.from_val, List.getElem_replicate, witnessRow,
+        Aeneas.Std.Array.from_val]
+    · rfl
+  · rfl
+
+private theorem witnessBounds : verifyRowBounds witnessRows witnessRows witnessRow witnessRow := by
+  refine ⟨show 4 ≤ 7 by decide, ?_, ?_⟩
+  · intro j hj i hi
+    simp only [zeroCol, zeroLane]
+    decide
+  · intro i hi
+    simp only [polyOfRegs, dite_eq_left hi, witnessRow, Aeneas.Std.Array.from_val,
+      List.getElem_replicate, zeroLane]
+    decide
+
+private theorem witnessDot :
+    (fun j => (scalarDotMinusPoly witnessRows witnessRows witnessRow witnessRow j).toInt) =
+      fun _ => (0 : Int) := by
+  have hlen : (Slice.len witnessRows).val = 4 := rfl
+  funext j
+  by_cases hj : j < 256
+  · simp only [scalarDotMinusPoly, dite_eq_left hj, hlen, scalarDotMinusAcc64,
+      dotAccLane64, zeroCol, witnessRow, Aeneas.Std.Array.from_val, List.getElem_replicate, zeroLane]
+    rfl
+  · simp [scalarDotMinusPoly, hj]
+
+private theorem witnessInv :
+    mathInvNtt256 (fun _ => 0) 0 = 0 := by
+  have hz (n : Nat) (z : Nat → Int) : mathInvLayer n z (fun _ => 0) = fun _ => 0 := by
+    funext i
+    simp [mathInvLayer]
+  simp only [mathInvNtt256, hz, Int.zero_mul, Int.zero_emod]
+
+/-- ML-DSA-44, L=4. Check the expected value independently of hardware and
+specialize both extracted contracts on the enabled target. -/
+def verifyWitness (m : U16) (expected : Nat) : Prop :=
+  verifyRowBounds witnessRows witnessRows witnessRow witnessRow ∧
+  MlDsaSpec.useHintNat (m.bv.getLsbD 0) 0 95232 = expected ∧
+  (scalarUseHintLane 0#32 (m.bv.getLsbD 0) true).toNat = expected ∧
+  mathInvNtt256 (fun j => (scalarDotMinusPoly witnessRows witnessRows witnessRow witnessRow j).toInt) 0 = 0 ∧
+  (target_feature_enabled "avx512f" = true →
+    (ml_dsa.ntt.kernel.avx512.use_hint_16 ⟨0#512⟩ m true ⦃ out =>
+      (getLane out.bits 32 0).toNat = expected ⦄) ∧
+    (ml_dsa.ntt.kernel.avx512.fused_verify_row (Slice.len witnessRows)
+      (unpackRows witnessRows) (unpackRows witnessRows) (unpackRow witnessRow)
+      (unpackRow witnessRow) (witnessMasks m) true mlDsaZLong mlDsaZbLong
+      mlDsaInvZ4 mlDsaInvZ4q mlDsaInvZ5 mlDsaInvZ5q mlDsaInvZ6 mlDsaInvZ6q mlDsaInvZ7 mlDsaInvZ7q
+      mlDsaLastI32 mlDsaLastBarI32 mlDsaScaleI32 mlDsaScaleBarI32 ⦃ out =>
+        (polyOfRegs out 0).toNat = expected ⦄))
+
+private theorem verifyWitness_of_hint (m : U16) (expected : Nat)
+    (h : fipsUseHint 0 (m.bv.getLsbD 0) (verifyGamma2 true) = expected) :
+    verifyWitness m expected := by
+  refine ⟨witnessBounds, ?_, ?_, ?_, fun hfeat => ⟨?_, ?_⟩⟩
+  · exact (fipsUseHint_eq_spec 0 _ true (by decide)).symm.trans h
+  · exact (scalarUseHintLane_eq_fips204 0#32 (m.bv.getLsbD 0) true (by decide)).trans h
+  · rw [witnessDot, witnessInv]
+  · have hx : ∀ i < 16, (getLane 0#512 32 i).toNat < QNat := by
+      intro i hi
+      rw [zeroLane]
+      decide
+    apply WP.spec_mono (avx512_use_hint_16_fips204 ⟨0#512⟩ m true hx hfeat)
+    intro out hout
+    have ho := hout 0 (by decide)
+    change (getLane out.bits 32 0).toNat =
+      fipsUseHint (getLane 0#512 32 0).toNat (m.bv.getLsbD 0) (verifyGamma2 true) at ho
+    rw [zeroLane] at ho
+    exact ho.trans h
+  · apply WP.spec_mono (avx512_fused_verify_row_fips204 witnessRows witnessRows
+      witnessRow witnessRow (witnessMasks m) true (Nat.le_refl _) witnessBounds hfeat)
+    intro out hout
+    have ho := hout 0 (by decide)
+    rw [witnessDot, witnessInv] at ho
+    have hm : (witnessMasks m).val[0]'(by rw [Aeneas.Std.Array.property]; scalar_tac) = m := by
+      simp only [witnessMasks, Aeneas.Std.Array.from_val, List.getElem_replicate]
+    simp only [Nat.zero_div, Nat.zero_mod, hm] at ho
+    exact ho.trans h
+
+/-- No hint: the recovered high part matches 0. -/
+theorem verify_row_accept_zero : verifyWitness 0#u16 0 :=
+  verifyWitness_of_hint _ _ (by decide)
+
+/-- Setting bit 0 at zero low part wraps down to 43, rejecting the same
+expected high part 0. This is a coefficient comparison, not VerifyInternal. -/
+theorem verify_row_reject_zero : verifyWitness 1#u16 43 ∧ (43 : Nat) ≠ 0 :=
+  ⟨verifyWitness_of_hint _ _ (by decide), by decide⟩
 
 end MlDsaAvx512

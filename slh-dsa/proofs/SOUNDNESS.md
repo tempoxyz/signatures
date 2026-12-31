@@ -16,7 +16,7 @@ This ledger classifies every SLH-DSA verification claim in `slh-dsa/proofs/` and
 
 | Component / Claim | Status | Location | Scope & Limitations |
 |---|---|---|---|
-| Extracted Rust MIR refinement (`tempoxyz/signatures` `slh-dsa` SHAKE128s/SHA2-128s verify, decode, chains, FORS/WOTS+, XMSS/HT, `ct_eq`, serialization) | **proved** (snapshot) | `slh-dsa/proofs/lean-extracted/` (62 audited theorems) | Proved over a pre-`b2/first-block-iter` portable (`keccak_backend = "soft"`) Charon + Aeneas snapshot of `slh-dsa/src/` (containing earlier `run_first_block`/`find_next_chain` helpers). Live re-extraction against current `pq/main` succeeds in Charon but is blocked in Aeneas by 5 issues: `get_par_f1600_first_block` fn-ptr, `shake::{load,store}` chunk-`zip` internal error, `Many::run` & `Chains::run` loop fixed points, and `HInput::children` non-endable abstraction. Trusts Charon/Aeneas translation and transparent external models in `TRUSTED.md`. |
+| Extracted Rust MIR refinement (SLH-DSA SHAKE-128s verification, decode, chains, FORS/WOTS+, XMSS/HT, key equality and serialization) | **proved** (committed translation) | `slh-dsa/proofs/lean-extracted/` | The committed Lean files use portable Keccak and the scalar `HashSuite.f_chains` loop. Current extraction selects `cfg(aeneas)` branches, not the production parallel implementation. A pre-0035 control reproduced both committed files after normalization; see the [audit](../../proofs/TCB.md) for the exact control and limits. Trusts Charon/Aeneas and the [external models](lean-extracted/TRUSTED.md). |
 | Stack optimization & safety proofs (B1/B2 `ParLanesSize1600` & `first_block_iter`, D1–D4 group-by-PK batch verify / 7-key sibling / `HypertreeCache` bottom-up construction, wire-byte identity & corruption safety / `rayon` schedule invariance, multi-backend CPUID dispatch + mismatch witness, expressive `CtInstr` static taint checker + `ct_eq` + non-vacuity witnesses) | **modeled** | `slh-dsa/proofs/lean-extracted/SlhDsaExtracted/StackEquiv.lean` (26 audited theorems) | Proved in Lean over explicit hand-written functional and trace models (with no assumed `hbatch`/`hcache` hypotheses and explicit non-vacuity witnesses), not yet connected to live extracted `pq/main` MIR. |
 | Live `slh-dsa` x86-64 ELF + binary CT trace (`SigningKey::<Shake128s>::ct_eq`) | **proved** | `slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/` (8 headline theorems) | 278 B, 82 insns ELF compiled from `tempoxyz/signatures/slh-dsa`, verified via Janus x86-64 semantics + reproducible double-build + 3,029 differential tests + 4 negative controls. |
 | AWS-LC vs Rust x86-64 ELF ADRS fixture kernel equivalence & live cross-ELF `sign`/`verify` | **proved** (ADRS fixture kernels) / **tested** (live `sign`/`verify`) | `slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/` | 2 Janus ELF-to-ELF equivalence theorems (`adrs_wots`, `adrs_fors`, axioms `{propext, Quot.sound}`) compare standalone C/Rust fixture kernels (`fixture_c/`, `fixture_rs/`), **not** live `slh-dsa/src/address.rs`; full `sign`/`verify` in `sign_verify_equiv/` differentially tests live compiled `slh-dsa` against AWS-LC `libcrypto.a`. |
@@ -28,8 +28,15 @@ This ledger classifies every SLH-DSA verification claim in `slh-dsa/proofs/` and
 
 ## Trusted Computing Base (TCB)
 
+See the [itemized TCB audit](../../proofs/TCB.md) for the SLH `ctutils` and `sponge_cursor` boundaries,
+each hand-written declaration, the common VCVio fork, and the distinct Janus pins.
+Only `ml-dsa-extracted-snapshot` is the **pre-C12 snapshot (historical, NOT a claim about shipping code)** suite.
+`slh-dsa-extracted` retains its live `scripts/extract.sh --check`; it uses the SLH
+patch series through `0032`, not ML patch `0035`. A build with `--cfg aeneas`
+and soft Keccak does not verify production parallel implementations.
+
 1. Lean 4 kernel (`v4.36.0` for `lean-extracted/`, `lean/`, `security/`, `quantum/`; `v4.34.1` for `lean-bin-x86/`).
-2. Charon + Aeneas Rust-to-Lean extractor (with local patches in `aeneas-patches/`) and transparent external models in `lean-extracted/TRUSTED.md`.
+2. Charon + Aeneas Rust-to-Lean extractor (with local patches in `aeneas-patches/`) and transparent external models in [TRUSTED.md](lean-extracted/TRUSTED.md).
 3. Janus x86-64 ISA semantics (for `lean-bin-x86/`).
 4. `rustc` / LLVM codegen outside the Janus-verified ELF fixtures.
 5. Hardware microarchitecture (speculation, cache-line/prefetch side channels not modeled).

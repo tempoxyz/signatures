@@ -1,5 +1,10 @@
 # Extraction & Refinement Verification Report (Charon + Aeneas)
 
+> **Historical report.** `ml-dsa-extracted-snapshot` — pre-C12 snapshot (historical, NOT a claim about shipping code).
+> The zero-drift results below describe the original run, not current HEAD. The
+> snapshot suite builds and audits the committed Lean files and checks all 95
+> statements and cone hashes. Live regeneration is a separate comparison.
+
 ## Commands & Pinned Tooling
 - **Scripts:** `ml-dsa/proofs/scripts/extract.sh`, `slh-dsa/proofs/scripts/extract.sh` (both support `--check` drift verification, enforced by `lean-extracted/check.sh` when Charon/Aeneas are present or `REQUIRE_EXTRACT_CHECK=1`).
 - **Aeneas:** `2e3d4488280bb8a95411db81019a7854a784861f` + `aeneas-patches/0001..0032`
