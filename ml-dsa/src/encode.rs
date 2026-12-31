@@ -37,10 +37,11 @@ pub(crate) type RangeEncodedVectorSize<A, B, K> =
 pub(crate) type RangeEncodedVector<A, B, K> = Array<u8, RangeEncodedVectorSize<A, B, K>>;
 
 /// `BitPack` represents range-encoding logic
-pub(crate) trait BitPack<A, B> {
+pub(crate) trait BitPack<A, B>: Sized {
     type PackedSize: ArraySize;
     fn pack(&self) -> Array<u8, Self::PackedSize>;
     fn unpack(enc: &Array<u8, Self::PackedSize>) -> Self;
+    fn try_unpack(enc: &Array<u8, Self::PackedSize>) -> Option<Self>;
 }
 
 impl<A, B> BitPack<A, B> for Polynomial
@@ -119,6 +120,22 @@ where
         sub_from(b.0, &mut decoded);
         decoded
     }
+
+    fn try_unpack(enc: &RangeEncodedPolynomial<A, B>) -> Option<Self> {
+        let a = Elem::new(RangeMin::<A, B>::U32);
+        let b = Elem::new(RangeMax::<A, B>::U32);
+        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+        let bound = (a + b).0;
+        let out_of_range = decoded
+            .0
+            .iter()
+            .fold(0, |acc, z| acc | bound.wrapping_sub(z.0));
+        if out_of_range >> 31 != 0 {
+            return None;
+        }
+        sub_from(b.0, &mut decoded);
+        Some(decoded)
+    }
 }
 
 impl<K, A, B> BitPack<A, B> for Vector<K>
@@ -142,6 +159,15 @@ where
                 .map(|x| <Polynomial as BitPack<A, B>>::unpack(x))
                 .collect(),
         )
+    }
+
+    fn try_unpack(enc: &RangeEncodedVector<A, B, K>) -> Option<Self> {
+        let unfold = RangeEncodingBits::<A, B>::unflatten(enc);
+        let mut polys = Array::<Polynomial, K>::default();
+        for (dst, src) in polys.iter_mut().zip(unfold) {
+            *dst = <Polynomial as BitPack<A, B>>::try_unpack(src)?;
+        }
+        Some(Self(polys))
     }
 }
 

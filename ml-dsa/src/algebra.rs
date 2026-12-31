@@ -254,6 +254,45 @@ pub(crate) fn norm_reaches<K: ArraySize>(v: &Vector<K>, bound: u32) -> bool {
     reached >> 31 == 1
 }
 
+#[inline(always)]
+fn norm_reaches_public_array_inline(x: &[Elem; 256], bound: u32) -> bool {
+    let upper = BaseField::Q - bound + 1;
+    let bound_m1 = bound - 1;
+    let mut reached = 0u32;
+    for x in x.iter() {
+        reached |= bound_m1.wrapping_sub(x.0) & x.0.wrapping_sub(upper);
+    }
+    reached >> 31 != 0
+}
+
+#[inline(never)]
+fn norm_reaches_public_array(x: &[Elem; 256], bound: u32) -> bool {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2(x: &[Elem; 256], bound: u32) -> bool {
+            norm_reaches_public_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        return unsafe { avx2(x, bound) };
+    }
+    norm_reaches_public_array_inline(x, bound)
+}
+
+/// Vectorizable infinity-norm check for public values (such as `Signature::decode`).
+///
+/// Leaves the constant-time signer path (`norm_reaches`) untouched.
+#[inline]
+pub(crate) fn norm_reaches_public<K: ArraySize>(v: &Vector<K>, bound: u32) -> bool {
+    for p in v.0.iter() {
+        if norm_reaches_public_array(p.0.as_ref(), bound) {
+            return true;
+        }
+    }
+    false
+}
+
 /// Computes Algorithm 35 `Power2Round` per coefficient, as `(r1, r0)` with `r0` canonical.
 #[inline(never)]
 fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
