@@ -37,9 +37,9 @@ impl<'a, N: ArraySize> HInput<'a, N> {
 }
 
 /// A trait specifying the hash functions described in FIPS-205 section 10
-pub(crate) trait HashSuite: Sized + Clone + Debug {
-    type N: ArraySize + Debug + Clone + PartialEq + Eq;
-    type M: ArraySize + Debug + Clone + PartialEq + Eq;
+pub(crate) trait HashSuite: Sized + Clone + Debug + Send + Sync {
+    type N: ArraySize + Debug + Clone + PartialEq + Eq + Send + Sync;
+    type M: ArraySize + Debug + Clone + PartialEq + Eq + Send + Sync;
 
     /// Instantiates the hash suite.
     fn new_from_pk_seed(pk_seed: &PkSeed<Self::N>) -> Self;

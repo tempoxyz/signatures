@@ -337,8 +337,8 @@ fn absorb_parts<T: AsRef<[u8]>>(hasher: &mut Shake256, parts: &[T]) {
 
 impl<N: ArraySize, M: ArraySize> HashSuite for Shake<N, M>
 where
-    N: Debug + Clone + PartialEq + Eq,
-    M: Debug + Clone + PartialEq + Eq,
+    N: Debug + Clone + PartialEq + Eq + Send + Sync,
+    M: Debug + Clone + PartialEq + Eq + Send + Sync,
 {
     type N = N;
     type M = M;
