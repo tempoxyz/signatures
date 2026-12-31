@@ -4,18 +4,17 @@ import MlDsaGateB.RefinesFips
 /-!
 # Gate B ↔ `Spec.Fips204` / `Spec.Rounding` / `Spec.Ntt` link
 
-Every Gate B theorem is stated directly over the shared executable specification
+Gate B uses the shared executable specification
 (`proofs/Spec`): `sign_correct` over `Spec.Fips204.keyGenInternal`, `signInternal`,
-`verifyInternal`; the refinement theorems compare the Rust model against the same functions.
+`verifyInternal`; the coefficient theorems compare Aeneas output against the shared arithmetic.
 This module pins the few auxiliary Gate B definitions to their `Spec` counterparts so no
 private re-definition can drift:
 
 * the centered representative and canonical residue used by the rounding lemmas are
   `Spec.Fips204.centeredModQ` and `Spec.Fips204.intToModQ`;
 * `Spec.Rounding.q = Spec.Ntt.q` and `2^d = twoPowD`;
-* the Rust lane kernels (`rPower2Round`, `rDecompose`, `rNormReaches`, `rHint`) compute
-  `Spec.Rounding.power2Round`, `Spec.Rounding.decompose`, the `Spec.Fips204.normLt` predicate and
-  `Spec.Rounding.makeHint` on the ranges the signer reaches;
+* the scalar reference routines agree with the rounding operations used by key generation
+  and signing; the sampler compares directly to Algorithm 15;
 * `Spec.Ntt` is a ring isomorphism onto the NTT domain with `NTT⁻¹(NTT a ∘ NTT b)` the
   negacyclic product;
 * the `Spec.Fips204` encoders produce exactly `pkBytes` / `skBytes` / `sigBytes` bytes and are
@@ -76,30 +75,25 @@ theorem rounding_laws_are_spec (g : Nat) (hg : RoundingLemmas.ValidGamma2 g) :
   ⟨Spec.Rounding.power2Round_reconstruct,
    fun z r hz hr hzg => RoundingLemmas.useHint_makeHint g hg z r hz hr hzg⟩
 
-/-- The Rust lane kernels compute the `Spec` functions on canonical residues. -/
-theorem rust_kernels_are_spec (g : Nat) (hg : RoundingLemmas.ValidGamma2 g) (x : Nat) (hx : x < q) :
-    rPower2Round x = ((Spec.Rounding.power2Round x).1, intToModQ (Spec.Rounding.power2Round x).2) ∧
-    rDecompose g x = (Spec.Rounding.highBits x g, intToModQ (Spec.Rounding.lowBits x g)) ∧
-    (∀ b : Nat, 1 ≤ b → b ≤ (q - 1) / 2 →
-      rNormReaches b x = !decide ((Spec.Fips204.centeredModQ x).natAbs < b)) ∧
-    (∀ a b : Nat, a < q → b < q → rAdd a b = (a + b) % q ∧ rSub a b = (a + q - b) % q) :=
-  ⟨rPower2Round_eq x hx, rDecompose_eq g hg x hx, fun b h1 h2 => rNormReaches_eq b x hx h1 h2,
-   fun a b ha hb => ⟨rAdd_eq a b ha hb, rSub_eq a b ha hb⟩⟩
-
-/-- The Rust low-bits hint (`Hint::from_low_bits`) is `Spec.Rounding.makeHint(-ct₀, r + ct₀)`
-    whenever the signer's two preceding checks hold (`‖LowBits(r)‖∞ < γ₂ - β`, `‖ct₀‖∞ < γ₂`). -/
-theorem rust_hint_is_spec_makeHint (g : Nat) (hg : RoundingLemmas.ValidGamma2 g) (beta : Nat)
-    (hb : beta < g) (r ct : Nat) (hr : r < q) (hct : ct < q)
-    (hl : (Spec.Rounding.lowBits r g).natAbs < g - beta) (hcg : (Spec.Fips204.centeredModQ ct).natAbs < g) :
-    rHint g (intToModQ (Spec.Rounding.lowBits r g + Spec.Fips204.centeredModQ ct)) (Spec.Rounding.highBits r g) =
-      Spec.Rounding.makeHint (negModQ ct) ((r + ct) % q) g := by
-  have hhb := RoundingLemmas.highBits_lt g hg r hr
-  have h44 : (Spec.Rounding.q - 1) / (2 * g) ≤ 44 := by rcases hg with h | h <;> rw [h] <;> decide
-  rw [rHint_eq g hg _ _ (intToModQ_lt _) (by omega), ← centered_toModQ_are_spec.2,
-    ← centered_toModQ_are_spec.1, RoundingLemmas.rust_hint_eq g hg beta hb r ct hr hct hl hcg]
-  unfold negModQ
-  rw [Nat.mod_eq_of_lt hct]
-  rfl
+/-- The scalar infinity norm implements exactly the coefficient comparison used by
+    `Spec.Fips204.normLt`, including its strict boundary. -/
+theorem coefficient_norm_check (x : Aeneas.Std.U32) (hx : x.val < q) (bound : Nat) :
+    ((fun (v : Aeneas.Std.U32) => decide (v.val < bound)) <$> ml_dsa_extract_gate_b.ml_dsa_elem_infinity_norm x) =
+      Aeneas.Std.Result.ok (Spec.Fips204.normLt #[#[x.val]] bound) := by
+  rw [infinity_norm x hx]
+  have hb : (centeredModQ x.val).natAbs < 4294967296 := by
+    unfold Spec.Fips204.centeredModQ
+    simp only [q_eq]
+    split_ifs <;> omega
+  have he : (word (centeredModQ x.val).natAbs).val = (centeredModQ x.val).natAbs :=
+    Nat.mod_eq_of_lt hb
+  have h : Spec.Fips204.normLt #[#[x.val]] bound =
+      decide ((centeredModQ x.val).natAbs < bound) := by
+    simp [Spec.Fips204.normLt]
+  rw [h]
+  change Aeneas.Std.bind (Aeneas.Std.Result.ok (word (centeredModQ x.val).natAbs))
+    (fun v => Aeneas.Std.Result.ok (decide (v.val < bound))) = _
+  rw [Aeneas.Std.bind_ok, he]
 
 /-- `Spec.Fips204` encoders produce the FIPS 204 Table 2 sizes. -/
 theorem encodings_have_spec_sizes (p : Params) (_hp : Shipped p) :

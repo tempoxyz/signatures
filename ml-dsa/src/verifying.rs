@@ -47,7 +47,7 @@ struct PrecomputedValues<P: ParameterSet> {
 }
 
 impl<P: MlDsaParams> PrecomputedValues<P> {
-    fn new(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
+    fn precompute(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
         let mut t1_2d_hat = NttVector::default();
         for (t1, t1_2d_hat) in t1.0.iter().zip(t1_2d_hat.0.iter_mut()) {
             let mut t1_2d = t1.clone();
@@ -65,7 +65,7 @@ impl<P: MlDsaParams> PrecomputedValues<P> {
 
 impl<P: MlDsaParams> VerifyingKey<P> {
     pub(crate) fn new(rho: B32, t1: Vector<P::K>, A_hat: NttMatrix<P::K, P::L>, tr: B64) -> Self {
-        let precomputed_values = PrecomputedValues::new(&t1, tr, A_hat);
+        let precomputed_values = PrecomputedValues::precompute(&t1, tr, A_hat);
 
         Self {
             rho,

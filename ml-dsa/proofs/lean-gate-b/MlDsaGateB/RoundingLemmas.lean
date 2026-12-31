@@ -6,7 +6,7 @@ import Spec.Rounding
 Coefficient-level facts about `Decompose`, `MakeHint` and `UseHint` over the executable
 specification `Spec.Rounding`, for the two approved values of `gamma2`.
 
-`rust_lowbits_check`, `rust_lowbits_eq` and `rust_hint_eq` relate the signer's checks on
+`lowBits_check`, `lowBits_eq` and `lowBitsCarry_eq_makeHint` relate the signer's checks on
 `w0 - cs2` and `w0 - cs2 + ct0` to the FIPS 204 formulation on `w - cs2` and `w - cs2 + ct0`.
 -/
 
@@ -20,9 +20,9 @@ def centered (x : Nat) : Int :=
 
 def ValidGamma2 (g : Nat) : Prop := g = 95232 ∨ g = 261888
 
-/-- Shipped Rust signer's low-bits hint rule (hint.rs hint_from_low_bits): x is the field
-element w0 - cs2 + ct0 mod q, w1 the high bits. -/
-def rustHintCoeff (g x w1 : Nat) : Bool :=
+/-- Mathematical carry condition on a low part modulo q, with high part w1.
+This is an arithmetic characterization of MakeHint, not a claim about a Rust routine. -/
+def lowBitsCarry (g x w1 : Nat) : Bool :=
   decide (g < x ∧ x < q - g) || (decide (x = q - g) && w1 != 0)
 
 /-- canonical residue of an integer -/
@@ -254,7 +254,7 @@ theorem highBits_add_small (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : bet
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega
 
 /-- When `w0 - s` passes the bound, it is the low part of `w - s` and the high part is kept. -/
-theorem rust_lowbits_eq (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
+theorem lowBits_eq (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
     (w s : Nat) (hw : w < q) (hs : s < q) (_hsb : (centered s).natAbs ≤ beta)
     (hl : (lowBits w g - centered s).natAbs < g - beta) :
     lowBits ((w + q - s) % q) g = lowBits w g - centered s ∧
@@ -278,7 +278,7 @@ theorem rust_lowbits_eq (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta <
     rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2 <;> omega
 
 /-- The signer's bound check on `w0 - s` agrees with the check on `LowBits(w - s)`. -/
-theorem rust_lowbits_check (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
+theorem lowBits_check (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
     (w s : Nat) (hw : w < q) (hs : s < q) (hsb : (centered s).natAbs ≤ beta) :
     ((lowBits w g - centered s).natAbs < g - beta) ↔
       ((lowBits ((w + q - s) % q) g).natAbs < g - beta) := by
@@ -306,10 +306,10 @@ theorem add_neg_mod (r ct : Nat) (hr : r < q) (hct : ct < q) :
   omega
 
 /-- The signer's hint rule on `w0 - cs2 + ct0` equals `MakeHint(-ct0, w - cs2 + ct0)`. -/
-theorem rust_hint_eq (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
+theorem lowBitsCarry_eq_makeHint (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
     (r ct : Nat) (hr : r < q) (hct : ct < q) (hl : (lowBits r g).natAbs < g - beta)
     (hcg : (centered ct).natAbs < g) :
-    rustHintCoeff g (toModQ (lowBits r g + centered ct)) (highBits r g) =
+    lowBitsCarry g (toModQ (lowBits r g + centered ct)) (highBits r g) =
       makeHint ((q - ct) % q) ((r + ct) % q) g := by
   have hc := centered_cases ct hct
   have h1 := isDecomp g hg r hr
@@ -321,7 +321,7 @@ theorem rust_hint_eq (g : Nat) (hg : ValidGamma2 g) (beta : Nat) (hb : beta < g)
         lowBits r g + centered ct < 0 := by
     simp only [q_eq]
     rcases hg with rfl | rfl <;> omega
-  unfold makeHint rustHintCoeff
+  unfold makeHint lowBitsCarry
   rw [add_neg_mod r ct hr hct]
   have hlt := toModQ_lt (lowBits r g + centered ct)
   have hm := add_mod_cases r ct hr hct

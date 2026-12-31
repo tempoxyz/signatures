@@ -279,7 +279,14 @@
       "scan_paths": [
         "ml-dsa/proofs/lean-gate-a"
       ],
-      "needs": []
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/extract.sh",
+        "--check"
+      ]
     },
     {
       "id": "slh-dsa-gate-a",
@@ -292,7 +299,14 @@
       "scan_paths": [
         "slh-dsa/proofs/lean-gate-a"
       ],
-      "needs": []
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/extract-gate-a/extract.sh",
+        "--check"
+      ]
     },
     {
       "id": "ml-dsa-gate-b",
@@ -305,7 +319,14 @@
       "scan_paths": [
         "ml-dsa/proofs/lean-gate-b"
       ],
-      "needs": []
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-b/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ]
     },
     {
       "id": "slh-dsa-gate-b",
@@ -318,7 +339,14 @@
       "scan_paths": [
         "slh-dsa/proofs/lean-gate-b"
       ],
-      "needs": []
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/extract-gate-b/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ]
     }
   ]
 }

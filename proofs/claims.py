@@ -116,10 +116,10 @@ CLAIMS = {
          "Spec.Fips205.allParams", "Kernel-checked FIPS 205 Table 2 size and algebraic invariants across all 12 parameter sets; standalone specification check, not linked to Rust or ELF."),
     ],
     "ml-dsa-gate-a": [
-        ("MlDsaGateA.DecodeStrict.decode_sig_strict", "Model: Signature::decode canonical injectivity (ML-DSA-44/65/87)",
-         "MlDsaGateA.DecodeStrict.decodeSig", "Modeled byte decoder over valid ParamSet; proves canonical injectivity only: two byte strings that decode to the same Signature are equal. Round-trip bijectivity is pinned for the z component (tryEncodeZ_decodeZ, decodeZ_tryEncodeZ) and the public key (C32), not for the full signature. Not yet composed with extracted Rust or binary ELF."),
-        ("MlDsaGateA.DecodeStrict.decode_pk_strict", "Model: VerifyingKey::decode strict bijectivity (ML-DSA-44/65/87)",
-         "MlDsaGateA.DecodeStrict.decodePk", "Modeled byte decoder; proves exact-length acceptance, round-trip bijectivity and canonical injectivity. decodePk_accepts_eq_spec_fips204 proves only that Gate A decodePk and Spec.Fips204.decodePk accept the same byte strings and return the same rho; t1 agreement is not proved. decodeHint_eq_spec_hintBitUnpack proves the Gate A hint decoder has the same acceptance and decoded hint as Spec.Fips204.hintBitUnpack (k > 0). Gate A decodeSig also rejects ‖z‖∞ ≥ γ1 − β at decode time, while Spec.Fips204 performs that check in verify (checkZBound), so the two signature decoders intentionally differ in acceptance. Not yet composed with extracted Rust or binary ELF."),
+        ("MlDsaGateA.DecodeStrict.sig44_refines", "Signature::decode = decodeSig filtered by checkZBound (ML-DSA-44/65/87)",
+         "Spec.Fips204.decodeSig", "Every fixed-size input, production scalar non-allocating build. Rust implements `decodeSig` filtered by `checkZBound`. The corresponding `sig65_refines` and `sig87_refines` pins cover the other sets; `hint*_refines` pins link each hint to hintBitUnpack. The `sig*_strict` and `hint*_strict` pins give canonical injectivity. See the [translation boundary](../ml-dsa/proofs/lean-gate-a/TRUSTED.md)."),
+        ("MlDsaGateA.DecodeStrict.key44_refines", "VerifyingKey::decode (ML-DSA-44/65/87)",
+         "Spec.Fips204.decodePk", "On every normal return, rho and every t1 coefficient agree with the specification. The `key65_refines` and `key87_refines` pins cover the other sets. The `key*_returns` pins give the exact split and total t1 decoding, then constructor return conditional only on expansion and precomputation for those specific arguments. The [scalar extraction](../ml-dsa/proofs/lean-gate-a/TRUSTED.md) does not establish termination or correctness of cache construction or matrix/hash expansion."),
         ("MlDsaGateA.BatchEqSingle.BatchPrimitives.batch_eq_single", "Model: verify_encoded_batch = map verify_encoded_single (orchestration model)",
          "MlDsaGateA.BatchEqSingle.BatchPrimitives.verifyEncodedBatch", "Orchestration model over abstract BatchPrimitives, arbitrary lane width W > 0, rho-dedup and chunking; proves elementwise equality to modeled single verify. ParShake256 (modeled by parSponge over an abstract absorb/squeeze), sample_in_ball_batch and the AVX-512 fused reduce_row are abstracted as equal to their scalar counterparts; none is proved against Rust or ELF. Undecodable public keys occur only in the raw-byte item model (the Rust API takes fixed-size EncodedVerifyingKey<P>). Not yet composed with extracted Rust or binary ELF."),
         ("MlDsaGateA.DispatchAgrees.dispatch_no_ud", "Model: x86_64 CpuProfile runtime dispatch #UD-freedom",
@@ -128,12 +128,12 @@ CLAIMS = {
          "Spec.Fips204.verify", "Valid CpuProfiles p1, p2 and the hypothesis suite.Refines (Spec.Fips204.verify sp), which assumes every backend already equals Spec.Fips204.verify. Proves only that dispatch preserves this assumed refinement (backend consensus) and is #UD-free; no refinement of any Rust backend to Spec.Fips204.verify is proved."),
     ],
     "slh-dsa-gate-a": [
-        ("SlhDsaGateA.decode_sig_strict", "Model: Signature::try_from strict bijectivity (all 12 FIPS 205 sets)",
-         "SlhDsaGateA.decodeSig", "Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance, round-trip bijectivity, and canonical injectivity (linked to Spec.Fips205.decodeSig by decodeSig_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF."),
-        ("SlhDsaGateA.decode_pk_strict", "Model: VerifyingKey::try_from strict bijectivity (all 12 FIPS 205 sets)",
-         "SlhDsaGateA.decodePk", "Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance and canonical injectivity (linked to Spec.Fips205.decodePk by decodePk_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF."),
+        ("SlhDsaGateA.Wire.Shake.sig_refines", "Signature::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)",
+         "Spec.Fips205.decodeSig", "All input lengths, including errors; all three signature regions. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Production alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs."),
+        ("SlhDsaGateA.Wire.Shake.key_refines", "VerifyingKey::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)",
+         "Spec.Fips205.decodePk", "All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Production alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof."),
         ("SlhDsaGateA.batch_eq_single", "Model: lane-sliced verify_batch = map verify_single (all 12 sets, orchestration model)",
-         "SlhDsaGateA.verifyBatchBytes", "Orchestration model over an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF."),
+         "SlhDsaGateA.verifyBatchBytes", "Orchestration model using the shared FIPS 205 wire decoders and an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF."),
         ("SlhDsaGateA.dispatch_no_ud", "Model: keccak / SHA-256 / SHA-512 runtime dispatch #UD-freedom",
          "SlhDsaGateA.insnAllowed", "Valid CpuProfile (x86_64 CPUID + OSXSAVE/XCR0, aarch64 HWCAP). Proves every instruction class of the selected keccak 0.2.4, sha2 0.11.0 SHA-256 and SHA-512 backends (plus the architecture baseline) satisfies the independent insnAllowed predicate; dispatch_no_ud_with_override covers every KECCAK_CPU_FEATURES value and os_disabled_xcr0_would_ud witnesses #UD when XCR0 state is OS-disabled. Does not model the compile-time keccak_backend cfg or sha2 compile-time target_feature builds (the ML-DSA counterpart, C34, also omits keccak BMI1/BMI2 dispatch and KECCAK_CPU_FEATURES). Model of runtime detection, not linked to compiled binary."),
         ("SlhDsaGateA.verify_agrees_spec_fips205", "Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)",
@@ -141,37 +141,59 @@ CLAIMS = {
     ],
     "ml-dsa-gate-b": [
         ("MlDsaGateB.SignCorrect.sign_correct", "Model: FIPS 204 sign_internal -> verify_internal (ML-DSA-44/65/87)",
-         "Spec.Fips204.verifyInternal", "Executable FIPS 204 Spec proof across ML-DSA-44/65/87; loop termination is an explicit hypothesis (signInternal ... = some sig). Spec.Fips204 bounds the signing loop by a fuel argument (instantiated in C43 as rustAttempts = 16384/13107/9362 for ML-DSA-44/65/87) and every rejection sampler by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Proved via NTT ring isomorphism, rounding identities (UseHint/MakeHint, HighBits stability), norm bounds and pk/sk/sig codec round-trips; non-vacuity witnesses pinned for all 3 sets (nonvacuous_mlDsa44/65/87). Standalone Spec proof, not linked to compiled binary."),
-        ("MlDsaGateB.RefinesFips.keygen_refines_fips", "Model: SigningKey::from_seed = Spec.Fips204.keyGenInternal",
-         "Spec.Fips204.keyGenInternal", "Functional model of ml-dsa/src/signing.rs and lib.rs keygen for ML-DSA-44/65/87; abstracts Keccak/SHAKE co-scheduling, NTT/Montgomery backends, samplers and byte encoders as equal to Spec.Fips204. The Spec rejection samplers (RejNTTPoly, RejBoundedPoly) are bounded by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 algorithms and the Rust sampler fallback loops are unbounded. Not yet composed with extracted Rust or ELF."),
-        ("MlDsaGateB.RefinesFips.sign_refines_fips", "Model: sign_deterministic = Spec.Fips204.signDeterministic (seed-derived keys)",
-         "Spec.Fips204.signDeterministic", "Functional model of ml-dsa/src/signing.rs try_raw_sign_mu (exact early-abort check order, branch-free u32 lane ops, signing_nonces without u16 wrap) on seed-derived keys (||s2|| <= eta from ExpandS; imported from_expanded keys are out of scope). Abstracts Keccak/SHAKE, NTT/Montgomery, magic-constant high_bits, samplers and encoders as equal to Spec.Fips204. Two fuel bounds: signDeterministic runs with fuel rustAttempts = 16384/13107/9362 (ML-DSA-44/65/87), the length of the Rust signing_nonces kappa schedule, with exhaustion modeled as none (the Rust Err path); the Spec rejection samplers (RejNTTPoly, RejBoundedPoly, SampleInBall) are bounded by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Not yet composed with extracted Rust or ELF."),
+         "Spec.Fips204.verifyInternal", "Executable FIPS 204 Spec proof across ML-DSA-44/65/87; loop termination is an explicit hypothesis (signInternal ... = some sig). Spec.Fips204 bounds the signing loop by a fuel argument and every rejection sampler by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Proved via NTT ring isomorphism, rounding identities (UseHint/MakeHint, HighBits stability), norm bounds and pk/sk/sig codec round-trips; non-vacuity witnesses pinned for all 3 sets (nonvacuous_mlDsa44/65/87). Standalone Spec proof, not linked to compiled binary."),
+        ("MlDsaGateB.RefinesFips.coeff_from_half_byte", "sampling::coeff_from_half_byte (eta = 2 or 4)",
+         "Spec.Fips204.coeffFromHalfByte", "Live scalar Charon/Aeneas extraction of the private Algorithm 15 helper. For every four-bit input, the flag and accepted residue agree with the Spec. A rejected coefficient is unspecified. This does not cover ExpandS, key generation or the vectorized sampler. See [Gate B dependencies](../ml-dsa/proofs/lean-gate-b/TRUSTED.md)."),
+        ("MlDsaGateB.EntryPoints.context44", "ExpandedSigningKey::sign_deterministic (context length > 255)",
+         "Spec.Fips204.signDeterministic", "Extracted public method and raw dispatch, universally quantified over all unlinked callees. The Rust return is Ok(None) through the harness, independently of any encoder, message or key. Corresponding context65 and context87 pins cover the other two parameter sets. No valid-context signing or whole-key proof follows from this check."),
+        ("MlDsaGateB.EntryPoints.keygen44_of_components", "Conditional: SigningKey::from_seed composition (ML-DSA-44)",
+         "Spec.Fips204.keyGenInternal", "For a successful return only, assuming XofLaws and Keygen44Laws for SHAKE, samplers, NTT product, addition, rounding and public-key encoding. The proof derives canonical inputs to addition and rounding and ten-bit inputs to public-key encoding. The conclusion uses the Spec representation of the returned typed secret key and checks tr. Those obligations remain open. See [Gate B dependencies](../ml-dsa/proofs/lean-gate-b/TRUSTED.md)."),
+        ("MlDsaGateB.EntryPoints.deterministic44_of_components", "Conditional: ExpandedSigningKey::sign_deterministic composition (ML-DSA-44)",
+         "Spec.Fips204.signDeterministic", "For two successful returns within the nonce budget, assuming the key relation, SHAKE, iteration and per-kernel contracts. The generated message framing and the four rejection checks are composed with the Spec; the rejection loop is linked by induction. The conclusion uses the Spec encoder on the typed signature, not the Rust byte encoder. The internal44_of_components pin covers sign_internal. No termination claim; see [Gate B dependencies](../ml-dsa/proofs/lean-gate-b/TRUSTED.md)."),
+        ("MlDsaGateB.HintPack.pack44", "Hint::bit_pack (all valid ML-DSA-44 hints)",
+         "Spec.Fips204.hintBitPack", "Both loops of the extracted production packer for every matrix of weight at most omega, including all position bytes, padding and row cuts. Corresponding pack65 and pack87 pins cover the other two parameter sets. No full signature encoding or signer claim. Scalar proof-harness Power2Round, Decompose, HighBits, LowBits and centered norm are separate coefficient pins, not a proof of the optimized array paths."),
     ],
     "slh-dsa-gate-b": [
         ("SlhDsaGateB.sign_correct_all12", "Model: FIPS 205 sign_internal -> verify_internal (all 12 sets)",
          "Spec.Fips205.verifyInternal", "Executable FIPS 205 Spec proof across all 12 shipped SHA2/SHAKE parameter sets; proved via WOTS+ chain composition, XMSS/FORS Merkle reconstruction, d-layer hypertree induction and codec round-trips with zero hash assumptions. Standalone Spec proof, not linked to compiled binary."),
-        ("SlhDsaGateB.keygen_refines_fips", "Model: SigningKey::from_seed = Spec.Fips205.keyGenInternal (all 12 sets)",
-         "Spec.Fips205.keyGenInternal", "Functional model of slh-dsa/src/signing_key.rs keygen across all 12 parameter sets; abstracts per-backend tweakable hash primitives and u16/u32/u64 address packing as equal to Spec.Fips205. Not yet composed with extracted Rust or ELF."),
-        ("SlhDsaGateB.sign_refines_fips", "Model: try_sign_with_context = Spec.Fips205.sign (all 12 sets)",
-         "Spec.Fips205.sign", "Functional model of slh-dsa/src/signing_key.rs, wots.rs, xmss.rs, fors.rs and hypertree.rs (including subtree batching and 3-level auth fast path) across all 12 sets; abstracts backend tweakable hash primitives, base_2b/checksum and integer widths as equal to Spec.Fips205. Not yet composed with extracted Rust or ELF."),
-        ("SlhDsaGateB.cached_sign_eq_plain", "Model: try_sign_with_cache_and_context = plain sign (honest cache)",
-         "SlhDsaGateB.Rust.trySignWithContext", "Functional model of slh-dsa/src/cache.rs precompute_hypertree and lookup_auth_and_root; proves byte-exact equivalence to plain signing for every layer count layers <= D (the range allowed by assert!(layers <= P::D) in cache.rs precompute; the model omits the assert and the theorem holds for every layers value) when the cache is honestly precomputed from the same key. Same hash-primitive abstraction as sign_refines_fips."),
-        ("SlhDsaGateB.parallel_sign_eq_plain", "Model: try_sign_parallel_with_context = plain sign (all 12 sets)",
-         "SlhDsaGateB.Rust.trySignWithContext", "Functional model of slh-dsa/src/parallel_sign.rs (job construction, WOTS+ chain table, ordered reassembly); proves byte-exact equivalence to sequential signing assuming Rayon par_iter().map().collect() preserves order and same hash-primitive abstraction."),
-        ("SlhDsaGateB.cache_ok_verifies", "Model: arbitrary well-formed cache never yields invalid signature",
-         "Spec.Fips205.verify", "For ANY HypertreeCache satisfying LookupWF (N-byte nodes, enforced by Rust types), any Ok signature returned by try_sign_with_cache_and_context verifies under Spec.Fips205.verify; an accepted top-layer path climbs from the real WOTS+ leaf to PK.root (cache_top_binding). See C50 for the exact check below the top layer."),
-        ("SlhDsaGateB.cache_alt_lower_layer_accepted", "Model: layers >= 2 cache with a modified self-consistent lower layer passes the cached-signing check (all 12 sets)",
-         "SlhDsaGateB.Rust.trySignWithCacheAndContext", "Concrete instance across all 12 sets: below the top layer, ht_sign_with_cache (slh-dsa/src/hypertree.rs) checks computed == cached_root, binding each lower cached layer to its own stored root rather than to pk_root. An arbitrary LookupWF cache bound to (pk_seed, pk_root) with one modified layer-(D-2) auth node and a matching stored root satisfies the check: try_sign_with_cache_and_context returns Ok, the signature verifies under Spec.Fips205.verify, and its bytes differ from plain signing (via the modified auth node). Scope: in slh-dsa/src/cache.rs, HypertreeCache.layer_trees is private and only constructed by precompute; top-layer uniqueness (cache_top_binding) requires collision / second-preimage resistance of H, which is not formalized here."),
+        ("SlhDsaGateB.keygen_refines_fips", "SHAKE-128s: extracted key generation, conditional",
+         "Spec.Fips205.keyGenInternal", "Three 16-byte inputs. Requires XmssRootCorrect for the bottom-up computation of the top XMSS tree. Compares field encodings, not Rust byte writers. See [the translation boundary](../slh-dsa/proofs/lean-gate-b/TRUSTED.md)."),
+        ("SlhDsaGateB.sign_refines_fips", "SHAKE-128s: extracted signing with context, conditional",
+         "Spec.Fips205.sign", "PRFmsg and Hmsg assume SHAKE256 sponge cursor absorption, first-block squeezing and Keccak-f[1600] correctness. SignComponents also requires FORS signing and recovery, and hypertree signing correctness. Byte views of returned fields, not a Rust serialization proof."),
+        ("SlhDsaGateB.cached_sign_eq_plain", "SHAKE-128s: extracted cache dispatch, conditional",
+         "slh_dsa_gate_b.sign", "Requires successful precomputation and CacheLayersValid (local evaluation, path and root conditions). The two generated loops agree under those conditions; the zero-layer case needs no component hypotheses."),
+        ("SlhDsaGateB.split_digest_refines_fips", "SHAKE-128s: extracted split_digest",
+         "slh_dsa.util.split_digest", "Every 30-byte digest gives the FIPS 205 message prefix and tree and leaf indices."),
+        ("SlhDsaGateB.precompute_binding", "SHAKE-128s: extracted cache key binding",
+         "precompute c k layers", "Whenever precomputation succeeds, both key fields are preserved. No assertion of successful allocation or correct node values."),
+        ("SlhDsaGateB.cache_rejects_wrong_binding", "SHAKE-128s: extracted cache key check",
+         "sign_cached c k", "Either public-key field differing suffices for rejection. No Rayon result is claimed."),
     ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
-# Count only direct row functions and selected single-function harness exports,
+# Count direct decoder and row functions, selected single-function harness exports,
 # and symbol-specific ELF results (including trace and non-vacuity statements).
 def subject(suite, name, statement):
+    if suite == "ml-dsa-gate-a" and "ml_dsa_gate_a.ml_dsa." in statement:
+        return SHIPPING
+    if suite == "slh-dsa-gate-a" and "slh_dsa_gate_a.slh_dsa." in statement:
+        return SHIPPING
     if suite == "ml-dsa-extracted-snapshot":
         return SNAPSHOT
     if suite == "slh-dsa-extracted" and not name.startswith("SlhDsaExtracted.StackEquiv."):
+        return SNAPSHOT
+    # Corollaries about an open signer can mention the same packer. Count only
+    # the closed, directly extracted kernel statements here.
+    if suite == "ml-dsa-gate-b" and name.startswith(("MlDsaGateB.RefinesFips.", "MlDsaGateB.HintPack.")) and re.search(
+        r"ml_dsa_extract_gate_b\.ml_dsa\.(sampling\.coeff_from_half_byte|hint\.Hint(?:_[12])?MlDsa(?:44|65|87)\.bit_pack)\b",
+        statement,
+    ):
+        return SHIPPING
+    if suite == "slh-dsa-gate-b" and any(token in statement for token in (
+            "slh_dsa.", "slh_dsa_gate_b.", "keccak.backends.", "keygen c sk prf pk",
+            "sign_cached c k", "precompute c k", "prf_msg c prf", "h_msg c rand",
+            "HypertreeAgreement c k", "new_from_pk_seed pk_seed")):
         return SNAPSHOT
     if suite == "ml-dsa-avx512":
         if re.search(r"\.kernel\.avx512\.(fused_verify_row|use_hint_16|dot_minus_montgomery16_col)\b", statement):
@@ -257,19 +279,19 @@ def render():
         f"**{count} pinned theorems across {len(suites)} suites.** Counts are entries in "
         "the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.",
         table(["Suite → statements", "Pins", SHIPPING, SNAPSHOT, MODEL], summaries),
-        "Shipping-linked means a selected kernel, its thin harness export, or its specific ELF fixture "
+        "Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture "
         "(including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) "
         "and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. "
-        "Snapshot includes historical ML and the scalar SLH translation, never production verification. "
+        "Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. "
         "Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, "
-        "shared Spec KATs, Gate A verifier/decoder/dispatch models, Gate B signing correctness, keygen/sign "
-        "refinement, cache and parallel signing models, and the SLH StackEquiv model.",
+        "shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, "
+        "Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.",
         "## Claim map",
         "Follow each ID for open assumptions. Targets use the actual Lean names, not invented `Spec.*` aliases. "
         "The row uses `mathInvNtt256` and `fipsUseHint`; `fipsUseHint_eq_spec` connects it to "
         "[Spec.RoundingCoeff](../ml-dsa/proofs/lean/Spec/RoundingCoeff.lean). "
         "Local ELF specifications and game bounds are not FIPS bridges.",
-        table(["Open assumptions", "Scope", "Rust symbol or subject", "Spec / target", "Pinned theorem", "Suite", "con-ron"], headlines),
+        table(["Open assumptions", "Scope", "Rust symbol or subject", "Spec / target", "Pinned theorem", "Suite", "con-ron in CI"], headlines),
     ]
     ledger = []
     for line in tcb.splitlines():
@@ -283,7 +305,8 @@ def render():
         raise ValueError("TCB ledger structure changed: review trust summary")
     trust_md = [
         "# Trust boundaries", note,
-        f"[Claim map](HEADLINES.md) · con-ron: **{STATUS}** for every claim. "
+        f"[Claim map](HEADLINES.md) · con-ron in CI: **{STATUS}** for every claim. "
+        "This column does not track local second-kernel replays. "
         "These are summaries; the linked statements give the full quantifiers, preconditions and conclusions.",
         "## Common dependencies",
         "Allowed axioms from [suites.json](suites.json): " + ", ".join(f"`{a}`" for a in manifest["allowed_axioms"]) +
@@ -296,6 +319,12 @@ def render():
         table(["Dependency", "Audited pin", "Trusted behavior", "If wrong"], ledger),
         "## Replay inputs",
         f"[suites.json](suites.json) SHA-256: `{sha256(manifest_file.read_bytes()).hexdigest()}`.",
+        "The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with "
+        "[ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or "
+        "[SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). "
+        "Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and "
+        "[SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not "
+        "all callees. The open component assumptions do not establish end-to-end Rust signing correctness.",
         "A dash means no manifest extraction step, not a proof of source correspondence. "
         "The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` "
         "only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. "

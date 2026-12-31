@@ -25,18 +25,19 @@ const RATE: usize = 17;
 #[inline(always)]
 #[allow(clippy::inline_always)]
 #[cfg(not(aeneas))]
-fn load(bytes: &[u8], words: &mut [u64]) {
+fn load_lanes(bytes: &[u8], words: &mut [u64]) {
     for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
         *word = u64::from_le_bytes(*chunk);
     }
 }
 
-/// Reads little-endian words from `bytes`, whose length is a multiple of eight.
+/// Initialize the public seed using full little-endian words. The repeated
+/// address and message loads use the chunked helper above.
 #[inline(always)]
 #[allow(clippy::inline_always)]
-#[cfg(aeneas)]
 fn load(bytes: &[u8], words: &mut [u64]) {
     let n = words.len().min(bytes.len() / 8);
+    #[allow(clippy::needless_range_loop)]
     for i in 0..n {
         let o = i * 8;
         words[i] = u64::from_le_bytes([
@@ -222,8 +223,8 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
                         let mut adrs = self.adrs.clone();
                         (self.at)(&mut adrs, next);
                         let mut words = [0u64; ADRS + 4];
-                        load(adrs.as_ref(), &mut words[..ADRS]);
-                        load(&self.vals[next], &mut words[ADRS..ADRS + W]);
+                        load_lanes(adrs.as_ref(), &mut words[..ADRS]);
+                        load_lanes(&self.vals[next], &mut words[ADRS..ADRS + W]);
                         for (state, word) in block[W..].iter_mut().zip(&words[..ADRS + W]) {
                             state[l] = *word;
                         }
@@ -370,6 +371,23 @@ impl<N: ArraySize, M: ArraySize> Shake<N, M> {
     }
 }
 
+// Iterate by index so the shared borrows end inside each iteration.
+#[inline]
+#[allow(clippy::needless_range_loop)]
+fn absorb_msg<T: AsRef<[u8]>>(hasher: &mut Shake256, groups: &[&[T]]) {
+    for i in 0..groups.len() {
+        absorb_parts(hasher, groups[i]);
+    }
+}
+
+#[inline]
+#[allow(clippy::needless_range_loop)]
+fn absorb_parts<T: AsRef<[u8]>>(hasher: &mut Shake256, parts: &[T]) {
+    for j in 0..parts.len() {
+        hasher.update(parts[j].as_ref());
+    }
+}
+
 #[cfg(aeneas)]
 fn h_msg_absorb_msg<T: AsRef<[u8]>>(hasher: &mut Shake256, msg: &[&[T]]) {
     if !msg.is_empty() {
@@ -441,10 +459,8 @@ where
         let mut hasher = Shake256::default()
             .chain(sk_prf.as_ref())
             .chain(opt_rand.as_slice());
-        msg.iter()
-            .copied()
-            .flatten()
-            .for_each(|msg_part| hasher.update(msg_part.as_ref()));
+        absorb_msg(&mut hasher, msg);
+
         let mut output = Array::<u8, Self::N>::default();
         hasher.finalize_xof_into(&mut output);
         output
@@ -459,13 +475,9 @@ where
     ) -> Array<u8, Self::M> {
         let mut hasher = Shake256::default()
             .chain(rand.as_slice())
-            .chain(pk_seed.as_ref())
-            .chain(<Array<u8, N> as AsRef<[u8]>>::as_ref(pk_root));
-        for msg_slice in msg {
-            for msg_part in *msg_slice {
-                hasher.update(msg_part.as_ref());
-            }
-        }
+            .chain(pk_seed.as_ref());
+        hasher.update(pk_root.as_slice());
+        absorb_msg(&mut hasher, msg);
         let mut output = Array::<u8, Self::M>::default();
         hasher.finalize_xof_into(&mut output);
         output
@@ -495,12 +507,12 @@ where
         self.keccak.with_f1600(|f1600| {
             let mut state = self.template_f;
             let mut aw = [0u64; ADRS];
-            load(adrs.as_ref(), &mut aw);
+            load_lanes(adrs.as_ref(), &mut aw);
             for (i, &w) in aw.iter().enumerate() {
                 state[n + i] ^= w;
             }
             let mut mw = [0u64; 4];
-            load(sk_seed.as_ref(), &mut mw[..n]);
+            load_lanes(sk_seed.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[n + ADRS + i] ^= w;
             }
@@ -561,16 +573,16 @@ where
         self.keccak.with_f1600(|f1600| {
             let mut state = self.template_h;
             let mut aw = [0u64; ADRS];
-            load(adrs.as_ref(), &mut aw);
+            load_lanes(adrs.as_ref(), &mut aw);
             for (i, &w) in aw.iter().enumerate() {
                 state[n + i] ^= w;
             }
             let mut mw = [0u64; 4];
-            load(m1.as_ref(), &mut mw[..n]);
+            load_lanes(m1.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[n + ADRS + i] ^= w;
             }
-            load(m2.as_ref(), &mut mw[..n]);
+            load_lanes(m2.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[2 * n + ADRS + i] ^= w;
             }
@@ -598,12 +610,12 @@ where
         self.keccak.with_f1600(|f1600| {
             let mut state = self.template_f;
             let mut aw = [0u64; ADRS];
-            load(adrs.as_ref(), &mut aw);
+            load_lanes(adrs.as_ref(), &mut aw);
             for (i, &w) in aw.iter().enumerate() {
                 state[n + i] ^= w;
             }
             let mut mw = [0u64; 4];
-            load(m.as_ref(), &mut mw[..n]);
+            load_lanes(m.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[n + ADRS + i] ^= w;
             }
@@ -654,8 +666,8 @@ where
             pairs: false,
             fill_one: |i, _: &Array<u8, N>, words: &mut [u64]| {
                 at(&mut adrs, i);
-                load(adrs.as_ref(), &mut words[..ADRS]);
-                load(sk_seed.as_ref(), &mut words[ADRS..ADRS + n]);
+                load_lanes(adrs.as_ref(), &mut words[..ADRS]);
+                load_lanes(sk_seed.as_ref(), &mut words[ADRS..ADRS + n]);
             },
             out,
         });
@@ -675,8 +687,8 @@ where
             pairs: false,
             fill_one: |i, node: &Array<u8, N>, words: &mut [u64]| {
                 at(&mut adrs, i);
-                load(adrs.as_ref(), &mut words[..ADRS]);
-                load(node, &mut words[ADRS..ADRS + n]);
+                load_lanes(adrs.as_ref(), &mut words[..ADRS]);
+                load_lanes(node, &mut words[ADRS..ADRS + n]);
             },
             out: vals,
         });
@@ -696,9 +708,9 @@ where
             pairs: true,
             fill_one: |i, node: &Array<u8, N>, words: &mut [u64]| {
                 let (left, right) = at(&mut adrs, i).children(node);
-                load(adrs.as_ref(), &mut words[..ADRS]);
-                load(left, &mut words[ADRS..ADRS + n]);
-                load(right, &mut words[ADRS + n..ADRS + 2 * n]);
+                load_lanes(adrs.as_ref(), &mut words[..ADRS]);
+                load_lanes(left, &mut words[ADRS..ADRS + n]);
+                load_lanes(right, &mut words[ADRS + n..ADRS + 2 * n]);
             },
             out,
         });
@@ -745,7 +757,7 @@ where
                     let mut a = self.adrs.clone();
                     for (l, dst) in adrs_words.iter_mut().enumerate().take(n) {
                         (self.at)(&mut a, base + l);
-                        load(a.as_ref(), dst);
+                        load_lanes(a.as_ref(), dst);
                     }
                     #[allow(clippy::needless_range_loop)]
                     for k in 0..ADRS {
@@ -759,7 +771,7 @@ where
                     for c in 0..L::USIZE {
                         let mut mw = [[0u64; 4]; 8];
                         for (l, dst) in mw.iter_mut().enumerate().take(n) {
-                            load(&self.m[base + l][c], &mut dst[..W]);
+                            load_lanes(&self.m[base + l][c], &mut dst[..W]);
                         }
                         #[allow(clippy::needless_range_loop)]
                         for k in 0..W {

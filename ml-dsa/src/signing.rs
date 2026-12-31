@@ -394,10 +394,14 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
 
         // Rejection sampling loop
         let mut w1 = Vector::<P::K>::default();
-        let mut masks = (P::L::USIZE <= 4).then(|| MaskPool::<P::Gamma1>::new(&rhopp));
+        let mut masks = if P::L::USIZE <= 4 {
+            Some(MaskPool::<P::Gamma1>::new())
+        } else {
+            None
+        };
         for kappa in signing_nonces::<P>() {
             let y = match &mut masks {
-                Some(pool) => pool.next_vector::<P::L>(kappa),
+                Some(pool) => pool.next_vector::<P::L>(&rhopp, kappa),
                 None => expand_mask::<P::L, P::Gamma1>(&rhopp, kappa),
             };
             let w = self.A_hat.mul_ntt_inverse(&y.ntt());
@@ -797,6 +801,24 @@ mod tests {
     use crate::{MlDsa44, MlDsa65, MlDsa87, ntt::NttInverse};
     use hybrid_array::Array;
     use module_lattice::ArraySize;
+
+    #[test]
+    fn pooled_masks_match_every_signing_nonce() {
+        use crate::ParameterSet;
+
+        // ML-DSA-44 is the only set using the pool. Include the last refill
+        // and the final batch at the end of the u16 range.
+        type L = <MlDsa44 as ParameterSet>::L;
+        type G = <MlDsa44 as ParameterSet>::Gamma1;
+        let rho = [0x5a; 64];
+        let mut pool = MaskPool::<G>::new();
+        for kappa in signing_nonces::<MlDsa44>() {
+            assert_eq!(
+                pool.next_vector::<L>(&rho, kappa),
+                expand_mask::<L, G>(&rho, kappa)
+            );
+        }
+    }
 
     fn check_signing_nonces<P: MlDsaParams>(expected_last: u16, expected_count: usize) {
         let mut count = 0;

@@ -1,52 +1,62 @@
-# SLH-DSA Gate B — signing, key generation, cache and parallel signing
+# SLH-DSA Gate B
 
-Lean v4.36.0, zero external dependencies, requires only the shared `proofs/Spec` package.
-Standard axioms only (`propext`, `Classical.choice`, `Quot.sound`); all 31 pinned theorems are
-checked by `statements.json` (exact statements + SHA-256 definition-cone hashes).
+Lean 4.36.0, the shared [Spec](../../../proofs/Spec) package and the patched
+Aeneas library. There are two different kinds of results:
 
+- `Lemmas` and `SignCorrect` prove the mathematical sign/verify identity
+  for all 12 FIPS 205 parameter sets. They do not concern Rust.
+- The other modules concern the generated SHAKE-128s functions. Key generation,
+  signing and positive-layer cache equivalence are **conditional**. Empty-cache
+  equivalence needs no component hypothesis. Message randomization and hashing
+  require SHAKE256 cursor absorption, first-block squeezing and Keccak-f[1600]
+  correctness. See [the exact boundary](TRUSTED.md).
+
+## Replay from the repository root
+
+With the pinned Lean toolchain installed, provision the library and translators
+once (skip setup if already provisioned):
+
+```sh
+sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs
+(cd slh-dsa/proofs/lean-gate-b && lake exe cache get)
 ```
-lake build
-python3 -I -B ml-dsa/proofs/scripts/verify_statements.py --project slh-dsa/proofs/lean-gate-b   --spec slh-dsa/proofs/lean-gate-b/statements.json --require-cone-hashes
+
+Run the portable-backend tests and proof checks:
+
+```sh
+CARGO_TARGET_DIR=/var/tmp/slh-extract-target RUSTFLAGS='--cfg keccak_backend="soft"' \
+  cargo test -p slh-dsa --lib --test known_answer_tests
+python3 -I -B proofs/gate.py --suite slh-dsa-gate-b
+python3 -I -B proofs/check_spec_link.py
 ```
 
-## Modules
+The suite scans Lean sources, runs `extract-gate-b/extract.sh --check`,
+builds the library and checks the types, definition cones and dependencies of
+the theorems in [statements.json](statements.json). For an intentional source
+update, run the extraction script without `--check` and review the generated
+diff and the component boundary before repinning.
 
-| Module | Content |
-| --- | --- |
-| `Lemmas` | hash output lengths, WOTS+ chain composition, base-2^b digit bounds, block extraction, generic Merkle reconstruction `climb_correct` |
-| `SignCorrect` | `sign_correct` / `sign_verify_correct` for all 12 parameter sets (`wots_correct`, `xmss_correct`, `fors_correct`, `ht_correct`, encoding round-trips) |
-| `RustModel` | functional transcription of `wots.rs`, `xmss.rs`, `fors.rs`, `hypertree.rs`, `util.rs`, `signing_key.rs`, `signature_encoding.rs` |
-| `RefinesFips` | `keygen_refines_fips`, `sign_refines_fips`, `rust_sign_verifies` (batched `xmss_node`, 3-level auth fast path, `fors_node` batching for either `batch_fors_subtrees()`, top-root skip in `ht_sign`, `split_digest` masks) |
-| `CacheModel` | transcription of `cache.rs` (flat buffers, `level_offset`, `lookup_auth_and_root`), `ht_sign_with_cache`, `try_sign_with_cache_and_context`, and `parallel_sign.rs` (jobs, ordered collect, reassembly) |
-| `CacheAndParallel` | `cached_sign_eq_plain` (`layers <= D`), `parallel_sign_eq_plain`, cache soundness and the exact check below the top layer |
+## Reading the results
 
-## Cache soundness and exact check (`cache.rs` / `ht_sign_with_cache`)
+The generated files are [Types.lean](SlhDsaGateB/Types.lean) and
+[Funs.lean](SlhDsaGateB/Funs.lean). The [no_std harness](../extract-gate-b/src/lib.rs)
+only calls the public Rust API. `alloc` is enabled for the cache.
+The `Calls` record contains unsupported operations as typed parameters.
+No implementation is supplied for them.
+The proof is not about a native binary, a parallel backend or the other
+11 parameter sets.
 
-The shipped check is: `cache.pk_seed == pk_seed && cache.pk_root == pk_root`, then per cached layer
-`computed == cached_root` and, at the top layer only, `computed == pk_root`.
-
-- `cache_ok_verifies`: for any cache value, an `Ok` signature verifies. A bad cache can make cached
-  signing fail but never makes it emit an invalid signature.
-- Caught: wrong binding (`cache_rejects_wrong_binding`); a corrupted cached root with an intact path at
-  any cached layer (`cache_rejects_corrupted_root`); at the top layer, any path that does not climb from
-  the real WOTS+ leaf to PK.root (`cache_top_binding`).
-- Exact check below the top layer (`cache_accepts_self_consistent_lower_layer`; concrete instance
-  `cache_alt_lower_layer_accepted` for all 12 sets): below the top layer, `ht_sign_with_cache` checks
-  `computed == cached_root`, which binds each lower cached layer to its own stored root rather than to
-  `pk_root`. With `layers >= 2`, a `LookupWF` cache equal to the honest one except for one layer-(D-2)
-  tree, whose level-0 authentication node is modified and whose stored root is replaced by the root the
-  modified path climbs to, still satisfies the check: signing returns `Ok`, the signature verifies under
-  `Spec.Fips205.verify`, and its bytes differ from the plain signature (they carry the modified
-  authentication node). A cache with `layers <= 1` stores only the top layer, which is checked against
-  `pk_root`.
-- Scope: the model quantifies over arbitrary cache values; in `slh-dsa/src/cache.rs`,
-  `HypertreeCache.layer_trees` is private and only constructed by `precompute`, which asserts
-  `layers <= D`. `cache_top_binding` shows an accepted top-layer path climbs from the real WOTS+ leaf to
-  PK.root; concluding that it is the honest path requires collision / second-preimage resistance of `H`,
-  which is not formalized here.
-
-## Trust boundary
-
-See the module docs of `RustModel` and `CacheModel`: hash primitives and their batch forms compute
-the FIPS 205 tweakable hashes elementwise; Rust address structs map field-for-field to `Spec.Fips205.Adrs`;
-fixed-width integers are modeled as `Nat`; rayon's ordered `collect` is modeled as `List.map`.
+- [Permutation](SlhDsaGateB/Permutation.lean) and [Sponge](SlhDsaGateB/Sponge.lean)
+  relate the extracted padding and SHAKE256 calls to `Spec.Keccak` under
+  the sponge and permutation contracts. [Message](SlhDsaGateB/Message.lean) proves `PRFmsg` and
+  `Hmsg` for arbitrary sequences of message fragments.
+- [Primitives](SlhDsaGateB/Primitives.lean) covers seed loading and digest
+  splitting. [RefinesFips](SlhDsaGateB/RefinesFips.lean) proves the framing
+  and validation logic and states the remaining component hypotheses.
+- [ForsNode](SlhDsaGateB/ForsNode.lean) proves the portable node recursion
+  for all valid FORS nodes, conditional on the three address-dependent hashes.
+- [CacheAndParallel](SlhDsaGateB/CacheAndParallel.lean) covers cache dimensions,
+  public-key binding, empty caches and dispatch. [Agreement](SlhDsaGateB/Agreement.lean)
+  compares the two generated hypertree loops under per-layer path, evaluation
+  and root conditions. No parallel signing theorem is claimed.

@@ -2,7 +2,7 @@
 
 Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**650 pinned theorems across 17 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**680 pinned theorems across 17 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -19,19 +19,19 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | 6 | 0 | 0 | 6 |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | 9 | 5 | 0 | 4 |
 | [spec](../proofs/Spec/statements.json) | 29 | 0 | 0 | 29 |
-| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | 47 | 0 | 0 | 47 |
-| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | 29 | 0 | 0 | 29 |
-| [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | 56 | 0 | 0 | 56 |
-| [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | 31 | 0 | 0 | 31 |
-| **Total** | 650 | 63 | 155 | 432 |
+| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | 45 | 21 | 0 | 24 |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | 33 | 8 | 0 | 25 |
+| [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | 77 | 4 | 0 | 73 |
+| [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | 38 | 0 | 28 | 10 |
+| **Total** | 680 | 96 | 183 | 401 |
 
-Shipping-linked means a selected kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML and the scalar SLH translation, never production verification. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier/decoder/dispatch models, Gate B signing correctness, keygen/sign refinement, cache and parallel signing models, and the SLH StackEquiv model.
+Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 
 ## Claim map
 
 Follow each ID for open assumptions. Targets use the actual Lean names, not invented `Spec.*` aliases. The row uses `mathInvNtt256` and `fipsUseHint`; `fipsUseHint_eq_spec` connects it to [Spec.RoundingCoeff](../ml-dsa/proofs/lean/Spec/RoundingCoeff.lean). Local ELF specifications and game bounds are not FIPS bridges.
 
-| Open assumptions | Scope | Rust symbol or subject | Spec / target | Pinned theorem | Suite | con-ron |
+| Open assumptions | Scope | Rust symbol or subject | Spec / target | Pinned theorem | Suite | con-ron in CI |
 | --- | --- | --- | --- | --- | --- | --- |
 | [C01](TRUST.md#c01) | Modeled / support | `Model: ML-DSA-65 signing loop` | `MLDSA.fipsVerify` | `MlDsa.Proofs.mldsa65_correctness` | [ml-dsa-lean](../ml-dsa/proofs/lean/statements.json) | not yet run |
 | [C02](TRUST.md#c02) | Snapshot | `Historical pre-C12: ml_dsa_65_verify_internal_bytes` | `MLDSA.Concrete.pureShake.verifyInternalBytes` | `MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_refines_vcvio` | [ml-dsa-extracted-snapshot](../ml-dsa/proofs/lean-extracted/statements.json) | not yet run |
@@ -63,23 +63,26 @@ Follow each ID for open assumptions. Targets use the actual Lean names, not inve
 | [C28](TRUST.md#c28) | Modeled / support | `Model: Spec.Ntt forward and inverse round-trip KAT` | `Spec.Ntt.invNtt` | `Spec.Kats.ntt_single_kat` | [spec](../proofs/Spec/statements.json) | not yet run |
 | [C29](TRUST.md#c29) | Modeled / support | `Model: Spec.Fips204.hintBitUnpack strict rejection KATs` | `Spec.Fips204.hintBitUnpack` | `Spec.Kats.mldsa44_hint_decode_strict_kat` | [spec](../proofs/Spec/statements.json) | not yet run |
 | [C30](TRUST.md#c30) | Modeled / support | `Model: Spec.Fips205 all-12 parameter table KATs` | `Spec.Fips205.allParams` | `Spec.Kats.slhdsa_all12_params_valid` | [spec](../proofs/Spec/statements.json) | not yet run |
-| [C31](TRUST.md#c31) | Modeled / support | `Model: Signature::decode canonical injectivity (ML-DSA-44/65/87)` | `MlDsaGateA.DecodeStrict.decodeSig` | `MlDsaGateA.DecodeStrict.decode_sig_strict` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
-| [C32](TRUST.md#c32) | Modeled / support | `Model: VerifyingKey::decode strict bijectivity (ML-DSA-44/65/87)` | `MlDsaGateA.DecodeStrict.decodePk` | `MlDsaGateA.DecodeStrict.decode_pk_strict` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C31](TRUST.md#c31) | Shipping-linked | `Signature::decode = decodeSig filtered by checkZBound (ML-DSA-44/65/87)` | `Spec.Fips204.decodeSig` | `MlDsaGateA.DecodeStrict.sig44_refines` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C32](TRUST.md#c32) | Shipping-linked | `VerifyingKey::decode (ML-DSA-44/65/87)` | `Spec.Fips204.decodePk` | `MlDsaGateA.DecodeStrict.key44_refines` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C33](TRUST.md#c33) | Modeled / support | `Model: verify_encoded_batch = map verify_encoded_single (orchestration model)` | `MlDsaGateA.BatchEqSingle.BatchPrimitives.verifyEncodedBatch` | `MlDsaGateA.BatchEqSingle.BatchPrimitives.batch_eq_single` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C34](TRUST.md#c34) | Modeled / support | `Model: x86_64 CpuProfile runtime dispatch #UD-freedom` | `MlDsaGateA.DispatchAgrees.dispatchNoUD` | `MlDsaGateA.DispatchAgrees.dispatch_no_ud` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C35](TRUST.md#c35) | Modeled / support | `Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)` | `Spec.Fips204.verify` | `MlDsaGateA.SpecLink.verify_agrees_spec_fips204` | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | not yet run |
-| [C36](TRUST.md#c36) | Modeled / support | `Model: Signature::try_from strict bijectivity (all 12 FIPS 205 sets)` | `SlhDsaGateA.decodeSig` | `SlhDsaGateA.decode_sig_strict` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
-| [C37](TRUST.md#c37) | Modeled / support | `Model: VerifyingKey::try_from strict bijectivity (all 12 FIPS 205 sets)` | `SlhDsaGateA.decodePk` | `SlhDsaGateA.decode_pk_strict` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C36](TRUST.md#c36) | Shipping-linked | `Signature::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)` | `Spec.Fips205.decodeSig` | `SlhDsaGateA.Wire.Shake.sig_refines` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
+| [C37](TRUST.md#c37) | Shipping-linked | `VerifyingKey::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)` | `Spec.Fips205.decodePk` | `SlhDsaGateA.Wire.Shake.key_refines` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C38](TRUST.md#c38) | Modeled / support | `Model: lane-sliced verify_batch = map verify_single (all 12 sets, orchestration model)` | `SlhDsaGateA.verifyBatchBytes` | `SlhDsaGateA.batch_eq_single` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C39](TRUST.md#c39) | Modeled / support | `Model: keccak / SHA-256 / SHA-512 runtime dispatch #UD-freedom` | `SlhDsaGateA.insnAllowed` | `SlhDsaGateA.dispatch_no_ud` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C40](TRUST.md#c40) | Modeled / support | `Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)` | `Spec.Fips205.verify` | `SlhDsaGateA.verify_agrees_spec_fips205` | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | not yet run |
 | [C41](TRUST.md#c41) | Modeled / support | `Model: FIPS 204 sign_internal -> verify_internal (ML-DSA-44/65/87)` | `Spec.Fips204.verifyInternal` | `MlDsaGateB.SignCorrect.sign_correct` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C42](TRUST.md#c42) | Modeled / support | `Model: SigningKey::from_seed = Spec.Fips204.keyGenInternal` | `Spec.Fips204.keyGenInternal` | `MlDsaGateB.RefinesFips.keygen_refines_fips` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C43](TRUST.md#c43) | Modeled / support | `Model: sign_deterministic = Spec.Fips204.signDeterministic (seed-derived keys)` | `Spec.Fips204.signDeterministic` | `MlDsaGateB.RefinesFips.sign_refines_fips` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C44](TRUST.md#c44) | Modeled / support | `Model: FIPS 205 sign_internal -> verify_internal (all 12 sets)` | `Spec.Fips205.verifyInternal` | `SlhDsaGateB.sign_correct_all12` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C45](TRUST.md#c45) | Modeled / support | `Model: SigningKey::from_seed = Spec.Fips205.keyGenInternal (all 12 sets)` | `Spec.Fips205.keyGenInternal` | `SlhDsaGateB.keygen_refines_fips` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C46](TRUST.md#c46) | Modeled / support | `Model: try_sign_with_context = Spec.Fips205.sign (all 12 sets)` | `Spec.Fips205.sign` | `SlhDsaGateB.sign_refines_fips` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C47](TRUST.md#c47) | Modeled / support | `Model: try_sign_with_cache_and_context = plain sign (honest cache)` | `SlhDsaGateB.Rust.trySignWithContext` | `SlhDsaGateB.cached_sign_eq_plain` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C48](TRUST.md#c48) | Modeled / support | `Model: try_sign_parallel_with_context = plain sign (all 12 sets)` | `SlhDsaGateB.Rust.trySignWithContext` | `SlhDsaGateB.parallel_sign_eq_plain` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C49](TRUST.md#c49) | Modeled / support | `Model: arbitrary well-formed cache never yields invalid signature` | `Spec.Fips205.verify` | `SlhDsaGateB.cache_ok_verifies` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
-| [C50](TRUST.md#c50) | Modeled / support | `Model: layers >= 2 cache with a modified self-consistent lower layer passes the cached-signing check (all 12 sets)` | `SlhDsaGateB.Rust.trySignWithCacheAndContext` | `SlhDsaGateB.cache_alt_lower_layer_accepted` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C42](TRUST.md#c42) | Shipping-linked | `sampling::coeff_from_half_byte (eta = 2 or 4)` | `Spec.Fips204.coeffFromHalfByte` | `MlDsaGateB.RefinesFips.coeff_from_half_byte` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C43](TRUST.md#c43) | Modeled / support | `ExpandedSigningKey::sign_deterministic (context length > 255)` | `Spec.Fips204.signDeterministic` | `MlDsaGateB.EntryPoints.context44` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C44](TRUST.md#c44) | Modeled / support | `Conditional: SigningKey::from_seed composition (ML-DSA-44)` | `Spec.Fips204.keyGenInternal` | `MlDsaGateB.EntryPoints.keygen44_of_components` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C45](TRUST.md#c45) | Modeled / support | `Conditional: ExpandedSigningKey::sign_deterministic composition (ML-DSA-44)` | `Spec.Fips204.signDeterministic` | `MlDsaGateB.EntryPoints.deterministic44_of_components` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C46](TRUST.md#c46) | Shipping-linked | `Hint::bit_pack (all valid ML-DSA-44 hints)` | `Spec.Fips204.hintBitPack` | `MlDsaGateB.HintPack.pack44` | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C47](TRUST.md#c47) | Modeled / support | `Model: FIPS 205 sign_internal -> verify_internal (all 12 sets)` | `Spec.Fips205.verifyInternal` | `SlhDsaGateB.sign_correct_all12` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C48](TRUST.md#c48) | Snapshot | `SHAKE-128s: extracted key generation, conditional` | `Spec.Fips205.keyGenInternal` | `SlhDsaGateB.keygen_refines_fips` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C49](TRUST.md#c49) | Snapshot | `SHAKE-128s: extracted signing with context, conditional` | `Spec.Fips205.sign` | `SlhDsaGateB.sign_refines_fips` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C50](TRUST.md#c50) | Snapshot | `SHAKE-128s: extracted cache dispatch, conditional` | `slh_dsa_gate_b.sign` | `SlhDsaGateB.cached_sign_eq_plain` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C51](TRUST.md#c51) | Snapshot | `SHAKE-128s: extracted split_digest` | `slh_dsa.util.split_digest` | `SlhDsaGateB.split_digest_refines_fips` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C52](TRUST.md#c52) | Snapshot | `SHAKE-128s: extracted cache key binding` | `precompute c k layers` | `SlhDsaGateB.precompute_binding` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C53](TRUST.md#c53) | Snapshot | `SHAKE-128s: extracted cache key check` | `sign_cached c k` | `SlhDsaGateB.cache_rejects_wrong_binding` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |

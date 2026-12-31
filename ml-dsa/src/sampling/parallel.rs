@@ -1194,6 +1194,59 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
     }
 }
 
+// Keep the borrowed lane iterators local to the parallel backend. The
+// caller owns the destinations and never has to carry an iterator of borrows.
+#[inline]
+pub(super) fn fill_matrix<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    matrix: &mut super::NttMatrix<K, L>,
+) {
+    let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+        let indexed = row.0.iter_mut().zip(0u8..);
+        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+    });
+    expand_a_dynamic(rho, entries);
+}
+
+#[inline]
+pub(super) fn fill_pair<S: Sampler, L: ArraySize, K: ArraySize>(
+    rho: &[u8],
+    s1: &mut super::Vector<L>,
+    s2: &mut super::Vector<K>,
+) {
+    let entries =
+        s1.0.iter_mut()
+            .chain(s2.0.iter_mut())
+            .zip(0u16..)
+            .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
+    sample::<S>(rho, entries);
+}
+
+#[inline]
+pub(super) fn fill_mask<Gamma1: MaskSamplingSize, K: ArraySize>(
+    rho: &[u8],
+    vector: &mut super::Vector<K>,
+    mu: u16,
+) {
+    let entries = vector.0.iter_mut().zip(0u16..);
+    let entries = entries.map(|(entry, r)| (entry.0.as_mut(), (mu + r).to_le_bytes()));
+    sample::<Mask<Gamma1>>(rho, entries);
+}
+
+#[inline]
+#[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+pub(super) fn refill_mask<Gamma1: MaskSamplingSize>(
+    rho: &[u8],
+    buf: &mut [super::Polynomial; 8],
+    start: u16,
+) {
+    let entries = buf.iter_mut().enumerate().map(|(i, poly)| {
+        let nonce = start.wrapping_add(i as u16).to_le_bytes();
+        (poly.0.as_mut(), nonce)
+    });
+    sample::<Mask<Gamma1>>(rho, entries);
+}
+
 #[cfg(test)]
 #[allow(clippy::as_conversions, reason = "tests")]
 #[allow(clippy::cast_possible_truncation, reason = "tests")]

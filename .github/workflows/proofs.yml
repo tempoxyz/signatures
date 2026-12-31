@@ -94,13 +94,13 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
       - name: Cache Charon + patched Aeneas binaries (ML-DSA)
-        if: matrix.suite == 'ml-dsa-avx512'
+        if: matrix.suite == 'ml-dsa-avx512' || matrix.suite == 'ml-dsa-gate-a' || matrix.suite == 'ml-dsa-gate-b'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-mldsa
           key: charon-aeneas-mldsa-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
       - name: Cache Charon + patched Aeneas binaries (SLH-DSA)
-        if: matrix.suite == 'slh-dsa-extracted'
+        if: matrix.suite == 'slh-dsa-extracted' || matrix.suite == 'slh-dsa-gate-a' || matrix.suite == 'slh-dsa-gate-b'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-slhdsa
@@ -116,7 +116,7 @@ jobs:
               sh ml-dsa/proofs/scripts/setup-vcvio.sh
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
               ;;
-            ml-dsa-avx512)
+            ml-dsa-avx512|ml-dsa-gate-a|ml-dsa-gate-b)
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
               python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
               ;;
@@ -147,9 +147,22 @@ jobs:
             slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
               sh slh-dsa/proofs/scripts/setup-janus.sh
               ;;
-            spec|ml-dsa-gate-a|slh-dsa-gate-a)
+            slh-dsa-gate-a|slh-dsa-gate-b)
+              sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
+              if [ "${{ matrix.suite }}" = slh-dsa-gate-b ]; then
+                (cd slh-dsa/proofs/lean-gate-b && lake exe cache get)
+              fi
+              ;;
+            spec)
               echo "Zero external Lake dependencies (local proofs/Spec only)"
               ;;
           esac
+      - name: Check SLH-DSA signing and cache paths with portable Keccak
+        if: matrix.suite == 'slh-dsa-gate-b'
+        env:
+          CARGO_TARGET_DIR: /var/tmp/slh-extract-target
+          RUSTFLAGS: '--cfg keccak_backend="soft"'
+        run: cargo test -p slh-dsa --lib --test known_answer_tests
       - name: Run unified proof gate (${{ matrix.suite }})
         run: python3 -I -B proofs/gate.py --suite "${{ matrix.suite }}"

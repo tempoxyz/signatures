@@ -160,14 +160,14 @@ def htRootSingle (p : Params) (oracle : SlhOracle p) (pkSeed : Bytes)
     let nextTree := tree >>> p.hp
     (nextRoot, nextTree, nextLeaf)) (forsPk, idxTree, idxLeaf)).1
 
-def verifySingleParsed (p : Params) (oracle : SlhOracle p) (vk : VerifyingKey p)
-    (msg ctx : Bytes) (sig : Signature p) : Bool :=
+def verifySingleParsed (p : Params) (oracle : SlhOracle p) (vk : Spec.Fips205.PublicKey)
+    (msg ctx : Bytes) (sig : Spec.Fips205.Signature) : Bool :=
   if ctx.length > 255 then false
   else
     let digest := oracle.hMsg sig.randomizer vk.pkSeed vk.pkRoot msg ctx
     let (md, idxTree, idxLeaf) := splitDigest p digest
-    let forsPk := forsPkFromSigSingle p oracle vk.pkSeed idxTree idxLeaf md sig.forsSig
-    let root := htRootSingle p oracle vk.pkSeed idxTree idxLeaf forsPk sig.htSig
+    let forsPk := forsPkFromSigSingle p oracle vk.pkSeed idxTree idxLeaf md (forsSlots p sig)
+    let root := htRootSingle p oracle vk.pkSeed idxTree idxLeaf forsPk (htSlots p sig)
     decide (root = vk.pkRoot)
 
 structure RawVerifyItem where
@@ -180,7 +180,7 @@ deriving DecidableEq, Repr
 def verifySingleBytes (p : Params) (oracle : SlhOracle p) (item : RawVerifyItem) : Bool :=
   if item.ctx.length > 255 then false
   else
-    match decodePk p item.pkBytes, decodeSig p item.sigBytes with
+    match Spec.Fips205.decodePk p.toSpec item.pkBytes, Spec.Fips205.decodeSig p.toSpec item.sigBytes with
     | some vk, some sig => verifySingleParsed p oracle vk item.msg item.ctx sig
     | _, _ => false
 
@@ -358,8 +358,8 @@ theorem storeWords_xmssClimbWords (p : Params) (hfam : p.family = .shake)
 
 structure CompactSlot (p : Params) where
   origIdx : Nat
-  vk : VerifyingKey p
-  sig : Signature p
+  vk : Spec.Fips205.PublicKey
+  sig : Spec.Fips205.Signature
   md : Bytes
   idxTree : Nat
   idxLeaf : Nat
@@ -375,7 +375,7 @@ def compactGroup (p : Params) (oracle : SlhOracle p) (group : List RawVerifyItem
     | some item =>
       if item.ctx.length > 255 then none
       else
-        match decodePk p item.pkBytes, decodeSig p item.sigBytes with
+        match Spec.Fips205.decodePk p.toSpec item.pkBytes, Spec.Fips205.decodeSig p.toSpec item.sigBytes with
         | some vk, some sig =>
           let digest := oracle.hMsg sig.randomizer vk.pkSeed vk.pkRoot item.msg item.ctx
           let (md, idxTree, idxLeaf) := splitDigest p digest
@@ -395,7 +395,7 @@ theorem compactGroup_origIdx_nodup (p : Params) (oracle : SlhOracle p) (group : 
         | some item =>
           if item.ctx.length > 255 then none
           else
-            match decodePk p item.pkBytes, decodeSig p item.sigBytes with
+            match Spec.Fips205.decodePk p.toSpec item.pkBytes, Spec.Fips205.decodeSig p.toSpec item.sigBytes with
             | some vk, some sig =>
               let digest := oracle.hMsg sig.randomizer vk.pkSeed vk.pkRoot item.msg item.ctx
               let (md, idxTree, idxLeaf) := splitDigest p digest
@@ -422,7 +422,7 @@ theorem compactGroup_origIdx_nodup (p : Params) (oracle : SlhOracle p) (group : 
             by_cases hc : item.ctx.length > 255
             · simp [hc] at hslot
             · simp only [hc, ↓reduceIte] at hslot
-              cases hpk : decodePk p item.pkBytes <;> cases hsig : decodeSig p item.sigBytes <;>
+              cases hpk : Spec.Fips205.decodePk p.toSpec item.pkBytes <;> cases hsig : Spec.Fips205.decodeSig p.toSpec item.sigBytes <;>
                 simp [hpk, hsig] at hslot
               subst hslot; rfl
         refine ⟨?_, ih hndr⟩
@@ -438,7 +438,7 @@ theorem compactGroup_origIdx_nodup (p : Params) (oracle : SlhOracle p) (group : 
             by_cases hc : item.ctx.length > 255
             · simp [hc] at hopt
             · simp only [hc, ↓reduceIte] at hopt
-              cases hpk : decodePk p item.pkBytes <;> cases hsig : decodeSig p item.sigBytes <;>
+              cases hpk : Spec.Fips205.decodePk p.toSpec item.pkBytes <;> cases hsig : Spec.Fips205.decodeSig p.toSpec item.sigBytes <;>
                 simp [hpk, hsig] at hopt
               subst hopt; rfl
         rw [horig, horig'] at heq'; subst heq'; exact hnm hj
@@ -448,16 +448,16 @@ theorem compactGroup_spec (p : Params) (oracle : SlhOracle p) (group : List RawV
     (i : Nat) (hi : i < group.length) :
     (∀ slot ∈ compactGroup p oracle group, slot.origIdx = i →
       ¬ (group[i]'hi).ctx.length > 255 ∧
-      decodePk p (group[i]'hi).pkBytes = some slot.vk ∧
-      decodeSig p (group[i]'hi).sigBytes = some slot.sig ∧
+      Spec.Fips205.decodePk p.toSpec (group[i]'hi).pkBytes = some slot.vk ∧
+      Spec.Fips205.decodeSig p.toSpec (group[i]'hi).sigBytes = some slot.sig ∧
       (slot.md, slot.idxTree, slot.idxLeaf) =
         splitDigest p (oracle.hMsg slot.sig.randomizer slot.vk.pkSeed slot.vk.pkRoot (group[i]'hi).msg (group[i]'hi).ctx) ∧
       slot.pkSeedW = loadWords p.wordCount slot.vk.pkSeed ∧
       slot.forsIndices = base2b slot.md p.a p.k) ∧
     ((∀ slot ∈ compactGroup p oracle group, slot.origIdx ≠ i) →
       (group[i]'hi).ctx.length > 255 ∨
-      decodePk p (group[i]'hi).pkBytes = none ∨
-      decodeSig p (group[i]'hi).sigBytes = none) := by
+      Spec.Fips205.decodePk p.toSpec (group[i]'hi).pkBytes = none ∨
+      Spec.Fips205.decodeSig p.toSpec (group[i]'hi).sigBytes = none) := by
   constructor
   · intro slot hmem horig
     unfold compactGroup at hmem; rw [List.mem_filterMap] at hmem
@@ -466,7 +466,7 @@ theorem compactGroup_spec (p : Params) (oracle : SlhOracle p) (group : List RawV
     by_cases hctx : (group[j]'hj).ctx.length > 255
     · simp [hctx] at hopt
     · simp only [hctx, ↓reduceIte] at hopt
-      cases hpk : decodePk p (group[j]'hj).pkBytes <;> cases hsig : decodeSig p (group[j]'hj).sigBytes <;>
+      cases hpk : Spec.Fips205.decodePk p.toSpec (group[j]'hj).pkBytes <;> cases hsig : Spec.Fips205.decodeSig p.toSpec (group[j]'hj).sigBytes <;>
         simp [hpk, hsig] at hopt
       subst hopt; dsimp only at horig; subst horig
       exact ⟨hctx, hpk, hsig, rfl, rfl, rfl⟩
@@ -474,10 +474,10 @@ theorem compactGroup_spec (p : Params) (oracle : SlhOracle p) (group : List RawV
     let item := group[i]'hi
     by_cases hctx : item.ctx.length > 255
     · exact Or.inl hctx
-    · cases hpk : decodePk p item.pkBytes with
+    · cases hpk : Spec.Fips205.decodePk p.toSpec item.pkBytes with
       | none => exact Or.inr (Or.inl rfl)
       | some vk =>
-        cases hsig : decodeSig p item.sigBytes with
+        cases hsig : Spec.Fips205.decodeSig p.toSpec item.sigBytes with
         | none => exact Or.inr (Or.inr rfl)
         | some sig =>
           let digest := oracle.hMsg sig.randomizer vk.pkSeed vk.pkRoot item.msg item.ctx
@@ -507,7 +507,7 @@ def forsLeafBlock (p : Params) (slots : List (CompactSlot p)) (id : Nat) :
     let forsIdx := slot.forsIndices.getD t 0
     let leaf := (t <<< p.a) + forsIdx
     let adrsW := loadWords 4 (Adrs.forsTree slot.idxTree slot.idxLeaf 0 leaf).bytes
-    let mtSk := match slot.sig.forsSig.trees[t]? with
+    let mtSk := match (forsSlots p slot.sig).trees[t]? with
       | some mt => loadWords p.wordCount mt.sk
       | none => List.replicate p.wordCount 0
     firstBlockState (slot.pkSeedW ++ adrsW ++ mtSk)
@@ -613,7 +613,7 @@ def climbStepBlock (p : Params) (slots : List (CompactSlot p))
       let parentIdx := st.nodeIdx >>> 1
       let isRight := (st.nodeIdx &&& 1) == 1
       let adrsW := loadWords 4 (Adrs.forsTree slot.idxTree slot.idxLeaf (st.height + 1) parentIdx).bytes
-      let sib := match slot.sig.forsSig.trees[st.t]? with
+      let sib := match (forsSlots p slot.sig).trees[st.t]? with
         | some mt => loadWords p.wordCount (mt.auth.getD st.height [])
         | none => List.replicate p.wordCount 0
       let cur := roots st.s st.t
@@ -627,14 +627,14 @@ def forsTargetRoot (p : Params) (f1600 : State1600 → State1600)
   match slots[s]? with
   | none => []
   | some slot =>
-    match slot.sig.forsSig.trees[t]? with
+    match (forsSlots p slot.sig).trees[t]? with
     | none => []
     | some mt => forsClimbWords p f1600 slot.pkSeedW slot.idxTree slot.idxLeaf t (slot.forsIndices.getD t 0) mt h
 
 private theorem forsTargetRoot_succ (p : Params) (f1600 : State1600 → State1600)
     (slots : List (CompactSlot p)) (id h : Nat)
     (slot : CompactSlot p) (hslot : slots[id / p.k]? = some slot)
-    (mt : ForsMtSig p) (hmt : slot.sig.forsSig.trees[id % p.k]? = some mt) :
+    (mt : ForsMtSig p) (hmt : (forsSlots p slot.sig).trees[id % p.k]? = some mt) :
     let leaf := ((id % p.k) <<< p.a) + slot.forsIndices.getD (id % p.k) 0
     let nodeIdx := leaf >>> h
     let parentIdx := nodeIdx >>> 1
@@ -847,8 +847,8 @@ theorem batchForsClimb_eq (p : Params) (hv : p.Valid) (lanesW : Nat) (hlanes : 0
           have hs_lt : st.s < slots.length := by rw [hs_eq]; exact Nat.div_lt_of_lt_mul (by simpa [total, Nat.mul_comm] using hsid)
           have ht_lt : st.t < p.k := by rw [ht_eq]; exact Nat.mod_lt _ hkpos
           obtain ⟨slot, hslot⟩ : ∃ slot, slots[st.s]? = some slot := ⟨slots[st.s]'hs_lt, List.getElem?_eq_getElem hs_lt⟩
-          have ht_len : st.t < slot.sig.forsSig.trees.length := by rw [slot.sig.forsSig.trees_len]; exact ht_lt
-          obtain ⟨mt, hmt⟩ : ∃ mt, slot.sig.forsSig.trees[st.t]? = some mt := ⟨slot.sig.forsSig.trees[st.t]'ht_len, List.getElem?_eq_getElem ht_len⟩
+          have ht_len : st.t < (forsSlots p slot.sig).trees.length := by rw [(forsSlots p slot.sig).trees_len]; exact ht_lt
+          obtain ⟨mt, hmt⟩ : ∃ mt, (forsSlots p slot.sig).trees[st.t]? = some mt := ⟨(forsSlots p slot.sig).trees[st.t]'ht_len, List.getElem?_eq_getElem ht_len⟩
           have hrcur : roots st.s st.t = forsTargetRoot p f1600 slots st.streamId st.height := by
             rcases hinv.root_ok st.streamId hsid with ⟨st', hm', heq', hr'⟩ | ⟨hmp, _⟩ | ⟨hno, _, _⟩
             · have hsame : st' = st := by
@@ -1034,8 +1034,8 @@ theorem batchForsClimb_eq (p : Params) (hv : p.Valid) (lanesW : Nat) (hlanes : 0
     dsimp only [initRoots]
     rw [batchForsLeaves_eq p hv lanesW hlanes f1600 slots (id / p.k) (id % p.k) hs' ht', hdivmod]
     obtain ⟨slot, hslot⟩ : ∃ slot, slots[id / p.k]? = some slot := ⟨slots[id / p.k]'hs', List.getElem?_eq_getElem hs'⟩
-    have htlen : id % p.k < slot.sig.forsSig.trees.length := by rw [slot.sig.forsSig.trees_len]; exact ht'
-    obtain ⟨mt, hmt⟩ : ∃ mt, slot.sig.forsSig.trees[id % p.k]? = some mt := ⟨slot.sig.forsSig.trees[id % p.k]'htlen, List.getElem?_eq_getElem htlen⟩
+    have htlen : id % p.k < (forsSlots p slot.sig).trees.length := by rw [(forsSlots p slot.sig).trees_len]; exact ht'
+    obtain ⟨mt, hmt⟩ : ∃ mt, (forsSlots p slot.sig).trees[id % p.k]? = some mt := ⟨(forsSlots p slot.sig).trees[id % p.k]'htlen, List.getElem?_eq_getElem htlen⟩
     simp [forsTargetRoot, forsClimbWords, forsLeafBlock, hslot, hmt, shakeFWords]
   have hnd_split : (allIds.take lanesW).Nodup ∧ initPending.Nodup ∧ (∀ x ∈ allIds.take lanesW, ∀ y ∈ initPending, x ≠ y) := by
     have hnd : allIds.Nodup := List.nodup_range
@@ -1109,7 +1109,7 @@ theorem batchForsCompress_eq (p : Params) (hv : p.Valid) (hfam : p.family = .sha
     let roots := batchForsClimb p lanesW oracle.f1600 slots (batchForsLeaves p lanesW oracle.f1600 slots)
     storeWords (batchForsCompress p lanesW oracle.f1600 slots roots s) =
       forsPkFromSigSingle p oracle (slots[s]'hs).vk.pkSeed (slots[s]'hs).idxTree (slots[s]'hs).idxLeaf
-        (slots[s]'hs).md (slots[s]'hs).sig.forsSig := by
+        (slots[s]'hs).md (forsSlots p (slots[s]'hs).sig) := by
   let roots := batchForsClimb p lanesW oracle.f1600 slots (batchForsLeaves p lanesW oracle.f1600 slots)
   have hroot_eq : ∀ u (hu : u < slots.length) t (ht : t < p.k),
       roots u t = forsTargetRoot p oracle.f1600 slots (u * p.k + t) p.a :=
@@ -1120,7 +1120,7 @@ theorem batchForsCompress_eq (p : Params) (hv : p.Valid) (hfam : p.family = .sha
     have hkpos := hv.k_pos
     have hdiv : (u * p.k + t) / p.k = u := by rw [Nat.mul_comm, Nat.mul_add_div hkpos, Nat.div_eq_of_lt ht, Nat.add_zero]
     have hmod : (u * p.k + t) % p.k = t := by rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt ht]
-    have htlen : t < (slots[u]'hu).sig.forsSig.trees.length := by rw [(slots[u]'hu).sig.forsSig.trees_len]; exact ht
+    have htlen : t < (forsSlots p (slots[u]'hu).sig).trees.length := by rw [(forsSlots p (slots[u]'hu).sig).trees_len]; exact ht
     simp only [hdiv, hmod, List.getElem?_eq_getElem hu, List.getElem?_eq_getElem htlen]
     exact forsClimbWords_length ..
   unfold batchForsCompress
@@ -1154,7 +1154,7 @@ theorem batchForsCompress_eq (p : Params) (hv : p.Valid) (hfam : p.family = .sha
   · intro t ht1 ht2
     simp only [List.length_map, List.length_range] at ht1
     simp only [List.getElem_map, List.getElem_range]
-    have htlen : t < (slots[s]'hs).sig.forsSig.trees.length := by rw [(slots[s]'hs).sig.forsSig.trees_len]; exact ht1
+    have htlen : t < (forsSlots p (slots[s]'hs).sig).trees.length := by rw [(forsSlots p (slots[s]'hs).sig).trees_len]; exact ht1
     rw [List.getElem?_eq_getElem htlen]; dsimp only
     rw [hroot_eq s hs t ht1]
     unfold forsTargetRoot
@@ -1794,7 +1794,7 @@ def batchXmssSlice (p : Params) (lanesW : Nat) (f1600 : State1600 → State1600)
             let parentIdx := nidx l >>> 1
             let isRight := (nidx l &&& 1) == 1
             let adrsW := loadWords 4 (Adrs.hashTree layer (layerTrees (base + l.val)) (h + 1) parentIdx).bytes
-            let sib := match slot0.sig.htSig.layers[layer]? with
+            let sib := match (htSlots p slot0.sig).layers[layer]? with
               | some xs0 => loadWords p.wordCount (xs0.auth.getD h [])
               | none => List.replicate p.wordCount 0
             let (leftW, rightW) := if isRight then (sib, cur l) else (cur l, sib)
@@ -1826,7 +1826,7 @@ private theorem batchXmssSlice_eq (p : Params) (lanesW : Nat) (f1600 : State1600
     (curNode : Nat → List UInt64) (base n : Nat) (hn : n ≤ lanesW)
     (s : Nat) (hs1 : base ≤ s) (hs2 : s < base + n)
     (slot : CompactSlot p) (hslot : slots[s]? = some slot)
-    (xs : XmssSig p) (hxs : slot.sig.htSig.layers[layer]? = some xs) :
+    (xs : XmssSig p) (hxs : (htSlots p slot.sig).layers[layer]? = some xs) :
     batchXmssSlice p lanesW f1600 slots layer layerTrees layerLeaves curNode base n s =
       xmssClimbWords p f1600 slot.pkSeedW layer (layerTrees s) (layerLeaves s) xs (curNode s) p.hp := by
   have hlt : s - base < lanesW := by omega
@@ -1843,7 +1843,7 @@ private theorem batchXmssSlice_eq (p : Params) (lanesW : Nat) (f1600 : State1600
               let parentIdx := nidx l >>> 1
               let isRight := (nidx l &&& 1) == 1
               let adrsW := loadWords 4 (Adrs.hashTree layer (layerTrees (base + l.val)) (h + 1) parentIdx).bytes
-              let sib := match slot0.sig.htSig.layers[layer]? with
+              let sib := match (htSlots p slot0.sig).layers[layer]? with
                 | some xs0 => loadWords p.wordCount (xs0.auth.getD h [])
                 | none => List.replicate p.wordCount 0
               let (leftW, rightW) := if isRight then (sib, cur l) else (cur l, sib)
@@ -1885,19 +1885,19 @@ theorem batchXmssClimb_eq (p : Params) (lanesW : Nat) (hlanes : 0 < lanesW)
     (layer : Nat) (hlayer : layer < p.d) (layerTrees layerLeaves : Nat → Nat)
     (curNode : Nat → List UInt64) (s : Nat) (hs : s < slots.length) :
     let slot := slots[s]'hs
-    let xs := slot.sig.htSig.layers[layer]'(by rw [slot.sig.htSig.layers_len]; exact hlayer)
+    let xs := (htSlots p slot.sig).layers[layer]'(by rw [(htSlots p slot.sig).layers_len]; exact hlayer)
     batchXmssClimb p lanesW f1600 slots layer layerTrees layerLeaves curNode s =
       xmssClimbWords p f1600 slot.pkSeedW layer (layerTrees s) (layerLeaves s) xs (curNode s) p.hp := by
   have hgo : ∀ (fuel base : Nat) (acc : Nat → List UInt64),
       slots.length - base ≤ fuel →
       (∀ t, (ht : t < slots.length) → t < base →
         let sl := slots[t]'ht
-        let x := sl.sig.htSig.layers[layer]'(by rw [sl.sig.htSig.layers_len]; exact hlayer)
+        let x := (htSlots p sl.sig).layers[layer]'(by rw [(htSlots p sl.sig).layers_len]; exact hlayer)
         acc t = xmssClimbWords p f1600 sl.pkSeedW layer (layerTrees t) (layerLeaves t) x (curNode t) p.hp) →
       (∀ t, base ≤ t → acc t = curNode t) →
       ∀ t, (ht : t < slots.length) →
         let sl := slots[t]'ht
-        let x := sl.sig.htSig.layers[layer]'(by rw [sl.sig.htSig.layers_len]; exact hlayer)
+        let x := (htSlots p sl.sig).layers[layer]'(by rw [(htSlots p sl.sig).layers_len]; exact hlayer)
         batchXmssClimbGo p lanesW f1600 slots layer layerTrees layerLeaves base acc fuel t =
           xmssClimbWords p f1600 sl.pkSeedW layer (layerTrees t) (layerLeaves t) x (curNode t) p.hp := by
     intro fuel; induction fuel with
@@ -1919,8 +1919,8 @@ theorem batchXmssClimb_eq (p : Params) (lanesW : Nat) (hlanes : 0 < lanesW)
           · have hin1 : base ≤ u := by omega
             have hin2 : u < base + n := by omega
             have hslot : slots[u]? = some (slots[u]'hu) := List.getElem?_eq_getElem hu
-            have hxlen : layer < (slots[u]'hu).sig.htSig.layers.length := by rw [(slots[u]'hu).sig.htSig.layers_len]; exact hlayer
-            have hxs : (slots[u]'hu).sig.htSig.layers[layer]? = some ((slots[u]'hu).sig.htSig.layers[layer]'hxlen) :=
+            have hxlen : layer < (htSlots p (slots[u]'hu).sig).layers.length := by rw [(htSlots p (slots[u]'hu).sig).layers_len]; exact hlayer
+            have hxs : (htSlots p (slots[u]'hu).sig).layers[layer]? = some ((htSlots p (slots[u]'hu).sig).layers[layer]'hxlen) :=
               List.getElem?_eq_getElem hxlen
             rw [batchXmssSlice_eq p lanesW f1600 slots layer layerTrees layerLeaves acc base n hn_le u hin1 hin2 _ hslot _ hxs,
                 hkeep u hin1]
@@ -1942,7 +1942,7 @@ def batchHypertreeLayer (p : Params) (lanesW : Nat) (f1600 : State1600 → State
     match slots[s]? with
     | none => List.replicate p.wordCount 0
     | some slot =>
-      match slot.sig.htSig.layers[layer]? with
+      match (htSlots p slot.sig).layers[layer]? with
       | none => List.replicate p.wordCount 0
       | some xs => loadWords p.wordCount (xs.wots.chains.getD c [])
   let wotsEnds := batchWotsChains p lanesW f1600 slots layer curTree curLeaf starts initWots
@@ -1975,7 +1975,7 @@ theorem batchHypertree_eq (p : Params) (hv : p.Valid) (hfam : p.family = .shake)
     (s : Nat) (hs : s < slots.length) :
     storeWords (batchHypertree p lanesW oracle.f1600 slots forsPks s) =
       htRootSingle p oracle (slots[s]'hs).vk.pkSeed (slots[s]'hs).idxTree (slots[s]'hs).idxLeaf
-        (storeWords (forsPks s)) (slots[s]'hs).sig.htSig := by
+        (storeWords (forsPks s)) (htSlots p (slots[s]'hs).sig) := by
   have hgen : ∀ m, m ≤ p.d →
       let stB := (List.range m).foldl (fun (st : (Nat → List UInt64) × (Nat → Nat) × (Nat → Nat)) layer =>
         batchHypertreeLayer p lanesW oracle.f1600 slots layer st.1 st.2.1 st.2.2)
@@ -1985,7 +1985,7 @@ theorem batchHypertree_eq (p : Params) (hv : p.Valid) (hfam : p.family = .shake)
       ∀ u (hu : u < slots.length),
         let stS := (List.range m).foldl (fun (st : Bytes × Nat × Nat) layer =>
           let (cur, tree, leaf) := st
-          let nextRoot := match (slots[u]'hu).sig.htSig.layers[layer]? with
+          let nextRoot := match (htSlots p (slots[u]'hu).sig).layers[layer]? with
             | none => cur
             | some xs => xmssPkFromSigSingle p oracle (slots[u]'hu).vk.pkSeed layer tree leaf cur xs
           (nextRoot, tree >>> p.hp, tree % (1 <<< p.hp)))
@@ -2026,13 +2026,13 @@ theorem batchHypertree_eq (p : Params) (hv : p.Valid) (hfam : p.family = .shake)
         match slots[v]? with
         | none => List.replicate p.wordCount 0
         | some slot =>
-          match slot.sig.htSig.layers[k]? with
+          match (htSlots p slot.sig).layers[k]? with
           | none => List.replicate p.wordCount 0
           | some xs => loadWords p.wordCount (xs.wots.chains.getD c [])
       have hinit_len : ∀ v c, v < slots.length → c < p.wotsLen → (initWots v c).length = p.wordCount := by
         intro v c hv_lt _
         dsimp only [initWots]; rw [List.getElem?_eq_getElem hv_lt]; dsimp only
-        have hkl : k < (slots[v]'hv_lt).sig.htSig.layers.length := by rw [(slots[v]'hv_lt).sig.htSig.layers_len]; exact hk_lt
+        have hkl : k < (htSlots p (slots[v]'hv_lt).sig).layers.length := by rw [(htSlots p (slots[v]'hv_lt).sig).layers_len]; exact hk_lt
         rw [List.getElem?_eq_getElem hkl]; exact loadWords_length ..
       let wotsEnds := batchWotsChains p lanesW oracle.f1600 slots k stPrev.2.1 stPrev.2.2 starts initWots
       have hwots_eq : ∀ v (hv_lt : v < slots.length) c (hc_lt : c < p.wotsLen),
@@ -2065,8 +2065,8 @@ theorem batchHypertree_eq (p : Params) (hv : p.Valid) (hfam : p.family = .shake)
       have hwpk_eq : wotsPks u = shakeSpongeWords oracle.f1600 p.wordCount (tInputs u) :=
         lockstepT_eq lanesW p.wordCount hlanes oracle.f1600 slots.length totalTWords tInputs ht_len u hu
       have hwpk_len : (wotsPks u).length = p.wordCount := by rw [hwpk_eq]; exact shakeSpongeWords_length ..
-      have hkl_u : k < (slots[u]'hu).sig.htSig.layers.length := by rw [(slots[u]'hu).sig.htSig.layers_len]; exact hk_lt
-      let xs := (slots[u]'hu).sig.htSig.layers[k]'hkl_u
+      have hkl_u : k < (htSlots p (slots[u]'hu).sig).layers.length := by rw [(htSlots p (slots[u]'hu).sig).layers_len]; exact hk_lt
+      let xs := (htSlots p (slots[u]'hu).sig).layers[k]'hkl_u
       have hwpk_single : storeWords (wotsPks u) =
           wotsPkFromSigSingle p oracle (slots[u]'hu).vk.pkSeed k (stPrev.2.1 u) (stPrev.2.2 u)
             (storeWords (stPrev.1 u)) xs.wots := by
@@ -2163,7 +2163,7 @@ theorem runShakeGroup_eq_map (p : Params) (hv : p.Valid) (hfam : p.family = .sha
         · simp only [h, ↓reduceIte, hpk]
       · unfold verifySingleBytes; by_cases h : (group[i]'hi).ctx.length > 255
         · simp [h]
-        · simp only [h, ↓reduceIte, hsig]; cases decodePk p (group[i]'hi).pkBytes <;> rfl
+        · simp only [h, ↓reduceIte, hsig]; cases Spec.Fips205.decodePk p.toSpec (group[i]'hi).pkBytes <;> rfl
     by_cases hemp : slots.isEmpty = true
     · change (if slots.isEmpty then _ else _) = _
       rw [hemp]; simp only [↓reduceIte]
@@ -2187,7 +2187,7 @@ theorem runShakeGroup_eq_map (p : Params) (hv : p.Valid) (hfam : p.family = .sha
           by_cases hc : (group[j]'hj).ctx.length > 255
           · simp [hc] at hopt
           · simp only [hc, ↓reduceIte] at hopt
-            cases hpk : decodePk p (group[j]'hj).pkBytes <;> cases hsig : decodeSig p (group[j]'hj).sigBytes <;>
+            cases hpk : Spec.Fips205.decodePk p.toSpec (group[j]'hj).pkBytes <;> cases hsig : Spec.Fips205.decodeSig p.toSpec (group[j]'hj).sigBytes <;>
               simp [hpk, hsig] at hopt
             rw [← hopt]; exact hj
         apply List.ext_getElem <;> simp
@@ -2219,7 +2219,7 @@ theorem runShakeGroup_eq_map (p : Params) (hv : p.Valid) (hfam : p.family = .sha
           by_cases hctx : (group[j]'hj).ctx.length > 255
           · simp [hctx] at hopt
           · simp only [hctx, ↓reduceIte] at hopt
-            cases hpk : decodePk p (group[j]'hj).pkBytes <;> cases hsig : decodeSig p (group[j]'hj).sigBytes <;>
+            cases hpk : Spec.Fips205.decodePk p.toSpec (group[j]'hj).pkBytes <;> cases hsig : Spec.Fips205.decodeSig p.toSpec (group[j]'hj).sigBytes <;>
               simp [hpk, hsig] at hopt
             have horig : (slots[s]'hs).origIdx = j := by rw [← hopt]
             have ⟨_, _, _, _, h1, h2⟩ := hsp horig
@@ -2379,22 +2379,25 @@ theorem batch_eq_single_nonvacuous (id : ParamId) (lanesW : Nat) :
         verifySingleBytes id.params oracle (items[i]'hi) = false) ∧
       (∃ (i j : Nat) (hi : i < items.length) (hj : j < items.length),
         i ≠ j ∧ (items[i]'hi).pkBytes = (items[j]'hj).pkBytes) ∧
-      (∃ (i : Nat) (hi : i < items.length), decodePk id.params (items[i]'hi).pkBytes = none) ∧
-      (∃ (i : Nat) (hi : i < items.length), decodeSig id.params (items[i]'hi).sigBytes = none) ∧
+      (∃ (i : Nat) (hi : i < items.length), Spec.Fips205.decodePk id.params.toSpec (items[i]'hi).pkBytes = none) ∧
+      (∃ (i : Nat) (hi : i < items.length), Spec.Fips205.decodeSig id.params.toSpec (items[i]'hi).sigBytes = none) ∧
       (∃ (i : Nat) (hi : i < items.length), (items[i]'hi).ctx.length > 255) := by
   let p := id.params
   have hv := all_params_valid id
   let oracle := witnessOracle p
-  let vkZero : VerifyingKey p :=
-    { pkSeed := List.replicate p.n 0, pkRoot := List.replicate p.n 0
-    , pkSeed_len := List.length_replicate, pkRoot_len := List.length_replicate }
-  let vkBad : VerifyingKey p :=
-    { pkSeed := List.replicate p.n 0, pkRoot := List.replicate p.n 1
-    , pkSeed_len := List.length_replicate, pkRoot_len := List.length_replicate }
-  let sig := canonicalSig p 0
-  let pkGood := encodePk p vkZero
-  let pkBad := encodePk p vkBad
-  let sigGood := encodeSig p sig
+  let vkZero : Spec.Fips205.PublicKey := ⟨List.replicate p.n 0, List.replicate p.n 0⟩
+  let pkGood := vkZero.pkSeed ++ vkZero.pkRoot
+  let pkBad := vkZero.pkSeed ++ List.replicate p.n (1 : UInt8)
+  let sigGood := List.replicate p.toSpec.sigBytes (0 : UInt8)
+  have hpk : Spec.Fips205.decodePk p.toSpec pkGood = some vkZero := by
+    have hlen : pkGood.length = p.toSpec.pkBytes := by
+      simp [pkGood,vkZero,Params.toSpec,Spec.Fips205.Params.pkBytes,Nat.two_mul]
+    unfold Spec.Fips205.decodePk
+    rw [ite_eq_right (fun h => h hlen)]
+    have hseed : p.toSpec.n = vkZero.pkSeed.length := by simp [vkZero, Params.toSpec]
+    rw [hseed]; simp [pkGood]
+  obtain ⟨sig,hsig⟩ : ∃ sig, Spec.Fips205.decodeSig p.toSpec sigGood = some sig := by
+    simp [Spec.Fips205.decodeSig, sigGood]
   let itemValid : RawVerifyItem := { pkBytes := pkGood, msg := [1, 2, 3], ctx := [], sigBytes := sigGood }
   let itemDupKey : RawVerifyItem := { pkBytes := pkGood, msg := [4, 5, 6], ctx := [7], sigBytes := sigGood }
   let itemBadPk : RawVerifyItem := { pkBytes := [], msg := [1], ctx := [], sigBytes := sigGood }
@@ -2405,8 +2408,8 @@ theorem batch_eq_single_nonvacuous (id : ParamId) (lanesW : Nat) :
     [ itemValid, itemDupKey, itemBadPk, itemBadSig, itemBigCtx, itemBadRoot ] ++
     List.replicate 12 itemValid
   have hlen : items.length = 18 := by simp [items]
-  have hroot_zero : ∀ (vk : VerifyingKey p) (idxTree idxLeaf : Nat) (forsPk : Bytes),
-      htRootSingle p oracle vk.pkSeed idxTree idxLeaf forsPk sig.htSig = List.replicate p.n 0 := by
+  have hroot_zero : ∀ (vk : Spec.Fips205.PublicKey) (idxTree idxLeaf : Nat) (forsPk : Bytes),
+      htRootSingle p oracle vk.pkSeed idxTree idxLeaf forsPk (htSlots p sig) = List.replicate p.n 0 := by
     intro vk idxTree idxLeaf forsPk
     have hsw_zero : storeWords (List.replicate p.wordCount (0 : UInt64)) = List.replicate p.n 0 := by
       have hz : storeWordLE 0 = List.replicate 8 (0 : UInt8) := by decide
@@ -2449,18 +2452,20 @@ theorem batch_eq_single_nonvacuous (id : ParamId) (lanesW : Nat) :
     | zero => omega
     | succ k =>
       rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]; dsimp only
-      have hklt : k < sig.htSig.layers.length := by rw [sig.htSig.layers_len, hd]; exact Nat.lt_succ_self k
+      have hklt : k < (htSlots p sig).layers.length := by rw [(htSlots p sig).layers_len, hd]; exact Nat.lt_succ_self k
       rw [List.getElem?_eq_getElem hklt]; dsimp only
       exact hxmss_zero ..
   have hvalid_true : verifySingleBytes p oracle itemValid = true := by
     unfold verifySingleBytes verifySingleParsed
     simp only [itemValid, List.length_nil, show ¬ (0 > 255) by decide, ↓reduceIte,
-               pkGood, sigGood, decodePk_encodePk, decodeSig_encodeSig]
+               hpk, hsig]
     rw [hroot_zero]; simp [vkZero]
-  have hpk_nil : decodePk p [] = none := (decode_pk_strict id).2.1 [] (by
-    unfold Params.pkBytes; rcases hv.n_valid with h | h | h <;> simp [h])
-  have hsig_nil : decodeSig p [] = none := (decode_sig_strict id).2.1 [] (by
-    unfold Params.sigBytes; rcases hv.n_valid with h | h | h <;> (simp [h]; omega))
+  have hpk_nil : Spec.Fips205.decodePk p.toSpec [] = none := by
+    have h : p.toSpec.pkBytes ≠ 0 := by cases id <;> decide
+    simp [Spec.Fips205.decodePk, Ne.symm h]
+  have hsig_nil : Spec.Fips205.decodeSig p.toSpec [] = none := by
+    have h : p.toSpec.sigBytes ≠ 0 := by cases id <;> decide
+    simp [Spec.Fips205.decodeSig, Ne.symm h]
   have hbad_false : verifySingleBytes p oracle itemBadPk = false := by
     unfold verifySingleBytes; simp [itemBadPk, hpk_nil]
   refine ⟨oracle, items, hlen, ?_, ?_, ?_, ?_, ?_, ?_⟩

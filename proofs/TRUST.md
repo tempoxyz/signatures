@@ -2,7 +2,7 @@
 
 Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-[Claim map](HEADLINES.md) · con-ron: **not yet run** for every claim. These are summaries; the linked statements give the full quantifiers, preconditions and conclusions.
+[Claim map](HEADLINES.md) · con-ron in CI: **not yet run** for every claim. This column does not track local second-kernel replays. These are summaries; the linked statements give the full quantifiers, preconditions and conclusions.
 
 ## Common dependencies
 
@@ -27,7 +27,9 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `7c3b6aee278188362e8c7e3adbd5f80fd41f2e99a281666ecd5ce241ada1f430`.
+[suites.json](suites.json) SHA-256: `22110f38f350569b815c7f29b23b05a83b1fad282b9345d10e2d2b7476ee3209`.
+
+The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness.
 
 A dash means no manifest extraction step, not a proof of source correspondence. The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. This is not a regeneration result or a statement about the manifest at R.
 
@@ -48,10 +50,10 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 614e56e006c06bae |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 59ca696618281e63 |
 | [spec](../proofs/Spec/statements.json) | — | — | 04cbd02ee3d9c9c5 |
-| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | — | — | b6e70346a3f559c1 |
-| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | — | — | 9be3b67debf1c600 |
-| [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | — | — | a1a9396152ff5d9d |
-| [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | — | — | bcc4ab800f5b0e66 |
+| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | cdd7aea3ece9365c |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | 20b1853c709079c2 |
+| [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-b/extract.sh --check | 49eb702cafc0d7de |
+| [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-b/extract.sh --check | 057f484ad663193d |
 
 ## Open assumptions by claim
 
@@ -177,11 +179,11 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 
 ### C31
 
-`MlDsaGateA.DecodeStrict.decode_sig_strict` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder over valid ParamSet; proves canonical injectivity only: two byte strings that decode to the same Signature are equal. Round-trip bijectivity is pinned for the z component (tryEncodeZ_decodeZ, decodeZ_tryEncodeZ) and the public key (C32), not for the full signature. Not yet composed with extracted Rust or binary ELF.
+`MlDsaGateA.DecodeStrict.sig44_refines` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Every fixed-size input, production scalar non-allocating build. Rust implements `decodeSig` filtered by `checkZBound`. The corresponding `sig65_refines` and `sig87_refines` pins cover the other sets; `hint*_refines` pins link each hint to hintBitUnpack. The `sig*_strict` and `hint*_strict` pins give canonical injectivity. See the [translation boundary](../ml-dsa/proofs/lean-gate-a/TRUSTED.md).
 
 ### C32
 
-`MlDsaGateA.DecodeStrict.decode_pk_strict` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder; proves exact-length acceptance, round-trip bijectivity and canonical injectivity. decodePk_accepts_eq_spec_fips204 proves only that Gate A decodePk and Spec.Fips204.decodePk accept the same byte strings and return the same rho; t1 agreement is not proved. decodeHint_eq_spec_hintBitUnpack proves the Gate A hint decoder has the same acceptance and decoded hint as Spec.Fips204.hintBitUnpack (k > 0). Gate A decodeSig also rejects ‖z‖∞ ≥ γ1 − β at decode time, while Spec.Fips204 performs that check in verify (checkZBound), so the two signature decoders intentionally differ in acceptance. Not yet composed with extracted Rust or binary ELF.
+`MlDsaGateA.DecodeStrict.key44_refines` ([ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json)) — On every normal return, rho and every t1 coefficient agree with the specification. The `key65_refines` and `key87_refines` pins cover the other sets. The `key*_returns` pins give the exact split and total t1 decoding, then constructor return conditional only on expansion and precomputation for those specific arguments. The [scalar extraction](../ml-dsa/proofs/lean-gate-a/TRUSTED.md) does not establish termination or correctness of cache construction or matrix/hash expansion.
 
 ### C33
 
@@ -197,15 +199,15 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 
 ### C36
 
-`SlhDsaGateA.decode_sig_strict` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance, round-trip bijectivity, and canonical injectivity (linked to Spec.Fips205.decodeSig by decodeSig_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF.
+`SlhDsaGateA.Wire.Shake.sig_refines` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — All input lengths, including errors; all three signature regions. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Production alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs.
 
 ### C37
 
-`SlhDsaGateA.decode_pk_strict` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance and canonical injectivity (linked to Spec.Fips205.decodePk by decodePk_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF.
+`SlhDsaGateA.Wire.Shake.key_refines` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Production alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof.
 
 ### C38
 
-`SlhDsaGateA.batch_eq_single` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Orchestration model over an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF.
+`SlhDsaGateA.batch_eq_single` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — Orchestration model using the shared FIPS 205 wire decoders and an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF.
 
 ### C39
 
@@ -217,40 +219,52 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 
 ### C41
 
-`MlDsaGateB.SignCorrect.sign_correct` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Executable FIPS 204 Spec proof across ML-DSA-44/65/87; loop termination is an explicit hypothesis (signInternal ... = some sig). Spec.Fips204 bounds the signing loop by a fuel argument (instantiated in C43 as rustAttempts = 16384/13107/9362 for ML-DSA-44/65/87) and every rejection sampler by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Proved via NTT ring isomorphism, rounding identities (UseHint/MakeHint, HighBits stability), norm bounds and pk/sk/sig codec round-trips; non-vacuity witnesses pinned for all 3 sets (nonvacuous_mlDsa44/65/87). Standalone Spec proof, not linked to compiled binary.
+`MlDsaGateB.SignCorrect.sign_correct` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Executable FIPS 204 Spec proof across ML-DSA-44/65/87; loop termination is an explicit hypothesis (signInternal ... = some sig). Spec.Fips204 bounds the signing loop by a fuel argument and every rejection sampler by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Proved via NTT ring isomorphism, rounding identities (UseHint/MakeHint, HighBits stability), norm bounds and pk/sk/sig codec round-trips; non-vacuity witnesses pinned for all 3 sets (nonvacuous_mlDsa44/65/87). Standalone Spec proof, not linked to compiled binary.
 
 ### C42
 
-`MlDsaGateB.RefinesFips.keygen_refines_fips` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Functional model of ml-dsa/src/signing.rs and lib.rs keygen for ML-DSA-44/65/87; abstracts Keccak/SHAKE co-scheduling, NTT/Montgomery backends, samplers and byte encoders as equal to Spec.Fips204. The Spec rejection samplers (RejNTTPoly, RejBoundedPoly) are bounded by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 algorithms and the Rust sampler fallback loops are unbounded. Not yet composed with extracted Rust or ELF.
+`MlDsaGateB.RefinesFips.coeff_from_half_byte` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Live scalar Charon/Aeneas extraction of the private Algorithm 15 helper. For every four-bit input, the flag and accepted residue agree with the Spec. A rejected coefficient is unspecified. This does not cover ExpandS, key generation or the vectorized sampler. See [Gate B dependencies](../ml-dsa/proofs/lean-gate-b/TRUSTED.md).
 
 ### C43
 
-`MlDsaGateB.RefinesFips.sign_refines_fips` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Functional model of ml-dsa/src/signing.rs try_raw_sign_mu (exact early-abort check order, branch-free u32 lane ops, signing_nonces without u16 wrap) on seed-derived keys (||s2|| <= eta from ExpandS; imported from_expanded keys are out of scope). Abstracts Keccak/SHAKE, NTT/Montgomery, magic-constant high_bits, samplers and encoders as equal to Spec.Fips204. Two fuel bounds: signDeterministic runs with fuel rustAttempts = 16384/13107/9362 (ML-DSA-44/65/87), the length of the Rust signing_nonces kappa schedule, with exhaustion modeled as none (the Rust Err path); the Spec rejection samplers (RejNTTPoly, RejBoundedPoly, SampleInBall) are bounded by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Not yet composed with extracted Rust or ELF.
+`MlDsaGateB.EntryPoints.context44` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Extracted public method and raw dispatch, universally quantified over all unlinked callees. The Rust return is Ok(None) through the harness, independently of any encoder, message or key. Corresponding context65 and context87 pins cover the other two parameter sets. No valid-context signing or whole-key proof follows from this check.
 
 ### C44
 
-`SlhDsaGateB.sign_correct_all12` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Executable FIPS 205 Spec proof across all 12 shipped SHA2/SHAKE parameter sets; proved via WOTS+ chain composition, XMSS/FORS Merkle reconstruction, d-layer hypertree induction and codec round-trips with zero hash assumptions. Standalone Spec proof, not linked to compiled binary.
+`MlDsaGateB.EntryPoints.keygen44_of_components` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — For a successful return only, assuming XofLaws and Keygen44Laws for SHAKE, samplers, NTT product, addition, rounding and public-key encoding. The proof derives canonical inputs to addition and rounding and ten-bit inputs to public-key encoding. The conclusion uses the Spec representation of the returned typed secret key and checks tr. Those obligations remain open. See [Gate B dependencies](../ml-dsa/proofs/lean-gate-b/TRUSTED.md).
 
 ### C45
 
-`SlhDsaGateB.keygen_refines_fips` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Functional model of slh-dsa/src/signing_key.rs keygen across all 12 parameter sets; abstracts per-backend tweakable hash primitives and u16/u32/u64 address packing as equal to Spec.Fips205. Not yet composed with extracted Rust or ELF.
+`MlDsaGateB.EntryPoints.deterministic44_of_components` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — For two successful returns within the nonce budget, assuming the key relation, SHAKE, iteration and per-kernel contracts. The generated message framing and the four rejection checks are composed with the Spec; the rejection loop is linked by induction. The conclusion uses the Spec encoder on the typed signature, not the Rust byte encoder. The internal44_of_components pin covers sign_internal. No termination claim; see [Gate B dependencies](../ml-dsa/proofs/lean-gate-b/TRUSTED.md).
 
 ### C46
 
-`SlhDsaGateB.sign_refines_fips` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Functional model of slh-dsa/src/signing_key.rs, wots.rs, xmss.rs, fors.rs and hypertree.rs (including subtree batching and 3-level auth fast path) across all 12 sets; abstracts backend tweakable hash primitives, base_2b/checksum and integer widths as equal to Spec.Fips205. Not yet composed with extracted Rust or ELF.
+`MlDsaGateB.HintPack.pack44` ([ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json)) — Both loops of the extracted production packer for every matrix of weight at most omega, including all position bytes, padding and row cuts. Corresponding pack65 and pack87 pins cover the other two parameter sets. No full signature encoding or signer claim. Scalar proof-harness Power2Round, Decompose, HighBits, LowBits and centered norm are separate coefficient pins, not a proof of the optimized array paths.
 
 ### C47
 
-`SlhDsaGateB.cached_sign_eq_plain` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Functional model of slh-dsa/src/cache.rs precompute_hypertree and lookup_auth_and_root; proves byte-exact equivalence to plain signing for every layer count layers <= D (the range allowed by assert!(layers <= P::D) in cache.rs precompute; the model omits the assert and the theorem holds for every layers value) when the cache is honestly precomputed from the same key. Same hash-primitive abstraction as sign_refines_fips.
+`SlhDsaGateB.sign_correct_all12` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Executable FIPS 205 Spec proof across all 12 shipped SHA2/SHAKE parameter sets; proved via WOTS+ chain composition, XMSS/FORS Merkle reconstruction, d-layer hypertree induction and codec round-trips with zero hash assumptions. Standalone Spec proof, not linked to compiled binary.
 
 ### C48
 
-`SlhDsaGateB.parallel_sign_eq_plain` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Functional model of slh-dsa/src/parallel_sign.rs (job construction, WOTS+ chain table, ordered reassembly); proves byte-exact equivalence to sequential signing assuming Rayon par_iter().map().collect() preserves order and same hash-primitive abstraction.
+`SlhDsaGateB.keygen_refines_fips` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Three 16-byte inputs. Requires XmssRootCorrect for the bottom-up computation of the top XMSS tree. Compares field encodings, not Rust byte writers. See [the translation boundary](../slh-dsa/proofs/lean-gate-b/TRUSTED.md).
 
 ### C49
 
-`SlhDsaGateB.cache_ok_verifies` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — For ANY HypertreeCache satisfying LookupWF (N-byte nodes, enforced by Rust types), any Ok signature returned by try_sign_with_cache_and_context verifies under Spec.Fips205.verify; an accepted top-layer path climbs from the real WOTS+ leaf to PK.root (cache_top_binding). See C50 for the exact check below the top layer.
+`SlhDsaGateB.sign_refines_fips` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — PRFmsg and Hmsg assume SHAKE256 sponge cursor absorption, first-block squeezing and Keccak-f[1600] correctness. SignComponents also requires FORS signing and recovery, and hypertree signing correctness. Byte views of returned fields, not a Rust serialization proof.
 
 ### C50
 
-`SlhDsaGateB.cache_alt_lower_layer_accepted` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Concrete instance across all 12 sets: below the top layer, ht_sign_with_cache (slh-dsa/src/hypertree.rs) checks computed == cached_root, binding each lower cached layer to its own stored root rather than to pk_root. An arbitrary LookupWF cache bound to (pk_seed, pk_root) with one modified layer-(D-2) auth node and a matching stored root satisfies the check: try_sign_with_cache_and_context returns Ok, the signature verifies under Spec.Fips205.verify, and its bytes differ from plain signing (via the modified auth node). Scope: in slh-dsa/src/cache.rs, HypertreeCache.layer_trees is private and only constructed by precompute; top-layer uniqueness (cache_top_binding) requires collision / second-preimage resistance of H, which is not formalized here.
+`SlhDsaGateB.cached_sign_eq_plain` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Requires successful precomputation and CacheLayersValid (local evaluation, path and root conditions). The two generated loops agree under those conditions; the zero-layer case needs no component hypotheses.
+
+### C51
+
+`SlhDsaGateB.split_digest_refines_fips` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Every 30-byte digest gives the FIPS 205 message prefix and tree and leaf indices.
+
+### C52
+
+`SlhDsaGateB.precompute_binding` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Whenever precomputation succeeds, both key fields are preserved. No assertion of successful allocation or correct node values.
+
+### C53
+
+`SlhDsaGateB.cache_rejects_wrong_binding` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Either public-key field differing suffices for rejection. No Rayon result is claimed.

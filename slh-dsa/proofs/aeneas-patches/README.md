@@ -143,3 +143,11 @@ git format-patch --no-signature --zero-commit -N \
   AVX2/AVX-512 unaligned load, masked load/store, and signed gather) — with
   `@[step]` specs, zero-Mathlib executable `Raw` definitions validated by
   `tools/arch-cosim`, and pure-kernel equivalence proofs in `lean-hw/CoreArchBridge`.
+- `0033-perf-aeneas-keccak-memory.patch`
+  Bounds symbolic environments in straight-line evaluation and batches Lean
+  let-binder traversals to reduce memory use during Keccak extraction.
+- `0034-fix-interp-nested-shared-slice-loops.patch`
+  Handles indexed traversal of a shared slice of message groups. The loop
+  matcher recognizes identical nested, shared-only symbolic values and
+  still checks the substitution. Distinct nested values and concrete
+  mutable borrows remain unsupported on these paths.

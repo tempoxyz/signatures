@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reproducible Charon (--preset=aeneas) + Aeneas (-core-arch -feature-gates) extraction
 # of live ml-dsa/src/ntt/avx512.rs kernels to ml-dsa/proofs/lean-avx512/MlDsaExtractAvx512/.
-# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0033.
+# Pinned Aeneas base: 2e3d4488280bb8a95411db81019a7854a784861f + aeneas-patches/0001..0037.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

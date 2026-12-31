@@ -406,7 +406,7 @@ structure slh_dsa.address.ForsRoots where
   padding : zerocopy.byteorder.U64
 
 /-- [slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 287:0-287:22
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 288:0-288:22
     Name pattern: [slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_type
@@ -418,7 +418,7 @@ structure slh_dsa.hashes.shake.Shake where
   keccak : keccak.Keccak
 
 /-- [slh_dsa::wots::WotsParams::wots_pk_from_sig::{closure}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '<repo>/slh-dsa/src/wots.rs', lines 351:12-351:21
+    Source: '<repo>/slh-dsa/src/wots.rs', lines 350:12-350:21
     Name pattern: [slh_dsa::wots::WotsParams::wots_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
 @[reducible, rust_type
   "slh_dsa::wots::WotsParams::wots_pk_from_sig::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
@@ -456,7 +456,7 @@ structure slh_dsa.hashes.HashSuite (Self : Type _) where
   corefmtDebugInst : core.fmt.Debug Self
 
 /-- Trait declaration: [slh_dsa::wots::WotsParams]
-    Source: '<repo>/slh-dsa/src/wots.rs', lines 73:0-73:38
+    Source: '<repo>/slh-dsa/src/wots.rs', lines 72:0-72:38
     Name pattern: [slh_dsa::wots::WotsParams] -/
 @[rust_trait "slh_dsa::wots::WotsParams"
   (parentClauses := ["hashesHashSuiteInst"])]
@@ -464,7 +464,7 @@ structure slh_dsa.wots.WotsParams (Self : Type _) where
   hashesHashSuiteInst : slh_dsa.hashes.HashSuite Self
 
 /-- Trait declaration: [slh_dsa::xmss::XmssParams]
-    Source: '<repo>/slh-dsa/src/xmss.rs', lines 75:0-75:47
+    Source: '<repo>/slh-dsa/src/xmss.rs', lines 74:0-74:47
     Name pattern: [slh_dsa::xmss::XmssParams] -/
 @[rust_trait "slh_dsa::xmss::XmssParams"
   (parentClauses := ["wotsWotsParamsInst"])]
@@ -472,7 +472,7 @@ structure slh_dsa.xmss.XmssParams (Self : Type _) where
   wotsWotsParamsInst : slh_dsa.wots.WotsParams Self
 
 /-- Trait declaration: [slh_dsa::hypertree::HypertreeParams]
-    Source: '<repo>/slh-dsa/src/hypertree.rs', lines 75:0-75:52
+    Source: '<repo>/slh-dsa/src/hypertree.rs', lines 64:0-64:52
     Name pattern: [slh_dsa::hypertree::HypertreeParams] -/
 @[rust_trait "slh_dsa::hypertree::HypertreeParams"
   (parentClauses := ["xmssXmssParamsInst"])]
@@ -480,7 +480,7 @@ structure slh_dsa.hypertree.HypertreeParams (Self : Type _) where
   xmssXmssParamsInst : slh_dsa.xmss.XmssParams Self
 
 /-- Trait declaration: [slh_dsa::fors::ForsParams]
-    Source: '<repo>/slh-dsa/src/fors.rs', lines 152:0-152:44
+    Source: '<repo>/slh-dsa/src/fors.rs', lines 140:0-140:44
     Name pattern: [slh_dsa::fors::ForsParams] -/
 @[rust_trait "slh_dsa::fors::ForsParams"
   (parentClauses := ["hypertreeHypertreeParamsInst"])]

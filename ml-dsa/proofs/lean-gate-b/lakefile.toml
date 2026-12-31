@@ -1,9 +1,17 @@
 name = "mldsa-gate-b"
 defaultTargets = ["MlDsaGateB"]
+packagesDir = "../.tools/aeneas/backends/lean/.lake/packages"
 
 [[require]]
 name = "Spec"
 path = "../../../proofs/Spec"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "MlDsaExtractGateB"
 
 [[lean_lib]]
 name = "MlDsaGateB"

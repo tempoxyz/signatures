@@ -183,11 +183,7 @@ fn rej_bounded_poly(rho: &[u8], eta: Eta, r: u16) -> Polynomial {
 // Algorithm 32 ExpandA
 pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L> {
     let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
-    let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-        let indexed = row.0.iter_mut().zip(0u8..);
-        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-    });
-    parallel::expand_a_dynamic(rho, entries);
+    parallel::fill_matrix(rho, &mut matrix);
     matrix
 }
 
@@ -228,14 +224,9 @@ pub(crate) fn expand_s_pair<L: ArraySize, K: ArraySize>(
 ) -> (Vector<L>, Vector<K>) {
     let mut s1 = Vector::<L>::default();
     let mut s2 = Vector::<K>::default();
-    let entries =
-        s1.0.iter_mut()
-            .chain(s2.0.iter_mut())
-            .zip(0u16..)
-            .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
     match eta {
-        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, entries),
-        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, entries),
+        Eta::Two => parallel::fill_pair::<parallel::RejBoundedTwo, _, _>(rho, &mut s1, &mut s2),
+        Eta::Four => parallel::fill_pair::<parallel::RejBoundedFour, _, _>(rho, &mut s1, &mut s2),
     }
     (s1, s2)
 }
@@ -268,9 +259,7 @@ where
     Gamma1: MaskSamplingSize,
 {
     let mut vector = Vector::<K>::default();
-    let entries = vector.0.iter_mut().zip(0u16..);
-    let entries = entries.map(|(entry, r)| (entry.0.as_mut(), (mu + r).to_le_bytes()));
-    parallel::sample::<parallel::Mask<Gamma1>>(rho, entries);
+    parallel::fill_mask::<Gamma1, _>(rho, &mut vector, mu);
     vector
 }
 
@@ -288,8 +277,7 @@ pub(crate) fn expand_mask_xof<Gamma1: MaskSamplingSize>(
 
 /// Rolling lookahead pool for Algorithm 34 `ExpandMask` that fills full 8-lane Keccak batches
 /// across consecutive signing attempts and zeroizes any unused polynomials on drop.
-pub(crate) struct MaskPool<'a, Gamma1: MaskSamplingSize> {
-    rho: &'a [u8],
+pub(crate) struct MaskPool<Gamma1: MaskSamplingSize> {
     buf: [Polynomial; 8],
     head: usize,
     tail: usize,
@@ -297,12 +285,11 @@ pub(crate) struct MaskPool<'a, Gamma1: MaskSamplingSize> {
     _gamma1: core::marker::PhantomData<Gamma1>,
 }
 
-impl<'a, Gamma1: MaskSamplingSize> MaskPool<'a, Gamma1> {
+impl<Gamma1: MaskSamplingSize> MaskPool<Gamma1> {
     #[inline]
-    pub(crate) fn new(rho: &'a [u8]) -> Self {
+    pub(crate) fn new() -> Self {
         Self {
-            rho,
-            buf: core::array::from_fn(|_| Polynomial::default()),
+            buf: Default::default(),
             head: 0,
             tail: 0,
             next_nonce: 0,
@@ -312,7 +299,7 @@ impl<'a, Gamma1: MaskSamplingSize> MaskPool<'a, Gamma1> {
 
     #[inline]
     #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-    pub(crate) fn next_vector<L: ArraySize>(&mut self, kappa: u16) -> Vector<L> {
+    pub(crate) fn next_vector<L: ArraySize>(&mut self, rho: &[u8], kappa: u16) -> Vector<L> {
         debug_assert_eq!(
             self.next_nonce.wrapping_sub((self.tail - self.head) as u16),
             kappa
@@ -324,14 +311,7 @@ impl<'a, Gamma1: MaskSamplingSize> MaskPool<'a, Gamma1> {
             if self.head == self.tail {
                 let batch_len = 8usize;
                 let start = self.next_nonce;
-                let entries = self.buf[..batch_len]
-                    .iter_mut()
-                    .enumerate()
-                    .map(|(i, poly)| {
-                        let nonce = start.wrapping_add(i as u16).to_le_bytes();
-                        (poly.0.as_mut(), nonce)
-                    });
-                parallel::sample::<parallel::Mask<Gamma1>>(self.rho, entries);
+                parallel::refill_mask::<Gamma1>(rho, &mut self.buf, start);
                 self.head = 0;
                 self.tail = batch_len;
                 self.next_nonce = start.wrapping_add(batch_len as u16);
@@ -348,7 +328,7 @@ impl<'a, Gamma1: MaskSamplingSize> MaskPool<'a, Gamma1> {
 }
 
 #[cfg(feature = "zeroize")]
-impl<Gamma1: MaskSamplingSize> Drop for MaskPool<'_, Gamma1> {
+impl<Gamma1: MaskSamplingSize> Drop for MaskPool<Gamma1> {
     fn drop(&mut self) {
         use zeroize::Zeroize;
         for p in &mut self.buf {

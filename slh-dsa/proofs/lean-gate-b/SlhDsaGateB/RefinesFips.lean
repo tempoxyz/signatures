@@ -1,775 +1,301 @@
+import SlhDsaGateB.Message
 import SlhDsaGateB.SignCorrect
-import SlhDsaGateB.RustModel
 
-/-!
-# SLH-DSA Gate B — The Shipped Rust Signing Code Refines FIPS 205
-
-Proves that the Lean transcription of the shipped Rust code (SlhDsaGateB.Rust, see
-RustModel.lean for the transcription and its trust boundary) computes exactly the FIPS 205
-executable specification Spec.Fips205 for all 12 parameter sets:
-
-- xmss_subtree / xmss_node_bottom_up / xmss_node = FIPS 205 xmss_node (Algorithm 9)
-- the three-level xmss_auth_path fast path = FIPS 205 AUTH (Algorithm 10)
-- wots_sign / xmss_sign / xmss_pk_from_sig = Algorithms 7, 10, 11
-- ht_sign (top-layer root skipped) = Algorithm 12
-- fors_node (subtree / bottom-up batching, either batch_fors_subtrees() value),
-  fors_sign, fors_pk_from_sig (level-outer loop) = Algorithms 15, 16, 17
-- split_digest = Algorithm 19 lines 7-12
-- keygen_refines_fips: SigningKey::from_seed_parts bytes = keyGenInternal
-- sign_refines_fips: raw_slh_sign_internal bytes = signInternal, and
-  try_sign_with_context = slh_sign (Algorithm 22) whenever it returns Ok.
--/
-
+/-! SHAKE-128s. The call boundaries below are parameters, not implementations.
+Generated callers use open components for SHAKE256 cursor absorption and
+squeezing, Keccak-f[1600], and the tree and address operations listed below.
+The message loops, cursor initialization and position, and padding are extracted. -/
 namespace SlhDsaGateB
-
+open Aeneas Aeneas.Std Aeneas.Std.Mono Result
+open slh_dsa_gate_b
 open Spec.Fips205
+open slh_dsa.signing_key.SigningKeyShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0
+open slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite
 
-/-! ## Refinement well-formedness -/
+def secret (k : Key) : SecretKey :=
+  ⟨bytes k.sk_seed, bytes k.sk_prf, bytes k.verifying_key.pk_seed, bytes k.verifying_key.pk_root⟩
 
-/-- Arithmetic facts about a parameter set used by the refinement proofs. -/
-structure RWF (p : Params) : Prop where
-  wf : WF p
-  lgw : p.lgw = 4
-  tree_bits_le : p.h - p.hp ≤ 64
-  d_two : 2 ≤ p.d
+def keyBytes (k : Key) : Bytes × Bytes :=
+  (encodeSk (secret k), encodePk ⟨(secret k).pkSeed, (secret k).pkRoot⟩)
 
-theorem rwf_all : ∀ p ∈ allParams, RWF p := by
-  intro p hp
-  have hw := wf_all p hp
-  simp only [allParams, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-  exact ⟨hw, by decide, by decide, by decide⟩
+def forsBytes (fs : slh_dsa.fors.ForsSignature) : Bytes :=
+  fs.val.flatMap fun tree => bytes tree.sk ++ tree.auth.val.flatMap bytes
 
-theorem RWF.w_eq {p : Params} (h : RWF p) : p.w = Rust.W := by
-  simp [Params.w, h.lgw, Rust.W]
+def htBytes (hs : slh_dsa.hypertree.HypertreeSig) : Bytes :=
+  hs.val.flatMap fun tree => tree.sig.val.flatMap bytes ++ tree.auth.val.flatMap bytes
 
-/-! ## Basic list facts -/
+def sigBytes (s : Sig) : Bytes :=
+  encodeSig ⟨bytes s.randomizer, forsBytes s.fors_sig, htBytes s.ht_sig⟩
 
-theorem getElem!_map_range {α : Type} [Inhabited α] (m : Nat) (f : Nat → α) (i : Nat) (hi : i < m) :
-    ((List.range m).map f)[i]! = f i := by
-  simp [hi]
+def observed : core.result.Result Sig signature.error.Error → Option Bytes
+  | .Ok s => some (sigBytes s)
+  | .Err _ => none
 
-theorem flatten_map_range_eq {α : Type} (m : Nat) (f : Nat → List α) :
-    ((List.range m).map f).flatten = (List.range m).flatMap f := List.flatMap_def.symm
+private theorem cloneListLen_id {T : Type} :
+    ∀ (xs : List T), cloneListLen (fun x => ok x) xs = ok ⟨xs, rfl⟩
+  | [] => rfl
+  | x :: xs => by simp [cloneListLen, cloneListLen_id xs]
 
-/-! ## Merkle levels (h_many) -/
+private theorem clone_input (a : Block) :
+    ha_clone_from_slice (N := 16#usize) (Array.to_slice a) = ok a := by
+  unfold ha_clone_from_slice
+  change (do let r ← cloneListLen (fun x : U8 => ok x) (Array.to_slice a).val
+             if h : r.val.length = (16#usize).val then ok (Array.from r.val h)
+             else fail Error.panic) = ok a
+  rw [cloneListLen_id, bind_ok]
+  simp [Array.to_slice, a.property]
 
-theorem hLevel_tree (p : Params) (pkSeed : Bytes) (tadrs : Adrs) (N : Nat → Nat → Bytes)
-    (hN : ∀ z t, N (z + 1) t =
-      H p pkSeed { tadrs with word2 := z + 1, word3 := t } (N z (2 * t) ++ N z (2 * t + 1)))
-    (z b K : Nat) :
-    Rust.hLevel p pkSeed tadrs (z + 1) (b * 2 ^ K)
-      ((List.range (2 ^ (K + 1))).map fun i => N z (b * 2 ^ (K + 1) + i)) =
-      (List.range (2 ^ K)).map fun i => N (z + 1) (b * 2 ^ K + i) := by
-  unfold Rust.hLevel
-  rw [List.length_map, List.length_range, Nat.pow_succ, Nat.mul_div_cancel _ (by decide)]
-  apply List.map_congr_left
-  intro i hi
-  rw [List.mem_range] at hi
-  rw [getElem!_map_range _ _ _ (by omega), getElem!_map_range _ _ _ (by omega), hN z (b * 2 ^ K + i)]
-  have e0 : b * (2 ^ K * 2) = 2 * (b * 2 ^ K) := by rw [Nat.mul_comm 2, Nat.mul_assoc]
-  rw [e0, show 2 * (b * 2 ^ K) + 2 * i = 2 * (b * 2 ^ K + i) by omega,
-    show 2 * (b * 2 ^ K) + (2 * i + 1) = 2 * (b * 2 ^ K + i) + 1 by omega]
+theorem convert_block (a : Block) :
+    SharedSliceU8.Insts.CoreConvertTryIntoSharedArrayU816.try_into (Array.to_slice a) =
+      ok (.Ok a) := by
+  change (if h : (Array.to_slice a).val.length = (16#usize).val then
+      ok (core.result.Result.Ok (Array.from (Array.to_slice a).val h))
+    else ok (.Err ())) = _
+  simp [Array.to_slice, a.property]
 
-theorem levels_tree (p : Params) (pkSeed : Bytes) (tadrs : Adrs) (N : Nat → Nat → Bytes)
-    (hN : ∀ z t, N (z + 1) t =
-      H p pkSeed { tadrs with word2 := z + 1, word3 := t } (N z (2 * t) ++ N z (2 * t + 1)))
-    (node base cnt : Nat) :
-    Rust.levels p pkSeed tadrs node base cnt
-      ((List.range (2 ^ cnt)).map fun i => N base (node * 2 ^ cnt + i)) = [N (base + cnt) node] := by
-  unfold Rust.levels
-  have key : ∀ m ≤ cnt, (List.range m).foldl (fun nodes l =>
-      Rust.hLevel p pkSeed tadrs (base + l + 1) (node <<< (cnt - (l + 1))) nodes)
-      ((List.range (2 ^ cnt)).map fun i => N base (node * 2 ^ cnt + i)) =
-      (List.range (2 ^ (cnt - m))).map fun i => N (base + m) (node * 2 ^ (cnt - m) + i) := by
-    intro m
-    induction m with
-    | zero => intro _; simp
-    | succ m ih =>
-      intro hm
-      rw [List.range_succ, List.foldl_append, ih (by omega)]
-      simp only [List.foldl_cons, List.foldl_nil]
-      have e : cnt - m = (cnt - (m + 1)) + 1 := by omega
-      rw [e, Nat.shiftLeft_eq, show base + m + 1 = (base + m) + 1 by omega,
-        hLevel_tree p pkSeed tadrs N hN (base + m) node (cnt - (m + 1))]
-      rfl
-  rw [key cnt (Nat.le_refl _)]
-  simp
+def topAddress : slh_dsa.address.WotsHash :=
+  ⟨⟨6#u32⟩, ⟨0#u32⟩, ⟨0#u64⟩, ⟨0#u32⟩, ⟨0#u32⟩, ⟨0#u32⟩, ⟨0#u32⟩⟩
 
-/-! ## WOTS+ and XMSS -/
-
-/-- A WotsHash address with zero chain / hash address (all call sites). -/
-def WotsHashAdrs (a : Adrs) : Prop := a.typ = 0 ∧ a.word2 = 0 ∧ a.word3 = 0
-
-theorem wotsHashAdrs_eta (a : Adrs) (h : WotsHashAdrs a) :
-    a = ⟨a.layer, a.tree, 0, a.keypair, 0, 0⟩ := by
-  obtain ⟨l, t, ty, k, w2, w3⟩ := a
-  obtain ⟨h1, h2, h3⟩ := h
-  simp only at h1 h2 h3
-  subst h1 h2 h3
-  rfl
-
-theorem wotsHashAdrs_keypair (a : Adrs) (h : WotsHashAdrs a) (k : Nat) :
-    WotsHashAdrs { a with keypair := k } := h
-
-/-- Spec xmss_node ignores the key-pair field of its address argument. -/
-theorem specXmssNode_keypair (p : Params) (skSeed pkSeed : Bytes) (a : Adrs) (k z : Nat) :
-    ∀ i, Spec.Fips205.xmssNode p skSeed i z pkSeed { a with keypair := k } =
-      Spec.Fips205.xmssNode p skSeed i z pkSeed a := by
-  induction z with
-  | zero => intro i; rfl
-  | succ z ih => intro i; simp only [Spec.Fips205.xmssNode, ih]; rfl
-
-theorem wotsKeyPk_eq (p : Params) (hr : RWF p) (pkSeed skSeed : Bytes) (a : Adrs) (ha : WotsHashAdrs a)
-    (kp : Nat) : Rust.wotsKeyPk p pkSeed skSeed a kp = Spec.Fips205.xmssNode p skSeed kp 0 pkSeed a := by
-  rw [wotsHashAdrs_eta a ha]
-  simp only [Rust.wotsKeyPk, Spec.Fips205.xmssNode, wotsPkGen, ← hr.w_eq]
-  rfl
-
-theorem shape_map {α : Type} (m : Nat) (f : Nat → α) : ((List.range m).map f).length = m := by simp
-
-theorem xmssSubtree_eq (p : Params) (hr : RWF p) (pkSeed skSeed : Bytes) (a : Adrs) (ha : WotsHashAdrs a)
-    (node height : Nat) :
-    Rust.xmssSubtree p pkSeed skSeed node height a = Spec.Fips205.xmssNode p skSeed node height pkSeed a := by
-  unfold Rust.xmssSubtree Rust.wotsPkGenMany
-  have hl : ((List.range (1 <<< height)).map fun k =>
-      Rust.wotsKeyPk p pkSeed skSeed a ((node <<< height) + k)) =
-      (List.range (2 ^ height)).map fun i => Spec.Fips205.xmssNode p skSeed (node * 2 ^ height + i) 0 pkSeed a := by
-    rw [Nat.one_shiftLeft, Nat.shiftLeft_eq]
-    apply List.map_congr_left
-    intro k _
-    exact wotsKeyPk_eq p hr pkSeed skSeed a ha _
-  simp only
-  rw [hl, levels_tree p pkSeed (Rust.treeAdrs a) (fun z t => Spec.Fips205.xmssNode p skSeed t z pkSeed a)
-    (fun z t => rfl) node 0 height]
-  simp
-
-theorem xmssNodeR_eq (p : Params) (hr : RWF p) (pkSeed skSeed : Bytes) (a : Adrs) (ha : WotsHashAdrs a)
-    (node height : Nat) :
-    Rust.xmssNode p pkSeed skSeed node height a = Spec.Fips205.xmssNode p skSeed node height pkSeed a := by
-  unfold Rust.xmssNode
-  split
-  · exact xmssSubtree_eq p hr pkSeed skSeed a ha node height
-  · rename_i hh
-    unfold Rust.xmssNodeBottomUp
-    simp only [Rust.XMSS_BATCH_HEIGHT] at hh ⊢
-    have hl : ((List.range (1 <<< (height - 3))).map fun i =>
-        Rust.xmssSubtree p pkSeed skSeed ((node <<< (height - 3)) + i) 3 a) =
-        (List.range (2 ^ (height - 3))).map fun i =>
-          Spec.Fips205.xmssNode p skSeed (node * 2 ^ (height - 3) + i) 3 pkSeed a := by
-      rw [Nat.one_shiftLeft, Nat.shiftLeft_eq]
-      apply List.map_congr_left
-      intro k _
-      exact xmssSubtree_eq p hr pkSeed skSeed a ha _ 3
-    rw [hl, levels_tree p pkSeed (Rust.treeAdrs a) (fun z t => Spec.Fips205.xmssNode p skSeed t z pkSeed a)
-      (fun z t => rfl) node 3 (height - 3)]
-    simp only [List.getElem!_cons_zero]
-    congr 1
-    omega
-
-theorem xor_one (t : Nat) : t ^^^ 1 = sibling t := by
-  unfold sibling
-  apply Nat.eq_of_testBit_eq
-  intro i
-  rw [Nat.testBit_xor]
-  cases i with
-  | zero =>
-    simp only [Nat.testBit_zero]
-    split
-    · rename_i h
-      have h2 : (t + 1) % 2 = 1 := by omega
-      simp [h, h2]
-    · rename_i h
-      have h1 : t % 2 = 1 := by omega
-      have h2 : (t - 1) % 2 = 0 := by omega
-      simp [h1, h2]
-  | succ i =>
-    rw [Nat.testBit_succ, Nat.testBit_succ, Nat.testBit_succ, show (1 : Nat) / 2 = 0 from rfl,
-      Nat.zero_testBit, Bool.xor_false]
-    split <;> (congr 1; omega)
-
-/-- xmss_auth_path (including the H' >= 3 fast path) returns the FIPS 205 AUTH nodes. -/
-theorem xmssAuthPath_eq (p : Params) (hr : RWF p) (pkSeed skSeed : Bytes) (a : Adrs) (ha : WotsHashAdrs a)
-    (idx : Nat) :
-    Rust.xmssAuthPath p pkSeed skSeed idx a =
-      (List.range p.hp).map fun j => Spec.Fips205.xmssNode p skSeed (sibling (idx / 2 ^ j)) j pkSeed a := by
-  unfold Rust.xmssAuthPath
-  split
-  · rename_i h3
-    simp only [Rust.authFast3, Rust.wotsPkGenIndexed, List.map_cons, List.map_nil, wotsKeyPk_eq p hr pkSeed skSeed a ha]
-    have hr3 : List.range p.hp = List.range 3 ++ (List.range (p.hp - 3)).map (3 + ·) := by
-      rw [← List.range_add]; congr 1; omega
-    rw [hr3, List.map_append, List.map_map]
-    simp only [xmssNodeR_eq p hr pkSeed skSeed a ha, xor_one, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
-    simp only [List.range_succ, List.range_zero, List.nil_append, List.map_cons, List.map_nil,
-      List.cons_append, List.getElem!_cons_zero, List.getElem!_cons_succ,
-      Nat.pow_zero, Nat.div_one, Nat.pow_one]
-    refine List.cons_eq_cons.mpr ⟨rfl, List.cons_eq_cons.mpr ⟨?_, List.cons_eq_cons.mpr ⟨?_, ?_⟩⟩⟩
-    · show _ = Spec.Fips205.xmssNode p skSeed (sibling (idx / 2)) (0 + 1) pkSeed a
-      simp only [Spec.Fips205.xmssNode]
-      rw [Nat.mul_comm (sibling (idx / 2)) 2]
-      rfl
-    · show _ = Spec.Fips205.xmssNode p skSeed (sibling (idx / 4)) (1 + 1) pkSeed a
-      simp only [Spec.Fips205.xmssNode, show (2 : Nat) ^ 2 = 4 from rfl]
-      generalize sibling (idx / 4) = q
-      simp only [show q * 4 = 2 * (2 * q) by omega,
-        show 2 * (2 * q) + 2 = 2 * (2 * q + 1) by omega, show 2 * (2 * q) + 3 = 2 * (2 * q + 1) + 1 by omega,
-        Nat.mul_comm q 2]
-      rfl
-    · apply List.map_congr_left
-      intro j _
-      simp only [Function.comp, Nat.add_comm j 3]
-  · apply List.map_congr_left
-    intro j _
-    rw [xmssNodeR_eq p hr pkSeed skSeed a ha, xor_one, Nat.shiftRight_eq_div_pow]
-
-
-/-! ## Shapes of byte-block lists -/
-
-/-- A list of exactly m blocks of n bytes. -/
-def Shape (p : Params) (l : List Bytes) (m : Nat) : Prop := l.length = m ∧ ∀ x ∈ l, x.length = p.n
-
-theorem list_eq_map_range {α : Type} [Inhabited α] (l : List α) :
-    l = (List.range l.length).map fun i => l[i]! :=
-  List.ext_getElem (by simp) (fun i h1 _ => by simp [List.getElem?_eq_getElem h1])
-
-theorem getElem!_mem' {α : Type} [Inhabited α] (l : List α) (i : Nat) (h : i < l.length) : l[i]! ∈ l := by
-  rw [List.getElem!_eq_getElem?_getD, List.getElem?_eq_getElem h]
-  exact List.getElem_mem h
-
-theorem Shape.block {p : Params} {l : List Bytes} {m : Nat} (h : Shape p l m) (i : Nat) (hi : i < m) :
-    block p l.flatten i = l[i]! := by
-  rw [show l.flatten = ((List.range l.length).map fun i => l[i]!).flatten from
-    congrArg _ (list_eq_map_range l), flatten_map_range_eq]
-  exact block_flatMap_range p _ _ (fun j hj => h.2 _ (getElem!_mem' l j hj)) i (by rw [h.1]; exact hi)
-
-theorem Shape.flatten_length {p : Params} {l : List Bytes} {m : Nat} (h : Shape p l m) :
-    l.flatten.length = m * p.n := by
-  rw [show l.flatten = ((List.range l.length).map fun i => l[i]!).flatten from
-    congrArg _ (list_eq_map_range l), flatten_map_range_eq]
-  rw [length_flatMap_range _ p.n _ fun j hj => h.2 _ (getElem!_mem' l j hj), h.1]
-
-theorem shape_map_range (p : Params) (m : Nat) (f : Nat → Bytes) (h : ∀ i < m, (f i).length = p.n) :
-    Shape p ((List.range m).map f) m := by
-  refine ⟨by simp, ?_⟩
-  intro x hx
-  simp only [List.mem_map, List.mem_range] at hx
-  obtain ⟨i, hi, rfl⟩ := hx
-  exact h i hi
-
-/-! ## WOTS+ signing and XMSS signing / verification -/
-
-theorem prfAdrs_eq (a : Adrs) : Rust.prfAdrs a = wotsPrfAdrs a := rfl
-
-theorem wotsSignR_eq (p : Params) (pkSeed m skSeed : Bytes) (a : Adrs) :
-    (Rust.wotsSign p pkSeed m skSeed a).flatten = Spec.Fips205.wotsSign p m skSeed pkSeed a := by
-  unfold Rust.wotsSign Spec.Fips205.wotsSign wotsSk
-  rw [← List.flatMap_def, prfAdrs_eq]
-
-theorem wotsSignR_shape (p : Params) (hn : p.n ≤ 32) (pkSeed m skSeed : Bytes) (a : Adrs) :
-    Shape p (Rust.wotsSign p pkSeed m skSeed a) p.len :=
-  shape_map_range p _ _ fun _ _ => chain_length p hn _ (PRF_length p hn _ _ _) _ _ _ _
-
-theorem xmssAuthPath_shape (p : Params) (hr : RWF p) (pkSeed skSeed : Bytes) (a : Adrs)
-    (ha : WotsHashAdrs a) (idx : Nat) : Shape p (Rust.xmssAuthPath p pkSeed skSeed idx a) p.hp := by
-  rw [xmssAuthPath_eq p hr pkSeed skSeed a ha]
-  exact shape_map_range p _ _ fun _ _ => xmssNode_length p hr.wf.n_le _ _ _ _ _
-
-theorem xmssSignR_bytes (p : Params) (hr : RWF p) (pkSeed m skSeed : Bytes) (idx : Nat) (A : Adrs)
-    (hA : WotsHashAdrs A) :
-    (Rust.xmssSign p pkSeed m skSeed idx A).bytes = Spec.Fips205.xmssSign p m skSeed idx pkSeed A := by
-  simp only [Rust.xmssSign, Rust.XmssSig.bytes, Spec.Fips205.xmssSign, xmssAuth]
-  rw [wotsSignR_eq p pkSeed m skSeed _, xmssAuthPath_eq p hr pkSeed skSeed _ (wotsHashAdrs_keypair A hA idx), flatten_map_range_eq]
-  simp only [specXmssNode_keypair]
-  have e : ({ A with keypair := idx } : Adrs) = wotsLeafAdrs A idx := by
-    rw [wotsHashAdrs_eta A hA]; rfl
-  rw [e]
-
-theorem climbR_eq (p : Params) (pkSeed : Bytes) (t : Adrs) (auth : List Bytes) (hauth : Shape p auth p.hp)
-    (node : Bytes) (idx : Nat) :
-    Rust.climbR p pkSeed t auth node idx p.hp = climb p node idx idx auth.flatten p.hp pkSeed t := by
-  rw [climb_eq_fold]
-  unfold Rust.climbR
-  have key : ∀ m ≤ p.hp,
-      (List.range m).foldl (fun (st : Bytes × Nat) j =>
-        let idx' := st.2 >>> 1
-        let rem := st.2 &&& 1
-        let a := { t with word2 := j + 1, word3 := idx' }
-        if rem = 0 then (H p pkSeed a (st.1 ++ auth[j]!), idx')
-        else (H p pkSeed a (auth[j]! ++ st.1), idx')) (node, idx) =
-      (List.range m).foldl (climbStep p idx auth.flatten pkSeed t) (node, idx) ∧
-      ((List.range m).foldl (climbStep p idx auth.flatten pkSeed t) (node, idx)).2 = idx / 2 ^ m := by
-    intro m
-    induction m with
-    | zero => intro _; simp
-    | succ m ih =>
-      intro hm
-      obtain ⟨h1, h2⟩ := ih (by omega)
-      simp only [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-      rw [h1]
-      generalize (List.range m).foldl (climbStep p idx auth.flatten pkSeed t) (node, idx) = st at h2
-      obtain ⟨x, q⟩ := st
-      simp only at h2
-      subst h2
-      simp only [climbStep, Nat.shiftRight_eq_div_pow, Nat.pow_one, Nat.and_one_is_mod,
-        hauth.block m (by omega), div_pow_succ]
-      by_cases he : idx / 2 ^ m % 2 = 0
-      · simp [he]
-      · simp only [he, ↓reduceIte]
-        rw [show (idx / 2 ^ m - 1) / 2 = idx / 2 ^ m / 2 by omega]
-        exact ⟨rfl, rfl⟩
-  rw [(key p.hp (Nat.le_refl _)).1]
-
-theorem wotsPkFromSigR_eq (p : Params) (hr : RWF p) (pkSeed : Bytes) (sig : List Bytes)
-    (hs : Shape p sig p.len) (m : Bytes) (a : Adrs) :
-    Rust.wotsPkFromSig p pkSeed sig m a = Spec.Fips205.wotsPkFromSig p sig.flatten m pkSeed a := by
-  simp only [Rust.wotsPkFromSig, Spec.Fips205.wotsPkFromSig, flatten_map_range_eq]
-  have hl : ((List.range p.len).flatMap fun i =>
-      chain p sig[i]! (wotsDigits p m)[i]! (Rust.W - 1 - (wotsDigits p m)[i]!) pkSeed { a with word2 := i }) =
-      (List.range p.len).flatMap fun i =>
-        chain p (block p sig.flatten i) (wotsDigits p m)[i]! (p.w - 1 - (wotsDigits p m)[i]!) pkSeed
-          { a with word2 := i } := by
-    apply flatMap_range_congr
-    intro i hi
-    rw [hs.block i hi, hr.w_eq]
-  rw [hl]
-  rfl
-
-theorem xmssPkFromSigR_eq (p : Params) (hr : RWF p) (pkSeed : Bytes) (idx : Nat) (s : Rust.XmssSig)
-    (hs : Shape p s.sig p.len) (ha : Shape p s.auth p.hp) (m : Bytes) (A : Adrs) (hA : WotsHashAdrs A) :
-    Rust.xmssPkFromSig p pkSeed idx s m A = Spec.Fips205.xmssPkFromSig p idx s.bytes m pkSeed A := by
-  simp only [Rust.xmssPkFromSig, Spec.Fips205.xmssPkFromSig, Rust.XmssSig.bytes]
-  rw [List.take_left' (hs.flatten_length), List.drop_left' (hs.flatten_length),
-    List.take_of_length_le (Nat.le_of_eq ha.flatten_length),
-    wotsPkFromSigR_eq p hr pkSeed s.sig hs m _, climbR_eq p pkSeed _ s.auth ha]
-  rw [wotsHashAdrs_eta A hA]
-  rfl
-
-/-! ## Hypertree signing (top-layer root skipped) -/
-
-theorem xmssSignR_shapes (p : Params) (hr : RWF p) (pkSeed m skSeed : Bytes) (idx : Nat) (A : Adrs)
-    (hA : WotsHashAdrs A) :
-    Shape p (Rust.xmssSign p pkSeed m skSeed idx A).sig p.len ∧
-    Shape p (Rust.xmssSign p pkSeed m skSeed idx A).auth p.hp :=
-  ⟨wotsSignR_shape p hr.wf.n_le _ _ _ _,
-    xmssAuthPath_shape p hr pkSeed skSeed _ (wotsHashAdrs_keypair A hA idx) idx⟩
-
-theorem xmssPkFromSig_xmssSignR (p : Params) (hr : RWF p) (pkSeed m skSeed : Bytes) (idx : Nat) (A : Adrs)
-    (hA : WotsHashAdrs A) :
-    Rust.xmssPkFromSig p pkSeed idx (Rust.xmssSign p pkSeed m skSeed idx A) m A =
-    Spec.Fips205.xmssPkFromSig p idx (Spec.Fips205.xmssSign p m skSeed idx pkSeed A) m pkSeed A := by
-  have hsh := xmssSignR_shapes p hr pkSeed m skSeed idx _ hA
-  rw [xmssPkFromSigR_eq p hr pkSeed idx _ hsh.1 hsh.2 m _ hA, xmssSignR_bytes p hr pkSeed m skSeed idx _ hA]
-
-theorem htBytes_append (a : List Rust.XmssSig) (s : Rust.XmssSig) :
-    Rust.htBytes (a ++ [s]) = Rust.htBytes a ++ s.bytes := by
-  simp [Rust.htBytes, List.flatMap_append]
-
-/-- ht_sign (with its top-layer root skipped) produces exactly FIPS 205 ht_sign bytes. -/
-theorem htSignR_eq (p : Params) (hr : RWF p) (pkSeed m skSeed : Bytes) (idxTree idxLeaf : Nat) :
-    Rust.htBytes (Rust.htSign p pkSeed m skSeed idxTree idxLeaf) =
-      Spec.Fips205.htSign p m skSeed pkSeed idxTree idxLeaf := by
-  obtain ⟨e, he⟩ : ∃ e, p.d = e + 2 := ⟨p.d - 2, by have := hr.d_two; omega⟩
-  have mask : ∀ t, t &&& ((1 <<< p.hp) - 1) = t % 2 ^ p.hp := by
-    intro t; rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod]
-  unfold Rust.htSign Spec.Fips205.htSign
-  simp only
-  generalize hinit : (([Rust.xmssSign p pkSeed m skSeed idxLeaf { Adrs.zero with tree := idxTree }],
-      Rust.xmssPkFromSig p pkSeed idxLeaf
-        (Rust.xmssSign p pkSeed m skSeed idxLeaf { Adrs.zero with tree := idxTree }) m
-        { Adrs.zero with tree := idxTree }, idxTree) : List Rust.XmssSig × Bytes × Nat) = init
-  have base : (List.range 1).foldl (htStep p skSeed pkSeed) ([], m, idxTree, idxLeaf) =
-      (Rust.htBytes init.1, init.2.1, init.2.2 >>> p.hp, init.2.2 % 2 ^ p.hp) := by
-    subst hinit
-    simp only [List.range_one, List.foldl_cons, List.foldl_nil, htStep, List.nil_append, Rust.htBytes,
-      List.flatMap_cons, List.flatMap_nil, List.append_nil]
-    rw [xmssSignR_bytes p hr, xmssPkFromSig_xmssSignR p hr]
-    all_goals first | exact ⟨rfl, rfl, rfl⟩ | rfl
-  -- invariant: Rust after k iterations (k ≤ e) ~ spec after k + 1 steps
-  have key : ∀ k ≤ e,
-      (List.range (k + 1)).foldl (htStep p skSeed pkSeed) ([], m, idxTree, idxLeaf) =
-        (Rust.htBytes ((List.range k).foldl (Rust.htSignStep p pkSeed skSeed) init).1,
-          ((List.range k).foldl (Rust.htSignStep p pkSeed skSeed) init).2.1,
-          ((List.range k).foldl (Rust.htSignStep p pkSeed skSeed) init).2.2 >>> p.hp,
-          ((List.range k).foldl (Rust.htSignStep p pkSeed skSeed) init).2.2 % 2 ^ p.hp) := by
-    intro k
-    induction k with
-    | zero => intro _; simpa using base
-    | succ k ih =>
-      intro hk
-      rw [List.range_succ (n := k + 1), List.foldl_append, ih (by omega), List.range_succ (n := k),
-        List.foldl_append]
-      generalize (List.range k).foldl (Rust.htSignStep p pkSeed skSeed) init = rs
-      obtain ⟨sigs, root, tree⟩ := rs
-      simp only [List.foldl_cons, List.foldl_nil, htStep, Rust.htSignStep]
-      have hne : ¬ (k + 1 = p.d - 1) := by omega
-      simp only [hne, ne_eq, not_false_eq_true, ↓reduceIte]
-      rw [mask, htBytes_append, xmssSignR_bytes p hr, xmssPkFromSig_xmssSignR p hr]
-      all_goals exact ⟨rfl, rfl, rfl⟩
-  rw [he, show e + 2 - 1 = e + 1 by omega, List.range_succ (n := e + 1), List.foldl_append, key e (Nat.le_refl _),
-    List.range_succ (n := e), List.foldl_append]
-  generalize (List.range e).foldl (Rust.htSignStep p pkSeed skSeed) init = rs
-  obtain ⟨sigs, root, tree⟩ := rs
-  simp only [List.foldl_cons, List.foldl_nil, htStep, Rust.htSignStep, mask, htBytes_append]
-  rw [xmssSignR_bytes p hr]
-  exact ⟨rfl, rfl, rfl⟩
-
-
-/-! ## FORS -/
-
-/-- A FORS address (layer 0, ForsTree::new). -/
-def ForsAdrs (a : Adrs) : Prop := a.layer = 0
-
-theorem forsPrf_eq (a : Adrs) (ha : ForsAdrs a) (idx : Nat) :
-    ({ Rust.forsPrfAdrs a with word3 := idx } : Adrs) =
-      { a.setTypeAndClear FORS_PRF with keypair := a.keypair, word3 := idx } := by
-  obtain ⟨l, t, ty, k, w2, w3⟩ := a
-  unfold ForsAdrs at ha
-  simp only at ha
-  subst ha
-  rfl
-
-theorem forsSkGenR_eq (p : Params) (pkSeed skSeed : Bytes) (a : Adrs) (ha : ForsAdrs a) (idx : Nat) :
-    Rust.forsSkGen p pkSeed skSeed a idx = Spec.Fips205.forsSkGen p skSeed pkSeed a idx := by
-  unfold Rust.forsSkGen Spec.Fips205.forsSkGen
-  rw [forsPrf_eq a ha]
-
-theorem forsLeafR_eq (p : Params) (pkSeed skSeed : Bytes) (a : Adrs) (ha : ForsAdrs a) (i : Nat) :
-    Rust.forsLeaf p pkSeed skSeed i a = Spec.Fips205.forsNode p skSeed i 0 pkSeed a := by
-  unfold Rust.forsLeaf
-  rw [forsSkGenR_eq p pkSeed skSeed a ha]
-  rfl
-
-theorem forsSubtreeR_eq (p : Params) (pkSeed skSeed : Bytes) (a : Adrs) (ha : ForsAdrs a) (i z : Nat) :
-    Rust.forsSubtree p pkSeed skSeed i z a = Spec.Fips205.forsNode p skSeed i z pkSeed a := by
-  unfold Rust.forsSubtree
-  have hl : ((List.range (1 <<< z)).map fun leaf =>
-      F p pkSeed { a with word2 := 0, word3 := (i <<< z) + leaf }
-        (PRF p pkSeed skSeed { Rust.forsPrfAdrs a with word3 := (i <<< z) + leaf })) =
-      (List.range (2 ^ z)).map fun j => Spec.Fips205.forsNode p skSeed (i * 2 ^ z + j) 0 pkSeed a := by
-    rw [Nat.one_shiftLeft, Nat.shiftLeft_eq]
-    apply List.map_congr_left
-    intro j _
-    rw [forsPrf_eq a ha]
+set_option maxRecDepth 8192 in
+/-- The extracted top-tree call always takes the bottom-up branch, not the
+small-subtree branch. No evaluation law for either batch routine is needed. -/
+theorem xmss_root_dispatch (c : Calls) (ht : slh_dsa.hashes.shake.Shake) (sk : Block) :
+    slh_dsa.xmss.XmssParams.xmss_node.default c ht sk 0#u32 9#u32 topAddress =
+      c.xmss_node_bottom_up ht sk 0#u32 9#u32 topAddress := by
+  have hb : slh_dsa.xmss.BATCH_HEIGHT = ok 3#u32 := by
+    unfold slh_dsa.xmss.BATCH_HEIGHT slh_dsa.wots.KEYS core.num.Usize.trailing_zeros
+    have he (v : BitVec System.Platform.numBits) (hv : v.toNat = 8) : v.ctz.toNat = 3 := by
+      have hu : v = BitVec.ofNat System.Platform.numBits 8 := by
+        simpa [hv] using (BitVec.ofNat_toNat System.Platform.numBits v).symm
+      rw [hu]
+      rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> decide +kernel
+    rw [he (Usize.bv 8#usize) rfl]
     rfl
-  simp only
-  rw [hl, levels_tree p pkSeed a (fun z t => Spec.Fips205.forsNode p skSeed t z pkSeed a) (fun z t => rfl) i 0 z]
-  simp
+  unfold slh_dsa.xmss.XmssParams.xmss_node.default
+    typenum.uint.UInt_15.Insts.TypenumMarker_traitsUnsigned.U32
+  have sub : (9#u32 - 9#u32 : Result U32) = ok 0#u32 := by rfl
+  have sh : (1#u32 <<< 0#u32 : Result U32) = ok 1#u32 := by
+    obtain ⟨x, hx, hv⟩ := of_wp (e := 1#u32 <<< 0#u32)
+      (P := fun x => x.val = 1) (by step as ⟨x,hx,_⟩; rw [hx]; simp [U32.size, U32.numBits])
+    rw [hx]; congr 1; exact UScalar.eq_of_val_eq hv
+  simp [massert, hb, sub, sh]
 
-/-- fors_node (fors_subtree / fors_node_bottom_up batching, for either value of
-batch_fors_subtrees()) computes FIPS 205 fors_node. -/
-theorem forsNodeR_eq (p : Params) (pkSeed skSeed : Bytes) (batch : Bool) (a : Adrs) (ha : ForsAdrs a) :
-    ∀ z i, Rust.forsNode p pkSeed skSeed batch a z i = Spec.Fips205.forsNode p skSeed i z pkSeed a := by
-  intro z
-  induction z using Nat.strongRecOn with
-  | _ z ih =>
-    intro i
-    rw [Rust.forsNode]
-    split
-    · rename_i hz; subst hz; exact forsLeafR_eq p pkSeed skSeed a ha i
-    split
-    · exact forsSubtreeR_eq p pkSeed skSeed a ha i z
-    split
-    · rename_i hz0 _ hb
-      have hM : Rust.MAX_FORS_BU = 8 := rfl
-      have hF : Rust.FORS_BATCH_HEIGHT = 5 := rfl
-      have hbh5 : 5 ≤ (max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) := by omega
-      have hbhz : (max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) ≤ z := by omega
-      refine Eq.trans (congrArg (fun L => (Rust.levels p pkSeed a i (max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) (z - max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) L)[0]!)
-        (List.map_congr_left (g := fun s =>
-          Spec.Fips205.forsNode p skSeed (i * 2 ^ (z - max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) + s) (max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) pkSeed a) ?_)) ?_
-      · intro s _
-        rw [Nat.shiftLeft_eq]
-        simp only [show ¬ (max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT = 0) by omega, ↓reduceIte]
-        by_cases hc : max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT ≤ Rust.FORS_BATCH_HEIGHT ∧ batch = true
-        · rw [ite_eq_left hc]; exact forsSubtreeR_eq p pkSeed skSeed a ha _ _
-        · rw [ite_eq_right hc, ih _ (by omega), ih _ (by omega)]
-          obtain ⟨c, hc⟩ : ∃ c, max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT = c + 1 := ⟨max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT - 1, by omega⟩
-          rw [hc]
-          rfl
-      · rw [Nat.one_shiftLeft, levels_tree p pkSeed a (fun z t => Spec.Fips205.forsNode p skSeed t z pkSeed a)
-          (fun z t => rfl) i (max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT) (z - max (z - Rust.MAX_FORS_BU) Rust.FORS_BATCH_HEIGHT)]
-        simp only [List.getElem!_cons_zero]
-        congr 1
-        omega
-    · rename_i hz0 _ _
-      rw [ih (z - 1) (by omega), ih (z - 1) (by omega)]
-      obtain ⟨c, hc⟩ : ∃ c, z = c + 1 := ⟨z - 1, by omega⟩
-      subst hc
-      rfl
+/-- The remaining key-generation obligation: evaluating the top XMSS tree. -/
+def XmssRootCorrect (c : Calls) : Prop :=
+  ∀ (sk pk : Block) ht, ShakeSuiteInv pk ht →
+    ∃ root, c.xmss_node_bottom_up ht sk 0#u32 9#u32 topAddress = ok root ∧
+      bytes root = xmssNode shake_128s (bytes sk) 0 9 (bytes pk) { Adrs.zero with layer := 6 }
 
-theorem forsBytes_map (sig : List Rust.ForsMTSig) :
-    Rust.forsBytes sig = (List.range sig.length).flatMap fun i => sig[i]!.sk ++ sig[i]!.auth.flatten := by
-  conv => lhs; rw [list_eq_map_range sig]
-  simp only [Rust.forsBytes, List.flatMap_map]
-  try simp
-
-theorem forsSignR_bytes (p : Params) (pkSeed : Bytes) (batch : Bool) (md skSeed : Bytes) (a : Adrs)
-    (ha : ForsAdrs a) :
-    Rust.forsBytes (Rust.forsSign p pkSeed batch md skSeed a) = Spec.Fips205.forsSign p md skSeed pkSeed a := by
-  simp only [Rust.forsBytes, Rust.forsSign, Spec.Fips205.forsSign, List.flatMap_map]
-  apply flatMap_range_congr
-  intro i _
-  rw [forsSkGenR_eq p pkSeed skSeed a ha, Nat.shiftLeft_eq, forsAuth, flatten_map_range_eq]
-  congr 1
-  apply flatMap_range_congr
-  intro j _
-  rw [forsNodeR_eq p pkSeed skSeed batch a ha, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow, xor_one]
-
-/-- A FORS signature object of the declared shape (k trees of an n-byte secret and a
-a-node authentication path). -/
-def ForsShape (p : Params) (sig : List Rust.ForsMTSig) : Prop :=
-  sig.length = p.k ∧ ∀ t ∈ sig, t.sk.length = p.n ∧ Shape p t.auth p.a
-
-theorem forsSignR_shape (p : Params) (hn : p.n ≤ 32) (pkSeed : Bytes) (batch : Bool) (md skSeed : Bytes)
-    (a : Adrs) (ha : ForsAdrs a) : ForsShape p (Rust.forsSign p pkSeed batch md skSeed a) := by
-  refine ⟨by simp [Rust.forsSign], ?_⟩
-  intro t ht
-  simp only [Rust.forsSign, List.mem_map, List.mem_range] at ht
-  obtain ⟨i, _, rfl⟩ := ht
-  refine ⟨PRF_length p hn _ _ _, shape_map_range p _ _ fun j _ => ?_⟩
-  rw [forsNodeR_eq p pkSeed skSeed batch a ha]
-  exact forsNode_length p hn _ _ _ _ _
-
-theorem forsPkFromSigR_eq (p : Params) (pkSeed : Bytes) (sig : List Rust.ForsMTSig) (hs : ForsShape p sig)
-    (md : Bytes) (a : Adrs) (ha : ForsAdrs a) :
-    Rust.forsPkFromSig p pkSeed sig md a = Spec.Fips205.forsPkFromSig p (Rust.forsBytes sig) md pkSeed a := by
-  have hk := hs.1
-  have hsh : ∀ i < p.k, sig[i]!.sk.length = p.n ∧ Shape p sig[i]!.auth p.a :=
-    fun i hi => hs.2 _ (getElem!_mem' sig i (by omega))
-  unfold Rust.forsPkFromSig Spec.Fips205.forsPkFromSig
-  simp only
-  generalize hidx : base2b md p.a p.k = indices
-  -- per-tree Rust roots
-  let R : Nat → Nat → Bytes := fun tree m =>
-    ((List.range m).foldl (climbStep p indices[tree]! sig[tree]!.auth.flatten pkSeed a)
-      (F p pkSeed { a with word2 := 0, word3 := (tree <<< p.a) + indices[tree]! } sig[tree]!.sk,
-        (tree <<< p.a) + indices[tree]!)).1
-  have hR : ∀ m ≤ p.a, ∀ tree < p.k,
-      ((List.range m).foldl (climbStep p indices[tree]! sig[tree]!.auth.flatten pkSeed a)
-        (F p pkSeed { a with word2 := 0, word3 := (tree <<< p.a) + indices[tree]! } sig[tree]!.sk,
-          (tree <<< p.a) + indices[tree]!)).2 = ((tree <<< p.a) + indices[tree]!) / 2 ^ m := by
-    intro m
-    induction m with
-    | zero => intro _ _ _; simp
-    | succ m ih =>
-      intro hm tree htree
-      rw [List.range_succ, List.foldl_append]
-      simp only [List.foldl_cons, List.foldl_nil]
-      have h := ih (by omega) tree htree
-      generalize (List.range m).foldl _ _ = st at h
-      obtain ⟨x, q⟩ := st
-      simp only at h
-      subst h
-      have hlt : indices[tree]! < 2 ^ p.a := by
-        rw [← hidx]; exact getElem!_lt _ _ (Nat.two_pow_pos _) (base2b_lt _ _ _) tree
-      have hpar := div_pow_parity tree indices[tree]! p.a m (by omega)
-      unfold climbStep
-      rw [div_pow_succ]
-      split
-      · simp
-      · rename_i hc
-        simp only [Nat.shiftLeft_eq] at hc hpar ⊢
-        generalize (tree * 2 ^ p.a + indices[tree]!) / 2 ^ m = q at hpar ⊢
-        generalize indices[tree]! / 2 ^ m = r at hpar hc
-        omega
-  have hfold : ∀ m ≤ p.a,
-      (List.range m).foldl (fun (roots : List Bytes) j =>
-        (List.range p.k).map fun tree =>
-          if (indices[tree]! >>> j) &&& 1 = 0 then
-            H p pkSeed { a with word2 := j + 1, word3 := ((tree <<< p.a) + indices[tree]!) >>> (j + 1) }
-              (roots[tree]! ++ sig[tree]!.auth[j]!)
-          else H p pkSeed { a with word2 := j + 1, word3 := ((tree <<< p.a) + indices[tree]!) >>> (j + 1) }
-              (sig[tree]!.auth[j]! ++ roots[tree]!))
-        ((List.range p.k).map fun tree =>
-          F p pkSeed { a with word2 := 0, word3 := (tree <<< p.a) + indices[tree]! } sig[tree]!.sk) =
-      (List.range p.k).map fun tree => R tree m := by
-    intro m
-    induction m with
-    | zero => intro _; rfl
-    | succ m ih =>
-      intro hm
-      rw [List.range_succ, List.foldl_append, ih (by omega)]
-      simp only [List.foldl_cons, List.foldl_nil]
-      apply List.map_congr_left
-      intro tree htree
-      rw [List.mem_range] at htree
-      rw [getElem!_map_range _ _ _ htree]
-      simp only [R]
-      rw [List.range_succ, List.foldl_append]
-      simp only [List.foldl_cons, List.foldl_nil]
-      have h := hR m (by omega) tree htree
-      generalize (List.range m).foldl _ _ = st at h
-      obtain ⟨x, q⟩ := st
-      simp only at h
-      subst h
-      have hlt : indices[tree]! < 2 ^ p.a := by
-        rw [← hidx]; exact getElem!_lt _ _ (Nat.two_pow_pos _) (base2b_lt _ _ _) tree
-      have hpar := div_pow_parity tree indices[tree]! p.a m (by omega)
-      unfold climbStep
-      simp only [Nat.shiftRight_eq_div_pow, Nat.and_one_is_mod, (hsh tree htree).2.block m (by omega),
-        div_pow_succ]
-      by_cases hc : indices[tree]! / 2 ^ m % 2 = 0
-      · simp only [hc, ↓reduceIte]
-      · simp only [hc, ↓reduceIte]
-        rw [show (((tree <<< p.a) + indices[tree]!) / 2 ^ m - 1) / 2 =
-          ((tree <<< p.a) + indices[tree]!) / 2 ^ m / 2 by
-            simp only [Nat.shiftLeft_eq] at hpar ⊢
-            generalize (tree * 2 ^ p.a + indices[tree]!) / 2 ^ m = q at hpar ⊢
-            generalize indices[tree]! / 2 ^ m = r at hpar hc
-            omega]
-  rw [hfold p.a (Nat.le_refl _)]
-  have hroots : ((List.range p.k).map fun tree => R tree p.a).flatten =
-      (List.range p.k).flatMap fun i =>
-        climb p (F p pkSeed { a with word2 := 0, word3 := i * 2 ^ p.a + indices[i]! }
-          (block p (Rust.forsBytes sig) (i * (p.a + 1)))) indices[i]! (i * 2 ^ p.a + indices[i]!)
-          (((Rust.forsBytes sig).drop ((i * (p.a + 1) + 1) * p.n)).take (p.a * p.n)) p.a pkSeed a := by
-    rw [flatten_map_range_eq]
-    apply flatMap_range_congr
-    intro i hi
-    have hb := forsBytes_map sig
-    rw [hk] at hb
-    have hlen : ∀ j < p.k, (sig[j]!.sk ++ sig[j]!.auth.flatten).length = (1 + p.a) * p.n := by
-      intro j hj
-      rw [List.length_append, (hsh j hj).1, (hsh j hj).2.flatten_length, Nat.add_mul, Nat.one_mul]
-    have ht := slice_flatMap_range p.k ((1 + p.a) * p.n) _ hlen i hi
-    rw [← hb] at ht
-    have hle : p.n ≤ (1 + p.a) * p.n := by rw [Nat.add_mul, Nat.one_mul]; omega
-    have hsk : block p (Rust.forsBytes sig) (i * (p.a + 1)) = sig[i]!.sk := by
-      unfold block
-      have tp : ∀ l : Bytes, l.take p.n = (l.take ((1 + p.a) * p.n)).take p.n := by
-        intro l; rw [List.take_take, Nat.min_eq_left hle]
-      rw [show i * (p.a + 1) * p.n = i * ((1 + p.a) * p.n) by rw [Nat.add_comm p.a 1, Nat.mul_assoc],
-        tp, ht]
-      exact List.take_left' (hsh i hi).1
-    have hauth : ((Rust.forsBytes sig).drop ((i * (p.a + 1) + 1) * p.n)).take (p.a * p.n) =
-        sig[i]!.auth.flatten := by
-      rw [show (i * (p.a + 1) + 1) * p.n = i * ((1 + p.a) * p.n) + p.n by
-        rw [Nat.add_mul, Nat.one_mul, Nat.add_comm p.a 1, Nat.mul_assoc], ← List.drop_drop,
-        show p.a * p.n = (1 + p.a) * p.n - p.n by rw [Nat.add_mul, Nat.one_mul]; omega,
-        ← List.drop_take, ht, List.drop_left' (hsh i hi).1]
-    rw [hsk, hauth, climb_eq_fold]
-    simp only [R, Nat.shiftLeft_eq]
-  rw [hroots]
-  obtain ⟨l, t, ty, k, w2, w3⟩ := a
-  unfold ForsAdrs at ha
-  simp only at ha
-  subst ha
+theorem keygen_refines_fips (c : Calls) (h : XmssRootCorrect c) (sk prf pk : Block) :
+    (do let key ← keygen c sk prf pk; ok (keyBytes key)) =
+      ok (keyGenInternal shake_128s (bytes sk) (bytes prf) (bytes pk)) := by
+  obtain ⟨ht, hinit, hinv⟩ := new_from_pk_seed_spec pk
+  obtain ⟨root, hnode, hroot⟩ := h sk pk ht hinv
+  unfold keygen slh_keygen_internal slh_dsa.signing_key.SkSeed.Insts.CoreConvertFromSharedSliceU8.from
+    slh_dsa.signing_key.SkPrf.Insts.CoreConvertFromSharedSliceU8.from
+    slh_dsa.verifying_key.PkSeed.Insts.CoreConvertFromSharedSliceU8.from
+  simp only [lift, bind_ok, clone_input]
+  unfold from_seed_parts typenum.uint.UInt_7.Insts.TypenumMarker_traitsUnsigned.U32
+    typenum.uint.UInt_15.Insts.TypenumMarker_traitsUnsigned.U32
+  have hd : slh_dsa.address.WotsHash.Insts.CoreDefaultDefault.default =
+      ok { topAddress with layer_adrs := ⟨0#u32⟩ } := by
+    unfold slh_dsa.address.WotsHash.Insts.CoreDefaultDefault.default
+    simp only [into, MonoFrom.fromVal, bind_ok]
+    rfl
+  have hsub : (7#u32 - 1#u32 : Result U32) = ok 6#u32 := by rfl
+  rw [hd, bind_ok, hsub, bind_ok]
+  unfold zerocopy.byteorder.U32BigEndian.set
+  rw [bind_ok, hinit, bind_ok]
+  have top :
+      slh_dsa.xmss.XmssParams.xmss_node.default c ht sk 0#u32 9#u32 topAddress = ok root := by
+    rw [xmss_root_dispatch, hnode]
+  simp only [topAddress] at top ⊢
+  simp only [top, bind_ok]
+  simp only [keyBytes, secret, hroot]
   rfl
 
+theorem sign_context_too_long (c : Calls) (k : Key) (m ctx : Buf) (r : Option Buf)
+    (h : 255 < ctx.val.length) :
+    slh_dsa_gate_b.sign c k m ctx r = ok (.Err ()) := by
+  have hn : ¬ctx.val.length ≤ U8.max := by scalar_tac
+  unfold slh_dsa_gate_b.sign try_sign_with_context raw_try_sign_with_context
+    U8.Insts.CoreConvertTryFromUsize.try_from
+  simp [lift, hn, core.result.Result.map_err,
+    raw_try_sign_with_context.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntError.call_once,
+    core.result.Result.Insts.CoreOpsTry.branch, result_from_residual, MonoFrom.fromVal,
+    signature.error.Error.new, signature.error.Error.Insts.CoreDefaultDefault.default]
 
-/-! ## Digest splitting -/
+theorem sign_randomizer_wrong_size (c : Calls) (k : Key) (m ctx r : Buf)
+    (h : r.val.length ≠ 16) : slh_dsa_gate_b.sign c k m ctx (some r) = ok (.Err ()) := by
+  by_cases hc : 255 < ctx.val.length
+  · exact sign_context_too_long c k m ctx _ hc
+  have hn : ctx.val.length ≤ U8.max := by scalar_tac
+  have hr : (r.len != 16#usize) = true := by simp [bne_iff_ne, h]
+  unfold slh_dsa_gate_b.sign try_sign_with_context raw_try_sign_with_context
+    U8.Insts.CoreConvertTryFromUsize.try_from
+  simp [lift, hn, core.result.Result.Insts.CoreOpsTry.branch,
+    raw_try_sign_with_context.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedSliceU8.call_once,
+    typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE, hr,
+    signature.error.Error.new, signature.error.Error.Insts.CoreDefaultDefault.default]
 
-theorem splitDigestR_eq (p : Params) (hr : RWF p) (digest : Bytes) :
-    Rust.splitDigest p digest = (digest.take p.mdBytes, digestTree p digest, digestLeaf p digest) := by
-  have hpe := hr.wf.hp_eq
-  have hle := hr.tree_bits_le
-  have hmask : (if p.h - p.hp < 64 then 2 ^ (p.h - p.hp) - 1 else 2 ^ 64 - 1) = 2 ^ (p.h - p.hp) - 1 := by
-    split
-    · rfl
-    · rw [show p.h - p.hp = 64 by omega]
-  simp only [Rust.splitDigest, digestTree, digestLeaf, Params.treeBytes, Params.leafBytes, hmask,
-    Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, hpe]
 
-/-! ## Key generation and signing -/
+/-- Field-wise address relation for the FORS layer. -/
+def forsAddress (a : slh_dsa.address.ForsTree) : Adrs :=
+  ⟨a.layer_adrs.val.val, a.tree_adrs_high.val.val * 2^64 + a.tree_adrs_low.val.val,
+   a.type_const.val.val, a.key_pair_adrs.val.val, a.tree_height.val.val, a.tree_index.val.val⟩
 
-theorem fromSeedParts_root (p : Params) (hr : RWF p) (skSeed skPrf pkSeed : Bytes) :
-    (Rust.fromSeedParts p skSeed skPrf pkSeed).pkRoot =
-      Spec.Fips205.xmssNode p skSeed 0 p.hp pkSeed { Adrs.zero with layer := p.d - 1 } :=
-  xmssNodeR_eq p hr pkSeed skSeed _ ⟨rfl, rfl, rfl⟩ 0 p.hp
+theorem fors_address_correct (tree : U64) (leaf : U32) :
+    ∃ a, slh_dsa.address.ForsTree.new tree leaf = ok a ∧
+      forsAddress a = { { Adrs.zero with tree := tree.val }.setTypeAndClear FORS_TREE
+                        with keypair := leaf.val } := by
+  unfold slh_dsa.address.ForsTree.new slh_dsa.address.ForsTree.Insts.Slh_dsaAddressAddress.TYPE_CONST
+  simp only [into, MonoFrom.fromVal, bind_ok]
+  refine ⟨_, rfl, ?_⟩
+  simp [forsAddress, Adrs.setTypeAndClear, Adrs.zero, FORS_TREE]
 
-/-- **keygen_refines_fips**: SigningKey::from_seed_parts (slh_keygen_internal / from_seed)
-serializes to exactly the FIPS 205 slh_keygen_internal (SK, PK) bytes, for all 12
-parameter sets. -/
-theorem keygen_refines_fips (p : Params) (hp : p ∈ allParams) (skSeed skPrf pkSeed : Bytes) :
-    (Rust.fromSeedParts p skSeed skPrf pkSeed).toBytes = (keyGenInternal p skSeed skPrf pkSeed).1 ∧
-    (Rust.fromSeedParts p skSeed skPrf pkSeed).vkBytes = (keyGenInternal p skSeed skPrf pkSeed).2 := by
-  have hr := rwf_all p hp
-  have hroot := fromSeedParts_root p hr skSeed skPrf pkSeed
-  simp only [Rust.SigningKey.toBytes, Rust.SigningKey.vkBytes, keyGenInternal, encodeSk, encodePk, hroot]
-  exact ⟨rfl, rfl⟩
+/-- Exactly the tree and leaf ranges supplied by the SHAKE-128s digest. -/
+def InRange (tree : U64) (leaf : U32) : Prop :=
+  tree.val < 2 ^ 54 ∧ leaf.val < 2 ^ 9
 
-/-- raw_slh_sign_internal produces exactly the FIPS 205 slh_sign_internal bytes. -/
-theorem rawSign_refines (p : Params) (hr : RWF p) (batch : Bool) (sk : Rust.SigningKey)
-    (h1 : sk.skSeed.length = p.n) (h2 : sk.skPrf.length = p.n) (h3 : sk.pkSeed.length = p.n)
-    (msg : Bytes) (optRand : Option Bytes) :
-    (Rust.rawSlhSignInternal p batch sk msg optRand).bytes =
-      signInternal p sk.toBytes msg (optRand.getD sk.pkSeed) := by
-  have hn := hr.wf.n_le
-  have hsk : skParts p sk.toBytes = ⟨sk.skSeed, sk.skPrf, sk.pkSeed, sk.pkRoot⟩ :=
-    skParts_encodeSk p ⟨sk.skSeed, sk.skPrf, sk.pkSeed, sk.pkRoot⟩ h1 h2 h3
-  unfold Rust.rawSlhSignInternal signInternal
-  rw [hsk]
-  simp only [splitDigestR_eq p hr]
-  generalize hdig : Hmsg p (PRFmsg p sk.skPrf (optRand.getD sk.pkSeed) msg) sk.pkSeed sk.pkRoot msg = digest
-  have hfa : Rust.forsTreeNew (digestTree p digest) (digestLeaf p digest) =
-      { { Adrs.zero with tree := digestTree p digest }.setTypeAndClear FORS_TREE with
-        keypair := digestLeaf p digest } := rfl
-  rw [hfa]
-  have hA : ForsAdrs { { Adrs.zero with tree := digestTree p digest }.setTypeAndClear FORS_TREE with
-    keypair := digestLeaf p digest } := rfl
-  generalize { { Adrs.zero with tree := digestTree p digest }.setTypeAndClear FORS_TREE with
-    keypair := digestLeaf p digest } = adrs at hA ⊢
-  simp only [Rust.Sig.bytes, encodeSig]
-  rw [forsPkFromSigR_eq p sk.pkSeed _ (forsSignR_shape p hn sk.pkSeed batch _ sk.skSeed adrs hA) _ adrs hA,
-    forsSignR_bytes p sk.pkSeed batch _ sk.skSeed adrs hA, htSignR_eq p hr]
+theorem split_digest_in_range (digest : Array U8 30#usize) :
+    ∃ md tree leaf, slh_dsa.util.split_digest digest = ok (md, tree, leaf) ∧ InRange tree leaf := by
+  obtain ⟨md, tree, leaf, hs, _, ht, hl⟩ := split_digest_refines_fips digest
+  refine ⟨md, tree, leaf, hs, ?_⟩
+  unfold InRange
+  rw [ht, hl]
+  exact ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide)⟩
 
-/-- **sign_refines_fips**: for all 12 parameter sets, the shipped raw_slh_sign_internal
-(slh_sign_internal) on a SigningKey produced by from_seed_parts serializes to exactly the
-FIPS 205 slh_sign_internal bytes under the keyGenInternal secret key, and
-try_sign_with_context (the Signer path) returns Ok exactly when ctx has at most 255 bytes
-and opt_rand (if given) has n bytes, in which case its bytes are the FIPS 205 slh_sign output. -/
-theorem sign_refines_fips (p : Params) (hp : p ∈ allParams) (batch : Bool)
-    (skSeed skPrf pkSeed msg ctx : Bytes) (optRand : Option Bytes)
-    (h1 : skSeed.length = p.n) (h2 : skPrf.length = p.n) (h3 : pkSeed.length = p.n) :
-    (Rust.rawSlhSignInternal p batch (Rust.fromSeedParts p skSeed skPrf pkSeed) msg optRand).bytes =
-      signInternal p (keyGenInternal p skSeed skPrf pkSeed).1 msg (optRand.getD pkSeed) ∧
-    ((∃ sig, Rust.trySignWithContext p batch (Rust.fromSeedParts p skSeed skPrf pkSeed) msg ctx optRand =
-        .ok sig) ↔ (ctx.length ≤ 255 ∧ Rust.randLenBad p optRand = false)) ∧
-    (∀ sig, Rust.trySignWithContext p batch (Rust.fromSeedParts p skSeed skPrf pkSeed) msg ctx optRand =
-        .ok sig →
-      sign p (keyGenInternal p skSeed skPrf pkSeed).1 msg ctx (optRand.getD pkSeed) = some sig.bytes) := by
-  have hr := rwf_all p hp
-  have hraw : ∀ m, (Rust.rawSlhSignInternal p batch (Rust.fromSeedParts p skSeed skPrf pkSeed) m optRand).bytes =
-      signInternal p (keyGenInternal p skSeed skPrf pkSeed).1 m (optRand.getD pkSeed) := by
-    intro m
-    rw [rawSign_refines p hr batch _ h1 h2 h3 m optRand, (keygen_refines_fips p hp skSeed skPrf pkSeed).1]
+def ForsInput (a : slh_dsa.address.ForsTree) : Prop :=
+  ∃ tree leaf, InRange tree leaf ∧ slh_dsa.address.ForsTree.new tree leaf = ok a
+
+def forsPrfAddress (a : slh_dsa.address.ForsPrf) : Adrs :=
+  ⟨a.layer_adrs.val.val, a.tree_adrs_high.val.val * 2^64 + a.tree_adrs_low.val.val,
+   a.type_const.val.val, a.key_pair_adrs.val.val, a.tree_height.val.val, a.tree_index.val.val⟩
+
+/-- The production secret-value derivation refines Algorithm 14 assuming
+only the address-dependent primitive. In particular, it replaces both
+the address type and the caller's tree index before invoking that primitive. -/
+theorem fors_sk_gen_refines_fips (c : Calls) (ht : slh_dsa.hashes.shake.Shake)
+    (sk pk : Block) (a : slh_dsa.address.ForsTree) (idx : U32) (h : a.layer_adrs.val = 0#u32)
+    (hprf : ∀ b, ∃ x, c.prf_sk ht sk b = ok x ∧
+      bytes x = PRF shake_128s (bytes pk) (bytes sk) (forsPrfAddress b)) :
+    ∃ x, slh_dsa.fors.ForsParams.fors_sk_gen.default c ht sk a idx = ok x ∧
+      bytes x = forsSkGen shake_128s (bytes sk) (bytes pk) (forsAddress a) idx.val := by
+  unfold slh_dsa.fors.ForsParams.fors_sk_gen.default slh_dsa.address.ForsTree.prf_adrs
+    slh_dsa.address.ForsPrf.Insts.Slh_dsaAddressAddress.TYPE_CONST
+  simp only [into, MonoFrom.fromVal, bind_ok, zerocopy.byteorder.U32BigEndian.set]
+  obtain ⟨x, hx, hb⟩ := hprf
+    ⟨⟨0#u32⟩, a.tree_adrs_high, a.tree_adrs_low, ⟨6#u32⟩, a.key_pair_adrs, ⟨0#u32⟩, ⟨idx⟩⟩
+  refine ⟨x, hx, ?_⟩
+  simpa [forsPrfAddress, forsSkGen, forsAddress, Adrs.setTypeAndClear, FORS_PRF, h] using hb
+
+/-- The SHAKE256 sponge, Keccak, FORS and hypertree obligations. -/
+structure SignComponents (c : Calls) : Prop where
+  shake256 : Sponge.Shake256Correct c
+  fors : ∀ (pk sk : Block) ht md a, ShakeSuiteInv pk ht → ForsInput a → ∃ fs,
+    slh_dsa.fors.ForsParams.fors_sign.default c ht md sk a = ok fs ∧
+    forsBytes fs = forsSign shake_128s (bytes md) (bytes sk) (bytes pk) (forsAddress a)
+  recover : ∀ (pk : Block) ht fs md a, ShakeSuiteInv pk ht → ForsInput a → ∃ fp,
+    c.fors_pk_from_sig ht fs md a = ok fp ∧
+    bytes fp = forsPkFromSig shake_128s (forsBytes fs) (bytes md) (bytes pk) (forsAddress a)
+  tree : ∀ (pk sk : Block) ht fp tree leaf, ShakeSuiteInv pk ht → InRange tree leaf → ∃ hs,
+    slh_dsa.hypertree.HypertreeParams.ht_sign.default c ht fp sk tree leaf = ok hs ∧
+    htBytes hs = htSign shake_128s (bytes fp) (bytes sk) (bytes pk) tree.val leaf.val
+
+theorem random_input (r : Option Block) (pk : Block) :
+    core.option.Option.unwrap_or (r.map Array.to_slice) (Array.to_slice pk) =
+      Array.to_slice (r.getD pk) := by
+  cases r <;> rfl
+
+theorem raw_sign_refines_fips (c : Calls) (h : SignComponents c) (k : Key) (m : Parts)
+    (r : Option Block) :
+    ∃ sig, raw_slh_sign_internal c k m (r.map Array.to_slice) = ok sig ∧
+      sigBytes sig = signInternal shake_128s (encodeSk (secret k)) (messageBytes m)
+        (bytes (r.getD k.verifying_key.pk_seed)) := by
+  obtain ⟨ht, hinit, hinv⟩ := new_from_pk_seed_spec k.verifying_key.pk_seed
+  obtain ⟨rnd, hprf, hr⟩ := prf_msg_refines_fips c h.shake256 k.sk_prf (r.getD k.verifying_key.pk_seed) m
+  obtain ⟨digest, hhash, hd⟩ := h_msg_refines_fips c h.shake256 rnd k.verifying_key.pk_seed k.verifying_key.pk_root m
+  obtain ⟨md, tree, leaf, hsplit, hmd, htree, hleaf⟩ := split_digest_refines_fips digest
+  have bounds : InRange tree leaf := by
+    unfold InRange
+    rw [htree, hleaf]
+    exact ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide)⟩
+  obtain ⟨a, hadrs, ha⟩ := fors_address_correct tree leaf
+  have good : ForsInput a := ⟨tree, leaf, bounds, hadrs⟩
+  obtain ⟨fs, hfs, hfs'⟩ := h.fors _ k.sk_seed _ md a hinv good
+  obtain ⟨fp, hfp, hfp'⟩ := h.recover _ _ fs md a hinv good
+  obtain ⟨hs, hhs, hhs'⟩ := h.tree _ k.sk_seed _ fp tree leaf hinv bounds
+  refine ⟨⟨rnd, fs, hs⟩, ?_, ?_⟩
+  · unfold raw_slh_sign_internal
+    simp only [ha_as_slice, bind_ok, lift, random_input, convert_block, core.result.Result.unwrap,
+      hinit, hprf, hhash, hsplit]
+    simp only [Aeneas.Std.uncurry, hadrs, hfs, hfp, hhs, bind_ok]
+  · have hlen : ∀ b : Block, (bytes b).length = shake_128s.n :=
+      fun b => by simp only [bytes, List.length_map, b.property]; rfl
+    unfold signInternal
+    rw [skParts_encodeSk _ _ (hlen _) (hlen _) (hlen _)]
+    simp only [sigBytes, secret, hhs', hfp', hfs', ha, htree, hleaf, hmd, hd, hr]
+
+theorem opt_len (r : Option Block) :
+    core.option.Option.is_some_and
+      ⟨raw_try_sign_with_context.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedSliceU8.call_once⟩
+      (r.map Array.to_slice) () = ok false := by
+  cases r with
+  | none => rfl
+  | some b =>
+    simp [raw_try_sign_with_context.closure_1.Insts.CoreOpsFunctionFnOnceTupleSharedSliceU8.call_once,
+      typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE, Array.to_slice]
+    apply UScalar.eq_of_val_eq; simp [b.property]
+
+private theorem framed_bytes (m ctx : Buf) (n : U8) (hn : n.val = ctx.val.length) :
+    messageBytes (Array.to_slice (Array.make 2#usize [
+      Array.to_slice (Array.make 3#usize [Array.to_slice (Array.make 1#usize [0#u8]),
+        Array.to_slice (core.num.U8.to_be_bytes n), ctx]),
+      Array.to_slice (Array.make 1#usize [m])])) =
+    [0, UInt8.ofNat (sliceBytes ctx).length] ++ sliceBytes ctx ++ sliceBytes m := by
+  have ht : (core.num.U8.to_be_bytes n).val = [n] := by
+    unfold core.num.U8.to_be_bytes
+    have hbe : n.bv.toBEBytes = [n.bv] := by
+      unfold BitVec.toBEBytes BitVec.toLEBytes
+      simp [BitVec.toLEBytes]
+    rw [Array.from_val, hbe]
     rfl
-  refine ⟨hraw msg, ?_, ?_⟩
-  · unfold Rust.trySignWithContext
-    constructor
-    · rintro ⟨sig, hs⟩
-      split at hs
-      · cases hs
-      · split at hs
-        · cases hs
-        · rename_i h1 h2; exact ⟨by omega, by simpa using h2⟩
-    · rintro ⟨hc, hb⟩
-      refine ⟨Rust.rawSlhSignInternal p batch (Rust.fromSeedParts p skSeed skPrf pkSeed) (Rust.ctxMsg ctx msg)
-        optRand, ?_⟩
-      rw [ite_eq_right (by omega), ite_eq_right (by simp [hb])]
-  · intro sig hs
-    unfold Rust.trySignWithContext at hs
-    split at hs
-    · cases hs
-    · split at hs
-      · cases hs
-      · cases hs
-        unfold sign
-        rw [ite_eq_right (by omega)]
-        simp only [Option.some.injEq]
-        rw [hraw]
-        rfl
+  have hb : u8ToByte n = UInt8.ofNat ctx.val.length := by
+    rw [← hn]
+    apply UInt8.toBitVec_inj.mp; apply BitVec.eq_of_toNat_eq
+    exact (Nat.mod_eq_of_lt n.bv.isLt).symm
+  simp [messageBytes, sliceBytes, Array.to_slice, Array.make, ht, hb, show u8ToByte 0#u8 = 0 from rfl]
 
-/-- The shipped Rust signer's output verifies under the shipped keys (sign_refines_fips composed
-with sign_correct), for all 12 parameter sets. -/
-theorem rust_sign_verifies (p : Params) (hp : p ∈ allParams) (batch : Bool)
-    (skSeed skPrf pkSeed msg : Bytes) (optRand : Option Bytes)
-    (h1 : skSeed.length = p.n) (h2 : skPrf.length = p.n) (h3 : pkSeed.length = p.n) :
-    verifyInternal p (Rust.fromSeedParts p skSeed skPrf pkSeed).vkBytes msg
-      (Rust.rawSlhSignInternal p batch (Rust.fromSeedParts p skSeed skPrf pkSeed) msg optRand).bytes = true := by
-  rw [(sign_refines_fips p hp batch skSeed skPrf pkSeed msg [] optRand h1 h2 h3).1,
-    (keygen_refines_fips p hp skSeed skPrf pkSeed).2]
-  exact sign_correct p hp skSeed skPrf pkSeed msg _ h1 h2 h3
+/-- The extracted public entrypoint passes exactly the Algorithm 22 message
+to the extracted internal signer, independently of any component contract. -/
+theorem sign_context_encoding (c : Calls) (k : Key) (m ctx : Buf) (r : Option Block)
+    (hc : ctx.val.length ≤ 255) :
+    ∃ parts : Parts,
+      messageBytes parts = [0, UInt8.ofNat (sliceBytes ctx).length] ++ sliceBytes ctx ++ sliceBytes m ∧
+      slh_dsa_gate_b.sign c k m ctx (r.map Array.to_slice) =
+        Aeneas.Std.bind (raw_slh_sign_internal c k parts (r.map Array.to_slice))
+          (fun sig => ok (.Ok sig)) := by
+  have hn : ctx.val.length ≤ U8.max := by scalar_tac
+  let n : U8 := ⟨BitVec.ofNat 8 ctx.val.length⟩
+  have hval : n.val = ctx.val.length := by
+    exact Nat.mod_eq_of_lt (by omega)
+  refine ⟨_, framed_bytes m ctx n hval, ?_⟩
+  unfold slh_dsa_gate_b.sign try_sign_with_context raw_try_sign_with_context
+    U8.Insts.CoreConvertTryFromUsize.try_from
+  simp [lift, hn, core.result.Result.Insts.CoreOpsTry.branch, opt_len, n]
+
+theorem sign_refines_fips (c : Calls) (h : SignComponents c) (k : Key) (m ctx : Buf)
+    (r : Option Block) :
+    (do let res ← slh_dsa_gate_b.sign c k m ctx (r.map Array.to_slice); ok (observed res)) =
+      ok (Spec.Fips205.sign shake_128s (encodeSk (secret k)) (sliceBytes m) (sliceBytes ctx)
+        (bytes (r.getD k.verifying_key.pk_seed))) := by
+  have hl : (sliceBytes ctx).length = ctx.val.length := by simp [sliceBytes]
+  by_cases hc : 255 < ctx.val.length
+  · rw [sign_context_too_long c k m ctx _ hc]
+    simp [Spec.Fips205.sign, hl, hc, observed]
+  obtain ⟨parts, hparts, hcall⟩ := sign_context_encoding c k m ctx r (by omega)
+  obtain ⟨sig, hs, hb⟩ := raw_sign_refines_fips c h k parts r
+  rw [hparts] at hb
+  simp [hcall, hs, observed, hb, Spec.Fips205.sign, hl, hc]
 
 end SlhDsaGateB
