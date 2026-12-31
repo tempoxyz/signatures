@@ -1,5 +1,7 @@
 //! ML-DSA signature verification.
 
+mod batch;
+
 use crate::{
     B32, B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature,
     algebra::{BaseField, NttMatrix, NttPolynomial, NttVector, Polynomial, Vector, shift_left_13},
@@ -199,6 +201,19 @@ impl<P: MlDsaParams> VerifyingKey<P> {
             hasher.finalize_xof().read(&mut cp_tilde);
             sigma.c_tilde == cp_tilde
         }
+    }
+
+    /// Verify a batch of encoded `(VerifyingKey, message, Signature)` tuples under a shared `ctx`,
+    /// writing each item's validity into `results`.
+    ///
+    /// # Panics
+    /// Panics if `results.len() != items.len()`.
+    pub fn verify_encoded_batch(
+        items: &[(&EncodedVerifyingKey<P>, &[u8], &EncodedSignature<P>)],
+        ctx: &[u8],
+        results: &mut [bool],
+    ) {
+        batch::verify_encoded_batch::<P>(items, ctx, results);
     }
 
     /// Implementation of Algorithm 3: `ML-DSA.Verify` from FIPS 204 with a pre-computed μ.
