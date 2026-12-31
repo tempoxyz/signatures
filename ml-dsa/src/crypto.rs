@@ -17,13 +17,7 @@ impl<Shake: ExtendableOutput + Default> Default for ShakeState<Shake> {
 }
 
 impl<Shake: ExtendableOutput + Default + Clone> ShakeState<Shake> {
-    pub(crate) fn updatable(&mut self) -> &mut Shake {
-        match self {
-            Self::Absorbing(sponge) => sponge,
-            Self::Squeezing(_) => unreachable!(),
-        }
-    }
-
+    #[inline]
     pub(crate) fn absorb(mut self, input: &[u8]) -> Self {
         match &mut self {
             Self::Absorbing(sponge) => sponge.update(input),
