@@ -1018,7 +1018,12 @@ fn use_hint_16(x: __m512i, hint_mask: u16, is_44: bool) -> __m512i {
 
 /// Fused two-pass radix-4 `dot_minus` + `NTT^-1` (`SCALING_R`) + `canonical` + `UseHint`
 /// register kernel. The caller supplies the inverse twiddles and folded scaling factors.
+///
+/// # Safety
+///
+/// The caller must ensure the CPU supports `avx512f` and that `a.len() <= b.len()`.
 #[inline]
+#[must_use]
 #[target_feature(enable = "avx512f")]
 #[allow(
     clippy::too_many_arguments,
