@@ -1,7 +1,9 @@
 #[cfg(test)]
+use crate::algebra::Elem;
+#[cfg(test)]
 use crate::algebra::{AlgebraExt, Decompose, high_bits_array};
 use crate::{
-    algebra::{BaseField, Elem, Polynomial, Vector, decompose_array_inline},
+    algebra::{BaseField, Polynomial, Vector},
     param::{EncodedHint, SignatureParams},
 };
 #[cfg(test)]
@@ -76,6 +78,21 @@ fn hint_from_low_bits_inline<TwoGamma2: Unsigned>(
 #[inline(never)]
 fn hint_from_low_bits<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
+            hint_from_low_bits_inline::<TwoGamma2>(low, w1)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512::<TwoGamma2>(low, w1) };
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2<TwoGamma2: Unsigned>(low: &Polynomial, w1: &Polynomial) -> Array<bool, U256> {
@@ -98,9 +115,11 @@ fn make_hint_polynomial<TwoGamma2: Unsigned>(z: &Polynomial, r: &Polynomial) -> 
 }
 
 /// Algorithm 40 `UseHint` applied in place to one polynomial.
+#[cfg(test)]
 #[inline(always)]
 #[allow(clippy::integer_division_remainder_used, reason = "params are public")]
 fn use_hint_inline<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomial) {
+    use crate::algebra::decompose_array_inline;
     let m = (BaseField::Q - 1) / TwoGamma2::U32;
     let gamma2 = TwoGamma2::U32 / 2;
     let (r1, r0) = decompose_array_inline::<TwoGamma2>(r.0.as_ref());
@@ -114,10 +133,130 @@ fn use_hint_inline<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomia
     }
 }
 
+/// Public-verifier fused `UseHint` + `w1Encode` for one polynomial.
+///
+/// All inputs (`h`, `r`) are public verification values, so no constant-time `black_box`
+/// barriers are needed; this lets LLVM keep all intermediate lanes in SIMD registers and
+/// pack directly into `out` without intermediate polynomial buffers.
+#[inline(always)]
+#[allow(clippy::integer_division_remainder_used, reason = "params are public")]
+pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
+    h: &Array<bool, U256>,
+    r: &Polynomial,
+    out: &mut [u8],
+) {
+    const TWO_GAMMA2_44: u32 = 190_464;
+    let is_44 = TwoGamma2::U32 == TWO_GAMMA2_44;
+    let gamma2 = TwoGamma2::U32 >> 1;
+    let mut w1 = [0u32; 256];
+    let m = (BaseField::Q - 1) / TwoGamma2::U32;
+    for j in 0..256 {
+        let x = r.0[j].0;
+        let a1 = (x + 127) >> 7;
+        let r1 = if is_44 {
+            let t = (a1.wrapping_mul(11_275) + (1 << 23)) >> 24;
+            let wrap = (43u32.wrapping_sub(t).cast_signed() >> 31).cast_unsigned();
+            t & !wrap
+        } else {
+            ((a1.wrapping_mul(1025) + (1 << 21)) >> 22) & 15
+        };
+        let r0_raw = x.wrapping_sub(r1.wrapping_mul(TwoGamma2::U32));
+        let neg = (r0_raw.cast_signed() >> 31).cast_unsigned();
+        let r0 = r0_raw.wrapping_add(neg & BaseField::Q);
+        let hinted = u32::from(h[j]);
+        let up = u32::from(r0.wrapping_sub(1) < gamma2);
+        if is_44 {
+            let moved = r1 + hinted * (up + (1 - up) * 43);
+            w1[j] = moved - 44 * u32::from(moved >= 44);
+        } else {
+            let delta = (up << 1).wrapping_sub(1); // +1 if up else -1
+            w1[j] = r1.wrapping_add(hinted.wrapping_mul(delta)) & (m - 1);
+        }
+    }
+    if is_44 {
+        for (dst, quad) in out
+            .as_chunks_mut::<3>()
+            .0
+            .iter_mut()
+            .zip(w1.as_chunks::<4>().0)
+        {
+            let packed = quad[0] | (quad[1] << 6) | (quad[2] << 12) | (quad[3] << 18);
+            let b = packed.to_le_bytes();
+            dst[0] = b[0];
+            dst[1] = b[1];
+            dst[2] = b[2];
+        }
+    } else {
+        for (dst, pair) in out.iter_mut().zip(w1.as_chunks::<2>().0) {
+            *dst = pair[0].to_le_bytes()[0] | (pair[1].to_le_bytes()[0] << 4);
+        }
+    }
+}
+
+#[inline(never)]
+fn use_hint_encode_w1_polynomial<TwoGamma2: Unsigned>(
+    h: &Array<bool, U256>,
+    r: &Polynomial,
+    out: &mut [u8],
+) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &Polynomial, out: &mut [u8]) {
+            use_hint_encode_w1_inline::<TwoGamma2>(h, r, out);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512::<TwoGamma2>(h, r, out);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx2() {
+        #[target_feature(enable = "avx2")]
+        fn avx2<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &Polynomial, out: &mut [u8]) {
+            use_hint_encode_w1_inline::<TwoGamma2>(h, r, out);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX2 support was detected above.
+        unsafe {
+            avx2::<TwoGamma2>(h, r, out);
+        }
+        return;
+    }
+    use_hint_encode_w1_inline::<TwoGamma2>(h, r, out);
+}
+
 /// [`use_hint_inline`], compiled for AVX2 as well and run that way where the CPU supports it.
 /// Out of line to keep its arrays off the verifier's stack.
+#[cfg(test)]
 #[inline(never)]
 fn use_hint_polynomial<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomial) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512<TwoGamma2: Unsigned>(h: &Array<bool, U256>, r: &mut Polynomial) {
+            use_hint_inline::<TwoGamma2>(h, r);
+        }
+
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512::<TwoGamma2>(h, r);
+        }
+        return;
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
@@ -180,10 +319,16 @@ where
             .sum()
     }
 
+    #[cfg(test)]
     pub(crate) fn use_hint(&self, r: &mut Vector<P::K>) {
         for (hint, poly) in self.0.iter().zip(r.0.iter_mut()) {
             use_hint_polynomial::<P::TwoGamma2>(hint, poly);
         }
+    }
+
+    #[inline]
+    pub(crate) fn use_hint_and_encode_w1(&self, i: usize, r: &Polynomial, out: &mut [u8]) {
+        use_hint_encode_w1_polynomial::<P::TwoGamma2>(&self.0[i], r, out);
     }
 
     pub(crate) fn bit_pack(&self) -> EncodedHint<P> {
@@ -207,38 +352,58 @@ where
 
     pub(crate) fn bit_unpack(y: &EncodedHint<P>) -> Option<Self> {
         let (indices, cuts) = P::split_hint(y);
-        let cuts: Array<usize, P::K> = cuts.iter().map(|x| usize::from(*x)).collect();
-
-        let indices: Array<usize, P::Omega> = indices.iter().map(|x| usize::from(*x)).collect();
-        let max_cut: usize = cuts.iter().copied().max().expect("should have a maximum");
-
-        // cuts must be monotonic but can repeat
-        if !cuts.windows(2).all(|w| w[0] <= w[1])
-            || max_cut > indices.len()
-            || indices[max_cut..].iter().copied().max().unwrap_or(0) > 0
-        {
-            return None;
-        }
-
         let mut h = Self::default();
-        let mut start = 0;
-        for (i, &end) in cuts.iter().enumerate() {
-            let indices = &indices[start..end];
-
-            // indices must be strictly increasing
-            if !indices.windows(2).all(|w| w[0] < w[1]) {
-                return None;
-            }
-
-            for &j in indices {
-                h.0[i][j] = true;
-            }
-
-            start = end;
+        if unpack_rows(indices.as_slice(), cuts.as_slice(), h.0.as_mut_slice()) {
+            Some(h)
+        } else {
+            None
         }
-
-        Some(h)
     }
+}
+
+/// Algorithm 21: validate the cuts while consuming the segments. Each segment
+/// is checked as it is applied; repeated cuts represent empty polynomials.
+#[inline]
+fn unpack_rows(indices: &[u8], cuts: &[u8], rows: &mut [Array<bool, U256>]) -> bool {
+    let mut start = 0;
+    let mut i = 0;
+    while i < cuts.len() {
+        let end = usize::from(cuts[i]);
+        if end < start || end > indices.len() {
+            return false;
+        }
+        if !unpack_row(&indices[start..end], &mut rows[i]) {
+            return false;
+        }
+        start = end;
+        i += 1;
+    }
+    zero_padding(&indices[start..])
+}
+
+#[inline]
+fn zero_padding(padding: &[u8]) -> bool {
+    for &byte in padding {
+        if byte != 0 {
+            return false;
+        }
+    }
+    true
+}
+
+#[inline]
+fn unpack_row(segment: &[u8], row: &mut Array<bool, U256>) -> bool {
+    let mut previous = None;
+    for &index in segment {
+        if let Some(prev) = previous
+            && index <= prev
+        {
+            return false;
+        }
+        row[usize::from(index)] = true;
+        previous = Some(index);
+    }
+    true
 }
 
 #[cfg(test)]

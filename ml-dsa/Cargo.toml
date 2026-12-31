@@ -66,6 +66,11 @@ name = "ml_dsa"
 harness = false
 required-features = ["getrandom"]
 
+[[bench]]
+name = "verify_all"
+harness = false
+required-features = ["getrandom"]
+
 [lints]
 workspace = true
 

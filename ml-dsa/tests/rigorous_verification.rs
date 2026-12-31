@@ -408,7 +408,10 @@ fn test_wrong_key_msg_ctx_and_oversized_ctx<P: MlDsaParams>(layout: &Layout) {
 
     // Exact 255-byte context succeeds.
     let ctx_255 = [0xABu8; 255];
-    let sig_255 = sk1.expanded_key().sign_deterministic(msg, &ctx_255).unwrap();
+    let sig_255 = sk1
+        .expanded_key()
+        .sign_deterministic(msg, &ctx_255)
+        .unwrap();
     assert!(vk1.verify_with_context(msg, &ctx_255, &sig_255));
 
     // Oversized contexts (> 255 bytes) rejected everywhere.
@@ -461,7 +464,13 @@ fn test_truncated_and_extended_lengths<P: MlDsaParams>(layout: &Layout) {
     assert_eq!(vk_bytes.as_slice().len(), layout.vk_len);
 
     // Signature length checks
-    for bad_len in [0, 1, layout.sig_len - 1, layout.sig_len + 1, layout.sig_len + 64] {
+    for bad_len in [
+        0,
+        1,
+        layout.sig_len - 1,
+        layout.sig_len + 1,
+        layout.sig_len + 64,
+    ] {
         let mut buf = vec![0u8; bad_len];
         let copy_len = bad_len.min(layout.sig_len);
         buf[..copy_len].copy_from_slice(&sig_bytes.as_slice()[..copy_len]);
@@ -472,7 +481,13 @@ fn test_truncated_and_extended_lengths<P: MlDsaParams>(layout: &Layout) {
     }
 
     // VerifyingKey length checks
-    for bad_len in [0, 1, layout.vk_len - 1, layout.vk_len + 1, layout.vk_len + 64] {
+    for bad_len in [
+        0,
+        1,
+        layout.vk_len - 1,
+        layout.vk_len + 1,
+        layout.vk_len + 64,
+    ] {
         let mut buf = vec![0u8; bad_len];
         let copy_len = bad_len.min(layout.vk_len);
         buf[..copy_len].copy_from_slice(&vk_bytes.as_slice()[..copy_len]);
@@ -638,7 +653,9 @@ fn test_unpack_z_boundaries<P: MlDsaParams>(layout: &Layout) {
             let z = make_z_bytes_with_single_coeff(layout, poly, coeff, valid_val);
             let enc = make_sig_bytes(&z);
             let sig = Signature::<P>::decode(&enc).unwrap_or_else(|| {
-                panic!("valid boundary z (poly={poly}, coeff={coeff}, val={valid_val}) failed decode")
+                panic!(
+                    "valid boundary z (poly={poly}, coeff={coeff}, val={valid_val}) failed decode"
+                )
             });
             // Re-encoding must be lossless.
             assert_eq!(sig.encode(), enc);
@@ -646,7 +663,12 @@ fn test_unpack_z_boundaries<P: MlDsaParams>(layout: &Layout) {
             assert!(vk.verify(msg, &sig).is_err());
         }
 
-        for &invalid_val in &[min_pos_invalid, min_neg_invalid, 0, (1u32 << layout.z_bits) - 1] {
+        for &invalid_val in &[
+            min_pos_invalid,
+            min_neg_invalid,
+            0,
+            (1u32 << layout.z_bits) - 1,
+        ] {
             let z = make_z_bytes_with_single_coeff(layout, poly, coeff, invalid_val);
             let enc = make_sig_bytes(&z);
             assert!(
@@ -749,7 +771,10 @@ fn test_avx2_verifier_boundary_inputs<P: MlDsaParams>(layout: &Layout) {
         let vk_redecoded = VerifyingKey::<P>::decode(&vk.encode());
 
         let m = [seed_idx; 136];
-        let sig = sk.expanded_key().sign_deterministic(&m, &[seed_idx]).unwrap();
+        let sig = sk
+            .expanded_key()
+            .sign_deterministic(&m, &[seed_idx])
+            .unwrap();
         let enc = sig.encode();
         let hints = usize::from(enc.as_slice()[layout.h_offset() + layout.omega + layout.k - 1]);
         total_hints_verified += hints;
@@ -777,4 +802,59 @@ fn boundary_avx2_verifier_paths_mldsa65() {
 #[test]
 fn boundary_avx2_verifier_paths_mldsa87() {
     test_avx2_verifier_boundary_inputs::<MlDsa87>(&LAYOUT_87);
+}
+
+fn assert_avx512_if_required() {
+    if std::env::var_os("ML_DSA_REQUIRE_AVX512").is_some() {
+        #[cfg(target_arch = "x86_64")]
+        let has = std::is_x86_feature_detected!("avx512f")
+            && std::is_x86_feature_detected!("avx512bw")
+            && std::is_x86_feature_detected!("avx512dq")
+            && std::is_x86_feature_detected!("avx512vl");
+        #[cfg(not(target_arch = "x86_64"))]
+        let has = false;
+        assert!(
+            has,
+            "ML_DSA_REQUIRE_AVX512 is set, but CPU lacks AVX-512F/BW/DQ/VL"
+        );
+    }
+}
+
+#[test]
+fn regression_avx512_fused_inv_ntt_canonical_range_mldsa44() {
+    assert_avx512_if_required();
+    // Regression vector from proptest_mldsa44::deterministic_roundtrip_and_api_consistency:
+    // After 8 unreduced inverse-NTT layers + mul_splat floor division, a lane in
+    // dot_minus_ntt_inverse_use_hint_encode_w1 can land in [q, 2q). Using canonical()
+    // rather than canonical_centered() maps (-q, 2q) -> [0, q) and avoids false-negative
+    // signature verification rejections on AVX-512 CPUs.
+    let seed = Seed::from([
+        170, 32, 119, 221, 55, 218, 13, 85, 235, 46, 130, 169, 191, 141, 126, 57, 182, 41, 47, 208,
+        156, 52, 88, 76, 123, 102, 12, 227, 246, 31, 46, 1,
+    ]);
+    let rnd = [
+        40, 229, 95, 230, 67, 149, 54, 24, 199, 58, 192, 237, 162, 66, 114, 244, 21, 215, 122, 31,
+        165, 40, 228, 219, 20, 118, 217, 132, 12, 48, 98, 85,
+    ];
+    let msg = [11u8; 1];
+
+    let sk = SigningKey::<MlDsa44>::from_seed(&seed);
+    let vk_enc = sk.verifying_key().encode();
+    let vk = VerifyingKey::<MlDsa44>::decode(&vk_enc);
+    let sig = sk.expanded_key().sign_internal(&[&msg], &rnd.into());
+    let sig_enc = sig.encode();
+    let sig_dec = Signature::<MlDsa44>::try_from(sig_enc.as_slice()).unwrap();
+
+    assert!(vk.verify_internal(&msg, &sig));
+    assert!(vk.verify_internal(&msg, &sig_dec));
+
+    let sig_det = sk.expanded_key().sign_deterministic(&msg, b"").unwrap();
+    let sig_det_enc = sig_det.encode();
+    assert!(vk.verify_with_context(&msg, b"", &sig_det));
+    assert!(VerifyingKey::<MlDsa44>::verify_encoded_with_context(
+        &vk_enc,
+        &msg,
+        b"",
+        &sig_det_enc
+    ));
 }

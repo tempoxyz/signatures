@@ -20,7 +20,7 @@ fn mldsa_decode_rejects_malformed_and_never_panics() {
     let hint_start = len - 84;
 
     // 2a. Non-zero trailing byte after cuts[k-1]
-    let mut non_zero_pad = sig_bytes.clone();
+    let mut non_zero_pad = sig_bytes;
     non_zero_pad[hint_start + 79] = 0x01;
     for i in 0..4 {
         non_zero_pad[hint_start + 80 + i] = 0;
@@ -28,7 +28,7 @@ fn mldsa_decode_rejects_malformed_and_never_panics() {
     assert!(Signature::<MlDsa44>::decode(&non_zero_pad).is_none());
 
     // 2b. Non-monotonic cuts (cuts[0] > cuts[1])
-    let mut bad_cuts = sig_bytes.clone();
+    let mut bad_cuts = sig_bytes;
     bad_cuts[hint_start + 80] = 2;
     bad_cuts[hint_start + 81] = 1;
     bad_cuts[hint_start + 82] = 2;
@@ -36,12 +36,12 @@ fn mldsa_decode_rejects_malformed_and_never_panics() {
     assert!(Signature::<MlDsa44>::decode(&bad_cuts).is_none());
 
     // 2c. Cut exceeding omega (81 > 80)
-    let mut oob_cut = sig_bytes.clone();
+    let mut oob_cut = sig_bytes;
     oob_cut[hint_start + 83] = 81;
     assert!(Signature::<MlDsa44>::decode(&oob_cut).is_none());
 
     // 2d. Duplicate / unsorted indices within a polynomial
-    let mut dup_idx = sig_bytes.clone();
+    let mut dup_idx = sig_bytes;
     for b in &mut dup_idx[hint_start..len] {
         *b = 0;
     }
@@ -76,12 +76,12 @@ fn mldsa_decode_rejects_malformed_and_never_panics() {
     assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&exp).is_some());
 
     // Tamper with tr (bytes 64..128) -> must reject
-    let mut bad_tr = exp.clone();
+    let mut bad_tr = exp;
     bad_tr[64] ^= 0x01;
     assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&bad_tr).is_none());
 
     // Tamper with t0 (last byte) -> must reject
-    let mut bad_t0 = exp.clone();
+    let mut bad_t0 = exp;
     let last = bad_t0.len() - 1;
     bad_t0[last] ^= 0x01;
     assert!(ExpandedSigningKey::<MlDsa44>::try_from_expanded(&bad_t0).is_none());
