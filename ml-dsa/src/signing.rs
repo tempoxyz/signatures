@@ -9,7 +9,7 @@ use crate::{
     hint::Hint,
     ntt::Ntt,
     param::SamplingSize,
-    sampling::{expand_a, expand_mask, expand_s, sample_in_ball},
+    sampling::{expand_a, expand_mask, expand_s_pair, sample_in_ball},
 };
 use common::{KeyExport, KeyInit, KeySizeUser, typenum::U32};
 use core::fmt;
@@ -67,8 +67,7 @@ impl<P: MlDsaParams> SigningKey<P> {
 
         // Sample private key components
         let A_hat = expand_a::<P::K, P::L>(&rho);
-        let s1 = expand_s::<P::L>(&rhop, P::Eta::ETA, 0);
-        let s2 = expand_s::<P::K>(&rhop, P::Eta::ETA, P::L::USIZE);
+        let (s1, s2) = expand_s_pair::<P::L, P::K>(&rhop, P::Eta::ETA);
 
         // Compute derived values
         let s1_hat = s1.ntt();

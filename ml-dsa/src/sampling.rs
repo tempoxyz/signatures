@@ -170,6 +170,42 @@ pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L
     matrix
 }
 
+/// Co-schedules `ExpandA(rho)` with `tr = SHAKE256(enc, 64)` in a single multi-lane Keccak pass.
+pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    enc: &[u8],
+) -> (NttMatrix<K, L>, crate::B64) {
+    let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
+    let tr = {
+        let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+            let indexed = row.0.iter_mut().zip(0u8..);
+            indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+        });
+        parallel::expand_a_and_hash_tr(rho, enc, entries)
+    };
+    (matrix, tr.into())
+}
+
+/// Algorithm 33 ExpandS for both `s1` (`0..L`) and `s2` (`L..L+K`) in a single multi-lane batch.
+pub(crate) fn expand_s_pair<L: ArraySize, K: ArraySize>(
+    rho: &[u8],
+    eta: Eta,
+) -> (Vector<L>, Vector<K>) {
+    let mut s1 = Vector::<L>::default();
+    let mut s2 = Vector::<K>::default();
+    let entries = s1
+        .0
+        .iter_mut()
+        .chain(s2.0.iter_mut())
+        .zip(0u16..)
+        .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
+    match eta {
+        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, entries),
+        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, entries),
+    }
+    (s1, s2)
+}
+
 // Algorithm 33 ExpandS
 //
 // We only do half of the algorithm here, because it's inconvenient to return two vectors of

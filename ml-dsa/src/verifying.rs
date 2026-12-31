@@ -9,7 +9,7 @@ use crate::{
     ntt::Ntt,
     param::ParameterSet,
     param::VerifyingKeySize,
-    sampling::{expand_a, sample_in_ball},
+    sampling::{expand_a, expand_a_and_hash_tr, sample_in_ball},
 };
 use common::{Key, KeyExport, KeyInit, KeySizeUser};
 use module_lattice::{MaybeBox, ntt::NttField};
@@ -196,8 +196,8 @@ impl<P: MlDsaParams> VerifyingKey<P> {
     pub fn decode(enc: &EncodedVerifyingKey<P>) -> Self {
         let (rho, t1_enc) = P::split_vk(enc);
         let t1 = P::decode_t1(t1_enc);
-        let tr = H::default().absorb(enc).squeeze_new();
-        Self::new_expand_a(rho.clone(), t1, tr)
+        let (A_hat, tr) = expand_a_and_hash_tr::<P::K, P::L>(rho, enc);
+        Self::new(rho.clone(), t1, A_hat, tr)
     }
 }
 
