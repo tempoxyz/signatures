@@ -20,6 +20,12 @@ fn chain(i: usize) -> u32 {
 #[derive(Clone, Debug)]
 pub(crate) struct WotsSig<P: WotsParams>(pub(crate) Array<Array<u8, P::N>, P::WotsSigLen>);
 
+impl<P: WotsParams> Default for WotsSig<P> {
+    fn default() -> Self {
+        Self(Array::default())
+    }
+}
+
 impl<P: WotsParams> PartialEq for WotsSig<P> {
     fn eq(&self, other: &Self) -> bool {
         self.0 == other.0
@@ -195,9 +201,10 @@ pub(crate) trait WotsParams: HashSuite {
             &mut cur,
         );
 
-        let mut table = Array::<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>::from_fn(|_| {
-            core::array::from_fn(|_| Array::default())
-        });
+        let mut table =
+            Array::<[Array<u8, Self::N>; W as usize], Self::WotsSigLen>::from_fn(|_| {
+                core::array::from_fn(|_| Array::default())
+            });
         for i in 0..Self::WotsSigLen::USIZE {
             table[i][0] = cur[i].clone();
         }

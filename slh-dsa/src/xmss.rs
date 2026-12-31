@@ -1,4 +1,4 @@
-use crate::{SkSeed, address, wots::KEYS, wots::WotsParams, wots::WotsSig};
+use crate::{SkSeed, address, hashes::HInput, wots::KEYS, wots::WotsParams, wots::WotsSig};
 use core::fmt::Debug;
 use hybrid_array::{Array, ArraySize};
 use typenum::Unsigned;
@@ -7,6 +7,15 @@ use typenum::Unsigned;
 pub(crate) struct XmssSig<P: XmssParams> {
     pub(crate) sig: WotsSig<P>,
     pub(crate) auth: Array<Array<u8, P::N>, P::HPrime>,
+}
+
+impl<P: XmssParams> Default for XmssSig<P> {
+    fn default() -> Self {
+        Self {
+            sig: WotsSig::default(),
+            auth: Array::default(),
+        }
+    }
 }
 
 impl<P: XmssParams> PartialEq for XmssSig<P> {
@@ -101,6 +110,55 @@ pub(crate) trait XmssParams: WotsParams + Sized {
         root
     }
 
+    /// Bottom-up computation of `xmss_node` for heights above [`BATCH_HEIGHT`].
+    /// All subtree roots at height [`BATCH_HEIGHT`] are computed first, then
+    /// adjacent siblings are hashed together level by level using [`h_many`],
+    /// giving the SIMD backend a full batch at every level.
+    #[inline(never)]
+    fn xmss_node_bottom_up(
+        &self,
+        sk_seed: &SkSeed<Self::N>,
+        node: u32,
+        height: u32,
+        adrs: &address::WotsHash,
+    ) -> Array<u8, Self::N> {
+        // Max subtrees: HPrime <= 9, BATCH_HEIGHT = 3 → 2^6 = 64.
+        let subtree_count = 1usize << (height - BATCH_HEIGHT);
+        debug_assert!(subtree_count <= 64);
+        let first_subtree = node << (height - BATCH_HEIGHT);
+
+        let mut nodes: [Array<u8, Self::N>; 64] = core::array::from_fn(|_| Array::default());
+        #[allow(clippy::needless_range_loop)]
+        for i in 0..subtree_count {
+            nodes[i] = self.xmss_subtree(
+                sk_seed,
+                first_subtree + u32::try_from(i).expect("i < 64"),
+                BATCH_HEIGHT,
+                adrs,
+            );
+        }
+
+        let mut next: [Array<u8, Self::N>; 32] = core::array::from_fn(|_| Array::default());
+        let mut tree_adrs = adrs.tree_adrs();
+        let mut count = subtree_count;
+        for level in (BATCH_HEIGHT + 1)..=height {
+            count /= 2;
+            let first_idx = node << (height - level);
+            tree_adrs.tree_height.set(level);
+            self.h_many(
+                &tree_adrs,
+                |adrs, i| {
+                    adrs.tree_index
+                        .set(first_idx + u32::try_from(i).expect("i < 32"));
+                    HInput::Pair(&nodes[2 * i], &nodes[2 * i + 1])
+                },
+                &mut next[..count],
+            );
+            nodes[..count].clone_from_slice(&next[..count]);
+        }
+        nodes[0].clone()
+    }
+
     fn xmss_node(
         &self,
         sk_seed: &SkSeed<Self::N>,
@@ -113,12 +171,7 @@ pub(crate) trait XmssParams: WotsParams + Sized {
         if height <= BATCH_HEIGHT {
             self.xmss_subtree(sk_seed, node, height, adrs)
         } else {
-            let lnode = self.xmss_node(sk_seed, 2 * node, height - 1, adrs);
-            let rnode = self.xmss_node(sk_seed, 2 * node + 1, height - 1, adrs);
-            let mut adrs = adrs.tree_adrs();
-            adrs.tree_height.set(height);
-            adrs.tree_index.set(node);
-            self.h(&adrs, &lnode, &rnode)
+            self.xmss_node_bottom_up(sk_seed, node, height, adrs)
         }
     }
 

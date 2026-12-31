@@ -49,10 +49,14 @@ impl<P: HypertreeParams> TryFrom<&[u8]> for HypertreeSig<P> {
         if value.len() != Self::SIZE {
             return Err(());
         }
-        let sig = value
-            .chunks(XmssSig::<P>::SIZE)
-            .map(|c| XmssSig::try_from(c).unwrap())
-            .collect();
+        let mut sig = Array::<XmssSig<P>, P::D>::default();
+        for i in 0..P::D::USIZE {
+            let start = i * XmssSig::<P>::SIZE;
+            match XmssSig::try_from(&value[start..start + XmssSig::<P>::SIZE]) {
+                Ok(v) => sig[i] = v,
+                Err(()) => return Err(()),
+            }
+        }
         Ok(HypertreeSig(sig))
     }
 }
@@ -73,11 +77,10 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
         // So tree_adrs_high is always unset
         adrs.tree_adrs_low.set(idx_tree);
 
-        // Pre-allocate the array - Option should have no overhead after optimization
-        let mut sig = Array::<_, Self::D>::default();
+        let mut sig = Array::<XmssSig<Self>, Self::D>::default();
 
-        sig[0] = Some(self.xmss_sign(m, sk_seed, idx_leaf, &adrs));
-        let mut root = self.xmss_pk_from_sig(idx_leaf, sig[0].as_ref().unwrap(), m, &adrs);
+        sig[0] = self.xmss_sign(m, sk_seed, idx_leaf, &adrs);
+        let mut root = self.xmss_pk_from_sig(idx_leaf, &sig[0], m, &adrs);
 
         for j in 1..Self::D::U32 {
             // H' least significant bits of idx_leaf. H' is always less than 32 in FIPS-205 parameter sets
@@ -89,18 +92,12 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
             adrs.layer_adrs.set(j);
             adrs.tree_adrs_low.set(idx_tree);
 
-            sig[j as usize] = Some(self.xmss_sign(&root, sk_seed, idx_leaf, &adrs));
+            sig[j as usize] = self.xmss_sign(&root, sk_seed, idx_leaf, &adrs);
             if j != Self::D::U32 - 1 {
-                root = self.xmss_pk_from_sig(
-                    idx_leaf,
-                    sig[j as usize].as_ref().unwrap(),
-                    &root,
-                    &adrs,
-                );
+                root = self.xmss_pk_from_sig(idx_leaf, &sig[j as usize], &root, &adrs);
             }
         }
-        // TODO: Validate that these clones get optimized away
-        HypertreeSig(sig.iter().cloned().map(Option::unwrap).collect())
+        HypertreeSig(sig)
     }
 
     #[cfg(feature = "alloc")]
@@ -116,8 +113,11 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
     where
         Self: crate::ParameterSet,
     {
+        if cache.layers() == 0 {
+            return Ok(self.ht_sign(m, sk_seed, idx_tree, idx_leaf));
+        }
         let mut adrs = WotsHash::default();
-        let mut sig = Array::<Option<XmssSig<Self>>, Self::D>::default();
+        let mut sig = Array::<XmssSig<Self>, Self::D>::default();
         let mut root = m.clone();
 
         for j in 0..Self::D::USIZE {
@@ -132,30 +132,29 @@ pub(crate) trait HypertreeParams: XmssParams + Sized {
             adrs.tree_adrs_low.set(idx_tree);
             adrs.key_pair_adrs.set(idx_leaf);
 
-            let (xmss_sig, expected_root) =
-                if let Some((auth, cached_root)) = cache.lookup_auth_and_root(j, idx_tree, idx_leaf)
-                {
-                    let wots_sig = self.wots_sign(&root, sk_seed, &adrs);
-                    (XmssSig { sig: wots_sig, auth }, Some(cached_root))
-                } else {
-                    (self.xmss_sign(&root, sk_seed, idx_leaf, &adrs), None)
-                };
-
             let is_top = j + 1 == Self::D::USIZE;
-            if let Some(cached_root) = expected_root {
+            if let Some(hit) = cache.lookup_auth_and_root(j, idx_tree, idx_leaf) {
+                let (auth, cached_root) = hit;
+                let xmss_sig = XmssSig {
+                    sig: self.wots_sign(&root, sk_seed, &adrs),
+                    auth,
+                };
                 let computed = self.xmss_pk_from_sig(idx_leaf, &xmss_sig, &root, &adrs);
                 if computed != cached_root || (is_top && &computed != pk_root) {
                     return Err(signature::Error::new());
                 }
                 root = computed;
-            } else if !is_top {
-                root = self.xmss_pk_from_sig(idx_leaf, &xmss_sig, &root, &adrs);
+                sig[j] = xmss_sig;
+            } else {
+                let xmss_sig = self.xmss_sign(&root, sk_seed, idx_leaf, &adrs);
+                if !is_top {
+                    root = self.xmss_pk_from_sig(idx_leaf, &xmss_sig, &root, &adrs);
+                }
+                sig[j] = xmss_sig;
             }
-
-            sig[j] = Some(xmss_sig);
         }
 
-        Ok(HypertreeSig(sig.into_iter().map(Option::unwrap).collect()))
+        Ok(HypertreeSig(sig))
     }
 
     fn ht_verify(
