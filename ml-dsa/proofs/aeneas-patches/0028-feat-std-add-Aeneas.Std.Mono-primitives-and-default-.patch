@@ -1,0 +1,411 @@
+From 76df7aa01b39002747c6f2c1d41858dddf6ad4a4 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Tue, 15 Dec 2026 20:10:01 +0000
+Subject: [PATCH 28/29] feat(std): add Aeneas.Std.Mono primitives and default
+ Atomic storage parameter
+
+---
+ backends/lean/Aeneas/Std.lean             |   1 +
+ backends/lean/Aeneas/Std/Core/Atomic.lean |   2 +-
+ backends/lean/Aeneas/Std/Mono.lean        | 370 ++++++++++++++++++++++
+ 3 files changed, 372 insertions(+), 1 deletion(-)
+ create mode 100644 backends/lean/Aeneas/Std/Mono.lean
+
+diff --git a/backends/lean/Aeneas/Std.lean b/backends/lean/Aeneas/Std.lean
+index 2028682c..4bacc084 100644
+--- a/backends/lean/Aeneas/Std.lean
++++ b/backends/lean/Aeneas/Std.lean
+@@ -22,3 +22,4 @@ public import Aeneas.Std.Zeroize
+ public import Aeneas.Std.Ctutils
+ public import Aeneas.Std.Core.AtomicOps
+ public import Aeneas.Std.Core.BitOps
++public import Aeneas.Std.Mono
+diff --git a/backends/lean/Aeneas/Std/Core/Atomic.lean b/backends/lean/Aeneas/Std/Core/Atomic.lean
+index 871d65c3..24a6b907 100644
+--- a/backends/lean/Aeneas/Std/Core/Atomic.lean
++++ b/backends/lean/Aeneas/Std/Core/Atomic.lean
+@@ -20,7 +20,7 @@ structure core.sync.atomic.private.Align1 (T : Type _) where
+   val : T
+ 
+ @[rust_type "core::sync::atomic::Atomic"]
+-structure core.sync.atomic.Atomic (T : Type _) (_Storage : Type _) where
++structure core.sync.atomic.Atomic (T : Type _) (_Storage : Type _ := Unit) where
+   val : T
+ 
+ @[rust_type "core::sync::atomic::AtomicBool"]
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+new file mode 100644
+index 00000000..ece54b5d
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -0,0 +1,370 @@
++module
++public import Aeneas.Std.Array
++public import Aeneas.Std.Slice
++public import Aeneas.Std.SliceIter
++public import Aeneas.Std.Range
++public import Aeneas.Std.RangeIter
++public import Aeneas.Std.Ctutils
++public import Aeneas.Std.Scalar
++public import Aeneas.Std.Core
++
++@[expose] public section
++
++namespace Aeneas.Std.Mono
++
++open Aeneas.Std Result Error
++
++/-! ## Typeclasses for trait-erased monomorphized dispatch -/
++
++class MonoDefault (T : Type u) where
++  default : Result T
++
++class MonoClone (T : Type u) where
++  clone : T → Result T
++
++class MonoPartialEq (A : Type u) (B : Type v) where
++  eq : A → B → Result Bool
++
++class MonoCtEq (A : Type u) (B : Type v) where
++  ct_eq : A → B → Result ctutils.choice.Choice
++
++class MonoFrom (A : Type u) (B : Type v) where
++  fromVal : A → Result B
++
++class MonoTryFrom (A : Type u) (B : Type v) (E : Type w) where
++  try_from : A → Result (core.result.Result B E)
++
++/-! ## Standard instances -/
++
++instance : MonoDefault U8 := ⟨ok 0#u8⟩
++instance : MonoDefault U16 := ⟨ok 0#u16⟩
++instance : MonoDefault U32 := ⟨ok 0#u32⟩
++instance : MonoDefault U64 := ⟨ok 0#u64⟩
++instance : MonoDefault U128 := ⟨ok 0#u128⟩
++instance : MonoDefault Usize := ⟨ok 0#usize⟩
++instance : MonoDefault I8 := ⟨ok 0#i8⟩
++instance : MonoDefault I16 := ⟨ok 0#i16⟩
++instance : MonoDefault I32 := ⟨ok 0#i32⟩
++instance : MonoDefault I64 := ⟨ok 0#i64⟩
++instance : MonoDefault I128 := ⟨ok 0#i128⟩
++instance : MonoDefault Isize := ⟨ok 0#isize⟩
++instance : MonoDefault Bool := ⟨ok false⟩
++instance : MonoDefault Unit := ⟨ok ()⟩
++
++instance {T : Type u} {N : Usize} [MonoDefault T] : MonoDefault (Array T N) where
++  default := do
++    let d ← MonoDefault.default (T := T)
++    ok (Array.repeat N d)
++
++instance : MonoClone U8 := ⟨fun x => ok x⟩
++instance : MonoClone U16 := ⟨fun x => ok x⟩
++instance : MonoClone U32 := ⟨fun x => ok x⟩
++instance : MonoClone U64 := ⟨fun x => ok x⟩
++instance : MonoClone U128 := ⟨fun x => ok x⟩
++instance : MonoClone Usize := ⟨fun x => ok x⟩
++instance : MonoClone I8 := ⟨fun x => ok x⟩
++instance : MonoClone I16 := ⟨fun x => ok x⟩
++instance : MonoClone I32 := ⟨fun x => ok x⟩
++instance : MonoClone I64 := ⟨fun x => ok x⟩
++instance : MonoClone I128 := ⟨fun x => ok x⟩
++instance : MonoClone Isize := ⟨fun x => ok x⟩
++instance : MonoClone Bool := ⟨fun x => ok x⟩
++instance : MonoClone Unit := ⟨fun x => ok x⟩
++
++def cloneListLen {T : Type u} (cl : T → Result T) :
++    (xs : List T) → Result { ys : List T // ys.length = xs.length }
++  | [] => ok ⟨[], rfl⟩
++  | x :: xs => do
++    let x' ← cl x
++    let r ← cloneListLen cl xs
++    ok ⟨x' :: r.val, by simp [r.property]⟩
++
++instance {T : Type u} {N : Usize} [MonoClone T] : MonoClone (Array T N) where
++  clone a := do
++    let r ← cloneListLen MonoClone.clone a.val
++    ok (Array.from r.val (r.property.trans a.property))
++
++def eqList {A : Type u} {B : Type v} (f : A → B → Result Bool) :
++    List A → List B → Result Bool
++  | [], [] => ok true
++  | x :: xs, y :: ys => do
++    let b ← f x y
++    if b then eqList f xs ys else ok false
++  | _, _ => ok false
++
++instance : MonoPartialEq U8 U8 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq U16 U16 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq U32 U32 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq U64 U64 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq U128 U128 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq Usize Usize := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq I8 I8 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq I16 I16 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq I32 I32 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq I64 I64 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq I128 I128 := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq Isize Isize := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq Bool Bool := ⟨fun a b => ok (a == b)⟩
++instance : MonoPartialEq Unit Unit := ⟨fun _ _ => ok true⟩
++
++instance (priority := low) {T : Type u} [DecidableEq T] : MonoPartialEq T T :=
++  ⟨fun a b => ok (decide (a = b))⟩
++
++instance {T : Type u} [MonoPartialEq T T] : MonoPartialEq (Slice T) (Slice T) where
++  eq a b := eqList MonoPartialEq.eq a.val b.val
++
++instance {T : Type u} {N : Usize} [MonoPartialEq T T] :
++    MonoPartialEq (Array T N) (Array T N) where
++  eq a b := eqList MonoPartialEq.eq a.val b.val
++
++instance : MonoCtEq U8 U8 := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++instance : MonoCtEq U16 U16 := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++instance : MonoCtEq U32 U32 := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++instance : MonoCtEq U64 U64 := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++instance : MonoCtEq U128 U128 := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++instance : MonoCtEq Usize Usize := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++instance : MonoCtEq Bool Bool := ⟨fun a b => ok ⟨decide (a = b)⟩⟩
++
++instance {T : Type u} [MonoCtEq T T] : MonoCtEq (Slice T) (Slice T) where
++  ct_eq a b := do
++    if a.length != b.length then
++      ok ⟨false⟩
++    else
++      let eq ← ctEqList MonoCtEq.ct_eq a.val b.val
++      ok ⟨eq⟩
++
++instance {T : Type u} {N : Usize} [MonoCtEq T T] :
++    MonoCtEq (Array T N) (Array T N) where
++  ct_eq a b := do
++    let eq ← ctEqList MonoCtEq.ct_eq a.val b.val
++    ok ⟨eq⟩
++
++instance (priority := low) {T : Type u} : MonoFrom T T := ⟨fun x => ok x⟩
++instance : MonoFrom U8 U16 := ⟨fun x => ok (UScalar.cast .U16 x)⟩
++instance : MonoFrom U8 U32 := ⟨fun x => ok (UScalar.cast .U32 x)⟩
++instance : MonoFrom U8 U64 := ⟨fun x => ok (UScalar.cast .U64 x)⟩
++instance : MonoFrom U8 U128 := ⟨fun x => ok (UScalar.cast .U128 x)⟩
++instance : MonoFrom U8 Usize := ⟨fun x => ok (UScalar.cast .Usize x)⟩
++instance : MonoFrom U16 U32 := ⟨fun x => ok (UScalar.cast .U32 x)⟩
++instance : MonoFrom U16 U64 := ⟨fun x => ok (UScalar.cast .U64 x)⟩
++instance : MonoFrom U16 U128 := ⟨fun x => ok (UScalar.cast .U128 x)⟩
++instance : MonoFrom U16 Usize := ⟨fun x => ok (UScalar.cast .Usize x)⟩
++instance : MonoFrom U32 U64 := ⟨fun x => ok (UScalar.cast .U64 x)⟩
++instance : MonoFrom U32 U128 := ⟨fun x => ok (UScalar.cast .U128 x)⟩
++instance : MonoFrom U64 U128 := ⟨fun x => ok (UScalar.cast .U128 x)⟩
++instance : MonoFrom Bool U8 := ⟨fun b => ok (if b then 1#u8 else 0#u8)⟩
++instance : MonoFrom Bool U32 := ⟨fun b => ok (if b then 1#u32 else 0#u32)⟩
++instance : MonoFrom Bool Usize := ⟨fun b => ok (if b then 1#usize else 0#usize)⟩
++instance : MonoFrom ctutils.choice.Choice Bool := ⟨fun c => ok c.val⟩
++
++instance {T : Type u} {N : Usize} :
++    MonoTryFrom (Slice T) (Array T N) core.array.TryFromSliceError where
++  try_from s :=
++    if h : s.val.length = N.val then
++      ok (.Ok (Array.from s.val h))
++    else
++      ok (.Err ())
++
++/-! ## Core monomorphized builtins -/
++
++def slice_copy_from_slice {T : Type u} (dst src : Slice T) : Result (Slice T) :=
++  core.slice.Slice.copy_from_slice (core.marker.Copy.mk ⟨fun x => ok x, fun _ y => ok y⟩) dst src
++
++def partial_eq_eq {A : Type u} {B : Type v} [MonoPartialEq A B]
++    (a : A) (b : B) : Result Bool :=
++  MonoPartialEq.eq a b
++
++def partial_eq_ne {A : Type u} {B : Type v} [MonoPartialEq A B]
++    (a : A) (b : B) : Result Bool := do
++  let b ← MonoPartialEq.eq a b
++  ok (!b)
++
++def into {A : Type u} {B : Type v} [MonoFrom A B] (a : A) : Result B :=
++  MonoFrom.fromVal a
++
++def try_into {A : Type u} {B : Type v} {E : Type w} [MonoTryFrom A B E]
++    (a : A) : Result (core.result.Result B E) :=
++  MonoTryFrom.try_from a
++
++def result_from_residual {T : Type u} {E : Type v} {F : Type w} [MonoFrom E F]
++    (r : core.result.Result Never E) : Result (core.result.Result T F) :=
++  match r with
++  | .Err e => do
++    let f ← MonoFrom.fromVal e
++    ok (.Err f)
++
++def slice_ct_eq {T : Type u} [MonoCtEq T T]
++    (a b : Slice T) : Result ctutils.choice.Choice :=
++  MonoCtEq.ct_eq a b
++
++/-! ## Range iterators -/
++
++def range_into_iter {T : Type u} (r : core.ops.range.Range T) :
++    Result (core.ops.range.Range T) :=
++  ok r
++
++def range_next_usize (r : core.ops.range.Range Usize) :
++    Result ((Option Usize) × core.ops.range.Range Usize) :=
++  if r.start < r.«end» then do
++    let nextStart ← r.start + 1#usize
++    ok (some r.start, { r with start := nextStart })
++  else
++    ok (none, r)
++
++def range_next_u8 (r : core.ops.range.Range U8) :
++    Result ((Option U8) × core.ops.range.Range U8) :=
++  if r.start < r.«end» then do
++    let nextStart ← r.start + 1#u8
++    ok (some r.start, { r with start := nextStart })
++  else
++    ok (none, r)
++
++def range_next_u32 (r : core.ops.range.Range U32) :
++    Result ((Option U32) × core.ops.range.Range U32) :=
++  if r.start < r.«end» then do
++    let nextStart ← r.start + 1#u32
++    ok (some r.start, { r with start := nextStart })
++  else
++    ok (none, r)
++
++/-! ## Slice & Array range/usize indexing (trait-erased) -/
++
++def slice_index_range {T : Type u} (s : Slice T) (r : core.ops.range.Range Usize) :
++    Result (Slice T) :=
++  core.slice.index.SliceIndexRangeUsizeSlice.index r s
++
++def slice_index_mut_range {T : Type u} (s : Slice T) (r : core.ops.range.Range Usize) :
++    Result (Slice T × (Slice T → Slice T)) :=
++  core.slice.index.SliceIndexRangeUsizeSlice.index_mut r s
++
++def slice_index_range_to {T : Type u} (s : Slice T) (r : core.ops.range.RangeTo Usize) :
++    Result (Slice T) :=
++  core.slice.index.SliceIndexRangeToUsizeSlice.index r s
++
++def slice_index_mut_range_to {T : Type u} (s : Slice T) (r : core.ops.range.RangeTo Usize) :
++    Result (Slice T × (Slice T → Slice T)) :=
++  core.slice.index.SliceIndexRangeToUsizeSlice.index_mut r s
++
++def slice_index_range_from {T : Type u} (s : Slice T) (r : core.ops.range.RangeFrom Usize) :
++    Result (Slice T) :=
++  core.slice.index.SliceIndexRangeFromUsizeSlice.index r s
++
++def slice_index_mut_range_from {T : Type u} (s : Slice T) (r : core.ops.range.RangeFrom Usize) :
++    Result (Slice T × (Slice T → Slice T)) :=
++  core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut r s
++
++def array_index_range {T : Type u} {N : Usize} (a : Array T N) (r : core.ops.range.Range Usize) :
++    Result (Slice T) :=
++  slice_index_range (Array.to_slice a) r
++
++def array_index_mut_range {T : Type u} {N : Usize} (a : Array T N) (r : core.ops.range.Range Usize) :
++    Result (Slice T × (Slice T → Array T N)) := do
++  let (s, to_slice_back) := Array.to_slice_mut a
++  let (sub, back) ← slice_index_mut_range s r
++  ok (sub, fun sub' => to_slice_back (back sub'))
++
++def array_index_range_to {T : Type u} {N : Usize} (a : Array T N) (r : core.ops.range.RangeTo Usize) :
++    Result (Slice T) :=
++  slice_index_range_to (Array.to_slice a) r
++
++def array_index_mut_range_to {T : Type u} {N : Usize} (a : Array T N) (r : core.ops.range.RangeTo Usize) :
++    Result (Slice T × (Slice T → Array T N)) := do
++  let (s, to_slice_back) := Array.to_slice_mut a
++  let (sub, back) ← slice_index_mut_range_to s r
++  ok (sub, fun sub' => to_slice_back (back sub'))
++
++def array_index_range_from {T : Type u} {N : Usize} (a : Array T N) (r : core.ops.range.RangeFrom Usize) :
++    Result (Slice T) :=
++  slice_index_range_from (Array.to_slice a) r
++
++def array_index_mut_range_from {T : Type u} {N : Usize} (a : Array T N) (r : core.ops.range.RangeFrom Usize) :
++    Result (Slice T × (Slice T → Array T N)) := do
++  let (s, to_slice_back) := Array.to_slice_mut a
++  let (sub, back) ← slice_index_mut_range_from s r
++  ok (sub, fun sub' => to_slice_back (back sub'))
++
++/-! ## Arithmetic & `ctutils` trait methods -/
++
++def u32_add (a b : U32) : Result U32 := a + b
++def u32_sub (a b : U32) : Result U32 := a - b
++def u32_mul (a b : U32) : Result U32 := a * b
++def usize_add (a b : Usize) : Result Usize := a + b
++def usize_sub (a b : Usize) : Result Usize := a - b
++def u8_add (a b : U8) : Result U8 := a + b
++def u8_sub (a b : U8) : Result U8 := a - b
++
++def choice_and (a b : ctutils.choice.Choice) : Result ctutils.choice.Choice :=
++  ok ⟨a.val && b.val⟩
++
++def choice_or (a b : ctutils.choice.Choice) : Result ctutils.choice.Choice :=
++  ok ⟨a.val || b.val⟩
++
++def choice_not (a : ctutils.choice.Choice) : Result ctutils.choice.Choice :=
++  ok ⟨!a.val⟩
++
++def u32_ct_lt (a b : U32) : Result ctutils.choice.Choice :=
++  ok ⟨decide (a.val < b.val)⟩
++
++def u32_ct_select (a b : U32) (c : ctutils.choice.Choice) : Result U32 :=
++  ok (if c.val then b else a)
++
++/-! ## `hybrid_array::Array` models (collapsed to `Aeneas.Std.Array T N`) -/
++
++def ha_as_slice {T : Type u} {N : Usize} (a : Array T N) : Result (Slice T) :=
++  ok (Array.to_slice a)
++
++def ha_as_mut_slice {T : Type u} {N : Usize} (a : Array T N) :
++    Result (Slice T × (Slice T → Array T N)) :=
++  ok (Array.to_slice_mut a)
++
++def ha_iter {T : Type u} {N : Usize} (a : Array T N) :
++    Result (core.slice.iter.Iter T) :=
++  core.slice.Slice.iter (Array.to_slice a)
++
++def ha_clone {T : Type u} {N : Usize} [MonoClone T] (a : Array T N) :
++    Result (Array T N) :=
++  MonoClone.clone a
++
++def ha_default {T : Type u} {N : Usize} [MonoDefault T] : Result (Array T N) :=
++  MonoDefault.default
++
++def ha_clone_from_slice {T : Type u} {N : Usize} [MonoClone T] (s : Slice T) :
++    Result (Array T N) := do
++  let r ← cloneListLen MonoClone.clone s.val
++  if h : r.val.length = N.val then
++    ok (Array.from r.val h)
++  else
++    fail .panic
++
++def ha_concat {T : Type u} {N M K : Usize} (a : Array T N) (b : Array T M) :
++    Result (Array T K) :=
++  let l := a.val ++ b.val
++  if h : l.length = K.val then
++    ok (Array.from l h)
++  else
++    fail .panic
++
++def ha_flatten {T : Type u} {M N K : Usize} (a : Array (Array T M) N) :
++    Result (Array T K) :=
++  let l := (a.val.map (·.val)).flatten
++  if h : l.length = K.val then
++    ok (Array.from l h)
++  else
++    fail .panic
++
++def ha_ct_eq {T : Type u} {N : Usize} [MonoCtEq T T] (a b : Array T N) :
++    Result ctutils.choice.Choice :=
++  MonoCtEq.ct_eq a b
++
++def ha_eq {T : Type u} {N : Usize} [MonoPartialEq T T] (a b : Array T N) :
++    Result Bool :=
++  MonoPartialEq.eq a b
++
++def ha_index_usize {T : Type u} {N : Usize} (a : Array T N) (i : Usize) : Result T :=
++  Array.index_usize a i
++
++def ha_index_mut_usize {T : Type u} {N : Usize} (a : Array T N) (i : Usize) :
++    Result (T × (T → Array T N)) :=
++  Array.index_mut_usize a i
++
++end Aeneas.Std.Mono

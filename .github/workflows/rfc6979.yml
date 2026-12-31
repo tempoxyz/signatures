@@ -32,8 +32,8 @@ jobs:
           - 1.87.0 # MSRV
           - stable
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
           targets: ${{ matrix.target }}
@@ -47,8 +47,8 @@ jobs:
           - 1.89.0 # `keccak`, a dependency of the tests, needs 1.89
           - stable
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
       - run: cargo check --all-features

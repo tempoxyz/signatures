@@ -1,0 +1,148 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 01:53:15 +0000
+Subject: [PATCH 16/16] fix(lean): resolve shadowed submodule references via
+ nonrec and qualification
+
+---
+ src/Translate.ml           |  1 +
+ src/extract/Extract.ml     | 41 ++++++++++++++++++++++++++++++++++++--
+ src/extract/ExtractBase.ml | 33 ++++++++++++++++++++++++++++++
+ 3 files changed, 73 insertions(+), 2 deletions(-)
+
+diff --git a/src/Translate.ml b/src/Translate.ml
+index 52e846ba..e0bffffe 100644
+--- a/src/Translate.ml
++++ b/src/Translate.ml
+@@ -1543,6 +1543,7 @@ let extract_translated_crate (filename : string) (dest_dir : string)
+       use_dep_ite =
+         Config.backend () = Lean && !Config.extract_decreases_clauses;
+       trait_decl_id = None (* None by default *);
++      current_decl_name = None;
+       trans_trait_decls;
+       trans_trait_impls;
+       trans_types;
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index 8b975c73..a608b3a6 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -252,7 +252,7 @@ let extract_global (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+   F.pp_open_hvbox fmt ctx.indent_incr;
+   if use_brackets then F.pp_print_string fmt "(";
+   (* Extract the global name *)
+-  F.pp_print_string fmt (ctx_get_global span id ctx);
++  F.pp_print_string fmt (lean_qualify_if_shadowed ctx (ctx_get_global span id ctx));
+   (* Extract the generics.
+ 
+      We have to lookup the information about the implicit/explicit parameters.
+@@ -1015,6 +1015,7 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+           F.pp_print_string fmt ("." ^ add_brackets fun_name)
+       | _ ->
+           let fun_name = ctx_get_function span fun_id ctx in
++          let fun_name = lean_qualify_if_shadowed ctx fun_name in
+           let fun_name =
+             let rec ty_has_arrow = function
+               | TArrow _ -> true
+@@ -2198,7 +2199,42 @@ let extract_fun_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
+     is_opaque_coq && def.signature.generics <> empty_generic_params
+   in
+   (* Print the qualifier ("assume", etc.). *)
+-  let qualif = fun_decl_kind_to_qualif kind in
++  let self_shadowed =
++    backend () = Lean && kind = SingleNonRec
++    &&
++    match def.body with
++    | None -> false
++    | Some body ->
++        let prefixes = lean_decl_prefixes def_name in
++        if prefixes = [] then false
++        else
++          let is_self_suffix (ref_name : string) =
++            List.exists (fun p -> p ^ "." ^ ref_name = def_name) prefixes
++          in
++          let found = ref false in
++          let visitor =
++            object
++              inherit [_] iter_expr as super
++              method! visit_qualif env q =
++                (match q.id with
++                | FunOrOp (Fun (FromLlbc (FunId _, _) as fid)) ->
++                    let n = ctx_get_function span fid ctx in
++                    if is_self_suffix n then found := true
++                | Global gid ->
++                    let n = ctx_get_global span gid ctx in
++                    if is_self_suffix n then found := true
++                | _ -> ());
++                super#visit_qualif env q
++            end
++          in
++          visitor#visit_texpr () body.body;
++          !found
++  in
++  let qualif =
++    match fun_decl_kind_to_qualif kind with
++    | Some "def" when self_shadowed -> Some "nonrec def"
++    | q -> q
++  in
+   (match qualif with
+   | Some qualif ->
+       F.pp_print_string fmt qualif;
+@@ -2329,6 +2365,7 @@ let extract_fun_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
+     let _ =
+       F.pp_open_hovbox fmt ctx.indent_incr;
+       let _ =
++        let ctx_body = { ctx_body with current_decl_name = Some def_name } in
+         extract_texpr def.item_meta.span ctx_body fmt ~inside:false
+           ~inside_do:true (Option.get def.body).body
+       in
+diff --git a/src/extract/ExtractBase.ml b/src/extract/ExtractBase.ml
+index 3a2e8126..bb5e45ab 100644
+--- a/src/extract/ExtractBase.ml
++++ b/src/extract/ExtractBase.ml
+@@ -592,6 +592,7 @@ type extraction_ctx = {
+             -- makes the if then else dependent
+           ]} *)
+   trait_decl_id : trait_decl_id option;
++  current_decl_name : string option;
+       (** If we are extracting a trait declaration, identifies it *)
+   trans_types : Pure.type_decl Pure.TypeDeclId.Map.t;
+   trans_funs : pure_fun_translation A.FunDeclId.Map.t;
+@@ -1419,6 +1420,38 @@ let type_decl_kind_to_qualif (span : Meta.span) (kind : decl_kind)
+     For instance: "let", "let rec", "and", etc.
+ 
+     Remark: can return [None] for some backends like HOL4. *)
++
++(** Proper dot-separated prefixes of a Lean declaration name, e.g.
++    "sets.s1.api.keygen" -> ["sets"; "sets.s1"; "sets.s1.api"]. *)
++let lean_decl_prefixes (name : string) : string list =
++  let parts = String.split_on_char '.' name in
++  let rec go acc cur = function
++    | [] | [ _ ] -> List.rev acc
++    | p :: rest ->
++        let next = if cur = "" then p else cur ^ "." ^ p in
++        go (next :: acc) next rest
++  in
++  go [] "" parts
++
++(** Check whether [ref_name] is shadowed by a sibling/other declaration under any
++    enclosing prefix of [ctx.current_decl_name], and if so qualify it with the
++    crate namespace. Self-shadowing is handled via [nonrec def] instead so
++    namespace-polymorphic wrappers (e.g. CT instrumentation) keep working. *)
++let lean_qualify_if_shadowed (ctx : extraction_ctx) (ref_name : string) : string =
++  match (backend (), ctx.current_decl_name) with
++  | Lean, Some cur_name ->
++      let prefixes = lean_decl_prefixes cur_name in
++      let shadowed_by_other =
++        List.exists
++          (fun p ->
++            let cand = p ^ "." ^ ref_name in
++            cand <> cur_name
++            && StringSet.mem cand ctx.names_maps.names_map.names_set)
++          prefixes
++      in
++      if shadowed_by_other then ctx.crate.name ^ "." ^ ref_name else ref_name
++  | _ -> ref_name
++
+ let fun_decl_kind_to_qualif (kind : decl_kind) : string option =
+   match backend () with
+   | FStar -> (

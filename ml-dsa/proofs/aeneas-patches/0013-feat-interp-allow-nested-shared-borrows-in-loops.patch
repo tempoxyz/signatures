@@ -1,0 +1,361 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 01:37:16 +0000
+Subject: [PATCH 13/16] feat(interp): allow nested shared borrows in loops
+
+---
+ src/interp/InterpAbs.ml       | 55 +++++++++++++++++++++++++++++--
+ src/interp/InterpBorrows.ml   | 48 +++++++++++++++------------
+ src/interp/InterpJoin.ml      |  2 +-
+ src/interp/InterpMatchCtxs.ml | 62 ++++++++++++++++++++++-------------
+ 4 files changed, 119 insertions(+), 48 deletions(-)
+
+diff --git a/src/interp/InterpAbs.ml b/src/interp/InterpAbs.ml
+index 758de2ba..6666a351 100644
+--- a/src/interp/InterpAbs.ml
++++ b/src/interp/InterpAbs.ml
+@@ -2047,10 +2047,20 @@ let merge_abstractions (span : Meta.span) (abs_kind : abs_kind)
+ 
+   (* Compute the ancestor regions, owned regions, etc.
+      Note that one of the two abstractions might a parent of the other *)
++  let abs_has_mut (abs : abs) =
++    List.exists
++      (fun (av : tavalue) ->
++        ty_has_mut_borrows ctx.type_ctx.type_infos av.ty)
++      abs.avalues
++  in
+   let parents =
+-    AbsId.Set.diff
+-      (AbsId.Set.union abs0.parents abs1.parents)
+-      (AbsId.Set.of_list [ abs0.abs_id; abs1.abs_id ])
++    match abs_kind with
++    | Loop _ when (not (abs_has_mut abs0)) && not (abs_has_mut abs1) ->
++        AbsId.Set.empty
++    | _ ->
++        AbsId.Set.diff
++          (AbsId.Set.union abs0.parents abs1.parents)
++          (AbsId.Set.of_list [ abs0.abs_id; abs1.abs_id ])
+   in
+   let regions =
+     let owned = RegionSet.union abs0.regions.owned abs1.regions.owned in
+@@ -2319,6 +2329,24 @@ let merge_into_first_abstraction (span : Meta.span) (abs_kind : abs_kind)
+      remove the abstraction 1 *)
+   let ctx = fst (ctx_subst_abs span ctx abs_id0 nabs) in
+   let ctx = fst (ctx_remove_abs span ctx abs_id1) in
++  (* Update parent references in remaining abstractions *)
++  let env =
++    env_map_abs
++      (fun abs ->
++        if AbsId.Set.mem abs_id0 abs.parents || AbsId.Set.mem abs_id1 abs.parents
++        then
++          let parents =
++            abs.parents
++            |> AbsId.Set.remove abs_id0
++            |> AbsId.Set.remove abs_id1
++            |> AbsId.Set.add nabs.abs_id
++            |> AbsId.Set.remove abs.abs_id
++          in
++          { abs with parents }
++        else abs)
++      ctx.env
++  in
++  let ctx = { ctx with env } in
+ 
+   (* Merge all the regions from the abstraction into one (the first - i.e., the
+      one with the smallest id). Note that we need to do this in the whole
+@@ -2347,6 +2375,27 @@ let merge_into_first_abstraction (span : Meta.span) (abs_kind : abs_kind)
+       ctx_merge_regions ctx rid rids
+   in
+ 
++  (* Deduplicate identical shared-only symbolic projections after region merging *)
++  let ctx =
++    let nabs = ctx_lookup_abs ctx nabs.abs_id in
++    let dedup_avalues avalues =
++      let seen = ref [] in
++      List.filter
++        (fun (av : tavalue) ->
++          match av.value with
++          | ASymbolic (_, (AProjLoans _ | AProjBorrows _))
++            when not (ty_has_mut_borrows ctx.type_ctx.type_infos av.ty) ->
++              if List.exists (equal_tavalue av) !seen then false
++              else (
++                seen := av :: !seen;
++                true)
++          | _ -> true)
++        avalues
++    in
++    let nabs = { nabs with avalues = dedup_avalues nabs.avalues } in
++    fst (ctx_subst_abs span ctx nabs.abs_id nabs)
++  in
++
+   (* End the loans in the region abstraction which don't have corresponding borrows anymore *)
+   let ctx = end_endable_shared_loans_at_abs span ctx nabs.abs_id in
+ 
+diff --git a/src/interp/InterpBorrows.ml b/src/interp/InterpBorrows.ml
+index 6284f1a8..be9904d5 100644
+--- a/src/interp/InterpBorrows.ml
++++ b/src/interp/InterpBorrows.ml
+@@ -1972,8 +1972,11 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
+             let ignored = mk_aignored span child_av.ty None in
+             let value = ALoan (ASharedLoan (pm, bids, sv, ignored)) in
+             push { value; ty };
+-            (* Explore the child *)
+-            list_avalues 0 push_fail child_av;
++            (* Explore the child: nested shared loans/borrows may appear inside shared loans *)
++            if ty_has_mut_borrows ctx.type_ctx.type_infos child_av.ty then
++              list_avalues 0 push_fail child_av
++            else
++              list_avalues allow_borrows push child_av;
+             (* Push the avalues introduced because we decomposed the inner loans -
+                note that we pay attention to the order in which we introduce
+                the avalues: we want to push them *after* the outer loan. If we
+@@ -1998,33 +2001,38 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
+             (* Simply explore the child *)
+             list_avalues 0 push_fail child_av
+         | AEndedSharedLoan (sv, child_av) ->
+-            (* We don't support nested borrows for now *)
++            (* Mutable borrows inside shared loans are not supported *)
+             [%cassert] span
+-              (not
+-                 (ty_has_borrows (Some span) ctx.type_ctx.type_infos child_av.ty))
+-              "Nested borrows are not supported yet";
++              (not (ty_has_mut_borrows ctx.type_ctx.type_infos child_av.ty))
++              "Mutable borrows inside shared borrows are not supported yet";
+             (* Explore the shared value *)
+             (* Destructure the shared value *)
+             let avl, _ =
+               if destructure_shared_values then list_values sv else ([], sv)
+             in
+-            (* Explore the child *)
+-            list_avalues 0 push_fail child_av;
++            (* Explore the child: nested shared loans/borrows may appear inside ended shared loans *)
++            list_avalues allow_borrows push child_av;
+             (* Push the avalues introduced because we decomposed the inner loans
+                in the shared value - see the ASharedLoan case *)
+             List.iter push avl
+         | AEndedMutLoan
+             { child = child_av; given_back = _; given_back_meta = _ }
+         | AEndedIgnoredMutLoan
+-            { child = child_av; given_back = _; given_back_meta = _ }
+-        | AIgnoredSharedLoan child_av ->
++            { child = child_av; given_back = _; given_back_meta = _ } ->
+             (* We don't support nested borrows for now *)
+             [%cassert] span
+               (not
+                  (ty_has_borrows (Some span) ctx.type_ctx.type_infos child_av.ty))
+               "Nested borrows are not supported yet";
+             (* Simply explore the child *)
+-            list_avalues 0 push_fail child_av)
++            list_avalues 0 push_fail child_av
++        | AIgnoredSharedLoan child_av ->
++            (* Mutable borrows inside shared loans are not supported *)
++            [%cassert] span
++              (not (ty_has_mut_borrows ctx.type_ctx.type_infos child_av.ty))
++              "Mutable borrows inside shared borrows are not supported yet";
++            (* Explore the child: nested shared loans/borrows may appear inside ignored shared loans *)
++            list_avalues allow_borrows push child_av)
+     | ABorrow bc -> (
+         (* Sanity check - rem.: may be redundant with [push_fail] *)
+         [%sanity_check] span (allow_borrows > 0);
+@@ -2056,11 +2064,9 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
+             list_avalues allow_borrows push_avalue child_av;
+             list_avalues allow_borrows push_avalue given_back
+         | AProjSharedBorrow asb ->
+-            (* We don't support nested borrows *)
+-            [%cassert] span (asb = [])
+-              "Found a case of unsupported nested borrows";
+-            (* Nothing specific to do *)
+-            ()
++            (* If empty, this is an ignored shared borrow with no nested borrows.
++               Otherwise preserve the projected shared borrows in the abstraction. *)
++            if asb <> [] then push av
+         | AEndedMutBorrow _ | AEndedSharedBorrow ->
+             (* If we get there it means the abstraction ended: it should not
+                be in the context anymore (if we end *one* borrow in an abstraction,
+@@ -2119,8 +2125,9 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
+            meaning we can't read x any more (but we can write to x).
+         *)
+         ([], v)
+-    | VBorrow _ ->
+-        (* We don't support nested borrows for now *)
++    | VBorrow (VSharedBorrow _) -> ([], v)
++    | VBorrow (VMutBorrow _ | VReservedMutBorrow _) ->
++        (* Mutable borrows inside shared values are not supported *)
+         [%craise] span "Unreachable"
+     | VLoan lc -> (
+         match lc with
+@@ -2165,10 +2172,9 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
+             else (avl, { v with value = VLoan (VSharedLoan (bids, sv)) })
+         | VMutLoan _ -> [%craise] span "Unreachable")
+     | VSymbolic _ ->
+-        (* For now, we fore all symbolic values containing borrows to be eagerly
+-           expanded *)
++        (* Mutable borrows inside shared values are not supported *)
+         [%sanity_check] span
+-          (not (ty_has_borrows (Some span) ctx.type_ctx.type_infos ty));
++          (not (ty_has_mut_borrows ctx.type_ctx.type_infos ty));
+         ([], v)
+   in
+ 
+diff --git a/src/interp/InterpJoin.ml b/src/interp/InterpJoin.ml
+index 46328d44..d41978c4 100644
+--- a/src/interp/InterpJoin.ml
++++ b/src/interp/InterpJoin.ml
+@@ -1318,7 +1318,7 @@ let destructure_shared_loans (span : Meta.span) (fixed_aids : AbsId.Set.t) :
+                 (* Shouldn't find ended borrows in live abstractions *)
+                 [%internal_error] span
+             | AEndedIgnoredMutBorrow _ -> (bc, [])
+-            | AProjSharedBorrow _ -> [%craise] span "Not implemented"
++            | AProjSharedBorrow _ -> (bc, [])
+           in
+           (ABorrow bc, avl)
+       | ASymbolic _ | AIgnored _ -> (av.value, [])
+diff --git a/src/interp/InterpMatchCtxs.ml b/src/interp/InterpMatchCtxs.ml
+index 8f208ef9..ed2cd675 100644
+--- a/src/interp/InterpMatchCtxs.ml
++++ b/src/interp/InterpMatchCtxs.ml
+@@ -47,9 +47,9 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
+        Also: note that it is possible to copy symbolic values containing borrows
+        (if those borrows are shared borrows for instance).
+     *)
+-    let register_mapping (to_string : M.key -> S.elt -> string)
+-        (check_singleton_sets : bool) (map : S.t M.t ref) (id0 : M.key)
+-        (id1 : S.elt) : unit =
++    let register_mapping ?(allow_dup = false)
++        (to_string : M.key -> S.elt -> string) (check_singleton_sets : bool)
++        (map : S.t M.t ref) (id0 : M.key) (id1 : S.elt) : unit =
+       (* Update the mapping *)
+       map :=
+         M.update id0
+@@ -64,7 +64,7 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
+                     ("Internal error, please file an issue.\n\
+                       Key already registered: " ^ to_string id0 id1);
+                 (* Check that the mapping was not already registered *)
+-                if S.mem id1 ids then
++                if (not allow_dup) && S.mem id1 ids then
+                   [%craise] span
+                     ("Internal error, please file an issue.\n\
+                       Found an already registered mapping: " ^ to_string id0 id1
+@@ -139,31 +139,37 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
+       (binding_to_string loan_to_string abs_id_to_string)
+       true loan_to_abs (pm, bid) abs.abs_id
+   in
+-  let register_borrow_proj abs pm (proj : symbolic_proj) =
++  let register_borrow_proj ?(unique = true) abs pm (proj : symbolic_proj) =
++    let shared_only =
++      not (ty_has_mut_borrows ctx.type_ctx.type_infos proj.proj_ty)
++    in
+     let norm_proj_ty = normalize_proj_ty abs.regions.owned proj.proj_ty in
+     let proj : marked_norm_symb_proj =
+       { pm; sv_id = proj.sv_id; norm_proj_ty }
+     in
+-    RAbsSymbProj.register_mapping
++    RAbsSymbProj.register_mapping ~allow_dup:shared_only
+       (binding_to_string abs_id_to_string borrow_proj_to_string)
+       false abs_to_borrow_projs abs.abs_id proj;
+     (* This mapping is *actually* injective because we refresh symbolic values
+        with borrows when copying them. See [InterpExpressions.copy_value]. *)
+-    RSymbProjAbs.register_mapping
++    RSymbProjAbs.register_mapping ~allow_dup:shared_only
+       (binding_to_string borrow_proj_to_string abs_id_to_string)
+-      true borrow_proj_to_abs proj abs.abs_id
++      (unique && not shared_only) borrow_proj_to_abs proj abs.abs_id
+   in
+   let register_loan_proj abs pm (proj : symbolic_proj) =
++    let shared_only =
++      not (ty_has_mut_borrows ctx.type_ctx.type_infos proj.proj_ty)
++    in
+     let norm_proj_ty = normalize_proj_ty abs.regions.owned proj.proj_ty in
+     let proj : marked_norm_symb_proj =
+       { pm; sv_id = proj.sv_id; norm_proj_ty }
+     in
+-    RAbsSymbProj.register_mapping
++    RAbsSymbProj.register_mapping ~allow_dup:shared_only
+       (binding_to_string abs_id_to_string loan_proj_to_string)
+       false abs_to_loan_projs abs.abs_id proj;
+-    RSymbProjAbs.register_mapping
++    RSymbProjAbs.register_mapping ~allow_dup:shared_only
+       (binding_to_string loan_proj_to_string abs_id_to_string)
+-      true loan_proj_to_abs proj abs.abs_id
++      (not shared_only) loan_proj_to_abs proj abs.abs_id
+   in
+ 
+   let explore_abs =
+@@ -195,11 +201,11 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
+             [%cassert] span (is_aignored child.value) "Not implemented yet";
+             [%cassert] span (is_aignored given_back.value) "Not implemented yet"
+         | AEndedSharedLoan (sv, child) ->
+-            (* TODO: there may be a problem here, because we need the marker which was
+-               in [ASharedLoan] to explore the shared value and register its borrows.
+-               For now we check that there are no loans/borrows inside. *)
++            (* Ended shared loan: its shared value is no longer borrowed, so only
++               check that it contains no mutable borrows or loans and visit child. *)
+             [%cassert] span
+-              (not (tvalue_has_loans_or_borrows (Some span) ctx sv))
++              (not (ValuesUtils.value_has_mut_borrows (Some span) ctx.type_ctx.type_infos sv.value)
++              && not (ValuesUtils.value_has_loans sv.value))
+               "Not implemented yet";
+             self#visit_tavalue (abs, pm) child
+ 
+@@ -215,10 +221,15 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
+         | ASharedBorrow (npm, bid, sid) ->
+             (* Add the current marker when visiting the borrow id *)
+             register_borrow_id abs npm bid (Some sid)
+-        | AProjSharedBorrow _ ->
++        | AProjSharedBorrow asb ->
+             [%sanity_check] span (pm = PNone);
+-            (* Process those normally *)
+-            super#visit_aborrow_content (abs, pm) bc
++            List.iter
++              (function
++                | AsbBorrow (bid, sid) ->
++                    register_borrow_id abs pm bid (Some sid)
++                | AsbProjReborrows proj ->
++                    register_borrow_proj ~unique:false abs pm proj)
++              asb
+         | AIgnoredMutBorrow (_, child)
+         | AEndedIgnoredMutBorrow { child; given_back = _; given_back_meta = _ }
+           ->
+@@ -227,6 +238,9 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
+             self#visit_tavalue (abs, pm) child
+         | AEndedMutBorrow _ | AEndedSharedBorrow -> [%craise] span "Unreachable"
+ 
++      method! visit_VSharedBorrow (abs, pm) bid sid =
++        register_borrow_id abs pm bid (Some sid)
++
+       method! visit_borrow_id _ _ = [%internal_error] span
+       method! visit_loan_id (abs, pm) lid = register_loan_id abs pm lid
+ 
+@@ -474,8 +488,8 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
+        to make explicit the fact that, though we have to pick
+        one of the two contexts (ctx0 here) to call value_has_borrows,
+        it doesn't matter here. *)
+-    let value_has_borrows =
+-      ValuesUtils.value_has_borrows (Some span) ctx0.type_ctx.type_infos
++    let value_has_mut_borrows =
++      ValuesUtils.value_has_mut_borrows (Some span) ctx0.type_ctx.type_infos
+     in
+ 
+     let match_rec = match_tvalues ctx0 ctx1 in
+@@ -550,7 +564,7 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
+             let sv = match_rec sv0 sv1 in
+             let av = match_arec av0 av1 in
+             [%sanity_check_recover] M.recover M.span
+-              (not (value_has_borrows sv.value));
++              (not (value_has_mut_borrows sv.value));
+             M.match_ashared_loans match_rec ctx0 ctx1 v0.ty pm0 id0 sv0 av0
+               v1.ty pm1 id1 sv1 av1 ty sv av
+         | AMutLoan (pm0, id0, av0), AMutLoan (pm1, id1, av1) ->
+@@ -1733,8 +1747,10 @@ module MakeJoinMatcher (S : MatchJoinState) : PrimMatcher = struct
+   let match_aproj_borrows _ _ _ _ _ _ _ _ _ _ =
+     [%craise_recover] S.recover span "Unreachable"
+ 
+-  let match_aproj_shared_borrows _ _ _ _ _ _ _ =
+-    [%craise_recover] S.recover span "Unimplemented"
++  let match_aproj_shared_borrows _ctx0 _ctx1 _ty0 asb0 _ty1 asb1 ty : tavalue =
++    [%cassert_recover] S.recover span (asb0 = asb1)
++      "Matching distinct projected shared borrows is not implemented";
++    { value = ABorrow (AProjSharedBorrow asb0); ty }
+ 
+   let match_aproj_loans _ _ _ _ _ _ _ _ _ _ =
+     [%craise_recover] S.recover span "Unreachable"

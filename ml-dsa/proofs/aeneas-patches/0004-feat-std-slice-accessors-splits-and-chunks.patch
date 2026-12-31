@@ -1,0 +1,742 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rust-pq <noreply@local>
+Date: Sat, 5 Dec 2026 00:00:04 +0000
+Subject: [PATCH] feat(std): slice accessors, splits, and chunks
+
+Add Lean stdlib models, @[step] specs, and OCaml builtin registrations for:
+- Slice::{first, first_mut, last, last_mut, split_first, split_first_mut,
+  split_last, split_last_mut, split_at_checked, split_at_mut_checked}
+- Slice::{first_chunk, first_chunk_mut, last_chunk, last_chunk_mut,
+  split_first_chunk, split_first_chunk_mut, split_last_chunk,
+  split_last_chunk_mut, as_chunks, as_chunks_mut}
+---
+ .../lean/Aeneas/Std/Array/ArraySlice.lean     | 381 ++++++++++++++++++
+ backends/lean/Aeneas/Std/Slice.lean           | 275 +++++++++++++
+ src/extract/ExtractBuiltinLean.ml             |  40 ++
+ 3 files changed, 696 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/Array/ArraySlice.lean b/backends/lean/Aeneas/Std/Array/ArraySlice.lean
+index 606bc25d..88e09e4f 100644
+--- a/backends/lean/Aeneas/Std/Array/ArraySlice.lean
++++ b/backends/lean/Aeneas/Std/Array/ArraySlice.lean
+@@ -489,4 +489,385 @@ def Array.Insts.CoreConvertAsMutSlice (T : Type _) (N : Std.Usize) :
+   as_mut := Array.Insts.CoreConvertAsMutSlice.as_mut
+ }
+ 
++-- ============================================================================
++-- Slice fixed-size chunk accessors (first_chunk, last_chunk, split_*_chunk, as_chunks)
++-- ============================================================================
++
++@[expose, rust_fun "core::slice::{[@T]}::first_chunk"]
++def core.slice.Slice.first_chunk {T : Type _} (N : Usize) (s : Slice T) :
++    Result (Option (Array T N)) :=
++  if h : N.val ≤ s.length then
++    ok (some (.from (s.val.take N.val) (by simp [Slice.length] at *; omega)))
++  else ok none
++
++@[step]
++theorem core.slice.Slice.first_chunk.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.first_chunk N s ⦃ o =>
++      if N.val ≤ s.length then
++        ∃ a, o = some a ∧ a.val = s.val.take N.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.first_chunk
++  split
++  · simp_all
++  · simp_all
++
++@[expose, rust_fun "core::slice::{[@T]}::first_chunk_mut"]
++def core.slice.Slice.first_chunk_mut {T : Type _} (N : Usize) (s : Slice T) :
++    Result ((Option (Array T N)) × (Option (Array T N) → Slice T)) :=
++  if h : N.val ≤ s.length then
++    let chunk : Array T N := .from (s.val.take N.val) (by simp [Slice.length] at *; omega)
++    let rest := s.val.drop N.val
++    let back (o : Option (Array T N)) : Slice T :=
++      match o with
++      | some a' =>
++        .from (a'.val ++ rest) (by
++          have h' : N.val ≤ s.val.length := h
++          have ha : a'.val.length = N.val := a'.property
++          have hs : s.val.length ≤ Usize.max := s.property
++          simp only [rest, List.length_append, List.length_drop]
++          omega)
++      | none => s
++    ok (some chunk, back)
++  else ok (none, fun _ => s)
++
++@[step]
++theorem core.slice.Slice.first_chunk_mut.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.first_chunk_mut N s ⦃ o back =>
++      if N.val ≤ s.length then
++        ∃ a, o = some a ∧ a.val = s.val.take N.val ∧
++          ∀ a', (back (some a')).val = a'.val ++ s.val.drop N.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.first_chunk_mut
++  split
++  · simp_all
++  · simp_all
++
++@[expose, rust_fun "core::slice::{[@T]}::last_chunk"]
++def core.slice.Slice.last_chunk {T : Type _} (N : Usize) (s : Slice T) :
++    Result (Option (Array T N)) :=
++  if h : N.val ≤ s.length then
++    ok (some (.from (s.val.drop (s.length - N.val)) (by simp [Slice.length] at *; omega)))
++  else ok none
++
++@[step]
++theorem core.slice.Slice.last_chunk.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.last_chunk N s ⦃ o =>
++      if N.val ≤ s.length then
++        ∃ a, o = some a ∧ a.val = s.val.drop (s.length - N.val)
++      else o = none ⦄ := by
++  unfold core.slice.Slice.last_chunk
++  split
++  · simp_all
++  · simp_all
++
++@[expose, rust_fun "core::slice::{[@T]}::last_chunk_mut"]
++def core.slice.Slice.last_chunk_mut {T : Type _} (N : Usize) (s : Slice T) :
++    Result ((Option (Array T N)) × (Option (Array T N) → Slice T)) :=
++  if h : N.val ≤ s.length then
++    let prefixList := s.val.take (s.length - N.val)
++    let chunk : Array T N := .from (s.val.drop (s.length - N.val)) (by simp [Slice.length] at *; omega)
++    let back (o : Option (Array T N)) : Slice T :=
++      match o with
++      | some a' =>
++        .from (prefixList ++ a'.val) (by
++          have h' : N.val ≤ s.val.length := h
++          have ha : a'.val.length = N.val := a'.property
++          have hs : s.val.length ≤ Usize.max := s.property
++          simp only [prefixList, Slice.length, List.length_append, List.length_take]
++          omega)
++      | none => s
++    ok (some chunk, back)
++  else ok (none, fun _ => s)
++
++@[step]
++theorem core.slice.Slice.last_chunk_mut.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.last_chunk_mut N s ⦃ o back =>
++      if N.val ≤ s.length then
++        ∃ a, o = some a ∧ a.val = s.val.drop (s.length - N.val) ∧
++          ∀ a', (back (some a')).val = s.val.take (s.length - N.val) ++ a'.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.last_chunk_mut
++  split
++  · simp_all
++  · simp_all
++
++/-- Rust `split_first_chunk<const N: usize>(&self) -> Option<(&[T; N], &[T])>`. -/
++@[expose, rust_fun "core::slice::{[@T]}::split_first_chunk"]
++def core.slice.Slice.split_first_chunk {T : Type _} (N : Usize) (s : Slice T) :
++    Result (Option (Array T N × Slice T)) :=
++  if h : N.val ≤ s.length then
++    let chunk : Array T N := .from (s.val.take N.val) (by simp [Slice.length] at *; omega)
++    let rest : Slice T := .from (s.val.drop N.val) (by scalar_tac)
++    ok (some (chunk, rest))
++  else ok none
++
++@[step]
++theorem core.slice.Slice.split_first_chunk.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.split_first_chunk N s ⦃ o =>
++      if N.val ≤ s.length then
++        ∃ a rest, o = some (a, rest) ∧
++          a.val = s.val.take N.val ∧ rest.val = s.val.drop N.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.split_first_chunk
++  split
++  · simp_all
++  · simp_all
++
++/-- Rust `split_first_chunk_mut<const N: usize>(&mut self) -> Option<(&mut [T; N], &mut [T])>`. -/
++@[expose, rust_fun "core::slice::{[@T]}::split_first_chunk_mut"]
++def core.slice.Slice.split_first_chunk_mut {T : Type _} (N : Usize) (s : Slice T) :
++    Result ((Option (Array T N × Slice T)) × (Option (Array T N × Slice T) → Slice T)) :=
++  if h : N.val ≤ s.length then
++    let chunk : Array T N := .from (s.val.take N.val) (by simp [Slice.length] at *; omega)
++    let rest : Slice T := .from (s.val.drop N.val) (by scalar_tac)
++    let back (o : Option (Array T N × Slice T)) : Slice T :=
++      match o with
++      | some (a', rest') =>
++        if hlen : rest'.length = rest.length then
++          .from (a'.val ++ rest'.val) (by
++            have h' : N.val ≤ s.val.length := h
++            have ha : a'.val.length = N.val := a'.property
++            have hs : s.val.length ≤ Usize.max := s.property
++            have hlen' : rest'.val.length = (s.val.drop N.val).length := by
++              simpa [Slice.length, rest] using hlen
++            simp only [List.length_append, List.length_drop] at hlen' ⊢
++            omega)
++        else s
++      | none => s
++    ok (some (chunk, rest), back)
++  else ok (none, fun _ => s)
++
++@[step]
++theorem core.slice.Slice.split_first_chunk_mut.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.split_first_chunk_mut N s ⦃ o back =>
++      if N.val ≤ s.length then
++        ∃ a rest, o = some (a, rest) ∧
++          a.val = s.val.take N.val ∧ rest.val = s.val.drop N.val ∧
++          ∀ a' rest', rest'.length = s.length - N.val →
++            (back (some (a', rest'))).val = a'.val ++ rest'.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.split_first_chunk_mut
++  split
++  · next h =>
++    simp only [spec_ok]
++    refine ⟨.from (s.val.take N.val) _, .from (s.val.drop N.val) (by scalar_tac), rfl, by simp, by simp, ?_⟩
++    intro a' rest' hlen
++    simp [Slice.length, hlen]
++  · next h => simp
++
++/-- Rust `split_last_chunk<const N: usize>(&self) -> Option<(&[T], &[T; N])>`:
++    prefix slice first, trailing array second. -/
++@[expose, rust_fun "core::slice::{[@T]}::split_last_chunk"]
++def core.slice.Slice.split_last_chunk {T : Type _} (N : Usize) (s : Slice T) :
++    Result (Option (Slice T × Array T N)) :=
++  if h : N.val ≤ s.length then
++    let pref : Slice T := .from (s.val.take (s.length - N.val)) (by scalar_tac)
++    let chunk : Array T N := .from (s.val.drop (s.length - N.val)) (by simp [Slice.length] at *; omega)
++    ok (some (pref, chunk))
++  else ok none
++
++@[step]
++theorem core.slice.Slice.split_last_chunk.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.split_last_chunk N s ⦃ o =>
++      if N.val ≤ s.length then
++        ∃ pref a, o = some (pref, a) ∧
++          pref.val = s.val.take (s.length - N.val) ∧ a.val = s.val.drop (s.length - N.val)
++      else o = none ⦄ := by
++  unfold core.slice.Slice.split_last_chunk
++  split
++  · simp_all
++  · simp_all
++
++/-- Rust `split_last_chunk_mut<const N: usize>(&mut self) -> Option<(&mut [T], &mut [T; N])>`. -/
++@[expose, rust_fun "core::slice::{[@T]}::split_last_chunk_mut"]
++def core.slice.Slice.split_last_chunk_mut {T : Type _} (N : Usize) (s : Slice T) :
++    Result ((Option (Slice T × Array T N)) × (Option (Slice T × Array T N) → Slice T)) :=
++  if h : N.val ≤ s.length then
++    let pref : Slice T := .from (s.val.take (s.length - N.val)) (by scalar_tac)
++    let chunk : Array T N := .from (s.val.drop (s.length - N.val)) (by simp [Slice.length] at *; omega)
++    let back (o : Option (Slice T × Array T N)) : Slice T :=
++      match o with
++      | some (pref', a') =>
++        if hlen : pref'.length = pref.length then
++          .from (pref'.val ++ a'.val) (by
++            have h' : N.val ≤ s.val.length := h
++            have ha : a'.val.length = N.val := a'.property
++            have hs : s.val.length ≤ Usize.max := s.property
++            have hlen' : pref'.val.length = (s.val.take (s.val.length - N.val)).length := by
++              simpa [Slice.length, pref] using hlen
++            simp only [List.length_append, List.length_take] at hlen' ⊢
++            omega)
++        else s
++      | none => s
++    ok (some (pref, chunk), back)
++  else ok (none, fun _ => s)
++
++@[step]
++theorem core.slice.Slice.split_last_chunk_mut.spec {T : Type _} (N : Usize) (s : Slice T) :
++    core.slice.Slice.split_last_chunk_mut N s ⦃ o back =>
++      if N.val ≤ s.length then
++        ∃ pref a, o = some (pref, a) ∧
++          pref.val = s.val.take (s.length - N.val) ∧ a.val = s.val.drop (s.length - N.val) ∧
++          ∀ pref' a', pref'.length = s.length - N.val →
++            (back (some (pref', a'))).val = pref'.val ++ a'.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.split_last_chunk_mut
++  split
++  · next h =>
++    simp only [spec_ok]
++    refine ⟨.from (s.val.take (s.length - N.val)) (by scalar_tac),
++      .from (s.val.drop (s.length - N.val)) _, rfl, by simp, by simp, ?_⟩
++    intro pref' a' hlen
++    simp [Slice.length, hlen]
++  · next h => simp
++
++/-- Split a list into non-overlapping fixed-size `Array T N` chunks and a trailing remainder. -/
++@[expose] def List.toArrayChunks {T : Type _} (N : Usize) (hN : 0 < N.val) (l : List T) :
++    List (Array T N) × List T :=
++  if h : l.length < N.val then ([], l)
++  else
++    let hd : Array T N := .from (l.take N.val) (by simp; omega)
++    let (chunks, rem) := List.toArrayChunks N hN (l.drop N.val)
++    (hd :: chunks, rem)
++termination_by l.length
++decreasing_by simp [List.length_drop]; omega
++
++theorem List.toArrayChunks_length_eq {T : Type _} (N : Usize) (hN : 0 < N.val) (l : List T) :
++    (List.toArrayChunks N hN l).1.length * N.val + (List.toArrayChunks N hN l).2.length = l.length := by
++  unfold List.toArrayChunks
++  split
++  · simp
++  · next h =>
++    have ih := List.toArrayChunks_length_eq N hN (l.drop N.val)
++    simp only [List.length_cons, List.length_drop] at *
++    rw [Nat.add_mul, Nat.one_mul]
++    omega
++termination_by l.length
++decreasing_by simp [List.length_drop]; omega
++
++theorem List.toArrayChunks_chunks_le {T : Type _} (N : Usize) (hN : 0 < N.val) (l : List T) :
++    (List.toArrayChunks N hN l).1.length ≤ l.length := by
++  have h := List.toArrayChunks_length_eq N hN l
++  have h1 : (List.toArrayChunks N hN l).1.length ≤ (List.toArrayChunks N hN l).1.length * N.val :=
++    Nat.le_mul_of_pos_right _ hN
++  omega
++
++theorem List.toArrayChunks_rem_le {T : Type _} (N : Usize) (hN : 0 < N.val) (l : List T) :
++    (List.toArrayChunks N hN l).2.length ≤ l.length := by
++  have h := List.toArrayChunks_length_eq N hN l
++  omega
++
++theorem List.toArrayChunks_rem_lt {T : Type _} (N : Usize) (hN : 0 < N.val) (l : List T) :
++    (List.toArrayChunks N hN l).2.length < N.val := by
++  unfold List.toArrayChunks
++  split
++  · next h => exact h
++  · exact List.toArrayChunks_rem_lt N hN (l.drop N.val)
++termination_by l.length
++decreasing_by simp [List.length_drop]; omega
++
++theorem List.toArrayChunks_flatten {T : Type _} (N : Usize) (hN : 0 < N.val) (l : List T) :
++    ((List.toArrayChunks N hN l).1.flatMap fun a => a.val) ++ (List.toArrayChunks N hN l).2 = l := by
++  unfold List.toArrayChunks
++  split
++  · simp
++  · next h =>
++    have ih := List.toArrayChunks_flatten N hN (l.drop N.val)
++    simp only [List.flatMap_cons, List.append_assoc, Array.from_val]
++    rw [ih, List.take_append_drop]
++termination_by l.length
++decreasing_by simp [List.length_drop]; omega
++
++private theorem List.flatMap_array_length {T : Type _} {N : Usize} (cs : List (Array T N)) :
++    (cs.flatMap fun a => a.val).length = cs.length * N.val := by
++  induction cs with
++  | nil => simp
++  | cons a tl ih =>
++    simp only [List.flatMap_cons, List.length_append, List.length_cons, ih, a.property]
++    rw [Nat.add_mul, Nat.one_mul, Nat.add_comm]
++
++/-- Rust `<[T]>::as_chunks<const N: usize>(&self) -> (&[[T; N]], &[T])`. Panics when `N == 0`. -/
++@[expose, rust_fun "core::slice::{[@T]}::as_chunks"]
++def core.slice.Slice.as_chunks {T : Type _} (N : Usize) (s : Slice T) :
++    Result ((Slice (Array T N)) × (Slice T)) :=
++  if hN : 0 < N.val then
++    let res := List.toArrayChunks N hN s.val
++    let chunks : Slice (Array T N) := .from res.1 (by
++      have h1 : res.1.length ≤ s.val.length := List.toArrayChunks_chunks_le N hN s.val
++      have hs : s.val.length ≤ Usize.max := s.property
++      omega)
++    let rem : Slice T := .from res.2 (by
++      have h2 : res.2.length ≤ s.val.length := List.toArrayChunks_rem_le N hN s.val
++      have hs : s.val.length ≤ Usize.max := s.property
++      omega)
++    ok (chunks, rem)
++  else fail .panic
++
++@[step]
++theorem core.slice.Slice.as_chunks.spec {T : Type _} (N : Usize) (s : Slice T) (hN : 0 < N.val) :
++    core.slice.Slice.as_chunks N s ⦃ chunks rem =>
++      chunks.length * N.val + rem.length = s.length ∧
++      rem.length < N.val ∧
++      (chunks.val.flatMap fun a => a.val) ++ rem.val = s.val ⦄ := by
++  unfold core.slice.Slice.as_chunks
++  simp [hN, Slice.length]
++  exact ⟨List.toArrayChunks_length_eq N hN s.val,
++         List.toArrayChunks_rem_lt N hN s.val,
++         List.toArrayChunks_flatten N hN s.val⟩
++
++/-- Rust `<[T]>::as_chunks_mut<const N: usize>(&mut self) -> (&mut [[T; N]], &mut [T])`.
++    Panics when `N == 0`. -/
++@[expose, rust_fun "core::slice::{[@T]}::as_chunks_mut"]
++def core.slice.Slice.as_chunks_mut {T : Type _} (N : Usize) (s : Slice T) :
++    Result (((Slice (Array T N)) × (Slice T)) ×
++      (((Slice (Array T N)) × (Slice T)) → Slice T)) :=
++  if hN : 0 < N.val then
++    let res := List.toArrayChunks N hN s.val
++    let chunks : Slice (Array T N) := .from res.1 (by
++      have h1 : res.1.length ≤ s.val.length := List.toArrayChunks_chunks_le N hN s.val
++      have hs : s.val.length ≤ Usize.max := s.property
++      omega)
++    let rem : Slice T := .from res.2 (by
++      have h2 : res.2.length ≤ s.val.length := List.toArrayChunks_rem_le N hN s.val
++      have hs : s.val.length ≤ Usize.max := s.property
++      omega)
++    let back (p : Slice (Array T N) × Slice T) : Slice T :=
++      if hlen : p.1.length = chunks.length ∧ p.2.length = rem.length then
++        .from ((p.1.val.flatMap fun a => a.val) ++ p.2.val) (by
++          have htot : res.1.length * N.val + res.2.length = s.val.length :=
++            List.toArrayChunks_length_eq N hN s.val
++          have hfm := List.flatMap_array_length p.1.val
++          have hs : s.val.length ≤ Usize.max := s.property
++          have h1 : p.1.val.length = res.1.length := by
++            simpa [Slice.length, chunks] using hlen.1
++          have h2 : p.2.val.length = res.2.length := by
++            simpa [Slice.length, rem] using hlen.2
++          simp only [List.length_append, hfm, h1, h2]
++          omega)
++      else s
++    ok ((chunks, rem), back)
++  else fail .panic
++
++@[step]
++theorem core.slice.Slice.as_chunks_mut.spec {T : Type _} (N : Usize) (s : Slice T) (hN : 0 < N.val) :
++    core.slice.Slice.as_chunks_mut N s ⦃ p back =>
++      p.1.length * N.val + p.2.length = s.length ∧
++      p.2.length < N.val ∧
++      (p.1.val.flatMap fun a => a.val) ++ p.2.val = s.val ∧
++      ∀ cs' rem', cs'.length = p.1.length → rem'.length = p.2.length →
++        (back (cs', rem')).val = (cs'.val.flatMap fun a => a.val) ++ rem'.val ⦄ := by
++  unfold core.slice.Slice.as_chunks_mut
++  simp [hN, Slice.length]
++  refine ⟨List.toArrayChunks_length_eq N hN s.val,
++          List.toArrayChunks_rem_lt N hN s.val,
++          List.toArrayChunks_flatten N hN s.val, ?_⟩
++  intro cs' rem' h1 h2
++  simp [h1, h2]
++
++example :
++    (do
++      let (cs, rem) ← core.slice.Slice.as_chunks (Usize.ofNat 2) (Slice.from [1, 2, 3, 4, 5] (by scalar_tac))
++      ok (cs.val.map (fun (a : Array Nat (Usize.ofNat 2)) => a.val), rem.val)) = ok ([[1, 2], [3, 4]], [5]) := by
++  simp [core.slice.Slice.as_chunks, List.toArrayChunks]
++
+ end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/Slice.lean b/backends/lean/Aeneas/Std/Slice.lean
+index 5737e084..69ef4dfe 100644
+--- a/backends/lean/Aeneas/Std/Slice.lean
++++ b/backends/lean/Aeneas/Std/Slice.lean
+@@ -1090,4 +1090,279 @@ theorem core.slice.Slice.fill.spec {T : Type _} (cloneInst : core.clone.Clone T)
+       exact hl' i h1
+   simp [hrep, Slice.length]
+ 
++-- ============================================================================
++-- Slice head / tail / checked-split accessors
++-- ============================================================================
++
++@[expose, rust_fun "core::slice::{[@T]}::first"]
++def core.slice.Slice.first {T : Type _} (s : Slice T) : Result (Option T) :=
++  ok s.val.head?
++
++@[step]
++theorem core.slice.Slice.first.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.first s ⦃ o =>
++      o = s.val.head? ∧ (s.length = 0 → o = none) ∧
++      (∀ (h : 0 < s.length), o = some s.val[0]) ⦄ := by
++  simp only [core.slice.Slice.first, spec_ok, Slice.length]
++  refine ⟨trivial, ?_, ?_⟩
++  · intro h0; simp [List.eq_nil_of_length_eq_zero h0]
++  · intro hpos
++    rw [List.head?_eq_getElem?, List.getElem?_eq_getElem hpos]
++
++@[expose, rust_fun "core::slice::{[@T]}::first_mut"]
++def core.slice.Slice.first_mut {T : Type _} (s : Slice T) :
++    Result ((Option T) × (Option T → Slice T)) :=
++  match h : s.val with
++  | [] => ok (none, fun _ => s)
++  | x :: xs =>
++    let back (o : Option T) : Slice T :=
++      match o with
++      | some x' => .from (x' :: xs) (by have := s.property; simp [h] at this; exact this)
++      | none => s
++    ok (some x, back)
++
++@[step]
++theorem core.slice.Slice.first_mut.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.first_mut s ⦃ o back =>
++      o = s.val.head? ∧
++      (∀ x', (h : 0 < s.length) → (back (some x')).val = x' :: s.val.tail) ⦄ := by
++  unfold core.slice.Slice.first_mut
++  split <;> simp_all [Slice.length]
++
++@[expose, rust_fun "core::slice::{[@T]}::last"]
++def core.slice.Slice.last {T : Type _} (s : Slice T) : Result (Option T) :=
++  ok s.val.getLast?
++
++@[step]
++theorem core.slice.Slice.last.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.last s ⦃ o => o = s.val.getLast? ⦄ := by
++  simp [core.slice.Slice.last]
++
++@[expose, rust_fun "core::slice::{[@T]}::last_mut"]
++def core.slice.Slice.last_mut {T : Type _} (s : Slice T) :
++    Result ((Option T) × (Option T → Slice T)) :=
++  if h : s.val = [] then
++    ok (none, fun _ => s)
++  else
++    let x := s.val.getLast h
++    let init := s.val.dropLast
++    let back (o : Option T) : Slice T :=
++      match o with
++      | some x' =>
++        .from (init ++ [x']) (by
++          have hs := s.property
++          have hlen : init.length + 1 = s.val.length := by
++            simp only [init, List.length_dropLast]
++            have : 0 < s.val.length := List.length_pos_iff.mpr h
++            omega
++          simp [hlen, hs])
++      | none => s
++    ok (some x, back)
++
++@[step]
++theorem core.slice.Slice.last_mut.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.last_mut s ⦃ o back =>
++      o = s.val.getLast? ∧
++      (∀ x', s.val ≠ [] → (back (some x')).val = s.val.dropLast ++ [x']) ⦄ := by
++  unfold core.slice.Slice.last_mut
++  split
++  · next h => simp [h]
++  · next h => simp [List.getLast?_eq_some_getLast h, h]
++
++@[expose, rust_fun "core::slice::{[@T]}::split_first"]
++def core.slice.Slice.split_first {T : Type _} (s : Slice T) :
++    Result (Option (T × Slice T)) :=
++  match h : s.val with
++  | [] => ok none
++  | x :: xs =>
++    ok (some (x, .from xs (by have := s.property; simp [h] at this; omega)))
++
++@[step]
++theorem core.slice.Slice.split_first.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.split_first s ⦃ o =>
++      match s.val with
++      | [] => o = none
++      | x :: xs => ∃ rest, o = some (x, rest) ∧ rest.val = xs ⦄ := by
++  unfold core.slice.Slice.split_first
++  split <;> simp_all
++
++@[expose, rust_fun "core::slice::{[@T]}::split_first_mut"]
++def core.slice.Slice.split_first_mut {T : Type _} (s : Slice T) :
++    Result ((Option (T × Slice T)) × (Option (T × Slice T) → Slice T)) :=
++  match h : s.val with
++  | [] => ok (none, fun _ => s)
++  | x :: xs =>
++    let tail : Slice T := .from xs (by have := s.property; simp [h] at this; omega)
++    let back (o : Option (T × Slice T)) : Slice T :=
++      match o with
++      | some (x', xs') =>
++        if hlen : xs'.length = xs.length then
++          .from (x' :: xs'.val) (by have := s.property; simp [h, Slice.length] at *; omega)
++        else s
++      | none => s
++    ok (some (x, tail), back)
++
++@[step]
++theorem core.slice.Slice.split_first_mut.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.split_first_mut s ⦃ o back =>
++      match s.val with
++      | [] => o = none
++      | x :: xs =>
++        ∃ rest, o = some (x, rest) ∧ rest.val = xs ∧
++        ∀ x' xs', xs'.length = xs.length → (back (some (x', xs'))).val = x' :: xs'.val ⦄ := by
++  unfold core.slice.Slice.split_first_mut
++  split
++  · simp_all
++  · next x xs h =>
++    simp only [h, spec_ok]
++    refine ⟨.from xs (by have := s.property; simp [h] at this; omega), rfl, by simp, ?_⟩
++    intro x' xs' hlen
++    simp [hlen]
++
++/-- Rust `split_last(&self) -> Option<(&T, &[T])>`: last element first, prefix slice second. -/
++@[expose, rust_fun "core::slice::{[@T]}::split_last"]
++def core.slice.Slice.split_last {T : Type _} (s : Slice T) :
++    Result (Option (T × Slice T)) :=
++  if h : s.val = [] then
++    ok none
++  else
++    let lastElem := s.val.getLast h
++    let init : Slice T := .from s.val.dropLast (by
++      have := s.property
++      simp only [List.length_dropLast]
++      omega)
++    ok (some (lastElem, init))
++
++@[step]
++theorem core.slice.Slice.split_last.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.split_last s ⦃ o =>
++      if h : s.val = [] then o = none
++      else ∃ init, o = some (s.val.getLast h, init) ∧ init.val = s.val.dropLast ⦄ := by
++  unfold core.slice.Slice.split_last
++  split
++  · simp
++  · simp
++
++/-- Rust `split_last_mut(&mut self) -> Option<(&mut T, &mut [T])>`. -/
++@[expose, rust_fun "core::slice::{[@T]}::split_last_mut"]
++def core.slice.Slice.split_last_mut {T : Type _} (s : Slice T) :
++    Result ((Option (T × Slice T)) × (Option (T × Slice T) → Slice T)) :=
++  if h : s.val = [] then
++    ok (none, fun _ => s)
++  else
++    let lastElem := s.val.getLast h
++    let initList := s.val.dropLast
++    let init : Slice T := .from initList (by
++      have := s.property
++      simp only [initList, List.length_dropLast]
++      omega)
++    let back (o : Option (T × Slice T)) : Slice T :=
++      match o with
++      | some (x', init') =>
++        if hlen : init'.length = initList.length then
++          .from (init'.val ++ [x']) (by
++            have hs := s.property
++            have hpos : 0 < s.val.length := List.length_pos_iff.mpr h
++            simp only [initList, Slice.length, List.length_dropLast] at hlen
++            simp [hlen]; omega)
++        else s
++      | none => s
++    ok (some (lastElem, init), back)
++
++@[step]
++theorem core.slice.Slice.split_last_mut.spec {T : Type _} (s : Slice T) :
++    core.slice.Slice.split_last_mut s ⦃ o back =>
++      if h : s.val = [] then o = none
++      else
++        ∃ init, o = some (s.val.getLast h, init) ∧ init.val = s.val.dropLast ∧
++        ∀ x' init', init'.length = s.val.dropLast.length →
++          (back (some (x', init'))).val = init'.val ++ [x'] ⦄ := by
++  unfold core.slice.Slice.split_last_mut
++  split
++  · simp
++  · next h =>
++    simp only [spec_ok]
++    refine ⟨.from s.val.dropLast (by have := s.property; simp; omega), rfl, by simp, ?_⟩
++    intro x' init' hlen
++    simp [hlen]
++
++@[expose, rust_fun "core::slice::{[@T]}::split_at_checked"]
++def core.slice.Slice.split_at_checked {T : Type _} (s : Slice T) (n : Usize) :
++    Result (Option (Slice T × Slice T)) :=
++  if h0 : n ≤ s.length then
++    let s0 : Slice T := .from (s.val.take n.val) (by scalar_tac)
++    let s1 : Slice T := .from (s.val.drop n.val) (by scalar_tac)
++    ok (some (s0, s1))
++  else ok none
++
++@[step]
++theorem core.slice.Slice.split_at_checked.spec {T : Type _} (s : Slice T) (n : Usize) :
++    core.slice.Slice.split_at_checked s n ⦃ o =>
++      if n ≤ s.length then
++        ∃ s0 s1, o = some (s0, s1) ∧
++          s0.length = n.val ∧ s1.length = s.length - n.val ∧
++          s0.val = s.val.take n.val ∧ s1.val = s.val.drop n.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.split_at_checked
++  split
++  · next h =>
++    simp only [spec_ok]
++    refine ⟨.from (s.val.take n.val) (by scalar_tac), .from (s.val.drop n.val) (by scalar_tac),
++      rfl, ?_, ?_, by simp, by simp⟩
++    · simp [Slice.length]; omega
++    · simp [Slice.length]
++  · next h => simp
++
++@[expose, rust_fun "core::slice::{[@T]}::split_at_mut_checked"]
++def core.slice.Slice.split_at_mut_checked {T : Type _} (s : Slice T) (n : Usize) :
++    Result ((Option (Slice T × Slice T)) × (Option (Slice T × Slice T) → Slice T)) :=
++  if h0 : n ≤ s.length then
++    let s0List := s.val.take n.val
++    let s1List := s.val.drop n.val
++    let s0 : Slice T := .from s0List (by scalar_tac)
++    let s1 : Slice T := .from s1List (by scalar_tac)
++    let back (o : Option (Slice T × Slice T)) : Slice T :=
++      match o with
++      | some (s0', s1') =>
++        if h1 : s0'.length = s0.length ∧ s1'.length = s1.length then
++          .from (s0'.val ++ s1'.val) (by
++            have hs := s.property
++            simp only [s0, s1, s0List, s1List, Slice.length] at h1
++            simp [List.length_append, h1.1, h1.2]
++            omega)
++        else s
++      | none => s
++    ok (some (s0, s1), back)
++  else ok (none, fun _ => s)
++
++@[step]
++theorem core.slice.Slice.split_at_mut_checked.spec {T : Type _} (s : Slice T) (n : Usize) :
++    core.slice.Slice.split_at_mut_checked s n ⦃ o back =>
++      if n ≤ s.length then
++        ∃ s0 s1, o = some (s0, s1) ∧
++          s0.length = n.val ∧ s1.length = s.length - n.val ∧
++          s0.val = s.val.take n.val ∧ s1.val = s.val.drop n.val ∧
++          ∀ s0' s1', s0'.length = n.val → s1'.length = s.length - n.val →
++            (back (some (s0', s1'))).val = s0'.val ++ s1'.val
++      else o = none ⦄ := by
++  unfold core.slice.Slice.split_at_mut_checked
++  split
++  · next h =>
++    simp only [spec_ok]
++    refine ⟨.from (s.val.take n.val) (by scalar_tac), .from (s.val.drop n.val) (by scalar_tac),
++      rfl, ?_, ?_, by simp, by simp, ?_⟩
++    · simp [Slice.length]; omega
++    · simp [Slice.length]
++    · intro s0' s1' h0' h1'
++      have h' : n.val ≤ s.val.length := h
++      simp [h0', h1', Slice.length, h']
++  · next h => simp
++
++example : core.slice.Slice.first (Slice.from [10, 20, 30] (by scalar_tac)) = ok (some 10) := by
++  simp [core.slice.Slice.first]
++example : core.slice.Slice.last (Slice.from [10, 20, 30] (by scalar_tac)) = ok (some 30) := by
++  simp [core.slice.Slice.last]
++example : core.slice.Slice.split_at_checked (Slice.from [1, 2, 3] (by scalar_tac)) (Usize.ofNat 5) = ok none := by
++  simp [core.slice.Slice.split_at_checked, Slice.length]
++
+ end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index f2e46907..52fe3a6d 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1514,6 +1514,46 @@ let lean_builtin_funs =
+     mk_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_else" "core.result.Result.unwrap_or_else";
+     (* file: "Aeneas/Std/Core/CoreResult.lean", line: 237 *)
+     mk_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_default" "core.result.Result.unwrap_or_default";
++    (* file: "Aeneas/Std/Slice.lean", line: 1097 *)
++    mk_fun "core::slice::{[@T]}::first" "core.slice.Slice.first";
++    (* file: "Aeneas/Std/Slice.lean", line: 1112 *)
++    mk_fun "core::slice::{[@T]}::first_mut" "core.slice.Slice.first_mut";
++    (* file: "Aeneas/Std/Slice.lean", line: 1132 *)
++    mk_fun "core::slice::{[@T]}::last" "core.slice.Slice.last";
++    (* file: "Aeneas/Std/Slice.lean", line: 1141 *)
++    mk_fun "core::slice::{[@T]}::last_mut" "core.slice.Slice.last_mut";
++    (* file: "Aeneas/Std/Slice.lean", line: 1172 *)
++    mk_fun "core::slice::{[@T]}::split_first" "core.slice.Slice.split_first";
++    (* file: "Aeneas/Std/Slice.lean", line: 1189 *)
++    mk_fun "core::slice::{[@T]}::split_first_mut" "core.slice.Slice.split_first_mut";
++    (* file: "Aeneas/Std/Slice.lean", line: 1223 *)
++    mk_fun "core::slice::{[@T]}::split_last" "core.slice.Slice.split_last";
++    (* file: "Aeneas/Std/Slice.lean", line: 1247 *)
++    mk_fun "core::slice::{[@T]}::split_last_mut" "core.slice.Slice.split_last_mut";
++    (* file: "Aeneas/Std/Slice.lean", line: 1289 *)
++    mk_fun "core::slice::{[@T]}::split_at_checked" "core.slice.Slice.split_at_checked";
++    (* file: "Aeneas/Std/Slice.lean", line: 1316 *)
++    mk_fun "core::slice::{[@T]}::split_at_mut_checked" "core.slice.Slice.split_at_mut_checked";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 496 *)
++    mk_fun "core::slice::{[@T]}::first_chunk" "core.slice.Slice.first_chunk";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 514 *)
++    mk_fun "core::slice::{[@T]}::first_chunk_mut" "core.slice.Slice.first_chunk_mut";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 545 *)
++    mk_fun "core::slice::{[@T]}::last_chunk" "core.slice.Slice.last_chunk";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 563 *)
++    mk_fun "core::slice::{[@T]}::last_chunk_mut" "core.slice.Slice.last_chunk_mut";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 595 *)
++    mk_fun "core::slice::{[@T]}::split_first_chunk" "core.slice.Slice.split_first_chunk";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 617 *)
++    mk_fun "core::slice::{[@T]}::split_first_chunk_mut" "core.slice.Slice.split_first_chunk_mut";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 660 *)
++    mk_fun "core::slice::{[@T]}::split_last_chunk" "core.slice.Slice.split_last_chunk";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 682 *)
++    mk_fun "core::slice::{[@T]}::split_last_chunk_mut" "core.slice.Slice.split_last_chunk_mut";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 790 *)
++    mk_fun "core::slice::{[@T]}::as_chunks" "core.slice.Slice.as_chunks";
++    (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 820 *)
++    mk_fun "core::slice::{[@T]}::as_chunks_mut" "core.slice.Slice.as_chunks_mut";
+   ]
+ 
+ let lean_builtin_trait_decls =
