@@ -6,7 +6,7 @@ rev=$(tr -d '[:space:]' < vcvio.rev)
 mkdir -p .tools
 
 if [ ! -e .tools/VCVio-upstream ]; then
-  git clone --quiet https://github.com/Verified-zkEVM/VCVio.git .tools/VCVio-upstream
+  git clone --quiet https://github.com/tempoxyz/VCVio.git .tools/VCVio-upstream
 fi
 
 if [ ! -L .tools/VCVio-upstream ]; then
