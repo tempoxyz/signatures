@@ -314,16 +314,87 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     let (mut z_hats, c_hats): (
         Array<Option<NttVector<P::L>>, B::ParLanesSize1600>,
         Array<NttPolynomial, B::ParLanesSize1600>,
-    ) = (
-        Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
-        Array::from_fn(|lane| {
-            if sigs[lane].is_some() {
-                cs[lane].ntt()
-            } else {
-                NttPolynomial::default()
+    ) = {
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if crate::ntt::has_avx512() {
+            #[allow(
+                clippy::type_complexity,
+                reason = "lane-sliced NTT arrays for batch verify"
+            )]
+            #[target_feature(enable = "avx512f")]
+            fn ntt_batch_avx512<B: Backend, P: MlDsaParams>(
+                sigs: &Array<Option<Signature<P>>, B::ParLanesSize1600>,
+                cs: &Array<Polynomial, B::ParLanesSize1600>,
+            ) -> (
+                Array<Option<NttVector<P::L>>, B::ParLanesSize1600>,
+                Array<NttPolynomial, B::ParLanesSize1600>,
+            ) {
+                let z_hats = Array::from_fn(|lane| {
+                    sigs[lane].as_ref().map(|sig| {
+                        let mut zh = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
+                        #[allow(
+                            unsafe_code,
+                            reason = "ntt_ptr writes all 256 Elems of each polynomial"
+                        )]
+                        // SAFETY: every polynomial in `zh` is initialized by `ntt_ptr`.
+                        unsafe {
+                            let z_arr = core::ptr::addr_of_mut!((*zh.as_mut_ptr()).0);
+                            let base = z_arr.cast::<NttPolynomial>();
+                            for (idx, src) in sig.z.0.iter().enumerate() {
+                                let dst = core::ptr::addr_of_mut!((*base.add(idx)).0).cast();
+                                crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, dst);
+                            }
+                            zh.assume_init()
+                        }
+                    })
+                });
+                let c_hats = Array::from_fn(|lane| {
+                    if sigs[lane].is_some() {
+                        let mut ch = core::mem::MaybeUninit::<NttPolynomial>::uninit();
+                        #[allow(unsafe_code, reason = "ntt_ptr writes all 256 Elems")]
+                        // SAFETY: `ntt_ptr` writes all 256 Elems of `ch`.
+                        unsafe {
+                            let c_dst = core::ptr::addr_of_mut!((*ch.as_mut_ptr()).0).cast();
+                            crate::ntt::avx512_ntt::ntt_ptr::<false>(&cs[lane].0, c_dst);
+                            ch.assume_init()
+                        }
+                    } else {
+                        NttPolynomial::default()
+                    }
+                });
+                (z_hats, c_hats)
             }
-        }),
-    );
+            #[allow(unsafe_code)]
+            // SAFETY: AVX-512F support was verified above.
+            unsafe {
+                ntt_batch_avx512::<B, P>(&sigs, &cs)
+            }
+        } else {
+            (
+                Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
+                Array::from_fn(|lane| {
+                    if sigs[lane].is_some() {
+                        cs[lane].ntt()
+                    } else {
+                        NttPolynomial::default()
+                    }
+                }),
+            )
+        }
+        #[cfg(not(all(target_arch = "x86_64", target_feature = "sse2")))]
+        {
+            (
+                Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
+                Array::from_fn(|lane| {
+                    if sigs[lane].is_some() {
+                        cs[lane].ntt()
+                    } else {
+                        NttPolynomial::default()
+                    }
+                }),
+            )
+        }
+    };
     let w1_poly_bytes =
         <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
     // Build dedup map: for lanes sharing a rho (same verifying key), expand A only
@@ -378,11 +449,88 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
         dedup_src: &dedup_src,
     };
 
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    let use_avx512 = crate::ntt::has_avx512();
     let mut t1_2d = Polynomial::default();
     let mut t1_i_hat = NttPolynomial::default();
     let mut w1p_i = Polynomial::default();
 
     expand_a_multi_rho_rows::<B, P::L>(<P::K as Unsigned>::USIZE, &rhos[..n], |r, row_buf| {
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if use_avx512 {
+            #[target_feature(
+                enable = "avx512f",
+                enable = "avx512bw",
+                enable = "avx512dq",
+                enable = "avx512vl"
+            )]
+            fn reduce_row_avx512<B: Backend, P: MlDsaParams>(
+                ctx: &BatchRowCtx<'_, B, P>,
+                r: usize,
+                row_buf: &Array<NttVector<P::L>, B::ParLanesSize1600>,
+                w1p_tildes: &mut Array<crate::param::EncodedW1<P>, B::ParLanesSize1600>,
+            ) {
+                let mut t1_2d = core::mem::MaybeUninit::<Polynomial>::uninit();
+                let mut t1_i_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
+                for lane in 0..ctx.n {
+                    let (Some(sig), Some(z_hat)) = (&ctx.sigs[lane], &ctx.z_hats[lane]) else {
+                        continue;
+                    };
+                    let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
+                    #[allow(
+                        unsafe_code,
+                        reason = "decode_t1_poly_avx512 and ntt_ptr write all 256 Elems"
+                    )]
+                    // SAFETY: `decode_t1_poly_avx512` writes all 256 elements of `t1_2d` via raw
+                    // pointer, and `ntt_ptr` writes all 256 elements of `t1_i_hat`.
+                    let t1_hat = unsafe {
+                        let t1_2d_dst = core::ptr::addr_of_mut!((*t1_2d.as_mut_ptr()).0).cast();
+                        crate::encode::decode_t1_poly_avx512::<13>(
+                            &t1_enc[r * 320..(r + 1) * 320],
+                            t1_2d_dst,
+                        );
+                        let t1_hat_dst = core::ptr::addr_of_mut!((*t1_i_hat.as_mut_ptr()).0).cast();
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(
+                            &t1_2d.assume_init_ref().0,
+                            t1_hat_dst,
+                        );
+                        t1_i_hat.assume_init_ref()
+                    };
+                    let w1_out =
+                        &mut w1p_tildes[lane][r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes];
+                    #[allow(
+                        unsafe_code,
+                        reason = "viewing initialized byte slice as MaybeUninit<u8> for write-only helper"
+                    )]
+                    // SAFETY: `dot_minus_ntt_inverse_use_hint_encode_w1` only writes initialized
+                    // bytes to `w1_out`, so viewing `&mut [u8]` as `&mut [MaybeUninit<u8>]`
+                    // preserves initialization.
+                    let w1_out_uninit = unsafe {
+                        core::slice::from_raw_parts_mut(
+                            w1_out.as_mut_ptr().cast::<core::mem::MaybeUninit<u8>>(),
+                            w1_out.len(),
+                        )
+                    };
+                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                        P::L,
+                        P::TwoGamma2,
+                    >(
+                        &row_buf[ctx.dedup_src[lane]].0,
+                        &z_hat.0,
+                        &ctx.c_hats[lane],
+                        t1_hat,
+                        &sig.h.0[r],
+                        w1_out_uninit,
+                    );
+                }
+            }
+            #[allow(unsafe_code)]
+            // SAFETY: AVX-512F/BW/DQ/VL support was checked above.
+            unsafe {
+                reduce_row_avx512::<B, P>(&ctx, r, row_buf, &mut w1p_tildes);
+            }
+            return;
+        }
         for lane in 0..ctx.n {
             let (Some(sig), Some(z_hat)) = (&ctx.sigs[lane], &ctx.z_hats[lane]) else {
                 continue;

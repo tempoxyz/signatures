@@ -371,6 +371,38 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                 }
 
                 let start_lane = usize::from(!tr_done || tr_finishing);
+                #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+                if width == 8 && crate::ntt::has_avx512() && crate::ntt::has_avx2() {
+                    #[allow(unsafe_code)]
+                    // SAFETY: width == 8, AVX-512F, and AVX2 (+POPCNT) were checked above.
+                    let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
+                    for lane in start_lane..8 {
+                        if let Some((coeffs, _)) = &mut active[lane] {
+                            #[allow(unsafe_code)]
+                            // SAFETY: AVX-512F/BW/VL and AVX2 checked above.
+                            let next = unsafe {
+                                rej_ntt_block_168_avx512(coeffs, counts[lane], &bufs[lane])
+                            };
+                            counts[lane] = next;
+                        }
+                        if active[lane].is_some() && counts[lane] == 256 {
+                            if let Some(next_entry) = self.entries.next() {
+                                init_ntt_lane::<B>(
+                                    &mut lanes,
+                                    lane,
+                                    &shared_words,
+                                    self.rho.len(),
+                                    next_entry.1,
+                                );
+                                active[lane] = Some(next_entry);
+                                counts[lane] = 0;
+                            } else {
+                                active[lane] = None;
+                            }
+                        }
+                    }
+                    continue;
+                }
                 for lane in start_lane..width {
                     if active[lane].is_none() {
                         continue;
@@ -502,6 +534,239 @@ pub(super) fn expand_a_dynamic<'a>(rho: &'a [u8], entries: impl Iterator<Item = 
         rho,
         entries: entries.fuse(),
     });
+}
+
+/// Pure register-level AVX-512F 8×8 `u64` lane-slice transpose:
+/// `out[lane].lane64[w] == rows[w].lane64[lane]` for all `lane, w < 8`.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[inline]
+#[target_feature(enable = "avx512f")]
+pub(crate) fn transpose_8x8_regs(
+    rows: [core::arch::x86_64::__m512i; 8],
+) -> [core::arch::x86_64::__m512i; 8] {
+    use core::arch::x86_64::{_mm512_shuffle_i64x2, _mm512_unpackhi_epi64, _mm512_unpacklo_epi64};
+    let t0 = _mm512_unpacklo_epi64(rows[0], rows[1]);
+    let t1 = _mm512_unpackhi_epi64(rows[0], rows[1]);
+    let t2 = _mm512_unpacklo_epi64(rows[2], rows[3]);
+    let t3 = _mm512_unpackhi_epi64(rows[2], rows[3]);
+    let t4 = _mm512_unpacklo_epi64(rows[4], rows[5]);
+    let t5 = _mm512_unpackhi_epi64(rows[4], rows[5]);
+    let t6 = _mm512_unpacklo_epi64(rows[6], rows[7]);
+    let t7 = _mm512_unpackhi_epi64(rows[6], rows[7]);
+
+    let u0 = _mm512_shuffle_i64x2::<0x44>(t0, t2);
+    let u1 = _mm512_shuffle_i64x2::<0x44>(t1, t3);
+    let u2 = _mm512_shuffle_i64x2::<0xEE>(t0, t2);
+    let u3 = _mm512_shuffle_i64x2::<0xEE>(t1, t3);
+    let u4 = _mm512_shuffle_i64x2::<0x44>(t4, t6);
+    let u5 = _mm512_shuffle_i64x2::<0x44>(t5, t7);
+    let u6 = _mm512_shuffle_i64x2::<0xEE>(t4, t6);
+    let u7 = _mm512_shuffle_i64x2::<0xEE>(t5, t7);
+
+    [
+        _mm512_shuffle_i64x2::<0x88>(u0, u4),
+        _mm512_shuffle_i64x2::<0x88>(u1, u5),
+        _mm512_shuffle_i64x2::<0xDD>(u0, u4),
+        _mm512_shuffle_i64x2::<0xDD>(u1, u5),
+        _mm512_shuffle_i64x2::<0x88>(u2, u6),
+        _mm512_shuffle_i64x2::<0x88>(u3, u7),
+        _mm512_shuffle_i64x2::<0xDD>(u2, u6),
+        _mm512_shuffle_i64x2::<0xDD>(u3, u7),
+    ]
+}
+
+/// Transposes 8 rows of 8 `u64` lane words in registers using AVX-512F and stores each lane's
+/// 8 contiguous words (64 bytes) at byte offset `block_off` of `out_ptr[lane]`.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[inline]
+#[allow(
+    unsafe_code,
+    reason = "AVX-512F 8x8 u64 transpose on valid 192-byte per-lane buffers"
+)]
+#[target_feature(enable = "avx512f")]
+unsafe fn transpose_8x8_store(
+    rows: [core::arch::x86_64::__m512i; 8],
+    out_ptr: *mut [u8; 192],
+    block_off: usize,
+) {
+    use core::arch::x86_64::_mm512_storeu_si512;
+    let o = transpose_8x8_regs(rows);
+    for (lane, v) in o.into_iter().enumerate() {
+        // SAFETY: block_off <= 128 and each lane buffer is 192 bytes, so block_off + 64 <= 192.
+        unsafe {
+            _mm512_storeu_si512(out_ptr.add(lane).cast::<u8>().add(block_off).cast(), v);
+        }
+    }
+}
+
+/// 16-wide AVX-512 `RejNTTPoly` parser for one 168-byte SHAKE128 block (padded to 192 bytes),
+/// using `vpshufb` + `vpcompressd` (`_mm512_mask_compressstoreu_epi32`) with no lookup tables.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[inline]
+#[allow(
+    unsafe_code,
+    clippy::as_conversions,
+    clippy::cast_possible_wrap,
+    reason = "AVX-512F/BW/VL 16-wide rejection sampling on 192-byte padded SHAKE128 block"
+)]
+#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
+fn rej_ntt_block_168_avx512(out: &mut [Elem; 256], mut written: usize, buf: &[u8; 192]) -> usize {
+    use core::arch::x86_64::{
+        _mm_loadu_si128, _mm_setr_epi8, _mm256_and_si256, _mm256_cmplt_epu32_mask,
+        _mm256_maskz_compress_epi32, _mm256_set1_epi32, _mm256_shuffle_epi8, _mm256_storeu_si256,
+        _mm512_and_si512, _mm512_broadcast_i32x4, _mm512_castsi128_si512, _mm512_castsi512_si256,
+        _mm512_cmplt_epu32_mask, _mm512_inserti32x4, _mm512_maskz_compress_epi32,
+        _mm512_set1_epi32, _mm512_shuffle_epi8, _mm512_storeu_si512,
+    };
+    use module_lattice::Field;
+    const {
+        assert!(size_of::<Elem>() == size_of::<u32>());
+        assert!(align_of::<Elem>() == align_of::<u32>());
+    }
+    let shuf128 = _mm_setr_epi8(0, 1, 2, -1, 3, 4, 5, -1, 6, 7, 8, -1, 9, 10, 11, -1);
+    let shuf512 = _mm512_broadcast_i32x4(shuf128);
+    let mask23 = _mm512_set1_epi32(0x007f_ffff);
+    let q_vec = _mm512_set1_epi32(crate::algebra::BaseField::Q as i32);
+
+    // Three 48-byte chunks = 48 candidate coefficients (bytes 0..144).
+    // Each 128-bit load reads 16 bytes (max offset 132 + 16 = 148 <= 192).
+    for chunk in 0..3 {
+        let off = 48 * chunk;
+        // SAFETY: off + 36 + 16 = off + 52 <= 148 <= 192.
+        let v = unsafe {
+            let p = buf.as_ptr().add(off);
+            let mut z = _mm512_castsi128_si512(_mm_loadu_si128(p.cast()));
+            z = _mm512_inserti32x4::<1>(z, _mm_loadu_si128(p.add(12).cast()));
+            z = _mm512_inserti32x4::<2>(z, _mm_loadu_si128(p.add(24).cast()));
+            _mm512_inserti32x4::<3>(z, _mm_loadu_si128(p.add(36).cast()))
+        };
+        let c = _mm512_and_si512(_mm512_shuffle_epi8(v, shuf512), mask23);
+        let good = _mm512_cmplt_epu32_mask(c, q_vec);
+        if good == 0xFFFF && written + 16 <= 256 {
+            // SAFETY: all 16 lanes accepted and written + 16 <= 256.
+            unsafe {
+                _mm512_storeu_si512(out.as_mut_ptr().add(written).cast(), c);
+            }
+            written += 16;
+            if written == 256 {
+                return 256;
+            }
+            continue;
+        }
+        let compressed = _mm512_maskz_compress_epi32(good, c);
+        let cnt = good.count_ones() as usize;
+        if written + 16 <= 256 {
+            // SAFETY: written + 16 <= 256, so a 64-byte unaligned store is in-bounds.
+            unsafe {
+                _mm512_storeu_si512(out.as_mut_ptr().add(written).cast(), compressed);
+            }
+            written += cnt;
+            if written == 256 {
+                return 256;
+            }
+        } else {
+            let mut tmp = [Elem::new(0); 16];
+            // SAFETY: tmp holds 16 Elems (64 bytes).
+            unsafe {
+                _mm512_storeu_si512(tmp.as_mut_ptr().cast(), compressed);
+            }
+            let take = cnt.min(256 - written);
+            out[written..written + take].copy_from_slice(&tmp[..take]);
+            written += take;
+            if written == 256 {
+                return 256;
+            }
+        }
+    }
+
+    // Final 24-byte tail = 8 candidate coefficients (bytes 144..168; max load 156 + 16 = 172 <= 192).
+    // SAFETY: 156 + 16 = 172 <= 192.
+    let v8 = unsafe {
+        let p = buf.as_ptr().add(144);
+        let z = _mm512_castsi128_si512(_mm_loadu_si128(p.cast()));
+        _mm512_castsi512_si256(_mm512_inserti32x4::<1>(
+            z,
+            _mm_loadu_si128(p.add(12).cast()),
+        ))
+    };
+    let shuf256 = _mm512_castsi512_si256(shuf512);
+    let c8 = _mm256_and_si256(
+        _mm256_shuffle_epi8(v8, shuf256),
+        _mm256_set1_epi32(0x007f_ffff),
+    );
+    let good8 = _mm256_cmplt_epu32_mask(c8, _mm256_set1_epi32(crate::algebra::BaseField::Q as i32));
+    let comp8 = _mm256_maskz_compress_epi32(good8, c8);
+    let cnt8 = good8.count_ones() as usize;
+    if written + 8 <= 256 {
+        // SAFETY: written + 8 <= 256, so a 32-byte unaligned store is in-bounds.
+        unsafe {
+            _mm256_storeu_si256(out.as_mut_ptr().add(written).cast(), comp8);
+        }
+        written += cnt8;
+    } else {
+        let mut tmp = [Elem::new(0); 8];
+        // SAFETY: tmp holds 8 Elems (32 bytes).
+        unsafe {
+            _mm256_storeu_si256(tmp.as_mut_ptr().cast(), comp8);
+        }
+        let take = cnt8.min(256 - written);
+        out[written..written + take].copy_from_slice(&tmp[..take]);
+        written += take;
+    }
+    written
+}
+
+/// Extracts all 8 lanes' 168-byte SHAKE128 blocks via three AVX-512 8x8 transposes.
+#[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[allow(
+    unsafe_code,
+    reason = "AVX-512F/BW/VL detected by caller; B::ParLanesSize1600 == 8"
+)]
+#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
+unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8; 192]; 8] {
+    use core::arch::x86_64::{_mm512_loadu_si512, _mm512_setzero_si512};
+    let mut bufs = core::mem::MaybeUninit::<[[u8; 192]; 8]>::uninit();
+    let out_ptr = bufs.as_mut_ptr().cast::<[u8; 192]>();
+    // SAFETY: Caller verified B::ParLanesSize1600::USIZE == 8, so each lanes[w] is 64 bytes.
+    let load = |w: usize| unsafe { _mm512_loadu_si512(lanes[w].as_ptr().cast()) };
+    let z = _mm512_setzero_si512();
+    // SAFETY: AVX-512F is enabled; the three transposes initialize all 192 bytes of all 8 lanes.
+    unsafe {
+        transpose_8x8_store(
+            [
+                load(0),
+                load(1),
+                load(2),
+                load(3),
+                load(4),
+                load(5),
+                load(6),
+                load(7),
+            ],
+            out_ptr,
+            0,
+        );
+        transpose_8x8_store(
+            [
+                load(8),
+                load(9),
+                load(10),
+                load(11),
+                load(12),
+                load(13),
+                load(14),
+                load(15),
+            ],
+            out_ptr,
+            64,
+        );
+        transpose_8x8_store(
+            [load(16), load(17), load(18), load(19), load(20), z, z, z],
+            out_ptr,
+            128,
+        );
+        bufs.assume_init()
+    }
 }
 
 /// Streams all `num_rows` rows of public `ExpandA` matrices for up to `ParLanesSize1600`
@@ -640,9 +905,61 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
 
     let mut buf = [0u8; SHAKE128_RATE + 8];
     let words_per_block = SHAKE128_RATE >> 3;
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    let use_avx512_8 = width == 8 && crate::ntt::has_avx512() && crate::ntt::has_avx2();
 
     while active_ptr.iter().any(|p| !p.is_null()) {
         permute(&mut lanes);
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if use_avx512_8 {
+            #[allow(unsafe_code)]
+            // SAFETY: use_avx512_8 checks width == 8, AVX-512F, and AVX2.
+            let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
+            for lane in 0..8 {
+                if !active_ptr[lane].is_null() {
+                    #[allow(
+                        unsafe_code,
+                        reason = "each active Keccak lane owns a distinct polynomial slot"
+                    )]
+                    // SAFETY: active lanes hold distinct `(r, sig_lane, s)` pointers into `ring`; AVX-512 checked above.
+                    let next = unsafe {
+                        rej_ntt_block_168_avx512(&mut *active_ptr[lane], counts[lane], &bufs[lane])
+                    };
+                    counts[lane] = next;
+                }
+            }
+            for lane in 0..8 {
+                if !active_ptr[lane].is_null() && counts[lane] == 256 {
+                    let done_r = active_row[lane];
+                    active_ptr[lane] = core::ptr::null_mut();
+                    active_row[lane] = usize::MAX;
+                    let slot = done_r & 1;
+                    rem[slot] -= 1;
+                    if rem[slot] == 0 {
+                        #[allow(
+                            unsafe_code,
+                            reason = "all active polynomials of row done_r are complete and no active lane points into ring[slot]"
+                        )]
+                        // SAFETY: `rem[slot] == 0` guarantees no `active_ptr` references `ring[slot]`;
+                        // deriving via `ring_base` preserves provenance for active lanes in the other slot.
+                        let row_ref = unsafe { &*ring_base.add(slot) };
+                        on_row_done(done_r, row_ref);
+                    }
+                }
+            }
+            for lane in 0..8 {
+                if active_ptr[lane].is_null()
+                    && let Some((r, sig_lane, s, rho)) = next_job(&mut rem, &mut slot_row)
+                {
+                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+                    init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
+                    active_row[lane] = r;
+                    active_ptr[lane] = poly_ptr(r, sig_lane, s);
+                    counts[lane] = 0;
+                }
+            }
+            continue;
+        }
         for lane in 0..width {
             if active_ptr[lane].is_null() {
                 continue;

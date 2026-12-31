@@ -121,6 +121,100 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         let w1_poly_bytes =
             <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
 
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if crate::ntt::has_avx512() {
+            // Stream w1 row-by-row directly into SHAKE256, eliminating the full
+            // EncodedW1<P> buffer materialization and the write-then-read cache traffic.
+            #[target_feature(
+                enable = "avx512f",
+                enable = "avx512bw",
+                enable = "avx512dq",
+                enable = "avx512vl"
+            )]
+            fn verify_streaming_cached_avx512<P: MlDsaParams>(
+                mu: &[u8; 64],
+                a_hat: &NttMatrix<P::K, P::L>,
+                t1_2d_hat: &NttVector<P::K>,
+                z: &Vector<P::L>,
+                c: &mut Polynomial,
+                h: &crate::hint::Hint<P>,
+                w1_poly_bytes: usize,
+            ) -> Array<u8, P::Lambda> {
+                use shake::digest::{ExtendableOutput, Update, XofReader};
+                let mut z_hat = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
+                let mut c_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
+                #[allow(
+                    unsafe_code,
+                    reason = "initializing z_hat and c_hat via ntt_ptr without zeroing first"
+                )]
+                // SAFETY: `ntt_ptr` initializes all 256 `Elem`s of each `NttPolynomial`'s `.0`
+                // field (`hybrid_array::Array<Elem, U256>`, which is `#[repr(transparent)]` over
+                // `[Elem; 256]`). `NttVector` and `NttPolynomial` fields are addressed via
+                // `addr_of_mut!` with no `repr(transparent)` assumption on `module_lattice` types.
+                let (z_hat, c_hat) = unsafe {
+                    let z_arr = core::ptr::addr_of_mut!((*z_hat.as_mut_ptr()).0);
+                    let z_base = z_arr.cast::<NttPolynomial>();
+                    for (idx, src) in z.0.iter().enumerate() {
+                        let dst = core::ptr::addr_of_mut!((*z_base.add(idx)).0).cast();
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, dst);
+                    }
+                    let c_dst = core::ptr::addr_of_mut!((*c_hat.as_mut_ptr()).0).cast();
+                    crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_dst);
+                    (z_hat.assume_init_ref(), c_hat.assume_init_ref())
+                };
+                // Start SHAKE256 absorb immediately with mu, then stream each row's w1 bytes.
+                let mut hasher = Shake256::default();
+                hasher.update(mu.as_slice());
+                // Per-row w1 buffer: max w1_poly_bytes is 192 (6-bit w1 encoding).
+                let mut w1_row = [0u8; 192];
+                for i in 0..<P::K as Unsigned>::USIZE {
+                    let w1_dst = &mut w1_row[..w1_poly_bytes];
+                    #[allow(
+                        unsafe_code,
+                        reason = "viewing initialized byte slice as MaybeUninit<u8> for write-only helper"
+                    )]
+                    // SAFETY: `w1_dst` is a valid initialized `&mut [u8]`; viewing it as
+                    // `&mut [MaybeUninit<u8>]` is safe because `MaybeUninit<u8>` has no validity
+                    // invariant. The fused kernel writes all bytes before we read them.
+                    let w1_uninit = unsafe {
+                        core::slice::from_raw_parts_mut(
+                            w1_dst.as_mut_ptr().cast::<core::mem::MaybeUninit<u8>>(),
+                            w1_poly_bytes,
+                        )
+                    };
+                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                        P::L,
+                        P::TwoGamma2,
+                    >(
+                        &a_hat.0[i].0,
+                        &z_hat.0,
+                        c_hat,
+                        &t1_2d_hat.0[i],
+                        &h.0[i],
+                        w1_uninit,
+                    );
+                    hasher.update(w1_dst);
+                }
+                let mut cp_tilde = Array::<u8, P::Lambda>::default();
+                hasher.finalize_xof().read(&mut cp_tilde);
+                cp_tilde
+            }
+            #[allow(unsafe_code, reason = "AVX-512 support was checked above")]
+            // SAFETY: AVX-512F/BW/DQ/VL support was verified by the enclosing
+            // `has_avx512()` check.
+            let cp_tilde = unsafe {
+                verify_streaming_cached_avx512::<P>(
+                    mu.as_ref(),
+                    &self.precomputed_values.A_hat,
+                    &self.precomputed_values.t1_2d_hat,
+                    &sigma.z,
+                    &mut c,
+                    &sigma.h,
+                    w1_poly_bytes,
+                )
+            };
+            return sigma.c_tilde == cp_tilde;
+        }
         let mut w1p_tilde = EncodedW1::<P>::default();
         {
             let z_hat = sigma.z.ntt();
@@ -179,6 +273,107 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         let c = sample_in_ball(&sigma.c_tilde, P::TAU);
         let w1_poly_bytes =
             <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
+        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+        if crate::ntt::has_avx512() {
+            /// Streams w1 row-by-row into SHAKE256, eliminating the full `EncodedW1` buffer.
+            #[target_feature(
+                enable = "avx512f",
+                enable = "avx512bw",
+                enable = "avx512dq",
+                enable = "avx512vl"
+            )]
+            fn verify_streaming_cold_avx512<P: MlDsaParams>(
+                mu: &[u8; 64],
+                rows: &Array<NttVector<P::L>, P::K>,
+                t1_enc: &[u8],
+                z: &Vector<P::L>,
+                c: &Polynomial,
+                h: &crate::hint::Hint<P>,
+                w1_poly_bytes: usize,
+            ) -> Array<u8, P::Lambda> {
+                use shake::digest::{ExtendableOutput, Update, XofReader};
+                let mut z_hat = core::mem::MaybeUninit::<NttVector<P::L>>::uninit();
+                let mut c_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
+                #[allow(
+                    unsafe_code,
+                    reason = "initializing every polynomial via ntt_ptr before assume_init_ref"
+                )]
+                // SAFETY: `ntt_ptr` writes all 256 `Elem`s of each `NttPolynomial` in `z_hat` and `c_hat`.
+                let (z_hat, c_hat) = unsafe {
+                    let z_arr = core::ptr::addr_of_mut!((*z_hat.as_mut_ptr()).0);
+                    let z_base = z_arr.cast::<NttPolynomial>();
+                    for (idx, src) in z.0.iter().enumerate() {
+                        let dst = core::ptr::addr_of_mut!((*z_base.add(idx)).0).cast();
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(&src.0, dst);
+                    }
+                    let c_dst = core::ptr::addr_of_mut!((*c_hat.as_mut_ptr()).0).cast();
+                    crate::ntt::avx512_ntt::ntt_ptr::<false>(&c.0, c_dst);
+                    (z_hat.assume_init_ref(), c_hat.assume_init_ref())
+                };
+                // Stream SHAKE256: absorb mu first, then each row's w1 bytes immediately.
+                let mut hasher = Shake256::default();
+                hasher.update(mu.as_slice());
+                let mut t1_2d = core::mem::MaybeUninit::<Polynomial>::uninit();
+                let mut t1_i_hat = core::mem::MaybeUninit::<NttPolynomial>::uninit();
+                let mut w1_row = [0u8; 192];
+                for (i, t1_bytes) in t1_enc.as_chunks::<320>().0.iter().enumerate() {
+                    #[allow(
+                        unsafe_code,
+                        reason = "decode_t1_poly_avx512 and ntt_ptr write all 256 Elems"
+                    )]
+                    // SAFETY: both buffers are 256-element Elem arrays initialized in full via raw
+                    // pointers before reading.
+                    let t1_hat_ref = unsafe {
+                        let t1_2d_dst = core::ptr::addr_of_mut!((*t1_2d.as_mut_ptr()).0).cast();
+                        crate::encode::decode_t1_poly_avx512::<13>(t1_bytes, t1_2d_dst);
+                        let t1_hat_dst = core::ptr::addr_of_mut!((*t1_i_hat.as_mut_ptr()).0).cast();
+                        crate::ntt::avx512_ntt::ntt_ptr::<false>(
+                            &t1_2d.assume_init_ref().0,
+                            t1_hat_dst,
+                        );
+                        t1_i_hat.assume_init_ref()
+                    };
+                    let w1_dst = &mut w1_row[..w1_poly_bytes];
+                    #[allow(
+                        unsafe_code,
+                        reason = "viewing initialized byte slice as MaybeUninit<u8>"
+                    )]
+                    // SAFETY: `w1_dst` is initialized; the fused kernel writes all bytes.
+                    let w1_uninit = unsafe {
+                        core::slice::from_raw_parts_mut(
+                            w1_dst.as_mut_ptr().cast::<core::mem::MaybeUninit<u8>>(),
+                            w1_poly_bytes,
+                        )
+                    };
+                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                        P::L,
+                        P::TwoGamma2,
+                    >(
+                        &rows[i].0, &z_hat.0, c_hat, t1_hat_ref, &h.0[i], w1_uninit
+                    );
+                    hasher.update(w1_dst);
+                }
+                let mut cp_tilde = Array::<u8, P::Lambda>::default();
+                hasher.finalize_xof().read(&mut cp_tilde);
+                cp_tilde
+            }
+            #[allow(unsafe_code, reason = "AVX-512 support was checked above")]
+            // SAFETY: AVX-512F/BW/DQ/VL support was verified by the enclosing
+            // `has_avx512()` check.
+            let cp_tilde = unsafe {
+                verify_streaming_cold_avx512::<P>(
+                    mu.as_ref(),
+                    rows,
+                    t1_enc.as_slice(),
+                    &sigma.z,
+                    &c,
+                    &sigma.h,
+                    w1_poly_bytes,
+                )
+            };
+            return sigma.c_tilde == cp_tilde;
+        }
+        // Fallback: streaming SHAKE256 without AVX-512 (non-AVX-512 x86_64 or non-x86_64).
         {
             use shake::digest::{ExtendableOutput, Update, XofReader};
             let z_hat = sigma.z.ntt();
