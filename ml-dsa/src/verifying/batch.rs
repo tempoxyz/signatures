@@ -6,7 +6,7 @@
 
 use crate::{
     B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature, VerifyingKey,
-    algebra::{BaseField, Elem, NttPolynomial, NttVector, Polynomial, Vector, shift_left_13},
+    algebra::{BaseField, Elem, NttPolynomial, NttVector, Polynomial},
     ntt::{Ntt, dot_minus_ntt_inverse},
     sampling::expand_a_multi_rho,
 };
@@ -293,54 +293,55 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
     let c_hats: Array<NttPolynomial, B::ParLanesSize1600> = Array::from_fn(|lane| {
         if sigs[lane].is_some() { cs[lane].ntt() } else { NttPolynomial::default() }
     });
-    let mut t1s: Array<Option<Vector<P::K>>, B::ParLanesSize1600> = Array::from_fn(|lane| {
-        if sigs[lane].is_some() {
-            let (_, t1_enc) = P::split_vk(chunk[lane].0);
-            Some(P::decode_t1(t1_enc))
-        } else {
-            None
-        }
-    });
-    let mut w1ps: Array<Vector<P::K>, B::ParLanesSize1600> = Array::from_fn(|_| Vector::default());
-    let mut row_buf: Array<NttVector<P::L>, B::ParLanesSize1600> = Array::from_fn(|_| NttVector::default());
+    let mut row_buf: Array<NttVector<P::L>, B::ParLanesSize1600> =
+        Array::from_fn(|_| NttVector::default());
+    let mut t1_2d = Polynomial::default();
     let mut t1_i_hat = NttPolynomial::default();
+    let mut w1p_i = Polynomial::default();
+    let w1_poly_bytes = w1p_tildes[0].len() / <P::K as Unsigned>::USIZE;
 
     for r in 0..<P::K as Unsigned>::USIZE {
         #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
         let r_u8 = r as u8;
-        let entries = row_buf.iter_mut().enumerate().take(n).filter(|(lane, _)| sigs[*lane].is_some()).flat_map(|(lane, row)| {
-            let (rho, _) = P::split_vk(chunk[lane].0);
-            let rho_slice = rho.as_slice();
-            row.0.iter_mut().enumerate().map(move |(s, poly)| {
-                #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-                (rho_slice, poly.0.as_mut(), [s as u8, r_u8])
-            })
-        });
+        let entries = row_buf
+            .iter_mut()
+            .enumerate()
+            .take(n)
+            .filter(|(lane, _)| sigs[*lane].is_some())
+            .flat_map(|(lane, row)| {
+                let (rho, _) = P::split_vk(chunk[lane].0);
+                let rho_slice = rho.as_slice();
+                row.0.iter_mut().enumerate().map(move |(s, poly)| {
+                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+                    (rho_slice, poly.0.as_mut(), [s as u8, r_u8])
+                })
+            });
         expand_a_multi_rho::<B>(entries);
 
         for lane in 0..n {
-            let (Some(z_hat), Some(t1)) = (&z_hats[lane], &mut t1s[lane]) else {
+            let (Some(sig), Some(z_hat)) = (&sigs[lane], &z_hats[lane]) else {
                 continue;
             };
-            shift_left_13(&mut t1.0[r]);
-            <BaseField as module_lattice::ntt::NttField>::forward_into(&t1.0[r], &mut t1_i_hat);
+            let (_, t1_enc) = P::split_vk(chunk[lane].0);
+            crate::encode::decode_t1_poly::<13>(
+                &t1_enc[r * 320..(r + 1) * 320],
+                t1_2d.0.as_mut(),
+            );
+            <BaseField as module_lattice::ntt::NttField>::forward_into(&t1_2d, &mut t1_i_hat);
             dot_minus_ntt_inverse(
                 &row_buf[lane].0,
                 &z_hat.0,
                 Some((&c_hats[lane], &t1_i_hat)),
-                &mut w1ps[lane].0[r],
+                &mut w1p_i,
+            );
+            sig.h.use_hint_and_encode_w1(
+                r,
+                &w1p_i,
+                &mut w1p_tildes[lane][r * w1_poly_bytes..(r + 1) * w1_poly_bytes],
             );
         }
     }
     let _ = &mut z_hats;
-
-    for lane in 0..n {
-        let Some(sig) = &sigs[lane] else {
-            continue;
-        };
-        sig.h.use_hint(&mut w1ps[lane]);
-        w1p_tildes[lane] = P::encode_w1(&w1ps[lane]);
-    }
 
     // 6. Parallel commitment hash cp_tilde = SHAKE256(mu || w1p_tilde, Lambda).
     let w1_len = w1p_tildes[0].len();

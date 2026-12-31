@@ -54,6 +54,21 @@ impl<Shake: ExtendableOutput + Default + Clone> ShakeState<Shake> {
         self.squeeze(&mut v);
         v
     }
+
+    /// Consuming one-shot squeeze without cloning the underlying sponge state.
+    #[inline]
+    pub(crate) fn finalize_into<N: ArraySize>(self) -> Array<u8, N> {
+        let mut v = Array::default();
+        match self {
+            Self::Absorbing(sponge) => {
+                sponge.finalize_xof().read(&mut v);
+            }
+            Self::Squeezing(mut reader) => {
+                reader.read(&mut v);
+            }
+        }
+        v
+    }
 }
 
 pub(crate) type G = ShakeState<Shake128>;
