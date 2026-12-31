@@ -246,6 +246,21 @@ fn norm_reaches_array_inline(x: &[Elem; 256], bound: u32) -> u32 {
 #[inline(never)]
 fn norm_reaches_array(x: &[Elem; 256], bound: u32) -> u32 {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512(x: &[Elem; 256], bound: u32) -> u32 {
+            norm_reaches_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512(x, bound) };
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(x: &[Elem; 256], bound: u32) -> u32 {
@@ -281,6 +296,21 @@ fn norm_reaches_public_array_inline(x: &[Elem; 256], bound: u32) -> bool {
 
 #[inline(never)]
 fn norm_reaches_public_array(x: &[Elem; 256], bound: u32) -> bool {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512(x: &[Elem; 256], bound: u32) -> bool {
+            norm_reaches_public_array_inline(x, bound)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512(x, bound) };
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
@@ -328,6 +358,21 @@ fn power2round_array_inline(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
 #[inline(never)]
 fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
+            power2round_array_inline(x)
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        return unsafe { avx512(x) };
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
@@ -365,6 +410,24 @@ fn add_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
 #[inline(never)]
 fn add_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512(a: &mut [Elem; 256], b: &[Elem; 256]) {
+            add_assign_coefficients_inline(a, b);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(a, b);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(a: &mut [Elem; 256], b: &[Elem; 256]) {
@@ -392,6 +455,24 @@ fn sub_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
 #[inline(never)]
 fn sub_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512(a: &mut [Elem; 256], b: &[Elem; 256]) {
+            sub_assign_coefficients_inline(a, b);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(a, b);
+        }
+        return;
+    }
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
         fn avx2(a: &mut [Elem; 256], b: &[Elem; 256]) {
@@ -418,6 +499,24 @@ fn sub_from_coefficients_inline(c: u32, a: &mut [Elem; 256]) {
 /// Replaces `a` with `c - a` per coefficient, for `c < q`.
 #[inline(never)]
 fn sub_from_coefficients(c: u32, a: &mut [Elem; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512(c: u32, a: &mut [Elem; 256]) {
+            sub_from_coefficients_inline(c, a);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512(c, a);
+        }
+        return;
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
@@ -484,6 +583,24 @@ fn decompose_coefficients_inline<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &
 /// Replaces `r` with its low bits and writes its high bits to `r1`.
 #[inline(never)]
 fn decompose_coefficients<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    if crate::ntt::has_avx512() {
+        #[target_feature(
+            enable = "avx512f",
+            enable = "avx512bw",
+            enable = "avx512dq",
+            enable = "avx512vl"
+        )]
+        fn avx512<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [Elem; 256]) {
+            decompose_coefficients_inline::<TwoGamma2>(r1, r);
+        }
+        #[allow(unsafe_code)]
+        // SAFETY: AVX-512 support was detected above.
+        unsafe {
+            avx512::<TwoGamma2>(r1, r);
+        }
+        return;
+    }
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx2() {
         #[target_feature(enable = "avx2")]
