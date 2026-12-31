@@ -9,7 +9,7 @@ use crate::{
     hint::Hint,
     ntt::Ntt,
     param::SamplingSize,
-    sampling::{expand_a, expand_mask, expand_s_pair, sample_in_ball},
+    sampling::{MaskPool, expand_a, expand_mask, expand_s_pair, sample_in_ball},
 };
 use common::{KeyExport, KeyInit, KeySizeUser, typenum::U32};
 use core::fmt;
@@ -394,8 +394,12 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
 
         // Rejection sampling loop
         let mut w1 = Vector::<P::K>::default();
+        let mut masks = (P::L::USIZE <= 4).then(|| MaskPool::<P::Gamma1>::new(&rhopp));
         for kappa in signing_nonces::<P>() {
-            let y = expand_mask::<P::L, P::Gamma1>(&rhopp, kappa);
+            let y = match &mut masks {
+                Some(pool) => pool.next_vector::<P::L>(kappa),
+                None => expand_mask::<P::L, P::Gamma1>(&rhopp, kappa),
+            };
             let w = self.A_hat.mul_ntt_inverse(&y.ntt());
             let mut w0 = w;
             decompose::<P::K, P::TwoGamma2>(&mut w1, &mut w0);
