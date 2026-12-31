@@ -22,7 +22,7 @@ mir="$tmp/slh_dsa_gate_a.llbc"
   --hide-allocator --remove-unused-self-clauses --remove-adt-clauses \
   --unbind-item-vars --deallocate-all-locals \
   --include slh_dsa --include signature \
-  --dest-file "$mir" -- --lib --locked
+  --dest-file "$mir" -- --lib --locked --release
 "$AENEAS" -backend lean -core-arch -feature-gates -split-files -no-progress-bar \
   -print-error-emitters -sequential -dest "$tmp/out" "$mir"
 python3 -I -B normalize.py "$tmp/out"
