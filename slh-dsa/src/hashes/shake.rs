@@ -491,6 +491,10 @@ where
         out
     }
 
+    fn supports_shake_batch_verify() -> bool {
+        true
+    }
+
     fn batch_fors_subtrees(&self) -> bool {
         // Ask the selected backend so this also works with runtime dispatch.
         struct IsParallel<'a>(&'a mut bool);
