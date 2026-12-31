@@ -184,10 +184,10 @@ jobs:
         run: lake build
       - name: Run ML-DSA ACVP vectors (180/180) and SLH-DSA sigVer (45/45)
         run: |
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-keyGen
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-sigGen
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-sigVer
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only slh-dsa-sigVer
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-keygen
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-siggen
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-sigver
+          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only slh-dsa-sigver
 
   second-kernel-check:
     name: "Independent kernel check (leanchecker --fresh)"

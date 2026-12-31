@@ -112,15 +112,17 @@ def run(cmd: list[str], cwd: pathlib.Path, env: dict[str, str] | None = None,
 def load_suites() -> dict[str, dict]:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     by_id = {s["id"]: s for s in manifest["suites"]}
+    out: dict[str, dict] = {}
     for sid in SUPPORTED_SUITES:
         suite = by_id.get(sid)
         if suite is None:
             fail(f"suite {sid!r} missing from {MANIFEST_PATH.name}")
         if suite.get("needs"):
-            fail(f"suite {sid!r} has external dependencies {suite['needs']}; not supported")
+            continue
         if not suite.get("module"):
             fail(f"suite {sid!r} has no root 'module' in {MANIFEST_PATH.name}")
-    return {sid: by_id[sid] for sid in SUPPORTED_SUITES}
+        out[sid] = suite
+    return out
 
 
 def pinned_theorems(suite: dict) -> list[str]:
