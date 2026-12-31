@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "Spec",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../../proofs/Spec",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "«mldsa-gate-b»",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

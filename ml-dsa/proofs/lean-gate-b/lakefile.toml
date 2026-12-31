@@ -1,0 +1,9 @@
+name = "mldsa-gate-b"
+defaultTargets = ["MlDsaGateB"]
+
+[[require]]
+name = "Spec"
+path = "../../../proofs/Spec"
+
+[[lean_lib]]
+name = "MlDsaGateB"

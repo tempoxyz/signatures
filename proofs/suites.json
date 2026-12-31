@@ -293,6 +293,32 @@
         "slh-dsa/proofs/lean-gate-a"
       ],
       "needs": []
+    },
+    {
+      "id": "ml-dsa-gate-b",
+      "project": "ml-dsa/proofs/lean-gate-b",
+      "statements": "ml-dsa/proofs/lean-gate-b/statements.json",
+      "module": "MlDsaGateB",
+      "lake_targets": [
+        "MlDsaGateB"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-gate-b"
+      ],
+      "needs": []
+    },
+    {
+      "id": "slh-dsa-gate-b",
+      "project": "slh-dsa/proofs/lean-gate-b",
+      "statements": "slh-dsa/proofs/lean-gate-b/statements.json",
+      "module": "SlhDsaGateB",
+      "lake_targets": [
+        "SlhDsaGateB"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-gate-b"
+      ],
+      "needs": []
     }
   ]
 }

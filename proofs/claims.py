@@ -139,6 +139,30 @@ CLAIMS = {
         ("SlhDsaGateA.verify_agrees_spec_fips205", "Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)",
          "Spec.Fips205.verify", "Valid CpuProfile plus two assumptions: impls.Sound (every hash-backend configuration equals the all-soft oracle) and that the all-soft model verifier equals Spec.Fips205.verify. Proves only that dispatch preserves this assumed refinement and is #UD-free; no refinement of the Rust verifier to Spec.Fips205.verify is proved."),
     ],
+    "ml-dsa-gate-b": [
+        ("MlDsaGateB.SignCorrect.sign_correct", "Model: FIPS 204 sign_internal -> verify_internal (ML-DSA-44/65/87)",
+         "Spec.Fips204.verifyInternal", "Executable FIPS 204 Spec proof across ML-DSA-44/65/87; loop termination is an explicit hypothesis (signInternal ... = some sig). Spec.Fips204 bounds the signing loop by a fuel argument (instantiated in C43 as rustAttempts = 16384/13107/9362 for ML-DSA-44/65/87) and every rejection sampler by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Proved via NTT ring isomorphism, rounding identities (UseHint/MakeHint, HighBits stability), norm bounds and pk/sk/sig codec round-trips; non-vacuity witnesses pinned for all 3 sets (nonvacuous_mlDsa44/65/87). Standalone Spec proof, not linked to compiled binary."),
+        ("MlDsaGateB.RefinesFips.keygen_refines_fips", "Model: SigningKey::from_seed = Spec.Fips204.keyGenInternal",
+         "Spec.Fips204.keyGenInternal", "Functional model of ml-dsa/src/signing.rs and lib.rs keygen for ML-DSA-44/65/87; abstracts Keccak/SHAKE co-scheduling, NTT/Montgomery backends, samplers and byte encoders as equal to Spec.Fips204. The Spec rejection samplers (RejNTTPoly, RejBoundedPoly) are bounded by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 algorithms and the Rust sampler fallback loops are unbounded. Not yet composed with extracted Rust or ELF."),
+        ("MlDsaGateB.RefinesFips.sign_refines_fips", "Model: sign_deterministic = Spec.Fips204.signDeterministic (seed-derived keys)",
+         "Spec.Fips204.signDeterministic", "Functional model of ml-dsa/src/signing.rs try_raw_sign_mu (exact early-abort check order, branch-free u32 lane ops, signing_nonces without u16 wrap) on seed-derived keys (||s2|| <= eta from ExpandS; imported from_expanded keys are out of scope). Abstracts Keccak/SHAKE, NTT/Montgomery, magic-constant high_bits, samplers and encoders as equal to Spec.Fips204. Two fuel bounds: signDeterministic runs with fuel rustAttempts = 16384/13107/9362 (ML-DSA-44/65/87), the length of the Rust signing_nonces kappa schedule, with exhaustion modeled as none (the Rust Err path); the Spec rejection samplers (RejNTTPoly, RejBoundedPoly, SampleInBall) are bounded by defaultSampleFuel = 65536 iterations, whereas the FIPS 204 Algorithm 7 loop and the Rust sampler fallback loops are unbounded. Not yet composed with extracted Rust or ELF."),
+    ],
+    "slh-dsa-gate-b": [
+        ("SlhDsaGateB.sign_correct_all12", "Model: FIPS 205 sign_internal -> verify_internal (all 12 sets)",
+         "Spec.Fips205.verifyInternal", "Executable FIPS 205 Spec proof across all 12 shipped SHA2/SHAKE parameter sets; proved via WOTS+ chain composition, XMSS/FORS Merkle reconstruction, d-layer hypertree induction and codec round-trips with zero hash assumptions. Standalone Spec proof, not linked to compiled binary."),
+        ("SlhDsaGateB.keygen_refines_fips", "Model: SigningKey::from_seed = Spec.Fips205.keyGenInternal (all 12 sets)",
+         "Spec.Fips205.keyGenInternal", "Functional model of slh-dsa/src/signing_key.rs keygen across all 12 parameter sets; abstracts per-backend tweakable hash primitives and u16/u32/u64 address packing as equal to Spec.Fips205. Not yet composed with extracted Rust or ELF."),
+        ("SlhDsaGateB.sign_refines_fips", "Model: try_sign_with_context = Spec.Fips205.sign (all 12 sets)",
+         "Spec.Fips205.sign", "Functional model of slh-dsa/src/signing_key.rs, wots.rs, xmss.rs, fors.rs and hypertree.rs (including subtree batching and 3-level auth fast path) across all 12 sets; abstracts backend tweakable hash primitives, base_2b/checksum and integer widths as equal to Spec.Fips205. Not yet composed with extracted Rust or ELF."),
+        ("SlhDsaGateB.cached_sign_eq_plain", "Model: try_sign_with_cache_and_context = plain sign (honest cache)",
+         "SlhDsaGateB.Rust.trySignWithContext", "Functional model of slh-dsa/src/cache.rs precompute_hypertree and lookup_auth_and_root; proves byte-exact equivalence to plain signing for every layer count layers <= D (the range allowed by assert!(layers <= P::D) in cache.rs precompute; the model omits the assert and the theorem holds for every layers value) when the cache is honestly precomputed from the same key. Same hash-primitive abstraction as sign_refines_fips."),
+        ("SlhDsaGateB.parallel_sign_eq_plain", "Model: try_sign_parallel_with_context = plain sign (all 12 sets)",
+         "SlhDsaGateB.Rust.trySignWithContext", "Functional model of slh-dsa/src/parallel_sign.rs (job construction, WOTS+ chain table, ordered reassembly); proves byte-exact equivalence to sequential signing assuming Rayon par_iter().map().collect() preserves order and same hash-primitive abstraction."),
+        ("SlhDsaGateB.cache_ok_verifies", "Model: arbitrary well-formed cache never yields invalid signature",
+         "Spec.Fips205.verify", "For ANY HypertreeCache satisfying LookupWF (N-byte nodes, enforced by Rust types), any Ok signature returned by try_sign_with_cache_and_context verifies under Spec.Fips205.verify; an accepted top-layer path climbs from the real WOTS+ leaf to PK.root (cache_top_binding). See C50 for the exact check below the top layer."),
+        ("SlhDsaGateB.cache_alt_lower_layer_accepted", "Model: layers >= 2 cache with a modified self-consistent lower layer passes the cached-signing check (all 12 sets)",
+         "SlhDsaGateB.Rust.trySignWithCacheAndContext", "Concrete instance across all 12 sets: below the top layer, ht_sign_with_cache (slh-dsa/src/hypertree.rs) checks computed == cached_root, binding each lower cached layer to its own stored root rather than to pk_root. An arbitrary LookupWF cache bound to (pk_seed, pk_root) with one modified layer-(D-2) auth node and a matching stored root satisfies the check: try_sign_with_cache_and_context returns Ok, the signature verifies under Spec.Fips205.verify, and its bytes differ from plain signing (via the modified auth node). Scope: in slh-dsa/src/cache.rs, HypertreeCache.layer_trees is private and only constructed by precompute; top-layer uniqueness (cache_top_binding) requires collision / second-preimage resistance of H, which is not formalized here."),
+    ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
@@ -238,7 +262,8 @@ def render():
         "and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. "
         "Snapshot includes historical ML and the scalar SLH translation, never production verification. "
         "Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, "
-        "shared Spec KATs, Gate A verifier/decoder/dispatch models and the SLH StackEquiv model.",
+        "shared Spec KATs, Gate A verifier/decoder/dispatch models, Gate B signing correctness, keygen/sign "
+        "refinement, cache and parallel signing models, and the SLH StackEquiv model.",
         "## Claim map",
         "Follow each ID for open assumptions. Targets use the actual Lean names, not invented `Spec.*` aliases. "
         "The row uses `mathInvNtt256` and `fipsUseHint`; `fipsUseHint_eq_spec` connects it to "

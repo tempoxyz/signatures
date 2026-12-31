@@ -381,4 +381,292 @@ def verify (p : Params) (pkBytes msg ctx sigBytes : Bytes) : Bool :=
     let mPrime : Bytes := [0x00, UInt8.ofNat ctx.length] ++ ctx ++ msg
     verifyInternal p pkBytes mPrime sigBytes
 
+/-! ## Key generation and signing (FIPS 204 Algorithms 1, 2, 6, 7)
+
+Executable specification of `ML-DSA.KeyGen_internal` (Algorithm 6) and
+`ML-DSA.Sign_internal` (Algorithm 7), with the encoders they need. Polynomials of
+`R_q` are canonical residue arrays (`Poly`); signed coefficients use the centered
+representative `centeredModQ`. Rejection sampling and the signing loop take explicit
+structural fuel; the signing loop's mask nonce `κ` starts at `0` and grows by `l`
+per attempt exactly as in Algorithm 7. -/
+
+/-- Little-endian decomposition of `v` into exactly `nb` bytes (FIPS 204 Algorithm 11
+    `IntegerToBytes`, used after `BitsToBytes` on a little-endian bit string). -/
+def natToBytesLE (v : Nat) : Nat → Bytes
+  | 0 => []
+  | nb + 1 => UInt8.ofNat (v % 256) :: natToBytesLE (v / 256) nb
+
+/-- Little-endian recomposition of a byte string into a natural number. -/
+def bytesToNatLE : Bytes → Nat
+  | [] => 0
+  | b :: bs => b.toNat + 256 * bytesToNatLE bs
+
+/-- Concatenate `w`-bit little-endian fields `c₀, c₁, …` into one natural number
+    (the integer value of `IntegerToBits(c₀, w) ‖ IntegerToBits(c₁, w) ‖ …`). -/
+def packNat (w : Nat) : List Nat → Nat
+  | [] => 0
+  | c :: cs => c % 2 ^ w + 2 ^ w * packNat w cs
+
+/-- Pack 256 coefficients as `w`-bit fields into `32 · w` bytes
+    (FIPS 204 Algorithm 16 `SimpleBitPack` / the byte output of Algorithm 17 `BitPack`). -/
+def packPoly (w : Nat) (cs : List Nat) : Bytes :=
+  natToBytesLE (packNat w cs) (32 * w)
+
+/-- Unpack 256 `w`-bit fields from a byte string (FIPS 204 Algorithms 18/19 before the
+    affine offset). -/
+def unpackPoly (w : Nat) (bytes : Bytes) : List Nat :=
+  let v := bytesToNatLE bytes
+  (List.range 256).map fun i => v / 2 ^ (w * i) % 2 ^ w
+
+/-- Centered representative of `x mod q` in `[-(q-1)/2, (q-1)/2]` (FIPS 204 `mod±`). -/
+def centeredModQ (x : Nat) : Int :=
+  if x % Ntt.q ≤ (Ntt.q - 1) / 2 then ((x % Ntt.q : Nat) : Int)
+  else ((x % Ntt.q : Nat) : Int) - (Ntt.q : Int)
+
+/-- Additive inverse modulo `q` of a residue. -/
+def negModQ (x : Nat) : Nat := (Ntt.q - x % Ntt.q) % Ntt.q
+
+/-- FIPS 204 Algorithm 22 `pkEncode(ρ, t₁)`. -/
+def encodePk (p : Params) (rho : Bytes) (t1 : Array (Array Nat)) : Bytes :=
+  rho ++ (List.range p.k).flatMap fun i => packPoly 10 t1[i]!.toList
+
+/-- FIPS 204 Algorithm 17 `BitPack(w, η, η)` for one `s₁`/`s₂` polynomial. -/
+def bitPackEtaPoly (p : Params) (s : Poly) : Bytes :=
+  packPoly p.etaBits (s.toList.map fun c => ((p.eta : Int) - centeredModQ c).toNat)
+
+/-- FIPS 204 Algorithm 17 `BitPack(w, 2^{d-1} - 1, 2^{d-1})` for one `t₀` polynomial. -/
+def bitPackT0Poly (t : Poly) : Bytes :=
+  packPoly 13 (t.toList.map fun c => ((4096 : Int) - centeredModQ c).toNat)
+
+/-- FIPS 204 Algorithm 17 `BitPack(z, γ₁ - 1, γ₁)` for one signed `z` polynomial. -/
+def bitPackZPoly (p : Params) (z : Array Int) : Bytes :=
+  packPoly p.zBits (z.toList.map fun c => ((p.gamma1 : Int) - c).toNat)
+
+/-- FIPS 204 Algorithm 24 `skEncode(ρ, K, tr, s₁, s₂, t₀)`. -/
+def encodeSk (p : Params) (rho key tr : Bytes) (s1 s2 t0 : Array Poly) : Bytes :=
+  rho ++ key ++ tr ++
+    ((List.range p.l).flatMap fun i => bitPackEtaPoly p s1[i]!) ++
+    ((List.range p.k).flatMap fun i => bitPackEtaPoly p s2[i]!) ++
+    ((List.range p.k).flatMap fun i => bitPackT0Poly t0[i]!)
+
+/-- Byte slice `bytes[off .. off + len)`. -/
+def slice (bytes : Bytes) (off len : Nat) : Bytes := (bytes.drop off).take len
+
+/-- Decoded secret key `(ρ, K, tr, s₁, s₂, t₀)` with polynomials as canonical residues. -/
+abbrev SecretKey := Bytes × Bytes × Bytes × Array Poly × Array Poly × Array Poly
+
+/-- FIPS 204 Algorithm 25 `skDecode(sk)` (length-checked). -/
+def decodeSk (p : Params) (bytes : Bytes) : Option SecretKey :=
+  if bytes.length ≠ p.skBytes then
+    none
+  else
+    let eb := 32 * p.etaBits
+    let rho := slice bytes 0 32
+    let key := slice bytes 32 32
+    let tr := slice bytes 64 64
+    let s1 := Array.ofFn (n := p.l) fun i =>
+      ((unpackPoly p.etaBits (slice bytes (128 + eb * i.val) eb)).map fun (c : Nat) =>
+        intToModQ ((p.eta : Int) - (c : Int))).toArray
+    let s2 := Array.ofFn (n := p.k) fun i =>
+      ((unpackPoly p.etaBits (slice bytes (128 + eb * p.l + eb * i.val) eb)).map
+        fun (c : Nat) => intToModQ ((p.eta : Int) - (c : Int))).toArray
+    let t0 := Array.ofFn (n := p.k) fun i =>
+      ((unpackPoly 13 (slice bytes (128 + eb * (p.l + p.k) + 416 * i.val) 416)).map
+        fun (c : Nat) => intToModQ ((4096 : Int) - (c : Int))).toArray
+    some (rho, key, tr, s1, s2, t0)
+
+/-- FIPS 204 Algorithm 20 `HintBitPack(h)` (for hints of total weight `≤ ω`):
+    the hint indices of all polynomials, zero padding to `ω` bytes, then the `k`
+    running totals. -/
+def hintBitPack (p : Params) (h : Array (Array Bool)) : Bytes :=
+  let idx : Nat → List Nat := fun i => (List.range 256).filter fun j => h[i]![j]!
+  let positions := (List.range p.k).flatMap idx
+  let cuts := (List.range p.k).map fun i => ((List.range (i + 1)).flatMap idx).length
+  positions.map UInt8.ofNat ++ List.replicate (p.omega - positions.length) 0 ++
+    cuts.map UInt8.ofNat
+
+/-- FIPS 204 Algorithm 26 `sigEncode(c̃, z mod± q, h)`. -/
+def encodeSig (p : Params) (cTilde : Bytes) (z : Array (Array Int)) (h : Array (Array Bool)) :
+    Bytes :=
+  cTilde ++ ((List.range p.l).flatMap fun j => bitPackZPoly p z[j]!) ++ hintBitPack p h
+
+/-- Collect `n` optional values into an array (fails if any fails). -/
+def optCollect {α : Type} (n : Nat) (f : Nat → Option α) : Option (Array α) :=
+  (List.range n).foldl (fun acc i =>
+    match acc with
+    | none => none
+    | some xs =>
+      match f i with
+      | none => none
+      | some x => some (xs.push x)) (some #[])
+
+/-- FIPS 204 Algorithm 15 `CoeffFromHalfByte(b)`. -/
+def coeffFromHalfByte (b eta : Nat) : Option Int :=
+  if eta = 2 ∧ b < 15 then some (2 - ((b % 5 : Nat) : Int))
+  else if eta = 4 ∧ b < 9 then some (4 - (b : Int))
+  else none
+
+/-- Bounded-fuel loop for FIPS 204 Algorithm 31 `RejBoundedPoly`. -/
+def rejBoundedPolyLoop (eta : Nat) : Nat → XofState → Array Nat → Option Poly
+  | 0, _, acc => if acc.size = 256 then some acc else none
+  | fuel + 1, xof, acc =>
+    if acc.size = 256 then
+      some acc
+    else
+      let (z, x1) := xof.nextByte
+      let acc1 := match coeffFromHalfByte (z.toNat % 16) eta with
+        | some c => acc.push (intToModQ c)
+        | none => acc
+      let acc2 :=
+        if acc1.size < 256 then
+          match coeffFromHalfByte (z.toNat / 16) eta with
+          | some c => acc1.push (intToModQ c)
+          | none => acc1
+        else acc1
+      rejBoundedPolyLoop eta fuel x1 acc2
+
+/-- FIPS 204 Algorithm 31 `RejBoundedPoly(ρ)` (SHAKE256 stream). -/
+def rejBoundedPoly (seed : Bytes) (eta : Nat) : Option Poly :=
+  rejBoundedPolyLoop eta defaultSampleFuel (XofState.initShake256 seed) #[]
+
+/-- Two-byte little-endian encoding `IntegerToBytes(x mod 2^16, 2)`. -/
+def twoBytesLE (x : Nat) : Bytes := [UInt8.ofNat (x % 256), UInt8.ofNat ((x / 256) % 256)]
+
+/-- FIPS 204 Algorithm 33 `ExpandS(ρ')`. -/
+def expandS (p : Params) (rho' : Bytes) : Option (Array Poly × Array Poly) :=
+  match optCollect p.l (fun r => rejBoundedPoly (rho' ++ twoBytesLE r) p.eta),
+        optCollect p.k (fun r => rejBoundedPoly (rho' ++ twoBytesLE (r + p.l)) p.eta) with
+  | some s1, some s2 => some (s1, s2)
+  | _, _ => none
+
+/-- FIPS 204 Algorithm 34 `ExpandMask(ρ'', μ)` (here the nonce is `κ`). -/
+def expandMask (p : Params) (rho'' : Bytes) (kappa : Nat) : Array Poly :=
+  Array.ofFn (n := p.l) fun r =>
+    let v := Keccak.shake256 (rho'' ++ twoBytesLE (kappa + r.val)) (32 * p.zBits)
+    ((unpackPoly p.zBits v).map fun (c : Nat) => intToModQ ((p.gamma1 : Int) - (c : Int))).toArray
+
+/-- Row-times-vector product in `T_q`: `Σ_j Â[i][j] ∘ v̂[j]` (same fold as `verifyInternal`). -/
+def rowDot (l : Nat) (row vHat : Array Poly) : Poly :=
+  (List.range l).foldl (fun acc j => Ntt.polyAdd acc (Ntt.multiplyNTTs row[j]! vHat[j]!))
+    Ntt.zeroPoly
+
+/-- Matrix-vector product followed by `NTT⁻¹`: `NTT⁻¹(Â ∘ v̂)`. -/
+def matVecInv (p : Params) (aHat : Array (Array Poly)) (vHat : Array Poly) : Array Poly :=
+  Array.ofFn (n := p.k) fun i => Ntt.invNtt (rowDot p.l aHat[i.val]! vHat)
+
+/-- `NTT⁻¹(ĉ ∘ v̂ᵢ)` for every component (`⟨⟨c sᵢ⟩⟩`). -/
+def scalarVecInv (cHat : Poly) (vHat : Array Poly) : Array Poly :=
+  vHat.map fun v => Ntt.invNtt (Ntt.multiplyNTTs cHat v)
+
+/-- Coefficientwise `Power2Round` on a vector: `(t₁, t₀ mod q)`. -/
+def power2RoundVec (t : Array Poly) : Array (Array Nat) × Array Poly :=
+  (t.map fun poly => poly.map fun c => (Rounding.power2Round c).1,
+   t.map fun poly => poly.map fun c => intToModQ (Rounding.power2Round c).2)
+
+/-- Coefficientwise `HighBits` on a vector. -/
+def highBitsVec (p : Params) (w : Array Poly) : Array (Array Nat) :=
+  w.map fun poly => poly.map fun c => Rounding.highBits c p.gamma2
+
+/-- Coefficientwise `LowBits` on a vector. -/
+def lowBitsVec (p : Params) (w : Array Poly) : Array (Array Int) :=
+  w.map fun poly => poly.map fun c => Rounding.lowBits c p.gamma2
+
+/-- `MakeHint(z, r)` on one polynomial pair. -/
+def makeHintPoly (p : Params) (z r : Poly) : Array Bool :=
+  Array.ofFn (n := 256) fun j => Rounding.makeHint z[j.val]! r[j.val]! p.gamma2
+
+/-- `MakeHint(z, r)` on a `k`-vector. -/
+def makeHintVec (p : Params) (z r : Array Poly) : Array (Array Bool) :=
+  Array.ofFn (n := p.k) fun i => makeHintPoly p z[i.val]! r[i.val]!
+
+/-- `‖v‖∞ < bound` for a vector of residues (centered norm). -/
+def normLt (v : Array Poly) (bound : Nat) : Bool :=
+  v.all fun poly => poly.all fun c => decide ((centeredModQ c).natAbs < bound)
+
+/-- `‖v‖∞ < bound` for a vector of signed integers. -/
+def intNormLt (v : Array (Array Int)) (bound : Nat) : Bool :=
+  v.all fun poly => poly.all fun c => decide (c.natAbs < bound)
+
+/-- Number of `1`s in a hint vector. -/
+def hintWeight (h : Array (Array Bool)) : Nat :=
+  h.foldl (fun acc row => acc + (row.toList.filter id).length) 0
+
+/-- One iteration of the FIPS 204 Algorithm 7 rejection loop with mask nonce `κ`;
+    `some σ` if all four rejection checks pass. -/
+def signAttempt (p : Params) (aHat : Array (Array Poly)) (s1Hat s2Hat t0Hat : Array Poly)
+    (mu rho'' : Bytes) (kappa : Nat) : Option Bytes :=
+  let y := expandMask p rho'' kappa
+  let w := matVecInv p aHat (y.map Ntt.ntt)
+  let w1 := highBitsVec p w
+  let cTilde := Keccak.shake256 (mu ++ w1Encode p w1) p.lambdaBytes
+  match sampleInBall cTilde p.tau with
+  | none => none
+  | some c =>
+    let cHat := Ntt.ntt c
+    let cs1 := scalarVecInv cHat s1Hat
+    let cs2 := scalarVecInv cHat s2Hat
+    let z := Array.ofFn (n := p.l) fun j => Ntt.polyAdd y[j.val]! cs1[j.val]!
+    let wcs2 := Array.ofFn (n := p.k) fun i => Ntt.polySub w[i.val]! cs2[i.val]!
+    let r0 := lowBitsVec p wcs2
+    if !(normLt z (p.gamma1 - p.beta)) || !(intNormLt r0 (p.gamma2 - p.beta)) then
+      none
+    else
+      let ct0 := scalarVecInv cHat t0Hat
+      let h := makeHintVec p (ct0.map fun poly => poly.map negModQ)
+        (Array.ofFn (n := p.k) fun i => Ntt.polyAdd wcs2[i.val]! ct0[i.val]!)
+      if !(normLt ct0 p.gamma2) || decide (hintWeight h > p.omega) then
+        none
+      else
+        some (encodeSig p cTilde (z.map fun poly => poly.map centeredModQ) h)
+
+/-- The Algorithm 7 rejection loop with explicit fuel (number of attempts) and nonce `κ`. -/
+def signLoop (p : Params) (aHat : Array (Array Poly)) (s1Hat s2Hat t0Hat : Array Poly)
+    (mu rho'' : Bytes) : Nat → Nat → Option Bytes
+  | 0, _ => none
+  | fuel + 1, kappa =>
+    match signAttempt p aHat s1Hat s2Hat t0Hat mu rho'' kappa with
+    | some sig => some sig
+    | none => signLoop p aHat s1Hat s2Hat t0Hat mu rho'' fuel (kappa + p.l)
+
+/-- FIPS 204 Algorithm 6 `ML-DSA.KeyGen_internal(ξ)`, returning `(pk, sk)`. -/
+def keyGenInternal (p : Params) (xi : Bytes) : Option (Bytes × Bytes) :=
+  let seeds := Keccak.shake256 (xi ++ [UInt8.ofNat p.k, UInt8.ofNat p.l]) 128
+  let rho := slice seeds 0 32
+  let rho' := slice seeds 32 64
+  let key := slice seeds 96 32
+  match expandA p rho, expandS p rho' with
+  | some aHat, some (s1, s2) =>
+    let t := Array.ofFn (n := p.k) fun i =>
+      Ntt.polyAdd (matVecInv p aHat (s1.map Ntt.ntt))[i.val]! s2[i.val]!
+    let t1 := (power2RoundVec t).1
+    let t0 := (power2RoundVec t).2
+    let pk := encodePk p rho t1
+    let tr := Keccak.shake256 pk 64
+    some (pk, encodeSk p rho key tr s1 s2 t0)
+  | _, _ => none
+
+/-- FIPS 204 Algorithm 7 `ML-DSA.Sign_internal(sk, M', rnd)` with at most `fuel`
+    rejection-loop attempts (nonces `κ = 0, l, 2l, …`). -/
+def signInternal (p : Params) (sk msg rnd : Bytes) (fuel : Nat) : Option Bytes :=
+  match decodeSk p sk with
+  | none => none
+  | some (rho, key, tr, s1, s2, t0) =>
+    match expandA p rho with
+    | none => none
+    | some aHat =>
+      let mu := Keccak.shake256 (tr ++ msg) 64
+      let rho'' := Keccak.shake256 (key ++ rnd ++ mu) 64
+      signLoop p aHat (s1.map Ntt.ntt) (s2.map Ntt.ntt) (t0.map Ntt.ntt) mu rho'' fuel 0
+
+/-- FIPS 204 Algorithm 2 `ML-DSA.Sign(sk, M, ctx)` with caller-supplied `rnd`. -/
+def sign (p : Params) (sk msg ctx rnd : Bytes) (fuel : Nat) : Option Bytes :=
+  if ctx.length > 255 then
+    none
+  else
+    signInternal p sk ([0x00, UInt8.ofNat ctx.length] ++ ctx ++ msg) rnd fuel
+
+/-- FIPS 204 Algorithm 2, deterministic variant (`rnd = {0}^32`). -/
+def signDeterministic (p : Params) (sk msg ctx : Bytes) (fuel : Nat) : Option Bytes :=
+  sign p sk msg ctx (List.replicate 32 0) fuel
+
 end Spec.Fips204

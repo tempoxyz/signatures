@@ -458,4 +458,154 @@ def verify (p : Params) (pkBytes msg ctx sigBytes : Bytes) : Bool :=
     let mPrime : Bytes := [0x00, UInt8.ofNat ctx.length] ++ ctx ++ msg
     verifyInternal p pkBytes mPrime sigBytes
 
+/-! ## Key Generation and Signing (FIPS 205 Sections 5-10)
+
+Executable signing-side algorithms (Algorithms 6, 7, 9, 10, 12, 14, 15, 16, 18, 19, 22). Each
+function mirrors the corresponding FIPS 205 algorithm; addresses are built with the same Adrs
+field conventions as the verification side above (word2 = chain address / tree height,
+word3 = hash address / tree index). -/
+
+/-- Sibling index (t XOR 1) of a Merkle node (FIPS 205 Algorithm 10 line 2, Algorithm 16 line 5). -/
+def sibling (t : Nat) : Nat := if t % 2 = 0 then t + 1 else t - 1
+
+/-- WOTS+ PRF address: skADRS.setTypeAndClear(WOTS_PRF), keeping the key-pair address. -/
+def wotsPrfAdrs (adrs : Adrs) : Adrs :=
+  { adrs.setTypeAndClear WOTS_PRF with keypair := adrs.keypair }
+
+/-- WOTS+ secret value for chain i (FIPS 205 Algorithm 6 lines 5-7). -/
+def wotsSk (p : Params) (skSeed pkSeed : Bytes) (adrs : Adrs) (i : Nat) : Bytes :=
+  PRF p pkSeed skSeed { wotsPrfAdrs adrs with word2 := i }
+
+/-- FIPS 205 Algorithm 6 wots_pkGen(SK.seed, PK.seed, ADRS). -/
+def wotsPkGen (p : Params) (skSeed pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  let tmp := (List.range p.len).flatMap fun i =>
+    chain p (wotsSk p skSeed pkSeed adrs i) 0 (p.w - 1) pkSeed { adrs with word2 := i }
+  T p pkSeed (wotsPkAdrs adrs) tmp
+
+/-- FIPS 205 Algorithm 7 wots_sign(M, SK.seed, PK.seed, ADRS). -/
+def wotsSign (p : Params) (msg skSeed pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  let digits := wotsDigits p msg
+  (List.range p.len).flatMap fun i =>
+    chain p (wotsSk p skSeed pkSeed adrs i) 0 digits[i]! pkSeed { adrs with word2 := i }
+
+/-- WOTS+ hash address for key pair i of an XMSS tree. -/
+def wotsLeafAdrs (adrs : Adrs) (i : Nat) : Adrs :=
+  { adrs.setTypeAndClear WOTS_HASH with keypair := i }
+
+/-- FIPS 205 Algorithm 9 xmss_node(SK.seed, i, z, PK.seed, ADRS). -/
+def xmssNode (p : Params) (skSeed : Bytes) (i z : Nat) (pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  match z with
+  | 0 => wotsPkGen p skSeed pkSeed (wotsLeafAdrs adrs i)
+  | z + 1 =>
+    H p pkSeed { adrs.setTypeAndClear TREE with word2 := z + 1, word3 := i }
+      (xmssNode p skSeed (2 * i) z pkSeed adrs ++ xmssNode p skSeed (2 * i + 1) z pkSeed adrs)
+
+/-- XMSS authentication path AUTH (FIPS 205 Algorithm 10 lines 1-4). -/
+def xmssAuth (p : Params) (skSeed : Bytes) (idx : Nat) (pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  (List.range p.hp).flatMap fun j => xmssNode p skSeed (sibling (idx / 2 ^ j)) j pkSeed adrs
+
+/-- FIPS 205 Algorithm 10 xmss_sign(M, SK.seed, idx, PK.seed, ADRS): SIG || AUTH. -/
+def xmssSign (p : Params) (msg skSeed : Bytes) (idx : Nat) (pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  wotsSign p msg skSeed pkSeed (wotsLeafAdrs adrs idx) ++ xmssAuth p skSeed idx pkSeed adrs
+
+/-- One layer of FIPS 205 Algorithm 12: sign node with XMSS tree (layer j, tree), then
+recompute that tree's root from the signature (xmss_pkFromSig) as the next layer's message. -/
+def htStep (p : Params) (skSeed pkSeed : Bytes) (st : Bytes × Bytes × Nat × Nat) (j : Nat) :
+    Bytes × Bytes × Nat × Nat :=
+  let adrs := { Adrs.zero with layer := j, tree := st.2.2.1 }
+  let s := xmssSign p st.2.1 skSeed st.2.2.2 pkSeed adrs
+  (st.1 ++ s, xmssPkFromSig p st.2.2.2 s st.2.1 pkSeed adrs, st.2.2.1 >>> p.hp, st.2.2.1 % 2 ^ p.hp)
+
+/-- FIPS 205 Algorithm 12 ht_sign(M, SK.seed, PK.seed, idx_tree, idx_leaf). -/
+def htSign (p : Params) (msg skSeed pkSeed : Bytes) (idxTree idxLeaf : Nat) : Bytes :=
+  ((List.range p.d).foldl (htStep p skSeed pkSeed) ([], msg, idxTree, idxLeaf)).1
+
+/-- FIPS 205 Algorithm 14 fors_skGen(SK.seed, PK.seed, ADRS, idx). -/
+def forsSkGen (p : Params) (skSeed pkSeed : Bytes) (adrs : Adrs) (idx : Nat) : Bytes :=
+  PRF p pkSeed skSeed { adrs.setTypeAndClear FORS_PRF with keypair := adrs.keypair, word3 := idx }
+
+/-- FIPS 205 Algorithm 15 fors_node(SK.seed, i, z, PK.seed, ADRS). -/
+def forsNode (p : Params) (skSeed : Bytes) (i z : Nat) (pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  match z with
+  | 0 => F p pkSeed { adrs with word2 := 0, word3 := i } (forsSkGen p skSeed pkSeed adrs i)
+  | z + 1 =>
+    H p pkSeed { adrs with word2 := z + 1, word3 := i }
+      (forsNode p skSeed (2 * i) z pkSeed adrs ++ forsNode p skSeed (2 * i + 1) z pkSeed adrs)
+
+/-- FORS authentication path for tree i and leaf idx (FIPS 205 Algorithm 16 lines 4-7). -/
+def forsAuth (p : Params) (skSeed : Bytes) (i idx : Nat) (pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  (List.range p.a).flatMap fun j =>
+    forsNode p skSeed (i * 2 ^ (p.a - j) + sibling (idx / 2 ^ j)) j pkSeed adrs
+
+/-- FIPS 205 Algorithm 16 fors_sign(md, SK.seed, PK.seed, ADRS). -/
+def forsSign (p : Params) (md skSeed pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  let indices := base2b md p.a p.k
+  (List.range p.k).flatMap fun i =>
+    forsSkGen p skSeed pkSeed adrs (i * 2 ^ p.a + indices[i]!) ++
+      forsAuth p skSeed i indices[i]! pkSeed adrs
+
+/-- FORS public key computed directly from the k FORS tree roots. -/
+def forsPkGen (p : Params) (skSeed pkSeed : Bytes) (adrs : Adrs) : Bytes :=
+  T p pkSeed { adrs.setTypeAndClear FORS_ROOTS with keypair := adrs.keypair }
+    ((List.range p.k).flatMap fun i => forsNode p skSeed i p.a pkSeed adrs)
+
+/-- Decoded SLH-DSA secret key (SK.seed, SK.prf, PK.seed, PK.root). -/
+structure SecretKey where
+  skSeed : Bytes
+  skPrf : Bytes
+  pkSeed : Bytes
+  pkRoot : Bytes
+  deriving Repr, DecidableEq
+
+/-- Public-key byte encoding PK.seed || PK.root (FIPS 205 Section 9.1). -/
+def encodePk (pk : PublicKey) : Bytes := pk.pkSeed ++ pk.pkRoot
+
+/-- Secret-key byte encoding SK.seed || SK.prf || PK.seed || PK.root (FIPS 205 Section 9.1). -/
+def encodeSk (sk : SecretKey) : Bytes := sk.skSeed ++ sk.skPrf ++ sk.pkSeed ++ sk.pkRoot
+
+/-- Split a 4n-byte secret key into its four n-byte components (no length check). -/
+def skParts (p : Params) (bytes : Bytes) : SecretKey :=
+  { skSeed := bytes.take p.n, skPrf := (bytes.drop p.n).take p.n,
+    pkSeed := (bytes.drop (2 * p.n)).take p.n, pkRoot := bytes.drop (3 * p.n) }
+
+/-- Strict canonical secret-key decoder: enforces exact byte length 4n. -/
+def decodeSk (p : Params) (bytes : Bytes) : Option SecretKey :=
+  if bytes.length ≠ p.skBytes then none else some (skParts p bytes)
+
+/-- Signature byte encoding R || SIG_FORS || SIG_HT (FIPS 205 Section 9.2). -/
+def encodeSig (sig : Signature) : Bytes := sig.randomizer ++ sig.forsSig ++ sig.htSig
+
+/-- FIPS 205 Algorithm 18 slh_keygen_internal(SK.seed, SK.prf, PK.seed), returning the
+encoded (SK, PK). -/
+def keyGenInternal (p : Params) (skSeed skPrf pkSeed : Bytes) : Bytes × Bytes :=
+  let pkRoot := xmssNode p skSeed 0 p.hp pkSeed { Adrs.zero with layer := p.d - 1 }
+  (encodeSk { skSeed, skPrf, pkSeed, pkRoot }, encodePk { pkSeed, pkRoot })
+
+/-- FIPS 205 Algorithm 19 slh_sign_internal(M, SK, addrnd) (optRand is addrnd, or PK.seed
+for the deterministic variant). -/
+def signInternal (p : Params) (skBytes msg optRand : Bytes) : Bytes :=
+  let sk := skParts p skBytes
+  let r := PRFmsg p sk.skPrf optRand msg
+  let digest := Hmsg p r sk.pkSeed sk.pkRoot msg
+  let md := digest.take p.mdBytes
+  let idxTree := digestTree p digest
+  let idxLeaf := digestLeaf p digest
+  let adrs := { { Adrs.zero with tree := idxTree }.setTypeAndClear FORS_TREE with keypair := idxLeaf }
+  let sigFors := forsSign p md sk.skSeed sk.pkSeed adrs
+  let pkFors := forsPkFromSig p sigFors md sk.pkSeed adrs
+  let sigHt := htSign p pkFors sk.skSeed sk.pkSeed idxTree idxLeaf
+  encodeSig { randomizer := r, forsSig := sigFors, htSig := sigHt }
+
+/-- Deterministic FIPS 205 signing: addrnd := PK.seed. -/
+def signInternalDet (p : Params) (skBytes msg : Bytes) : Bytes :=
+  signInternal p skBytes msg (skParts p skBytes).pkSeed
+
+/-- FIPS 205 Algorithm 22 slh_sign(M, ctx, SK) (pure, with explicit addrnd). -/
+def sign (p : Params) (skBytes msg ctx optRand : Bytes) : Option Bytes :=
+  if ctx.length > 255 then
+    none
+  else
+    let mPrime : Bytes := [0x00, UInt8.ofNat ctx.length] ++ ctx ++ msg
+    some (signInternal p skBytes mPrime optRand)
+
 end Spec.Fips205
