@@ -1,0 +1,325 @@
+From a8bf9f934da518962b8bbba515ecba5d71d21835 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Tue, 15 Dec 2026 14:51:20 +0000
+Subject: [PATCH 26/27] feat(std): add SSE2/AVX2/CPUID/XSAVE intrinsics and
+ transmute to CoreArch
+
+---
+ backends/lean/Aeneas/Std/CoreArch.lean        |  1 +
+ .../lean/Aeneas/Std/CoreArch/Raw/X86.lean     | 38 +++++++++
+ backends/lean/Aeneas/Std/CoreArch/Simd.lean   |  5 ++
+ .../lean/Aeneas/Std/CoreArch/X86/Avx2.lean    | 67 ++++++++++++++++
+ .../lean/Aeneas/Std/CoreArch/X86/Cpuid.lean   | 80 +++++++++++++++++++
+ .../lean/Aeneas/Std/CoreArch/X86/Sse.lean     |  9 +++
+ src/extract/ExtractBuiltinLean.ml             | 24 +++++-
+ 7 files changed, 223 insertions(+), 1 deletion(-)
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean
+
+diff --git a/backends/lean/Aeneas/Std/CoreArch.lean b/backends/lean/Aeneas/Std/CoreArch.lean
+index 46579942..8743415c 100644
+--- a/backends/lean/Aeneas/Std/CoreArch.lean
++++ b/backends/lean/Aeneas/Std/CoreArch.lean
+@@ -10,5 +10,6 @@ public import Aeneas.Std.CoreArch.X86.Sse
+ public import Aeneas.Std.CoreArch.X86.ShaNi
+ public import Aeneas.Std.CoreArch.X86.Avx2
+ public import Aeneas.Std.CoreArch.X86.Avx512
++public import Aeneas.Std.CoreArch.X86.Cpuid
+ public import Aeneas.Std.CoreArch.Raw.Memory
+ public import Aeneas.Std.CoreArch.Memory
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+index 2cd503e6..7c0d37e3 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+@@ -409,4 +409,42 @@ def mm512_mask_blend_epi64 (k : BitVec 8) (a b : BitVec 512) : BitVec 512 :=
+   packLanes 512 64 8 fun i =>
+     if k.getLsbD i then getLane b 64 i else getLane a 64 i
+ 
++/-- `_mm_cvtsi32_si128(a)`: zero-extend 32-bit integer to 128-bit vector. -/
++def mm_cvtsi32_si128 (a : BitVec 32) : BitVec 128 :=
++  a.zeroExtend 128
++
++/-- `_mm256_set_epi64x(e3, e2, e1, e0)`: lane 0 = `e0`, ..., lane 3 = `e3`. -/
++def mm256_set_epi64x (e3 e2 e1 e0 : BitVec 64) : BitVec 256 :=
++  ofU64x4 e0 e1 e2 e3
++
++/-- `_mm256_set1_epi64x(a)`: broadcast 64-bit integer to all 4 lanes. -/
++def mm256_set1_epi64x (a : BitVec 64) : BitVec 256 :=
++  ofU64x4 a a a a
++
++/-- `_mm256_cmpeq_epi64(a, b)`: compare 4 × 64-bit lanes for equality (`allOnes` or `0`). -/
++def mm256_cmpeq_epi64 (a b : BitVec 256) : BitVec 256 :=
++  packLanes 256 64 4 fun i =>
++    if getLane a 64 i == getLane b 64 i then BitVec.allOnes 64 else 0#64
++
++/-- `_mm256_movemask_epi8(a)`: pack MSB of each of the 32 bytes into a 32-bit mask. -/
++def mm256_movemask_epi8 (a : BitVec 256) : BitVec 32 :=
++  packLanes 32 1 32 fun i =>
++    if (getLane a 8 i).getLsbD 7 then 1#1 else 0#1
++
++/-- `_mm256_sll_epi64(a, count)`: shift each 64-bit lane left by low 64 bits of `count`. -/
++def mm256_sll_epi64 (a : BitVec 256) (count : BitVec 128) : BitVec 256 :=
++  let c := (getLane count 64 0).toNat
++  if c ≥ 64 then 0#256
++  else packLanes 256 64 4 fun i => getLane a 64 i <<< c
++
++/-- `_mm256_srl_epi64(a, count)`: logical shift each 64-bit lane right by low 64 bits of `count`. -/
++def mm256_srl_epi64 (a : BitVec 256) (count : BitVec 128) : BitVec 256 :=
++  let c := (getLane count 64 0).toNat
++  if c ≥ 64 then 0#256
++  else packLanes 256 64 4 fun i => getLane a 64 i >>> c
++
++/-- `_mm256_extract_epi64::<INDEX>(a)`: extract 64-bit lane `INDEX & 3`. -/
++def mm256_extract_epi64 (imm : Nat) (a : BitVec 256) : BitVec 64 :=
++  getLane a 64 (imm % 4)
++
+ end Aeneas.Std.CoreArch.Raw.X86
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Simd.lean b/backends/lean/Aeneas/Std/CoreArch/Simd.lean
+index 62eef0e9..5d468855 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/Simd.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/Simd.lean
+@@ -386,4 +386,9 @@ def bitsToU8Array {N : Usize} (b : BitVec (8 * N.val)) : Std.Array U8 N :=
+ 
+ end CoreArch
+ 
++@[rust_fun "core::intrinsics::transmute"]
++def core.intrinsics.transmute {Src : Type} (Dst : Type) {w : Nat}
++    [CoreArch.BitRepr Src w] [CoreArch.BitRepr Dst w] (x : Src) : Result Dst :=
++  CoreArch.bitcast x
++
+ end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean
+index 902d0b31..fa11ee51 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Avx2.lean
+@@ -56,10 +56,77 @@ noncomputable def _mm256_set_m128i (hi lo : __m128i) : Result __m256i := do
+     _mm256_set_m128i hi lo ⦃ r => r = ⟨X86.mm256_set_m128i hi.bits lo.bits⟩ ⦄ := by
+   simp [_mm256_set_m128i, TargetFeature.require, TargetFeature.hasAllNames, h]
+ 
++@[rust_fun "core::core_arch::x86::avx::_mm256_set_epi64x"]
++noncomputable def _mm256_set_epi64x (e3 e2 e1 e0 : I64) : Result __m256i := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_set_epi64x e3.bv e2.bv e1.bv e0.bv⟩
++
++@[step] theorem _mm256_set_epi64x_spec (e3 e2 e1 e0 : I64) (h : target_feature_enabled "avx" = true) :
++    _mm256_set_epi64x e3 e2 e1 e0 ⦃ r => r = ⟨X86.mm256_set_epi64x e3.bv e2.bv e1.bv e0.bv⟩ ⦄ := by
++  simp [_mm256_set_epi64x, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx::_mm256_set1_epi64x"]
++noncomputable def _mm256_set1_epi64x (a : I64) : Result __m256i := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_set1_epi64x a.bv⟩
++
++@[step] theorem _mm256_set1_epi64x_spec (a : I64) (h : target_feature_enabled "avx" = true) :
++    _mm256_set1_epi64x a ⦃ r => r = ⟨X86.mm256_set1_epi64x a.bv⟩ ⦄ := by
++  simp [_mm256_set1_epi64x, TargetFeature.require, TargetFeature.hasAllNames, h]
++
+ end core.core_arch.x86.avx
+ 
++namespace core.core_arch.x86_64.avx
++
++@[rust_fun "core::core_arch::x86_64::avx::_mm256_extract_epi64"]
++noncomputable def _mm256_extract_epi64 (INDEX : I32) (a : __m256i) : Result I64 := do
++  TargetFeature.require ["avx"]
++  ok ⟨X86.mm256_extract_epi64 INDEX.bv.toNat a.bits⟩
++
++@[step] theorem _mm256_extract_epi64_spec (INDEX : I32) (a : __m256i) (h : target_feature_enabled "avx" = true) :
++    _mm256_extract_epi64 INDEX a ⦃ r => r = ⟨X86.mm256_extract_epi64 INDEX.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm256_extract_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++end core.core_arch.x86_64.avx
++
+ namespace core.core_arch.x86.avx2
+ 
++@[rust_fun "core::core_arch::x86::avx2::_mm256_cmpeq_epi64"]
++noncomputable def _mm256_cmpeq_epi64 (a b : __m256i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_cmpeq_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm256_cmpeq_epi64_spec (a b : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_cmpeq_epi64 a b ⦃ r => r = ⟨X86.mm256_cmpeq_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm256_cmpeq_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_movemask_epi8"]
++noncomputable def _mm256_movemask_epi8 (a : __m256i) : Result I32 := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_movemask_epi8 a.bits⟩
++
++@[step] theorem _mm256_movemask_epi8_spec (a : __m256i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_movemask_epi8 a ⦃ r => r = ⟨X86.mm256_movemask_epi8 a.bits⟩ ⦄ := by
++  simp [_mm256_movemask_epi8, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_sll_epi64"]
++noncomputable def _mm256_sll_epi64 (a : __m256i) (count : __m128i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_sll_epi64 a.bits count.bits⟩
++
++@[step] theorem _mm256_sll_epi64_spec (a : __m256i) (count : __m128i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_sll_epi64 a count ⦃ r => r = ⟨X86.mm256_sll_epi64 a.bits count.bits⟩ ⦄ := by
++  simp [_mm256_sll_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx2::_mm256_srl_epi64"]
++noncomputable def _mm256_srl_epi64 (a : __m256i) (count : __m128i) : Result __m256i := do
++  TargetFeature.require ["avx2"]
++  ok ⟨X86.mm256_srl_epi64 a.bits count.bits⟩
++
++@[step] theorem _mm256_srl_epi64_spec (a : __m256i) (count : __m128i) (h : target_feature_enabled "avx2" = true) :
++    _mm256_srl_epi64 a count ⦃ r => r = ⟨X86.mm256_srl_epi64 a.bits count.bits⟩ ⦄ := by
++  simp [_mm256_srl_epi64, TargetFeature.require, TargetFeature.hasAllNames, h]
++
+ @[rust_fun "core::core_arch::x86::avx2::_mm256_broadcastsi128_si256"]
+ noncomputable def _mm256_broadcastsi128_si256 (a : __m128i) : Result __m256i := do
+   TargetFeature.require ["avx2"]
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean
+new file mode 100644
+index 00000000..638c5921
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean
+@@ -0,0 +1,80 @@
++module
++public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.TargetFeature
++
++set_option linter.style.nameCheck false
++set_option linter.internalConstructors false
++
++@[expose] public section
++
++/-! # x86-64 CPUID and XSAVE Intrinsics
++
++Models `core::arch::x86::{CpuidResult, __cpuid_count, _XCR_XFEATURE_ENABLED_MASK, _xgetbv}`
++directly from `target_feature_enabled` so runtime probes (such as `cpufeatures`)
++extract with zero opaque functions and reflect the target feature model. -/
++
++namespace Aeneas.Std
++
++namespace CoreArch
++
++open Result
++
++namespace core.core_arch.x86.cpuid
++
++@[rust_type "core::core_arch::x86::cpuid::CpuidResult"]
++structure CpuidResult where
++  eax : Std.U32
++  ebx : Std.U32
++  ecx : Std.U32
++  edx : Std.U32
++  deriving DecidableEq, Repr
++
++def bit32 (enabled : Bool) (pos : Nat) : BitVec 32 :=
++  if enabled then (1#32) <<< pos else 0#32
++
++@[rust_fun "core::core_arch::x86::cpuid::__cpuid_count"]
++noncomputable def __cpuid_count (leaf sub_leaf : Std.U32) : Result CpuidResult :=
++  if leaf.val = 0 then
++    -- Max standard leaf 7, generic vendor string
++    ok { eax := 7#u32, ebx := 0#u32, ecx := 0#u32, edx := 0#u32 }
++  else if leaf.val = 1 then
++    let ecxBv : BitVec 32 :=
++      bit32 (target_feature_enabled "ssse3") 9 |||
++      bit32 (target_feature_enabled "sse4.1") 19 |||
++      bit32 (target_feature_enabled "aes") 25 |||
++      bit32 (target_feature_enabled "avx") 27 ||| -- OSXSAVE
++      bit32 (target_feature_enabled "avx") 28    -- AVX
++    let edxBv : BitVec 32 :=
++      bit32 (target_feature_enabled "sse2") 26
++    ok { eax := 0#u32, ebx := 0#u32, ecx := ⟨ecxBv⟩, edx := ⟨edxBv⟩ }
++  else if leaf.val = 7 && sub_leaf.val = 0 then
++    let ebxBv : BitVec 32 :=
++      bit32 (target_feature_enabled "bmi1") 3 |||
++      bit32 (target_feature_enabled "avx2") 5 |||
++      bit32 (target_feature_enabled "bmi2") 8 |||
++      bit32 (target_feature_enabled "avx512f") 16 |||
++      bit32 (target_feature_enabled "sha") 29 |||
++      bit32 (target_feature_enabled "avx512bw") 30 |||
++      bit32 (target_feature_enabled "avx512vl") 31
++    ok { eax := 0#u32, ebx := ⟨ebxBv⟩, ecx := 0#u32, edx := 0#u32 }
++  else
++    ok { eax := 0#u32, ebx := 0#u32, ecx := 0#u32, edx := 0#u32 }
++
++end core.core_arch.x86.cpuid
++
++namespace core.core_arch.x86.xsave
++
++@[rust_const "core::core_arch::x86::xsave::_XCR_XFEATURE_ENABLED_MASK"]
++def _XCR_XFEATURE_ENABLED_MASK : Std.U32 := 0#u32
++
++@[rust_fun "core::core_arch::x86::xsave::_xgetbv"]
++noncomputable def _xgetbv (_xcr : Std.U32) : Result Std.U64 :=
++  let avxBits : BitVec 64 := if target_feature_enabled "avx" then 0x6#64 else 0#64
++  let avx512Bits : BitVec 64 := if target_feature_enabled "avx512f" then 0xe6#64 else 0#64
++  ok ⟨avxBits ||| avx512Bits⟩
++
++end core.core_arch.x86.xsave
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean
+index 4d819652..2a5bb282 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Sse.lean
+@@ -20,6 +20,15 @@ open core.core_arch.x86
+ 
+ namespace core.core_arch.x86.sse2
+ 
++@[rust_fun "core::core_arch::x86::sse2::_mm_cvtsi32_si128"]
++noncomputable def _mm_cvtsi32_si128 (a : I32) : Result __m128i := do
++  TargetFeature.require ["sse2"]
++  ok ⟨X86.mm_cvtsi32_si128 a.bv⟩
++
++@[step] theorem _mm_cvtsi32_si128_spec (a : I32) (h : target_feature_enabled "sse2" = true) :
++    _mm_cvtsi32_si128 a ⦃ r => r = ⟨X86.mm_cvtsi32_si128 a.bv⟩ ⦄ := by
++  simp [_mm_cvtsi32_si128, TargetFeature.require, TargetFeature.hasAllNames, h]
++
+ @[rust_fun "core::core_arch::x86::sse2::_mm_set_epi32"]
+ noncomputable def _mm_set_epi32 (e3 e2 e1 e0 : I32) : Result __m128i := do
+   TargetFeature.require ["sse2"]
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index c9cc18da..e3513998 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -225,9 +225,20 @@ let lean_builtin_types =
+     mk_type "core::core_arch::x86::__m128i" "CoreArch.core.core_arch.x86.__m128i";
+     mk_type "core::core_arch::x86::__m256i" "CoreArch.core.core_arch.x86.__m256i";
+     mk_type "core::core_arch::x86::__m512i" "CoreArch.core.core_arch.x86.__m512i";
++    mk_type "core::core_arch::x86::cpuid::CpuidResult" "CoreArch.core.core_arch.x86.cpuid.CpuidResult"
++      ~kind:(KStruct [ ("eax", Some "eax"); ("ebx", Some "ebx"); ("ecx", Some "ecx"); ("edx", Some "edx") ]);
+   ]
+ 
+-let lean_builtin_consts = []
++let lean_builtin_consts =
++  [
++    [
++      {
++        Pure.rust_name = "core::core_arch::x86::xsave::_XCR_XFEATURE_ENABLED_MASK";
++        extract_name = "CoreArch.core.core_arch.x86.xsave._XCR_XFEATURE_ENABLED_MASK";
++        can_fail = false;
++      };
++    ];
++  ]
+ 
+ let lean_builtin_funs =
+   [
+@@ -1861,7 +1872,18 @@ let lean_builtin_funs =
+     mk_fun "core::core_arch::x86::avx::_mm256_set1_epi32" "CoreArch.core.core_arch.x86.avx._mm256_set1_epi32";
+     mk_fun "core::core_arch::x86::avx::_mm256_set_epi32" "CoreArch.core.core_arch.x86.avx._mm256_set_epi32";
+     mk_fun "core::core_arch::x86::avx::_mm256_set_m128i" "CoreArch.core.core_arch.x86.avx._mm256_set_m128i";
++    mk_fun "core::core_arch::x86::avx::_mm256_set1_epi64x" "CoreArch.core.core_arch.x86.avx._mm256_set1_epi64x";
++    mk_fun "core::core_arch::x86::avx::_mm256_set_epi64x" "CoreArch.core.core_arch.x86.avx._mm256_set_epi64x";
+     mk_fun "core::core_arch::x86::avx::_mm256_setzero_si256" "CoreArch.core.core_arch.x86.avx._mm256_setzero_si256";
++    mk_fun "core::core_arch::x86_64::avx::_mm256_extract_epi64" "CoreArch.core.core_arch.x86_64.avx._mm256_extract_epi64";
++    mk_fun "core::core_arch::x86::avx2::_mm256_cmpeq_epi64" "CoreArch.core.core_arch.x86.avx2._mm256_cmpeq_epi64";
++    mk_fun "core::core_arch::x86::avx2::_mm256_movemask_epi8" "CoreArch.core.core_arch.x86.avx2._mm256_movemask_epi8";
++    mk_fun "core::core_arch::x86::avx2::_mm256_sll_epi64" "CoreArch.core.core_arch.x86.avx2._mm256_sll_epi64";
++    mk_fun "core::core_arch::x86::avx2::_mm256_srl_epi64" "CoreArch.core.core_arch.x86.avx2._mm256_srl_epi64";
++    mk_fun "core::core_arch::x86::sse2::_mm_cvtsi32_si128" "CoreArch.core.core_arch.x86.sse2._mm_cvtsi32_si128";
++    mk_fun "core::core_arch::x86::cpuid::__cpuid_count" "CoreArch.core.core_arch.x86.cpuid.__cpuid_count";
++    mk_fun "core::core_arch::x86::xsave::_xgetbv" "CoreArch.core.core_arch.x86.xsave._xgetbv";
++    mk_fun "core::intrinsics::transmute" "core.intrinsics.transmute";
+     mk_fun "core::core_arch::x86::sha::_mm_sha256msg1_epu32" "CoreArch.core.core_arch.x86.sha._mm_sha256msg1_epu32";
+     mk_fun "core::core_arch::x86::sha::_mm_sha256msg2_epu32" "CoreArch.core.core_arch.x86.sha._mm_sha256msg2_epu32";
+     mk_fun "core::core_arch::x86::sha::_mm_sha256rnds2_epu32" "CoreArch.core.core_arch.x86.sha._mm_sha256rnds2_epu32";
+-- 
+2.53.0
+

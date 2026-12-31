@@ -1,0 +1,207 @@
+From a56536ad280022d4db4c56906518295995036fa0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 19:38:44 +0000
+Subject: [PATCH 10/11] feat(std): add zeroize crate traits and Lean models
+
+---
+ backends/lean/Aeneas/Std.lean         |   1 +
+ backends/lean/Aeneas/Std/Zeroize.lean | 138 ++++++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml     |  16 +++
+ 3 files changed, 155 insertions(+)
+ create mode 100644 backends/lean/Aeneas/Std/Zeroize.lean
+
+diff --git a/backends/lean/Aeneas/Std.lean b/backends/lean/Aeneas/Std.lean
+index fc1ed397..6603f6dc 100644
+--- a/backends/lean/Aeneas/Std.lean
++++ b/backends/lean/Aeneas/Std.lean
+@@ -16,3 +16,4 @@ public import Aeneas.Std.StringIter
+ public import Aeneas.Std.Target
+ public import Aeneas.Data.Tuples
+ public import Aeneas.Std.RangeIter
++public import Aeneas.Std.Zeroize
+diff --git a/backends/lean/Aeneas/Std/Zeroize.lean b/backends/lean/Aeneas/Std/Zeroize.lean
+new file mode 100644
+index 00000000..8cb5b271
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Zeroize.lean
+@@ -0,0 +1,138 @@
++module
++public import Aeneas.Std.Core.Core
++public import Aeneas.Std.Core.Default
++public import Aeneas.Std.Array.Array
++public import Aeneas.Std.Slice
++public import Aeneas.Std.Scalar
++
++@[expose] public section
++
++namespace Aeneas.Std
++
++open Result
++
++/-! # `zeroize` crate primitives -/
++
++@[rust_trait "zeroize::Zeroize"]
++structure zeroize.Zeroize (Self : Type _) where
++  zeroize : Self → Result Self
++
++@[rust_trait "zeroize::ZeroizeOnDrop"]
++structure zeroize.ZeroizeOnDrop (Self : Type _) where
++
++@[rust_trait "zeroize::DefaultIsZeroes" (parentClauses := ["coremarkerCopyInst", "coredefaultDefaultInst"])]
++structure zeroize.DefaultIsZeroes (Self : Type _) where
++  coremarkerCopyInst : core.marker.Copy Self
++  coredefaultDefaultInst : core.default.Default Self
++
++@[rust_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize"]
++def zeroize.Zeroize.Blanket.zeroize {Z : Type _}
++    (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) (_ : Z) : Result Z :=
++  DefaultIsZeroesInst.coredefaultDefaultInst.default
++
++@[reducible, rust_trait_impl "zeroize::Zeroize<@Z>"]
++def zeroize.Zeroize.Blanket {Z : Type _}
++    (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) : zeroize.Zeroize Z := {
++  zeroize := zeroize.Zeroize.Blanket.zeroize DefaultIsZeroesInst
++}
++
++@[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u8>"]
++def U8.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U8 := {
++  coremarkerCopyInst := core.marker.CopyU8
++  coredefaultDefaultInst := core.default.DefaultU8
++}
++
++@[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u16>"]
++def U16.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U16 := {
++  coremarkerCopyInst := core.marker.CopyU16
++  coredefaultDefaultInst := core.default.DefaultU16
++}
++
++@[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u32>"]
++def U32.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U32 := {
++  coremarkerCopyInst := core.marker.CopyU32
++  coredefaultDefaultInst := core.default.DefaultU32
++}
++
++@[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u64>"]
++def U64.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U64 := {
++  coremarkerCopyInst := core.marker.CopyU64
++  coredefaultDefaultInst := core.default.DefaultU64
++}
++
++@[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<u128>"]
++def U128.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.U128 := {
++  coremarkerCopyInst := core.marker.CopyU128
++  coredefaultDefaultInst := core.default.DefaultU128
++}
++
++@[reducible, rust_trait_impl "zeroize::DefaultIsZeroes<usize>"]
++def Usize.Insts.ZeroizeDefaultIsZeroes : zeroize.DefaultIsZeroes Std.Usize := {
++  coremarkerCopyInst := core.marker.CopyUsize
++  coredefaultDefaultInst := core.default.DefaultUsize
++}
++
++def zeroizeMapList {Z : Type _} (f : Z → Result Z) : (l : List Z) → Result { ys : List Z // ys.length = l.length }
++  | [] => ok ⟨[], rfl⟩
++  | x :: xs => do
++    let y ← f x
++    let ys ← zeroizeMapList f xs
++    ok ⟨y :: ys.val, by simp [ys.property]⟩
++
++theorem zeroizeMapList_const {Z : Type _} (z : Z) :
++    ∀ (l : List Z), zeroizeMapList (fun _ : Z => ok z) l =
++      ok ⟨List.replicate l.length z, List.length_replicate⟩
++  | [] => rfl
++  | _ :: xs => by
++    simp [zeroizeMapList, zeroizeMapList_const z xs, List.replicate_succ]
++
++@[rust_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize"]
++def Array.Insts.ZeroizeZeroize.zeroize {Z : Type _} {N : Std.Usize}
++    (ZeroizeInst : zeroize.Zeroize Z) (a : Std.Array Z N) : Result (Std.Array Z N) := do
++  let xs ← zeroizeMapList ZeroizeInst.zeroize a.val
++  ok (Std.Array.from xs.val (xs.property.trans a.property))
++
++@[rust_fun "zeroize::{zeroize::Zeroize<[@Z]>}::zeroize"]
++def Slice.Insts.ZeroizeZeroize.zeroize {Z : Type _}
++    (DefaultIsZeroesInst : zeroize.DefaultIsZeroes Z) (s : Slice Z) : Result (Slice Z) := do
++  let value ← DefaultIsZeroesInst.coredefaultDefaultInst.default
++  ok (Slice.from (List.replicate s.val.length value) (by simp))
++
++@[simp]
++theorem Array.Insts.ZeroizeZeroize.zeroize_u8_eq {N : Std.Usize} (a : Std.Array Std.U8 N) :
++    Array.Insts.ZeroizeZeroize.zeroize
++      (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes) a =
++      ok (Std.Array.repeat N 0#u8) := by
++  unfold Array.Insts.ZeroizeZeroize.zeroize
++  have hfn : (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes).zeroize =
++      (fun _ : Std.U8 => ok (0#u8 : Std.U8)) := by
++    funext _
++    exact congrArg ok (by decide)
++  rw [hfn, zeroizeMapList_const, bind_tc_ok]
++  congr 1
++  apply Std.Array.ext
++  rw [Std.Array.from_val, Std.Array.repeat_val, a.property]
++
++@[step]
++theorem Array.Insts.ZeroizeZeroize.zeroize_u8_spec {N : Std.Usize} (a : Std.Array Std.U8 N) :
++    Array.Insts.ZeroizeZeroize.zeroize
++      (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes) a
++      ⦃ r => r = Std.Array.repeat N 0#u8 ⦄ := by
++  simp [Array.Insts.ZeroizeZeroize.zeroize_u8_eq]
++
++@[simp]
++theorem Slice.Insts.ZeroizeZeroize.zeroize_u8_eq (s : Slice Std.U8) :
++    Slice.Insts.ZeroizeZeroize.zeroize U8.Insts.ZeroizeDefaultIsZeroes s =
++      ok (Slice.from (List.replicate s.val.length 0#u8) (by simp)) := by
++  unfold Slice.Insts.ZeroizeZeroize.zeroize
++  have h0 : U8.Insts.ZeroizeDefaultIsZeroes.coredefaultDefaultInst.default = ok (0#u8 : Std.U8) := rfl
++  rw [h0]
++  simp
++
++@[step]
++theorem Slice.Insts.ZeroizeZeroize.zeroize_u8_spec (s : Slice Std.U8) :
++    Slice.Insts.ZeroizeZeroize.zeroize U8.Insts.ZeroizeDefaultIsZeroes s
++      ⦃ r => r.val = List.replicate s.length 0#u8 ∧ r.length = s.length ⦄ := by
++  simp [Slice.Insts.ZeroizeZeroize.zeroize_u8_eq, Slice.length]
++
++end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index a23c6755..ac5a4497 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -1634,6 +1634,10 @@ let lean_builtin_funs =
+     mk_fun "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter" "alloc.vec.IntoIteratorVecRef.into_iter" ~keep_params:(Some [ true; false ]);
+     (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 110 *)
+     mk_fun "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a mut alloc::vec::Vec<@T>, &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter" "alloc.vec.IntoIteratorVecMut.into_iter" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Zeroize.lean" *)
++    mk_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize" "zeroize.Zeroize.Blanket.zeroize";
++    mk_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize" "Array.Insts.ZeroizeZeroize.zeroize";
++    mk_fun "zeroize::{zeroize::Zeroize<[@Z]>}::zeroize" "Slice.Insts.ZeroizeZeroize.zeroize";
+   ]
+ 
+ let lean_builtin_trait_decls =
+@@ -1835,6 +1839,10 @@ let lean_builtin_trait_decls =
+           ("index", "index");
+           ("index_mut", "index_mut");
+         ];
++    (* file: "Aeneas/Std/Zeroize.lean" *)
++    mk_trait_decl "zeroize::Zeroize" "zeroize.Zeroize" ~methods:[ ("zeroize", "zeroize") ];
++    mk_trait_decl "zeroize::ZeroizeOnDrop" "zeroize.ZeroizeOnDrop";
++    mk_trait_decl "zeroize::DefaultIsZeroes" "zeroize.DefaultIsZeroes" ~parent_clauses:[ "coremarkerCopyInst"; "coredefaultDefaultInst" ];
+   ]
+ 
+ let lean_builtin_trait_impls =
+@@ -2137,4 +2145,12 @@ let lean_builtin_trait_impls =
+     mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::ops::range::RangeInclusive<@A>, @A>" "core.ops.range.RangeInclusive.Insts.DoubleEndedIterator";
+     (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 101 *)
+     mk_trait_impl "core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>" "core.iter.traits.collect.IntoIteratorVecRef" ~keep_params:(Some [ true; false ]);
++    (* file: "Aeneas/Std/Zeroize.lean" *)
++    mk_trait_impl "zeroize::Zeroize<@Z>" "zeroize.Zeroize.Blanket";
++    mk_trait_impl "zeroize::DefaultIsZeroes<u8>" "U8.Insts.ZeroizeDefaultIsZeroes";
++    mk_trait_impl "zeroize::DefaultIsZeroes<u16>" "U16.Insts.ZeroizeDefaultIsZeroes";
++    mk_trait_impl "zeroize::DefaultIsZeroes<u32>" "U32.Insts.ZeroizeDefaultIsZeroes";
++    mk_trait_impl "zeroize::DefaultIsZeroes<u64>" "U64.Insts.ZeroizeDefaultIsZeroes";
++    mk_trait_impl "zeroize::DefaultIsZeroes<u128>" "U128.Insts.ZeroizeDefaultIsZeroes";
++    mk_trait_impl "zeroize::DefaultIsZeroes<usize>" "Usize.Insts.ZeroizeDefaultIsZeroes";
+   ]
+-- 
+2.43.0
+
