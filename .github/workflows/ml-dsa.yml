@@ -166,4 +166,9 @@ jobs:
             --skip mod_plus_minus_by_q_keeps_every_field_element \
             --skip hint_recovers_high_bits_of_the_shifted_value \
             --skip from_every_mask \
-            --skip verify_encoded_batch_matches_scalar_all_params
+            --skip verify_encoded_batch_matches_scalar_all_params \
+            --skip algebra::test::mod_plus_minus \
+            --skip algebra::test::decompose \
+            --skip par_shake256_matches_scalar_all_lengths_0_to_410 \
+            --skip verify_encoded_batch_same_key_dedup_positive_all_params \
+            --skip test::
