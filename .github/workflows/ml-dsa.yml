@@ -171,4 +171,17 @@ jobs:
             --skip algebra::test::decompose \
             --skip par_shake256_matches_scalar_all_lengths_0_to_410 \
             --skip verify_encoded_batch_same_key_dedup_positive_all_params \
-            --skip test::
+            --skip sign_verify_round_trip \
+            --skip randomized_signer_on_signing_key \
+            --skip sign_mu_verify_mu_round_trip \
+            --skip sign_mu_verify_internal_round_trip \
+            --skip sign_internal_verify_mu_round_trip \
+            --skip from_seed_implementations_match \
+            --skip to_seed_returns_correct_seed \
+            --skip verification_rejects_invalid_signature \
+            --skip verification_rejects_wrong_message \
+            --skip context_length_validation \
+            --skip derived_verifying_key_validates_signatures \
+            --skip encode_decode_round_trip \
+            --skip public_from_private \
+            --skip debug_implementations
