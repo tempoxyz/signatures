@@ -274,6 +274,9 @@ impl ParameterSet for MlDsa87 {
 #[cfg(feature = "proof-harness")]
 #[allow(missing_docs)]
 pub mod proof_harness {
+    #[cfg(target_arch = "x86_64")]
+    pub use crate::ntt::avx512_ntt::fused_verify_row as avx512_fused_verify_row;
+
     use crate::algebra::{AlgebraExt, Decompose, Elem};
     use crate::{MlDsa44, MlDsa65, ParameterSet};
 
@@ -538,23 +541,6 @@ pub mod proof_harness {
             let dst = &mut *out.cast::<hybrid_array::Array<Elem, hybrid_array::typenum::U256>>();
             crate::ntt::avx512_ntt::ntt(inp, dst);
         }
-    }
-
-    /// Forward NTT without the final reduction, for the ELF proof fixture.
-    ///
-    /// # Safety
-    /// AVX-512F must be available. The buffers must permit reading 256 initialized
-    /// elements from `input` and writing 256 elements to `out`. They must be
-    /// disjoint or identical with provenance permitting both reads and writes.
-    #[cfg(target_arch = "x86_64")]
-    #[allow(
-        unsafe_code,
-        reason = "valid 256-Elem raw buffers for ELF proof fixture"
-    )]
-    #[target_feature(enable = "avx512f")]
-    pub unsafe fn avx512_ntt_raw_unreduced_ptr(input: *const Elem, out: *mut Elem) {
-        // SAFETY: the caller guarantees the kernel's buffer and CPU requirements.
-        unsafe { crate::ntt::avx512_ntt::ntt_raw_ptr::<false>(input, out) };
     }
 
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]

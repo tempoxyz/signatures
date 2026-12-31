@@ -20,11 +20,11 @@ use core::arch::x86_64::{
     _mm512_castps_si512, _mm512_castsi512_ps, _mm512_cmpeq_epi32_mask, _mm512_cmplt_epi32_mask,
     _mm512_cmplt_epu32_mask, _mm512_cvtepi32_epi8, _mm512_loadu_si512, _mm512_mask_add_epi32,
     _mm512_mask_blend_epi32, _mm512_mask_mov_epi32, _mm512_mask_sub_epi32, _mm512_mul_epi32,
-    _mm512_mullo_epi32, _mm512_set1_epi32, _mm512_set1_epi64, _mm512_setzero_si512,
-    _mm512_shuffle_i32x4, _mm512_shuffle_i64x2, _mm512_shuffle_ps, _mm512_srai_epi32,
-    _mm512_srli_epi32, _mm512_srli_epi64, _mm512_storeu_si512, _mm512_sub_epi32, _mm512_sub_epi64,
-    _mm512_ternarylogic_epi32, _mm512_unpackhi_epi32, _mm512_unpackhi_epi64, _mm512_unpacklo_epi32,
-    _mm512_unpacklo_epi64,
+    _mm512_mullo_epi32, _mm512_set_epi32, _mm512_set1_epi32, _mm512_set1_epi64,
+    _mm512_setzero_si512, _mm512_shuffle_i32x4, _mm512_shuffle_i64x2, _mm512_shuffle_ps,
+    _mm512_srai_epi32, _mm512_srli_epi32, _mm512_srli_epi64, _mm512_storeu_si512, _mm512_sub_epi32,
+    _mm512_sub_epi64, _mm512_ternarylogic_epi32, _mm512_unpackhi_epi32, _mm512_unpackhi_epi64,
+    _mm512_unpacklo_epi32, _mm512_unpacklo_epi64,
 };
 use hybrid_array::typenum::Unsigned;
 use hybrid_array::{Array, typenum::U256};
@@ -690,7 +690,7 @@ pub(crate) fn ntt_inverse_256_regs(
 #[inline(never)]
 #[allow(unsafe_code, reason = "valid 256-Elem raw pointer read/write")]
 #[target_feature(enable = "avx512f")]
-pub(crate) unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut Elem) {
+unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut Elem) {
     const {
         assert!(size_of::<Elem>() == size_of::<i32>());
         assert!(align_of::<Elem>() == align_of::<i32>());
@@ -915,23 +915,55 @@ pub(crate) fn dot_minus_ntt_inverse(
     ntt_inverse_regs(sums, SCALING_R, out);
 }
 
-/// Fused 16-wide AVX-512 `UseHint` + `w1Encode` directly from a ZMM register of 16 canonical
-/// coefficients in `[0, Q)`, avoiding any intermediate polynomial buffer.
+/// Read one vector from four-byte-aligned polynomial storage, low lane first.
 #[inline]
-#[allow(
-    unsafe_code,
-    reason = "bounds checked by caller on 256-coeff polynomial chunks"
-)]
-#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
-fn use_hint_encode_w1_16<TwoGamma2: Unsigned>(
-    x: __m512i,
-    h: &[bool; 256],
-    chunk: usize,
-    out: &mut [core::mem::MaybeUninit<u8>],
-) {
-    const TWO_GAMMA2_44: u32 = 190_464;
-    let is_44 = TwoGamma2::U32 == TWO_GAMMA2_44;
-    let gamma2 = (TwoGamma2::U32 >> 1) as i32;
+#[target_feature(enable = "avx512f")]
+fn load_verify_chunk(x: &[i32; 16]) -> __m512i {
+    _mm512_set_epi32(
+        x[15], x[14], x[13], x[12], x[11], x[10], x[9], x[8], x[7], x[6], x[5], x[4], x[3], x[2],
+        x[1], x[0],
+    )
+}
+
+#[inline]
+#[target_feature(enable = "avx512f")]
+fn dot_minus_montgomery16_col<const L: usize, const OFFSET: usize>(
+    a: &[[[i32; 16]; 16]],
+    b: &[[[i32; 16]; 16]],
+    c: &[[i32; 16]; 16],
+    d: &[[i32; 16]; 16],
+    base: usize,
+) -> __m512i {
+    let col = base + OFFSET;
+    let mut even = _mm512_setzero_si512();
+    let mut odd = _mm512_setzero_si512();
+    let mut j = 0;
+    while j < L {
+        let va = load_verify_chunk(&a[j][col]);
+        let vb = load_verify_chunk(&b[j][col]);
+        even = _mm512_add_epi64(even, _mm512_mul_epi32(va, vb));
+        odd = _mm512_add_epi64(
+            odd,
+            _mm512_mul_epi32(_mm512_srli_epi64::<32>(va), _mm512_srli_epi64::<32>(vb)),
+        );
+        j += 1;
+    }
+    let vc = load_verify_chunk(&c[col]);
+    let vd = load_verify_chunk(&d[col]);
+    even = _mm512_sub_epi64(even, _mm512_mul_epi32(vc, vd));
+    odd = _mm512_sub_epi64(
+        odd,
+        _mm512_mul_epi32(_mm512_srli_epi64::<32>(vc), _mm512_srli_epi64::<32>(vd)),
+    );
+    montgomery_reduce(even, odd)
+}
+
+/// Compute HighBits and apply the public, sparse signature hints to a register.
+#[inline]
+#[target_feature(enable = "avx512f")]
+fn use_hint_16(x: __m512i, hint_mask: u16, is_44: bool) -> __m512i {
+    let two_gamma2: i32 = if is_44 { 190_464 } else { 523_776 };
+    let gamma2: i32 = if is_44 { 95_232 } else { 261_888 };
 
     let a1 = _mm512_srli_epi32::<7>(_mm512_add_epi32(x, _mm512_set1_epi32(127)));
     let r1 = if is_44 {
@@ -949,19 +981,10 @@ fn use_hint_encode_w1_16<TwoGamma2: Unsigned>(
         _mm512_and_si512(t, _mm512_set1_epi32(15))
     };
 
-    // SAFETY: `chunk < 16`, so `16 * chunk + 16 <= 256 == h.len()`.
-    let h16 = unsafe { _mm_loadu_si128(h.as_ptr().add(16 * chunk).cast()) };
-    let hint_mask = _mm_test_epi8_mask(h16, h16);
-
-    // Hints are public signature data and sparse (at most omega <= 80 across 1024..2048 coeffs),
-    // so skipping r0 reconstruction when no hint is set in this 16-coeff chunk avoids ~10 ops.
-    let w1 = if hint_mask == 0 {
+    if hint_mask == 0 {
         r1
     } else {
-        let r0_raw = _mm512_sub_epi32(
-            x,
-            _mm512_mullo_epi32(r1, _mm512_set1_epi32(TwoGamma2::U32 as i32)),
-        );
+        let r0_raw = _mm512_sub_epi32(x, _mm512_mullo_epi32(r1, _mm512_set1_epi32(two_gamma2)));
         let neg_mask = _mm512_cmplt_epi32_mask(r0_raw, _mm512_setzero_si512());
         let r0 = _mm512_mask_add_epi32(r0_raw, neg_mask, r0_raw, _mm512_set1_epi32(Q));
         let up_mask = _mm512_cmplt_epu32_mask(
@@ -990,8 +1013,105 @@ fn use_hint_encode_w1_16<TwoGamma2: Unsigned>(
                 _mm512_set1_epi32(15),
             )
         }
-    };
+    }
+}
 
+/// Fused two-pass radix-4 `dot_minus` + `NTT^-1` (`SCALING_R`) + `canonical` + `UseHint`
+/// register kernel. The caller supplies the inverse twiddles and folded scaling factors.
+#[inline]
+#[target_feature(enable = "avx512f")]
+#[allow(
+    clippy::too_many_arguments,
+    unreachable_pub,
+    reason = "explicit register inputs; re-exported only with proof-harness"
+)]
+pub fn fused_verify_row<const L: usize>(
+    a: &[[[i32; 16]; 16]],
+    b: &[[[i32; 16]; 16]],
+    c: &[[i32; 16]; 16],
+    d: &[[i32; 16]; 16],
+    h_masks: &[u16; 16],
+    is_44: bool,
+    z_long: &[i32; 16],
+    zb_long: &[i32; 16],
+    z4: &[__m512i; 8],
+    z4q: &[__m512i; 8],
+    z5: &[__m512i; 8],
+    z5q: &[__m512i; 8],
+    z6: &[__m512i; 8],
+    z6q: &[__m512i; 8],
+    z7: &[__m512i; 8],
+    z7q: &[__m512i; 8],
+    last: i32,
+    last_b: i32,
+    scale: i32,
+    scale_b: i32,
+) -> [__m512i; 16] {
+    let z = _mm512_setzero_si512();
+    let mut tmp = [z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z];
+    for q in 0..4 {
+        let base = 4 * q;
+        let k0 = 2 * q;
+        let k1 = 2 * q + 1;
+
+        let x0 = dot_minus_montgomery16_col::<L, 0>(a, b, c, d, base);
+        let x1 = dot_minus_montgomery16_col::<L, 1>(a, b, c, d, base);
+        let (y0, y1) = inv_short_pair_with(
+            x0, x1, z4[k0], z4q[k0], z5[k0], z5q[k0], z6[k0], z6q[k0], z7[k0], z7q[k0],
+        );
+        let idx0 = 15 - k0;
+        let (y0, y1) = inv_butterfly_splat(y0, y1, -z_long[idx0], -zb_long[idx0]);
+
+        let x2 = dot_minus_montgomery16_col::<L, 2>(a, b, c, d, base);
+        let x3 = dot_minus_montgomery16_col::<L, 3>(a, b, c, d, base);
+        let (y2, y3) = inv_short_pair_with(
+            x2, x3, z4[k1], z4q[k1], z5[k1], z5q[k1], z6[k1], z6q[k1], z7[k1], z7q[k1],
+        );
+        let idx1 = 15 - k1;
+        let (y2, y3) = inv_butterfly_splat(y2, y3, -z_long[idx1], -zb_long[idx1]);
+
+        let idx2 = 7 - q;
+        let (z2, z2b) = (-z_long[idx2], -zb_long[idx2]);
+        let (y0, y2) = inv_butterfly_splat(y0, y2, z2, z2b);
+        let (y1, y3) = inv_butterfly_splat(y1, y3, z2, z2b);
+
+        tmp[base] = y0;
+        tmp[base + 1] = y1;
+        tmp[base + 2] = y2;
+        tmp[base + 3] = y3;
+    }
+
+    let mut out = [z, z, z, z, z, z, z, z, z, z, z, z, z, z, z, z];
+    let (z1_0, z1_0b) = (-z_long[3], -zb_long[3]);
+    let (z1_1, z1_1b) = (-z_long[2], -zb_long[2]);
+    for i in 0..4 {
+        let (t0, t1, t2, t3) = (tmp[i], tmp[i + 4], tmp[i + 8], tmp[i + 12]);
+        let (v0, v1) = inv_butterfly_splat(t0, t1, z1_0, z1_0b);
+        let (v2, v3) = inv_butterfly_splat(t2, t3, z1_1, z1_1b);
+
+        let (lo0, hi0) = inv_butterfly_splat(v0, v2, last, last_b);
+        out[i] = use_hint_16(canonical(mul_splat(lo0, scale, scale_b)), h_masks[i], is_44);
+        out[i + 8] = use_hint_16(canonical(hi0), h_masks[i + 8], is_44);
+
+        let (lo1, hi1) = inv_butterfly_splat(v1, v3, last, last_b);
+        out[i + 4] = use_hint_16(
+            canonical(mul_splat(lo1, scale, scale_b)),
+            h_masks[i + 4],
+            is_44,
+        );
+        out[i + 12] = use_hint_16(canonical(hi1), h_masks[i + 12], is_44);
+    }
+    out
+}
+
+/// Encode one register of recovered high bits into its output chunk.
+#[inline]
+#[allow(
+    unsafe_code,
+    reason = "bounds checked by caller on 256-coeff polynomial chunks"
+)]
+#[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
+fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [core::mem::MaybeUninit<u8>]) {
     if is_44 {
         let b16 = _mm512_cvtepi32_epi8(w1);
         let p12 = _mm_maddubs_epi16(b16, _mm_set1_epi16(0x4001));
@@ -1020,42 +1140,34 @@ fn use_hint_encode_w1_16<TwoGamma2: Unsigned>(
     }
 }
 
-#[inline]
-#[target_feature(enable = "avx512f")]
-fn dot_minus_montgomery16_fixed<L: module_lattice::ArraySize>(
-    a: &Array<NttPolynomial, L>,
-    b: &Array<NttPolynomial, L>,
-    c: &NttPolynomial,
-    d: &NttPolynomial,
-    i: usize,
-) -> __m512i {
-    let va0 = load16(&a[0].0, i);
-    let vb0 = load16(&b[0].0, i);
-    let mut even = _mm512_mul_epi32(va0, vb0);
-    let mut odd = _mm512_mul_epi32(_mm512_srli_epi64::<32>(va0), _mm512_srli_epi64::<32>(vb0));
-    for j in 1..L::USIZE {
-        let va = load16(&a[j].0, i);
-        let vb = load16(&b[j].0, i);
-        even = _mm512_add_epi64(even, _mm512_mul_epi32(va, vb));
-        odd = _mm512_add_epi64(
-            odd,
-            _mm512_mul_epi32(_mm512_srli_epi64::<32>(va), _mm512_srli_epi64::<32>(vb)),
-        );
-    }
-    let vc = load16(&c.0, i);
-    let vd = load16(&d.0, i);
-    even = _mm512_sub_epi64(even, _mm512_mul_epi32(vc, vd));
-    odd = _mm512_sub_epi64(
-        odd,
-        _mm512_mul_epi32(_mm512_srli_epi64::<32>(vc), _mm512_srli_epi64::<32>(vd)),
-    );
-    montgomery_reduce(even, odd)
+/// Each inverse twiddle vector is a compile-time bitcast of 16 signed lanes.
+/// Keeping these in static storage avoids staging 4 KiB of twiddles per row.
+#[allow(unsafe_code, reason = "all bit patterns are valid SIMD lanes")]
+const fn short_regs(table: [[i32; 16]; 8]) -> [__m512i; 8] {
+    // SAFETY: __m512i is exactly 16 consecutive i32 lanes on x86-64.
+    unsafe { core::mem::transmute(table) }
 }
 
-/// Fused 16-wide AVX-512 `dot_minus` + radix-4 `NTT^-1` + `UseHint` + `w1Encode`.
-///
-/// Uses a two-pass radix-4 schedule (4 ZMM data registers live per iteration) to avoid register
-/// spills while consuming the final `NTT^-1` outputs directly into `UseHint` + `w1Encode`.
+/// Reborrow the coefficients as 16 contiguous chunks, without strengthening alignment.
+#[inline]
+#[allow(
+    unsafe_code,
+    reason = "layout checked below; shared, bit-preserving view"
+)]
+fn verify_rows(rows: &[NttPolynomial]) -> &[[[i32; 16]; 16]] {
+    const {
+        assert!(size_of::<Elem>() == size_of::<i32>());
+        assert!(align_of::<Elem>() == align_of::<i32>());
+        assert!(size_of::<NttPolynomial>() == size_of::<[[i32; 16]; 16]>());
+        assert!(align_of::<NttPolynomial>() == align_of::<[[i32; 16]; 16]>());
+    }
+    // SAFETY: each polynomial is a single array of 256 single-u32 coefficients.
+    // The size checks rule out padding; all bit patterns are valid i32 values.
+    // The shared view has exactly the input's byte extent, alignment and lifetime.
+    unsafe { core::slice::from_raw_parts(rows.as_ptr().cast(), rows.len()) }
+}
+
+/// Load a verification row, recover its high bits, and encode the initialized output.
 #[inline(never)]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
 pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
@@ -1072,75 +1184,47 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
     let min_out = if TwoGamma2::U32 == 190_464 { 192 } else { 128 };
     assert!(out.len() >= min_out);
 
-    let mut tmp = [core::mem::MaybeUninit::<__m512i>::uninit(); 16];
-
-    // Pass 1 (radix-4): dot_minus + Layers 7..2 (len = 1, 2, 4, 8, 16, 32), 4 ZMMs per quarter.
-    for q in 0..4 {
-        let base = 4 * q;
-        let k0 = 2 * q;
-        let k1 = 2 * q + 1;
-
-        let x0 = dot_minus_montgomery16_fixed(a, b, c, d, base);
-        let x1 = dot_minus_montgomery16_fixed(a, b, c, d, base + 1);
-        let (y0, y1) = inv_short_pair(x0, x1, k0);
-        let idx0 = 15 - k0;
-        let (y0, y1) = inv_butterfly_splat(y0, y1, -ZETAS_STD[idx0], -ZETAS_BAR[idx0]);
-
-        let x2 = dot_minus_montgomery16_fixed(a, b, c, d, base + 2);
-        let x3 = dot_minus_montgomery16_fixed(a, b, c, d, base + 3);
-        let (y2, y3) = inv_short_pair(x2, x3, k1);
-        let idx1 = 15 - k1;
-        let (y2, y3) = inv_butterfly_splat(y2, y3, -ZETAS_STD[idx1], -ZETAS_BAR[idx1]);
-
-        let idx2 = 7 - q;
-        let (z2, z2b) = (-ZETAS_STD[idx2], -ZETAS_BAR[idx2]);
-        let (y0, y2) = inv_butterfly_splat(y0, y2, z2, z2b);
-        let (y1, y3) = inv_butterfly_splat(y1, y3, z2, z2b);
-
-        tmp[base].write(y0);
-        tmp[base + 1].write(y1);
-        tmp[base + 2].write(y2);
-        tmp[base + 3].write(y3);
-    }
-
-    // Pass 2 (radix-4): Layers 1..0 (len = 64, 128) + folded scaling + UseHint + w1Encode.
-    let h_arr: &[bool; 256] = h.as_ref();
-    let (z1_0, z1_0b) = (-ZETAS_STD[3], -ZETAS_BAR[3]);
-    let (z1_1, z1_1b) = (-ZETAS_STD[2], -ZETAS_BAR[2]);
+    let masks = core::array::from_fn(|i| {
+        // SAFETY: the 16 chunks of 16 one-byte bools exactly cover h.
+        #[allow(unsafe_code, reason = "bounded 16-byte hint load")]
+        let hints = unsafe { _mm_loadu_si128(h.as_ptr().add(16 * i).cast()) };
+        _mm_test_epi8_mask(hints, hints)
+    });
+    let is_44 = TwoGamma2::U32 == 190_464;
     let ((last, last_b), (scale, scale_b)) = SCALING_R;
-    #[allow(
-        unsafe_code,
-        reason = "every slot tmp[0..16] was initialized in Pass 1"
-    )]
-    for i in 0..4 {
-        // SAFETY: Pass 1 wrote all 16 elements of `tmp`.
-        let (t0, t1, t2, t3) = unsafe {
-            (
-                tmp[i].assume_init(),
-                tmp[i + 4].assume_init(),
-                tmp[i + 8].assume_init(),
-                tmp[i + 12].assume_init(),
+    macro_rules! run {
+        ($width:literal) => {
+            fused_verify_row::<$width>(
+                verify_rows(a),
+                verify_rows(b),
+                &verify_rows(core::slice::from_ref(c))[0],
+                &verify_rows(core::slice::from_ref(d))[0],
+                &masks,
+                is_44,
+                const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
+                const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
+                &const { short_regs(INV_SHORT.z4) },
+                &const { short_regs(INV_SHORT.z4q) },
+                &const { short_regs(INV_SHORT.z5) },
+                &const { short_regs(INV_SHORT.z5q) },
+                &const { short_regs(INV_SHORT.z6) },
+                &const { short_regs(INV_SHORT.z6q) },
+                &const { short_regs(INV_SHORT.z7) },
+                &const { short_regs(INV_SHORT.z7q) },
+                last,
+                last_b,
+                scale,
+                scale_b,
             )
         };
-        let (v0, v1) = inv_butterfly_splat(t0, t1, z1_0, z1_0b);
-        let (v2, v3) = inv_butterfly_splat(t2, t3, z1_1, z1_1b);
-
-        let (lo0, hi0) = inv_butterfly_splat(v0, v2, last, last_b);
-        use_hint_encode_w1_16::<TwoGamma2>(
-            canonical(mul_splat(lo0, scale, scale_b)),
-            h_arr,
-            i,
-            out,
-        );
-        use_hint_encode_w1_16::<TwoGamma2>(canonical(hi0), h_arr, i + 8, out);
-
-        let (lo1, hi1) = inv_butterfly_splat(v1, v3, last, last_b);
-        use_hint_encode_w1_16::<TwoGamma2>(
-            canonical(mul_splat(lo1, scale, scale_b)),
-            h_arr,
-            i + 4,
-            out,
-        );
-        use_hint_encode_w1_16::<TwoGamma2>(canonical(hi1), h_arr, i + 12, out);
+    }
+    let w1 = match L::USIZE {
+        4 => run!(4),
+        5 => run!(5),
+        7 => run!(7),
+        _ => unreachable!("FIPS 204 supports L = 4, 5 or 7"),
+    };
+    for (i, &v) in w1.iter().enumerate() {
+        encode_w1_16(v, is_44, i, out);
     }
 }

@@ -51,6 +51,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
     --opaque ml_dsa::sampling::parallel \
     --opaque ml_dsa::ntt::avx512_ntt \
     --opaque 'ml_dsa::verifying::_::raw_verify_mu::verify_rows_cached_avx512' \
+    --opaque 'ml_dsa::verifying::_::raw_verify_mu::verify_streaming_cached_avx512' \
     --opaque 'ml_dsa::verifying::_::verify_encoded_with_context::verify_rows_cold_avx512' \
     --opaque 'keccak::backends::soft::Backend::get_par_f1600_lanes' \
     --dest-file "$TMP_DIR/ml_dsa_extract_harness.llbc" \

@@ -200,6 +200,68 @@
         "bash",
         "slh-dsa/proofs/lean-extracted/check.sh"
       ]
+    },
+    {
+      "id": "ml-dsa-security",
+      "project": "ml-dsa/proofs/security",
+      "statements": "ml-dsa/proofs/security/statements.json",
+      "lake_targets": [
+        "Link",
+        "Reduction",
+        "E2E"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/security"
+      ],
+      "needs": [
+        "vcvio-mldsa"
+      ]
+    },
+    {
+      "id": "ml-dsa-quantum",
+      "project": "ml-dsa/proofs/quantum",
+      "statements": "ml-dsa/proofs/quantum/statements.json",
+      "lake_targets": [
+        "PQ"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/quantum"
+      ],
+      "needs": [
+        "vcvio-mldsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-awslc-equiv",
+      "project": "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv",
+      "statements": "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json",
+      "module": "AwslcSlhDsaX86",
+      "lake_targets": [
+        "AwslcSlhDsaX86"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/AwslcSlhDsaX86",
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/AwslcSlhDsaX86.lean"
+      ],
+      "needs": [
+        "janus-slhdsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-rustcrypto",
+      "project": "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto",
+      "statements": "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json",
+      "module": "SlhDsaRustCrypto",
+      "lake_targets": [
+        "SlhDsaRustCrypto"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/SlhDsaRustCrypto",
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/SlhDsaRustCrypto.lean"
+      ],
+      "needs": [
+        "janus-slhdsa"
+      ]
     }
   ]
 }

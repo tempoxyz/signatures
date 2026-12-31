@@ -285,8 +285,8 @@ private theorem hintAdjust_spec (x r : BitVec 32) (h mode : Bool) (hx : x.toNat 
 implement FIPS 204 UseHint, including zero low bits and the q-1 boundary. -/
 theorem scalarUseHintLane_eq_fips204 (x : BitVec 32) (h mode : Bool) (hx : x.toNat < QNat) :
     (scalarUseHintLane x h mode).toNat = fipsUseHint x.toNat h (verifyGamma2 mode) := by
-  change (hintAdjust x (hintHigh x mode) ml_dsa_extract_avx512.Q.bv h mode).toNat = _
-  rw [show ml_dsa_extract_avx512.Q.bv = 8380417#32 by unfold ml_dsa_extract_avx512.Q; rfl]
+  change (hintAdjust x (hintHigh x mode) Q32 h mode).toNat = _
+  rw [show Q32 = 8380417#32 by rfl]
   exact hintAdjust_spec x (hintHigh x mode) h mode hx (hintHigh_spec x mode hx)
 
 /-- SimpleBitPack (Algorithm 16) as a little-endian radix expansion. -/
@@ -355,7 +355,7 @@ theorem avx512_use_hint_16_fips204
     (x : __m512i) (mask : U16) (mode : Bool)
     (hx : ∀ i < 16, (getLane x.bits 32 i).toNat < QNat)
     (hfeat : target_feature_enabled "avx512f" = true) :
-    ml_dsa_avx512_use_hint_16 x mask mode ⦃ out =>
+    ml_dsa.ntt.kernel.avx512.use_hint_16 x mask mode ⦃ out =>
       ∀ i < 16, (getLane out.bits 32 i).toNat =
         fipsUseHint (getLane x.bits 32 i).toNat (mask.bv.getLsbD i) (verifyGamma2 mode) ⦄ := by
   apply WP.spec_mono (avx512_use_hint_16_spec x mask mode hfeat)
@@ -384,7 +384,7 @@ theorem avx512_fused_verify_row_concrete
     (masks : Aeneas.Std.Array U16 16#usize) (mode : Bool)
     (hab : (Slice.len a : Nat) ≤ Slice.len b)
     (hfeat : target_feature_enabled "avx512f" = true) :
-    ml_dsa_avx512_fused_verify_row a b c d masks mode mlDsaZLong mlDsaZbLong
+    ml_dsa.ntt.kernel.avx512.fused_verify_row (Slice.len a) (unpackRows a) (unpackRows b) (unpackRow c) (unpackRow d) masks mode mlDsaZLong mlDsaZbLong
       mlDsaInvZ4 mlDsaInvZ4q mlDsaInvZ5 mlDsaInvZ5q mlDsaInvZ6 mlDsaInvZ6q mlDsaInvZ7 mlDsaInvZ7q
       mlDsaLastI32 mlDsaLastBarI32 mlDsaScaleI32 mlDsaScaleBarI32 ⦃ out =>
         ∀ i < 256, polyOfRegs out i =
@@ -413,7 +413,7 @@ theorem avx512_fused_verify_row_fips204
     (hdot : ∀ i < 256, -QInt < (scalarDotMinusPoly a b c d i).toInt ∧
       (scalarDotMinusPoly a b c d i).toInt < QInt)
     (hfeat : target_feature_enabled "avx512f" = true) :
-    ml_dsa_avx512_fused_verify_row a b c d masks mode mlDsaZLong mlDsaZbLong
+    ml_dsa.ntt.kernel.avx512.fused_verify_row (Slice.len a) (unpackRows a) (unpackRows b) (unpackRow c) (unpackRow d) masks mode mlDsaZLong mlDsaZbLong
       mlDsaInvZ4 mlDsaInvZ4q mlDsaInvZ5 mlDsaInvZ5q mlDsaInvZ6 mlDsaInvZ6q mlDsaInvZ7 mlDsaInvZ7q
       mlDsaLastI32 mlDsaLastBarI32 mlDsaScaleI32 mlDsaScaleBarI32 ⦃ out =>
         ∀ i (hi : i < 256), (polyOfRegs out i).toNat = fipsUseHint

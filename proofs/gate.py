@@ -5,7 +5,7 @@ Single source of truth used identically locally and in .github/workflows/proofs.
 
 Usage:
     python3 -I -B proofs/gate.py --list
-    python3 -I -B proofs/gate.py --suite <id> [--skip-extract]
+    python3 -I -B proofs/gate.py --suite <id>
     python3 -I -B proofs/gate.py --all
 """
 
@@ -147,12 +147,12 @@ def verify_statements(suite: dict, allowed_axioms: list[str]) -> None:
     run_cmd(cmd, cwd=REPO_ROOT)
 
 
-def run_suite(suite: dict, manifest: dict, skip_extract: bool = False) -> None:
+def run_suite(suite: dict, manifest: dict) -> None:
     print(f"\n========== SUITE: {suite['id']} ==========", flush=True)
     if suite.get("check_janus"):
         check_janus_pin(manifest["janus_pin"])
     check_forbidden(suite["scan_paths"])
-    if suite.get("extract_check") and not skip_extract:
+    if suite.get("extract_check"):
         run_cmd(suite["extract_check"], cwd=REPO_ROOT)
     if suite.get("runner"):
         run_cmd(suite["runner"], cwd=REPO_ROOT)
@@ -169,7 +169,6 @@ def main() -> None:
     parser.add_argument("--list", action="store_true", help="List suite IDs in JSON")
     parser.add_argument("--suite", action="append", default=[], help="Suite ID to run (repeatable)")
     parser.add_argument("--all", action="store_true", help="Run all suites in manifest order")
-    parser.add_argument("--skip-extract", action="store_true", help="Skip extract.sh --check (local debug only)")
     args = parser.parse_args()
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -187,7 +186,7 @@ def main() -> None:
             raise SystemExit(f"ERROR: unknown suite {sid!r}; available: {sorted(by_id)}")
 
     for sid in selected:
-        run_suite(by_id[sid], manifest, skip_extract=args.skip_extract)
+        run_suite(by_id[sid], manifest)
 
 
 if __name__ == "__main__":

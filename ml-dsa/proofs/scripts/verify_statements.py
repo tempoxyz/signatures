@@ -42,7 +42,7 @@ DEFAULT_ALLOWED_AXIOMS: frozenset[str] = frozenset(
     {"propext", "Classical.choice", "Quot.sound"}
 )
 
-_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_']*(?:\.[A-Za-z_][A-Za-z0-9_']*)*$")
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9₀-₉_']*(?:\.[A-Za-z_][A-Za-z0-9₀-₉_']*)*$")
 
 _LEAN_CONE_HASHER = r'''
 namespace _VerifyStatementsCone

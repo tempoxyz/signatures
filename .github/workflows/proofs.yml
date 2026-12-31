@@ -67,6 +67,10 @@ jobs:
           - ml-dsa-sail-x86
           - slh-dsa-lean
           - slh-dsa-extracted
+          - ml-dsa-security
+          - ml-dsa-quantum
+          - slh-dsa-awslc-equiv
+          - slh-dsa-rustcrypto
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,6 +132,12 @@ jobs:
               sh slh-dsa/proofs/scripts/setup-vcvio.sh
               sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
               python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
+              ;;
+            ml-dsa-security|ml-dsa-quantum)
+              sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              ;;
+            slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
+              sh slh-dsa/proofs/scripts/setup-janus.sh
               ;;
           esac
       - name: Run unified proof gate (${{ matrix.suite }})

@@ -136,6 +136,7 @@ def audit_axioms() -> None:
         "MlDsaAvx512",
         "--spec",
         str(STATEMENTS_SPEC),
+        "--require-cone-hashes",
     ]
     for ax in sorted(ALLOWED_AXIOMS):
         cmd.extend(["--allow-axiom", ax])
@@ -146,7 +147,23 @@ def audit_axioms() -> None:
     print(f"PASS statement-pinning & axiom audit: all {len(THEOREMS)} theorems pinned and use only {sorted(ALLOWED_AXIOMS)}")
 
 
+def check_extraction_drift() -> None:
+    extract_sh = ROOT.parent / "extract-avx512" / "extract.sh"
+    charon = ROOT.parent / ".tools" / "aeneas" / "charon" / "bin" / "charon"
+    aeneas = ROOT.parent / ".tools" / "aeneas" / "bin" / "aeneas"
+    if not extract_sh.is_file():
+        raise SystemExit(f"FAIL: missing {extract_sh}")
+    if not (charon.is_file() and aeneas.is_file()):
+        raise SystemExit(f"FAIL: Charon ({charon}) or Aeneas ({aeneas}) missing; extraction drift check is mandatory")
+    res = subprocess.run(["bash", str(extract_sh), "--check"], cwd=ROOT, text=True, capture_output=True)
+    if res.returncode != 0:
+        sys.stderr.write(res.stdout + res.stderr)
+        raise SystemExit("FAIL: extract-avx512/extract.sh --check detected drift")
+    print("PASS extraction drift check: MlDsaExtractAvx512 matches fresh Charon + Aeneas extraction")
+
+
 def main() -> None:
+    check_extraction_drift()
     scan_forbidden()
     run_build()
     audit_axioms()
