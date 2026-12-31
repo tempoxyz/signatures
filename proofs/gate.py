@@ -149,6 +149,8 @@ def verify_statements(suite: dict, allowed_axioms: list[str]) -> None:
 
 def run_suite(suite: dict, manifest: dict) -> None:
     print(f"\n========== SUITE: {suite['id']} ==========", flush=True)
+    if suite.get("scope"):
+        print(suite["scope"], flush=True)
     if suite.get("check_janus"):
         check_janus_pin(manifest["janus_pin"])
     check_forbidden(suite["scan_paths"])

@@ -11,3 +11,8 @@ name = "MlDsaExtractAvx512"
 
 [[lean_lib]]
 name = "MlDsaAvx512"
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "../lean"
+roots = ["Spec.RoundingCoeff"]

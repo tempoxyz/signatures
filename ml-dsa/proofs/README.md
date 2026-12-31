@@ -16,7 +16,7 @@ Each directory verifies a distinct artifact; none claims more than its stated ar
 
 | Directory | Lean Toolchain | Artifact Verified | What Is Proven |
 | --- | --- | --- | --- |
-| `lean-extracted/` | `v4.36.0` | **Aeneas-extracted live RustCrypto `ml-dsa` source** (via `extract-harness/` + Charon/Aeneas with `keccak_backend = "soft"`, 390/390 transparent + 239/239 opaque functions) | **95** audited theorems directly on the Lean 4 translation of live `ml-dsa` Rust code: end-to-end `ml_dsa_65_verify_internal_bytes` refinement and panic freedom against `MLDSA.Concrete.pureShake.verifyInternalBytes MLDSA.mldsa65` (covering `pkDecodeChecked`, `sigDecode`, Keccak/SHAKE128/SHAKE256, `sample_in_ball`, portable `expand_a`, both portable and AVX2 `ntt`/`ntt_inverse`/`dot_minus`, `use_hint`, and `w1` encoding), plus `SigningKey::to_seed`, `ct_eq`, `PartialEq`, and ML-DSA-44/65/87 accessors. Extraction uses `keccak_backend = "soft"` (portable Keccak / `expand_a`), and top-level `verify_internal` assumes x86 `avx2 → avx` plus VCVio's 4096-byte rejection-sampling stream-sufficiency predicates (`expandAWithin4096`, `sampleInBallWithin4096`). All external models are listed in `lean-extracted/TRUSTED.md`. |
+| `lean-extracted/` | `v4.36.0` | `ml-dsa-extracted-snapshot` — **pre-C12 snapshot (historical, NOT a claim about shipping code)** (via `extract-harness/` + Charon/Aeneas with `keccak_backend = "soft"`, 390/390 transparent + 239/239 opaque functions) | **95** audited theorems directly on the Lean 4 translation of historical `ml-dsa` Rust code: end-to-end `ml_dsa_65_verify_internal_bytes` refinement and panic freedom against `MLDSA.Concrete.pureShake.verifyInternalBytes MLDSA.mldsa65` (covering `pkDecodeChecked`, `sigDecode`, Keccak/SHAKE128/SHAKE256, `sample_in_ball`, portable `expand_a`, both portable and AVX2 `ntt`/`ntt_inverse`/`dot_minus`, `use_hint`, and `w1` encoding), plus `SigningKey::to_seed`, `ct_eq`, `PartialEq`, and ML-DSA-44/65/87 accessors. Extraction uses `keccak_backend = "soft"` (portable Keccak / `expand_a`), and top-level `verify_internal` assumes x86 `avx2 → avx` plus VCVio's 4096-byte rejection-sampling stream-sufficiency predicates (`expandAWithin4096`, `sampleInBallWithin4096`). All external models are listed in `lean-extracted/TRUSTED.md`. |
 | `lean-bin-x86/` | `v4.34.1` | **Compiled live RustCrypto `ml-dsa` x86-64 ELF binary** (pinned by SHA-256 in `fixture.json`) | Functional correctness, non-vacuity, and machine-code constant-time trace independence for 6 exported x86-64 kernels (`mldsa_butterfly`, `mldsa_high_bits_44`, `mldsa_high_bits_6587`, `mldsa_use_hint_44`, `mldsa_use_hint_6587`, `mldsa_mod_plus_minus`) under Janus AMD64 semantics |
 | `sail-x86-crosscheck/` | `v4.34.1` | **Janus AMD64 semantics vs `shina-lab/sail-x86`** (Lean transcription of pinned Sail model) | Equivalence theorems between `Janus.Amd64.exec` and Sail x86-64 semantics across every `(mnemonic, width, operand-form)` executed by the 109 instructions in `MldsaX86/Code.lean` |
 | `lean/` (`Spec`, `MlDsa`, `Ct`) | `v4.36.0` | **FIPS 204 specification & monadic `CtM` trace model** (hand-transcribed Rust models in `MlDsa/Proofs/` have been retired in favor of `lean-extracted/`) | Pure FIPS 204 Sign/Verify correctness for ML-DSA-44/65/87 (`mldsa44_correctness`, `mldsa65_correctness`, `mldsa87_correctness`) and `CtM` constant-time trace independence (not Rust MIR or binary CT — see `lean-bin-x86/`) |
@@ -34,12 +34,16 @@ Each directory verifies a distinct artifact; none claims more than its stated ar
 
 # 2. Run fail-closed checks (forbidden-token scan + lake build + #print axioms audit)
 ./scripts/check-ml-dsa-lean.sh
-./lean-extracted/check.sh
+(cd ../.. && python3 -I -B proofs/gate.py --suite ml-dsa-extracted-snapshot)
 ./security/scripts/check.sh
 ./quantum/scripts/check.sh
 python3 -I -B lean-bin-x86/mldsa-ntt-x86/check.py
 python3 -I -B sail-x86-crosscheck/check_coverage.py
 ```
+
+The snapshot checks the committed Lean translation, not extraction drift. For the
+separate live comparison use `bash scripts/extract.sh --check` with pinned binaries.
+See the [itemized TCB audit](../../proofs/TCB.md) for assumptions and cross-checks.
 
 ## Trust Base
 
