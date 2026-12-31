@@ -3,9 +3,7 @@ use crate::ntt::dot_minus;
 use crate::ntt::dot_minus_ntt_inverse;
 #[cfg(test)]
 use core::ops::Mul;
-#[cfg(any(test, feature = "proof-harness"))]
-use ctutils::CtEq;
-use ctutils::{CtGt, CtLt, CtSelect};
+use ctutils::{CtEq, CtGt, CtLt, CtSelect};
 use hybrid_array::{
     Array, ArraySize,
     typenum::{Shleft, U1, U13, Unsigned},
@@ -163,7 +161,7 @@ pub(crate) fn high_bits_array_inline<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u
 }
 
 /// [`high_bits_array_inline`], out of line to keep its arrays off the caller's stack.
-#[cfg(any(test, feature = "proof-harness"))]
+#[cfg(test)]
 #[inline(never)]
 pub(crate) fn high_bits_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> [u32; 256] {
     high_bits_array_inline::<TwoGamma2>(x)
@@ -192,7 +190,7 @@ pub(crate) fn decompose_array_inline<TwoGamma2: Unsigned>(
 
 /// [`decompose_array_inline`], out of line.
 #[inline(never)]
-#[cfg(any(test, feature = "proof-harness"))]
+#[cfg(test)]
 pub(crate) fn decompose_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     decompose_array_inline::<TwoGamma2>(x)
 }
@@ -200,7 +198,7 @@ pub(crate) fn decompose_array<TwoGamma2: Unsigned>(x: &[Elem; 256]) -> ([u32; 25
 /// Largest `|x mod+- q|` in a chunk. The mask barriers discourage LLVM from
 /// introducing branches on coefficients during the reduction.
 #[inline(never)]
-#[cfg(any(test, feature = "proof-harness"))]
+#[cfg(test)]
 fn infinity_norm_chunk(x: &[Elem; 32]) -> u32 {
     let half = BaseField::Q >> 1;
     // All ones where x stands for x - q.
@@ -226,7 +224,7 @@ fn infinity_norm_chunk(x: &[Elem; 32]) -> u32 {
     v[0]
 }
 
-#[cfg(any(test, feature = "proof-harness"))]
+#[cfg(test)]
 fn ct_max(a: u32, b: u32) -> u32 {
     u32::ct_select(&b, &a, a.ct_gt(&b))
 }
@@ -617,13 +615,19 @@ fn decompose_coefficients<TwoGamma2: Unsigned>(r1: &mut [Elem; 256], r: &mut [El
     decompose_coefficients_inline::<TwoGamma2>(r1, r);
 }
 
-#[cfg(any(test, feature = "proof-harness"))]
+/// Scalar form of the FIPS 204 coefficient operations.
+#[allow(dead_code, reason = "the vector backend handles complete polynomials")]
 pub(crate) trait Decompose {
+    fn coefficient_norm(&self) -> Int;
     fn decompose<TwoGamma2: Unsigned>(self) -> (Elem, Elem);
 }
 
-#[cfg(any(test, feature = "proof-harness"))]
 impl Decompose for Elem {
+    fn coefficient_norm(&self) -> Int {
+        let in_lower_half = !self.0.ct_gt(&(BaseField::Q >> 1));
+        u32::ct_select(&(BaseField::Q - self.0), &self.0, in_lower_half)
+    }
+
     // Algorithm 36 Decompose
     //
     // This implementation uses constant-time division to avoid timing side-channels.
@@ -650,12 +654,12 @@ impl Decompose for Elem {
 #[allow(clippy::module_name_repetitions)] // I can't think of a better name
 pub(crate) trait AlgebraExt: Sized {
     fn mod_plus_minus<M: Unsigned>(&self) -> Self;
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn infinity_norm(&self) -> Int;
     fn power2round(&self) -> (Self, Self);
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self;
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self;
 }
 
@@ -678,10 +682,9 @@ impl AlgebraExt for Elem {
     // Note that these two definitions are equivalent if |w| < q/2.  This property holds for all of
     // the signed integers used in this crate, so we can safely use the unsigned version.  However,
     // since mod_plus_minus is also unsigned, we need to unwrap the "negative" values.
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn infinity_norm(&self) -> u32 {
-        let in_lower_half = !self.0.ct_gt(&(BaseField::Q >> 1));
-        u32::ct_select(&(BaseField::Q - self.0), &self.0, in_lower_half)
+        self.coefficient_norm()
     }
 
     // Algorithm 35 Power2Round
@@ -702,13 +705,13 @@ impl AlgebraExt for Elem {
     }
 
     // Algorithm 37 HighBits
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
         self.decompose::<TwoGamma2>().0
     }
 
     // Algorithm 38 LowBits
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
         self.decompose::<TwoGamma2>().1
     }
@@ -719,7 +722,7 @@ impl AlgebraExt for Polynomial {
         Self(self.0.iter().map(AlgebraExt::mod_plus_minus::<M>).collect())
     }
 
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn infinity_norm(&self) -> u32 {
         // Reduce the 256 coefficients in eight chunks to bound stack usage.
         let (chunks, _) = self.0.as_chunks::<32>();
@@ -734,13 +737,13 @@ impl AlgebraExt for Polynomial {
         )
     }
 
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
         let r1 = high_bits_array::<TwoGamma2>(self.0.as_ref());
         Self(Array::from_fn(|i| Elem::new(r1[i])))
     }
 
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
         let (_, r0) = decompose_array::<TwoGamma2>(self.0.as_ref());
         Self(Array::from_fn(|i| Elem::new(r0[i])))
@@ -752,7 +755,7 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
         Self(self.0.iter().map(AlgebraExt::mod_plus_minus::<M>).collect())
     }
 
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn infinity_norm(&self) -> u32 {
         self.0.iter().map(AlgebraExt::infinity_norm).fold(0, ct_max)
     }
@@ -768,7 +771,7 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
         (r1, r0)
     }
 
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn high_bits<TwoGamma2: Unsigned>(&self) -> Self {
         Self(
             self.0
@@ -778,7 +781,7 @@ impl<K: ArraySize> AlgebraExt for Vector<K> {
         )
     }
 
-    #[cfg(any(test, feature = "proof-harness"))]
+    #[cfg(test)]
     fn low_bits<TwoGamma2: Unsigned>(&self) -> Self {
         Self(
             self.0
@@ -833,7 +836,8 @@ pub(crate) mod test {
             x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
             u32::try_from((x ^ (x >> 31)) % u64::from(bound)).expect("below bound")
         };
-        for round in 0..4096 {
+        let rounds = if cfg!(miri) { 4 } else { 4096 };
+        for round in 0..rounds {
             let norm = match below(4) {
                 0 => half,
                 1 => below(4),
@@ -888,10 +892,16 @@ pub(crate) mod test {
         assert_eq!(a.mul_sub(&v, &c, &t), &(&a * &v) - &(&c * &t));
     }
 
+    // Include both sides of the rounding boundary even under interpretation.
+    fn residues() -> impl Iterator<Item = u32> {
+        let boundaries = [0, 1, MOD / 2 - 1, MOD / 2, MOD / 2 + 1, MOD - 1];
+        let full = if cfg!(miri) { 0..0 } else { 0..MOD };
+        full.chain(boundaries.into_iter().filter(|_| cfg!(miri)))
+    }
+
     #[test]
     fn mod_plus_minus() {
-        for x in 0..MOD {
-            // BaseField::Q {
+        for x in residues() {
             let x = Elem::new(x);
             let x0 = x.mod_plus_minus::<Mod>();
 
@@ -911,7 +921,7 @@ pub(crate) mod test {
 
     #[test]
     fn decompose() {
-        for x in 0..MOD {
+        for x in residues() {
             let x = Elem::new(x);
             let (x1, x0) = x.decompose::<Mod>();
 

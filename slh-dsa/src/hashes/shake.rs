@@ -24,7 +24,6 @@ const RATE: usize = 17;
 /// Reads little-endian words from `bytes`, whose length is a multiple of eight.
 #[inline(always)]
 #[allow(clippy::inline_always)]
-#[cfg(not(aeneas))]
 fn load_lanes(bytes: &[u8], words: &mut [u64]) {
     for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
         *word = u64::from_le_bytes(*chunk);
@@ -56,29 +55,12 @@ fn load(bytes: &[u8], words: &mut [u64]) {
 /// Writes `words` to `bytes` in little-endian order.
 #[inline(always)]
 #[allow(clippy::inline_always)]
-#[cfg(not(aeneas))]
 fn store(words: &[u64], bytes: &mut [u8]) {
     for (chunk, word) in bytes.as_chunks_mut::<8>().0.iter_mut().zip(words) {
         chunk.copy_from_slice(&word.to_le_bytes());
     }
 }
 
-/// Writes `words` to `bytes` in little-endian order.
-#[inline(always)]
-#[allow(clippy::inline_always)]
-#[cfg(aeneas)]
-fn store(words: &[u64], bytes: &mut [u8]) {
-    let n = words.len().min(bytes.len() / 8);
-    for i in 0..n {
-        let le = words[i].to_le_bytes();
-        let o = i * 8;
-        for j in 0..8usize {
-            bytes[o + j] = le[j];
-        }
-    }
-}
-
-#[cfg(not(aeneas))]
 /// The Keccak state that absorbs `PK.seed || ADRS || M` for a message of `msg` words, with the
 /// SHAKE256 padding in place and the address and message words still zero.
 ///
@@ -93,23 +75,19 @@ fn template(pk_seed: &[u64; 4], n: usize, msg: usize) -> State1600 {
 }
 
 /// Length of an address in words.
-#[cfg(not(aeneas))]
 const ADRS: usize = 4;
 
 /// The first blocks of the parallel states, lane-sliced: word i of every state side by side,
 /// which is the layout the SIMD backends permute in.
-#[cfg(not(aeneas))]
 type Block<B> = [Array<u64, <B as Backend>::ParLanesSize1600>; RATE];
 
 /// A block with every state set to the rate words of `template`.
-#[cfg(not(aeneas))]
 fn splat<B: Backend>(template: &State1600) -> Block<B> {
     core::array::from_fn(|i| Array::from_fn(|_| template[i]))
 }
 
 /// Independent single-block hashes, as many at a time as the backend supports.
 /// Each input is loaded before its output slot is overwritten.
-#[cfg(not(aeneas))]
 struct Many<'a, N: ArraySize, F> {
     pk_seed: &'a [u64; 4],
     pairs: bool,
@@ -117,7 +95,6 @@ struct Many<'a, N: ArraySize, F> {
     out: &'a mut [Array<u8, N>],
 }
 
-#[cfg(not(aeneas))]
 impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> Many<'_, N, F> {
     /// The batch on backend `B`, for values of `W` words.
     #[inline(always)]
@@ -149,7 +126,6 @@ impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> Many<'_, N, F> {
     }
 }
 
-#[cfg(not(aeneas))]
 impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> BackendClosure for Many<'_, N, F> {
     #[inline(always)]
     #[allow(clippy::inline_always)]
@@ -164,7 +140,6 @@ impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> BackendClosure fo
 }
 
 /// A WOTS+ chain being advanced in one of the parallel Keccak states.
-#[cfg(not(aeneas))]
 struct Lane {
     chain: usize,
     hash: u32,
@@ -177,7 +152,6 @@ struct Lane {
 /// state is kept, lane-sliced, and of it only the hash address and the value change between
 /// steps: the backend returns the new value alone. A state whose chain is finished picks up the
 /// next pending chain, so chains of different lengths keep the states full.
-#[cfg(not(aeneas))]
 struct Chains<'a, N: ArraySize, S> {
     pk_seed: &'a [u64; 4],
     adrs: &'a WotsHash,
@@ -187,7 +161,6 @@ struct Chains<'a, N: ArraySize, S> {
     steps: &'a [u32],
 }
 
-#[cfg(not(aeneas))]
 impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
     /// The chains on backend `B`, for values of `W` words.
     #[inline(always)]
@@ -267,7 +240,6 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
     }
 }
 
-#[cfg(not(aeneas))]
 impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> BackendClosure for Chains<'_, N, S> {
     #[inline(always)]
     #[allow(clippy::inline_always)]
@@ -295,12 +267,10 @@ pub struct Shake<N, M> {
     /// Precomputed Keccak state for F/PRF: PK.seed in the first n words,
     /// SHAKE256 padding at position 2n + `ADRS`, ready for address and one n-word
     /// message to be xored in.
-    #[cfg(not(aeneas))]
     template_f: State1600,
     /// Precomputed Keccak state for H: PK.seed in the first n words,
     /// SHAKE256 padding at position 3n + `ADRS`, ready for address and two n-word
     /// messages to be xored in.
-    #[cfg(not(aeneas))]
     template_h: State1600,
 }
 
@@ -310,7 +280,6 @@ impl<N: ArraySize, M: ArraySize> Shake<N, M> {
     /// with no buffering, which the single hashes on the verification path are dominated by.
     #[inline(always)]
     #[allow(clippy::inline_always)]
-    #[cfg(not(aeneas))]
     fn direct<'p>(
         &self,
         adrs: &impl Address,
@@ -347,28 +316,6 @@ impl<N: ArraySize, M: ArraySize> Shake<N, M> {
         });
         out
     }
-
-    /// Aeneas-compatible SHAKE256 of PK.seed || ADRS || parts, truncated to N bytes.
-    /// Uses the `Shake256` hasher to avoid function-pointer and `as_chunks` issues.
-    #[cfg(aeneas)]
-    fn direct<'p>(
-        &self,
-        adrs: &impl Address,
-        parts: impl IntoIterator<Item = &'p [u8]>,
-    ) -> Array<u8, N> {
-        let n = N::USIZE;
-        let mut pk_bytes = [0u8; 32];
-        store(&self.pk_seed[..n / 8], &mut pk_bytes[..n]);
-        let mut hasher = Shake256::default()
-            .chain(&pk_bytes[..n])
-            .chain(adrs.as_ref());
-        for part in parts {
-            hasher.update(part);
-        }
-        let mut out = Array::<u8, N>::default();
-        hasher.finalize_xof_into(&mut out);
-        out
-    }
 }
 
 // Iterate by index so the shared borrows end inside each iteration.
@@ -388,22 +335,6 @@ fn absorb_parts<T: AsRef<[u8]>>(hasher: &mut Shake256, parts: &[T]) {
     }
 }
 
-#[cfg(aeneas)]
-fn h_msg_absorb_msg<T: AsRef<[u8]>>(hasher: &mut Shake256, msg: &[&[T]]) {
-    if !msg.is_empty() {
-        h_msg_absorb_parts(hasher, msg[0]);
-        h_msg_absorb_msg(hasher, &msg[1..]);
-    }
-}
-
-#[cfg(aeneas)]
-fn h_msg_absorb_parts<T: AsRef<[u8]>>(hasher: &mut Shake256, parts: &[T]) {
-    if !parts.is_empty() {
-        hasher.update(parts[0].as_ref());
-        h_msg_absorb_parts(hasher, &parts[1..]);
-    }
-}
-
 impl<N: ArraySize, M: ArraySize> HashSuite for Shake<N, M>
 where
     N: Debug + Clone + PartialEq + Eq + Send + Sync,
@@ -416,10 +347,8 @@ where
         let mut seed = [0u64; 4];
         load(pk_seed.as_ref(), &mut seed);
 
-        #[cfg(not(aeneas))]
         let n = N::USIZE / 8;
 
-        #[cfg(not(aeneas))]
         let template_f = {
             let mut s = State1600::default();
             s[..n].copy_from_slice(&seed[..n]);
@@ -428,7 +357,6 @@ where
             s
         };
 
-        #[cfg(not(aeneas))]
         let template_h = {
             let mut s = State1600::default();
             s[..n].copy_from_slice(&seed[..n]);
@@ -444,9 +372,7 @@ where
             _m: core::marker::PhantomData,
             pk_seed: seed,
             keccak: Keccak::new(),
-            #[cfg(not(aeneas))]
             template_f,
-            #[cfg(not(aeneas))]
             template_h,
         }
     }
@@ -466,7 +392,6 @@ where
         output
     }
 
-    #[cfg(not(aeneas))]
     fn h_msg(
         rand: &Array<u8, Self::N>,
         pk_seed: &PkSeed<Self::N>,
@@ -483,24 +408,6 @@ where
         output
     }
 
-    #[cfg(aeneas)]
-    fn h_msg(
-        rand: &Array<u8, Self::N>,
-        pk_seed: &PkSeed<Self::N>,
-        pk_root: &Array<u8, Self::N>,
-        msg: &[&[impl AsRef<[u8]>]],
-    ) -> Array<u8, Self::M> {
-        let mut hasher = Shake256::default()
-            .chain(rand.as_slice())
-            .chain(pk_seed.as_ref());
-        hasher.update(pk_root.as_slice());
-        h_msg_absorb_msg(&mut hasher, msg);
-        let mut output = Array::<u8, Self::M>::default();
-        hasher.finalize_xof_into(&mut output);
-        output
-    }
-
-    #[cfg(not(aeneas))]
     fn prf_sk(&self, sk_seed: &SkSeed<Self::N>, adrs: &impl Address) -> Array<u8, Self::N> {
         let n = N::USIZE / 8;
         let mut out = Array::<u8, N>::default();
@@ -522,12 +429,6 @@ where
         out
     }
 
-    #[cfg(aeneas)]
-    fn prf_sk(&self, sk_seed: &SkSeed<Self::N>, adrs: &impl Address) -> Array<u8, Self::N> {
-        self.direct(adrs, [sk_seed.as_ref()])
-    }
-
-    #[cfg(not(aeneas))]
     fn t<L: ArraySize>(
         &self,
         adrs: &impl Address,
@@ -536,32 +437,9 @@ where
         self.direct(adrs, m.iter().map(Array::as_slice))
     }
 
-    #[cfg(aeneas)]
-    fn t<L: ArraySize>(
-        &self,
-        adrs: &impl Address,
-        m: &Array<Array<u8, Self::N>, L>,
-    ) -> Array<u8, Self::N> {
-        let n = N::USIZE;
-        let mut pk_bytes = [0u8; 32];
-        store(&self.pk_seed[..n / 8], &mut pk_bytes[..n]);
-        let mut hasher = Shake256::default()
-            .chain(&pk_bytes[..n])
-            .chain(adrs.as_ref());
-        let mut i = 0;
-        while i < m.len() {
-            hasher.update(m[i].as_slice());
-            i += 1;
-        }
-        let mut out = Array::<u8, Self::N>::default();
-        hasher.finalize_xof_into(&mut out);
-        out
-    }
-
     // Inlining the SHAKE state into recursive tree walks reserves space for
     // it at every level, even though only one parent is hashed at a time.
     #[inline(never)]
-    #[cfg(not(aeneas))]
     fn h(
         &self,
         adrs: &impl Address,
@@ -592,18 +470,6 @@ where
         out
     }
 
-    #[inline(never)]
-    #[cfg(aeneas)]
-    fn h(
-        &self,
-        adrs: &impl Address,
-        m1: &Array<u8, Self::N>,
-        m2: &Array<u8, Self::N>,
-    ) -> Array<u8, Self::N> {
-        self.direct(adrs, [m1.as_slice(), m2.as_slice()])
-    }
-
-    #[cfg(not(aeneas))]
     fn f(&self, adrs: &impl Address, m: &Array<u8, Self::N>) -> Array<u8, Self::N> {
         let n = N::USIZE / 8;
         let mut out = Array::<u8, N>::default();
@@ -625,17 +491,10 @@ where
         out
     }
 
-    #[cfg(aeneas)]
-    fn f(&self, adrs: &impl Address, m: &Array<u8, Self::N>) -> Array<u8, Self::N> {
-        self.direct(adrs, [m.as_slice()])
-    }
-
-    #[cfg(not(aeneas))]
     fn supports_shake_batch_verify() -> bool {
         true
     }
 
-    #[cfg(not(aeneas))]
     fn batch_fors_subtrees(&self) -> bool {
         // Ask the selected backend so this also works with runtime dispatch.
         struct IsParallel<'a>(&'a mut bool);
@@ -651,7 +510,6 @@ where
         parallel
     }
 
-    #[cfg(not(aeneas))]
     fn prf_sk_many<A: Address + Clone>(
         &self,
         sk_seed: &SkSeed<Self::N>,
@@ -673,7 +531,6 @@ where
         });
     }
 
-    #[cfg(not(aeneas))]
     fn f_many<A: Address + Clone>(
         &self,
         adrs: &A,
@@ -694,7 +551,6 @@ where
         });
     }
 
-    #[cfg(not(aeneas))]
     fn h_many<'a, A: Address + Clone>(
         &self,
         adrs: &A,
@@ -716,7 +572,6 @@ where
         });
     }
 
-    #[cfg(not(aeneas))]
     fn t_many<A: Address + Clone, L: ArraySize>(
         &self,
         adrs: &A,
@@ -827,7 +682,6 @@ where
         });
     }
 
-    #[cfg(not(aeneas))]
     fn f_chains(
         &self,
         adrs: &WotsHash,

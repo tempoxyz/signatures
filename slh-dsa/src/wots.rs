@@ -285,7 +285,6 @@ pub(crate) trait WotsParams: HashSuite {
         WotsSig(sig)
     }
 
-    #[cfg(not(aeneas))]
     fn wots_pk_from_sig(
         &self,
         sig: &WotsSig<Self>,
@@ -302,47 +301,6 @@ pub(crate) trait WotsParams: HashSuite {
             u32::from(*msg_csum.next().expect("one chunk per chain"))
         });
         let steps = Array::<u32, Self::WotsSigLen>::from_fn(|i| W - 1 - start[i]);
-
-        let mut tmp = sig.0.clone();
-        self.f_chains(
-            adrs,
-            |adrs, i| adrs.chain_adrs.set(chain(i)),
-            &mut tmp,
-            &start,
-            &steps,
-        );
-
-        self.t(&adrs.pk_adrs(), &tmp)
-    }
-
-    /// Aeneas-compatible variant that avoids iter().map().sum(), chain(), and from_fn.
-    #[cfg(aeneas)]
-    fn wots_pk_from_sig(
-        &self,
-        sig: &WotsSig<Self>,
-        m: &Array<u8, Self::N>,
-        adrs: &address::WotsHash,
-    ) -> Array<u8, Self::N> {
-        let msg = base_2b::<Self::WotsMsgLen, U<LOG_W>>(m.as_slice());
-        let mut csum: u16 = 0;
-        for i in 0..Self::WotsMsgLen::USIZE {
-            csum += (1 << LOG_W) - 1 - msg[i];
-        }
-        csum <<= 4;
-        let csum_bytes = csum.to_be_bytes();
-        let csum_chunks = base_2b::<U<CK_LEN>, U<LOG_W>>(&csum_bytes);
-
-        let mut start = Array::<u32, Self::WotsSigLen>::default();
-        for i in 0..Self::WotsMsgLen::USIZE {
-            start[i] = u32::from(msg[i]);
-        }
-        for i in 0..CK_LEN {
-            start[Self::WotsMsgLen::USIZE + i] = u32::from(csum_chunks[i]);
-        }
-        let mut steps = Array::<u32, Self::WotsSigLen>::default();
-        for i in 0..Self::WotsSigLen::USIZE {
-            steps[i] = W - 1 - start[i];
-        }
 
         let mut tmp = sig.0.clone();
         self.f_chains(

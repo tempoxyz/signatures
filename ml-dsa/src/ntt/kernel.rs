@@ -29,6 +29,10 @@ use module_lattice::montgomery::Zetas;
 mod avx2;
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[allow(
+    unreachable_pub,
+    reason = "selected kernels have optional public re-exports"
+)]
 #[path = "avx512.rs"]
 pub(crate) mod avx512;
 
@@ -381,8 +385,10 @@ mod test {
                 }
             }))
         });
-        for start in 0..8 {
-            for len in 0..8 {
+        // Keep the empty and maximum length rows, with and without subtraction.
+        let step = if cfg!(miri) { 7 } else { 1 };
+        for start in (0..8).step_by(step) {
+            for len in (0..8).step_by(step) {
                 let (a, b) = (&f[start..start + len], &f[start + 1..start + 1 + len]);
                 for minus in [None, Some((&f[start + 7], &f[start + 8]))] {
                     assert_eq!(dot_minus(a, b, minus), dot_minus_portable(a, b, minus));
@@ -434,7 +440,7 @@ mod test {
             }
         });
         let extremes: [NttPolynomial; 17] = core::array::from_fn(|_| largest.clone());
-        for len in 0..=17 {
+        for len in (0..=17).step_by(if cfg!(miri) { 17 } else { 1 }) {
             let rows = [
                 (&extremes[..len], &extremes[..len]),
                 (&f[2..2 + len], &f[3..3 + len]),
@@ -480,9 +486,10 @@ mod test {
             Array::from_fn(|_| Elem::new(0)),
             Array::from_fn(|_| Elem::new(BaseField::Q - 1)),
         ];
+        let samples = if cfg!(miri) { 1 } else { 64 };
         let inputs = extremes
             .into_iter()
-            .chain((0..64).map(|_| Array::from_fn(|_| random())));
+            .chain((0..samples).map(|_| Array::from_fn(|_| random())));
         for input in inputs {
             assert_eq!(
                 Polynomial::new(input).ntt().0,

@@ -10,19 +10,8 @@ use module_lattice::{ArraySize, Field};
 use zeroize::Zeroize;
 
 #[path = "sampling/parallel.rs"]
-mod parallel;
+pub(crate) mod parallel;
 pub(crate) use parallel::expand_a_multi_rho_rows;
-#[cfg(all(
-    feature = "proof-harness",
-    target_arch = "x86_64",
-    target_feature = "sse2"
-))]
-pub(crate) use parallel::transpose_8x8_regs as parallel_transpose_8x8_regs;
-#[cfg(feature = "proof-harness")]
-pub(crate) use parallel::{
-    shake128_init_1_serial as parallel_shake128_init_1_serial,
-    shake128_init_8_lanes as parallel_shake128_init_8_lanes,
-};
 #[path = "sampling/rejection.rs"]
 mod rejection;
 
@@ -357,11 +346,11 @@ mod test {
     //   a. All coefficients are from {-1, 0, 1}
     //   b. Hamming weight is exactly tau
     //
-    // We test 256 samples for each value of
+    // The interpreter checks one seed at each weight; native tests cover all 255.
     #[test]
     fn test_sample_in_ball() {
         for tau in 1..65 {
-            for seed in 0_usize..255 {
+            for seed in 0_usize..if cfg!(miri) { 1 } else { 255 } {
                 let rho = ((tau as u16) << 8) + (seed as u16);
                 let p = sample_in_ball(&rho.to_be_bytes(), tau);
                 assert_eq!(hamming_weight(&p), tau);
@@ -465,7 +454,7 @@ mod test {
                 [0xff; 136],
                 [0; 136],
             ] {
-                for start in 0..=256 {
+                for start in (0..=256).step_by(if cfg!(miri) { 64 } else { 1 }) {
                     let mut expected = [Elem::new(0); 256];
                     let expected_n =
                         rej_bounded_coeffs_reference(&mut expected, start, &bytes, eta);
@@ -485,7 +474,7 @@ mod test {
     #[allow(clippy::integer_division_remainder_used, reason = "tests")]
     fn rej_bounded_coeffs_for_every_acceptance_mask() {
         for (eta, bound) in [(Eta::Two, 15u8), (Eta::Four, 9u8)] {
-            for mask in 0..=255u8 {
+            for mask in (0..=255u8).step_by(if cfg!(miri) { 17 } else { 1 }) {
                 // Eight half bytes, accepted where the mask has a bit, between two groups
                 // which are accepted and rejected in turn.
                 let half_byte = |i: usize| {

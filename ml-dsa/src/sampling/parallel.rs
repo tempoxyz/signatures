@@ -74,6 +74,42 @@ pub(super) fn sample<'a, S: Sampler>(seed: &[u8], entries: impl Iterator<Item = 
     });
 }
 
+/// Absorb the common seed, domain padding and two-byte nonce for each SHAKE lane.
+#[inline]
+pub(crate) fn init_lanes<L: ArraySize, const RATE: usize, const SECRET: bool>(
+    seed: &[u8],
+    nonce_at: impl Fn(usize) -> [u8; 2],
+) -> [Array<u64, L>; 25] {
+    const { assert!(RATE <= 200 && RATE.is_multiple_of(8)) };
+    assert!(seed.len() + 2 < RATE);
+
+    // The instances differ only in the nonce, which follows the seed.
+    let mut block = [0u8; 200];
+    block[..seed.len()].copy_from_slice(seed);
+    block[seed.len() + 2] = 0x1f;
+    block[RATE - 1] ^= 0x80;
+    let mut lanes: [Array<u64, L>; 25] = core::array::from_fn(|_| Array::default());
+    for (word_slot, chunk) in lanes.iter_mut().zip(block[..RATE].as_chunks::<8>().0) {
+        let w = u64::from_le_bytes(*chunk);
+        for slot in word_slot.iter_mut() {
+            *slot = w;
+        }
+    }
+    #[cfg(feature = "zeroize")]
+    if SECRET {
+        block[..].zeroize();
+    }
+
+    for lane in 0..L::USIZE {
+        let nonce = nonce_at(lane);
+        for (i, byte) in (seed.len()..).zip(nonce) {
+            lanes[i >> 3][lane] ^= u64::from(byte) << ((i & 7) << 3);
+        }
+    }
+
+    lanes
+}
+
 /// SHAKE instances after their input, with blocks of `RATE` bytes, stored lane-sliced.
 struct Shake<B: Backend, const RATE: usize, const SECRET: bool> {
     lanes: ParLanes1600<B>,
@@ -87,33 +123,9 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
     /// # Panics
     /// If `seed` is not shorter than `RATE - 2` bytes.
     fn new(seed: &[u8], batch: &Batch<'_, B>) -> Self {
-        const { assert!(RATE <= 200 && RATE.is_multiple_of(8)) };
-        assert!(seed.len() + 2 < RATE);
-
-        // The instances differ only in the nonce, which follows the seed.
-        let mut block = [0u8; 200];
-        block[..seed.len()].copy_from_slice(seed);
-        block[seed.len() + 2] = 0x1f;
-        block[RATE - 1] ^= 0x80;
-        let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
-        for (word_slot, chunk) in lanes.iter_mut().zip(block[..RATE].as_chunks::<8>().0) {
-            let w = u64::from_le_bytes(*chunk);
-            for slot in word_slot.iter_mut() {
-                *slot = w;
-            }
-        }
-        #[cfg(feature = "zeroize")]
-        if SECRET {
-            block[..].zeroize();
-        }
-
-        for (lane, entry) in batch.iter().enumerate() {
-            let nonce = entry.as_ref().map_or([0; 2], |(_, nonce)| *nonce);
-            for (i, byte) in (seed.len()..).zip(nonce) {
-                lanes[i >> 3][lane] ^= u64::from(byte) << ((i & 7) << 3);
-            }
-        }
-
+        let lanes = init_lanes::<B::ParLanesSize1600, RATE, SECRET>(seed, |lane| {
+            batch[lane].as_ref().map_or([0; 2], |(_, nonce)| *nonce)
+        });
         Self {
             lanes,
             permute: B::get_par_f1600_lanes(),
@@ -597,80 +609,6 @@ unsafe fn transpose_8x8_store(
             _mm512_storeu_si512(out_ptr.add(lane).cast::<u8>().add(block_off).cast(), v);
         }
     }
-}
-
-/// Pure-Rust 8-way lane-sliced SHAKE128 absorb for `ExpandA` (`rho || nonce`), matching
-/// `Shake::new` / `init_ntt_lane` for Aeneas MIR equivalence proofs.
-#[cfg(feature = "proof-harness")]
-pub(crate) fn shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
-    let mut seed_block = [0u8; 168];
-    let mut i = 0;
-    while i < 32 {
-        seed_block[i] = rho[i];
-        i += 1;
-    }
-    seed_block[34] = 0x1f;
-    seed_block[167] ^= 0x80;
-
-    let mut lanes = [[0u64; 8]; 25];
-    let mut w = 0;
-    while w < 21 {
-        let word = u64::from_le_bytes([
-            seed_block[8 * w],
-            seed_block[8 * w + 1],
-            seed_block[8 * w + 2],
-            seed_block[8 * w + 3],
-            seed_block[8 * w + 4],
-            seed_block[8 * w + 5],
-            seed_block[8 * w + 6],
-            seed_block[8 * w + 7],
-        ]);
-        let mut lane = 0;
-        while lane < 8 {
-            lanes[w][lane] = word;
-            lane += 1;
-        }
-        w += 1;
-    }
-    let mut lane = 0;
-    while lane < 8 {
-        lanes[4][lane] ^= u64::from(nonces[lane][0]);
-        lanes[4][lane] ^= u64::from(nonces[lane][1]) << 8;
-        lane += 1;
-    }
-    lanes
-}
-
-/// Pure-Rust serial single-lane SHAKE128 absorb for `ExpandA` (`rho || nonce`).
-#[cfg(feature = "proof-harness")]
-pub(crate) fn shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
-    let mut block = [0u8; 168];
-    let mut i = 0;
-    while i < 32 {
-        block[i] = rho[i];
-        i += 1;
-    }
-    block[32] = nonce[0];
-    block[33] = nonce[1];
-    block[34] = 0x1f;
-    block[167] ^= 0x80;
-
-    let mut state = [0u64; 25];
-    let mut w = 0;
-    while w < 21 {
-        state[w] = u64::from_le_bytes([
-            block[8 * w],
-            block[8 * w + 1],
-            block[8 * w + 2],
-            block[8 * w + 3],
-            block[8 * w + 4],
-            block[8 * w + 5],
-            block[8 * w + 6],
-            block[8 * w + 7],
-        ]);
-        w += 1;
-    }
-    state
 }
 
 /// 16-wide AVX-512 `RejNTTPoly` parser for one 168-byte SHAKE128 block (padded to 192 bytes),
@@ -1272,7 +1210,8 @@ mod tests {
         sample_batch: impl Fn(&[u8], &mut Batch<'_, B>),
         sample: impl Fn(&[u8], Entry<'_>),
     ) {
-        for n in 0..40 {
+        // A full batch and a partial batch suffice for the interpreted run.
+        for n in 0..if cfg!(miri) { 2 } else { 40 } {
             let seed = seed::<N>(n);
             let filled = lanes_to_fill::<B>(n);
             let nonce = |lane: usize| [n ^ 0x55, lane as u8];

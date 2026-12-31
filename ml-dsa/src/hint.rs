@@ -459,7 +459,7 @@ mod test {
     fn hint_new_matches_make_hint() {
         fn check<P: SignatureParams>(seed: u64) {
             let mut rng = TestRng(seed);
-            for _ in 0..16 {
+            for _ in 0..if cfg!(miri) { 1 } else { 16 } {
                 let (r, z) = (rng.near_boundaries::<P>(), rng.small::<P>());
                 let hint = Hint::<P>::new(&z, &r);
                 for i in 0..P::K::USIZE {
@@ -483,7 +483,7 @@ mod test {
     fn use_hint_matches_scalar() {
         fn check<P: SignatureParams>(seed: u64) {
             let mut rng = TestRng(seed);
-            for _ in 0..16 {
+            for _ in 0..if cfg!(miri) { 1 } else { 16 } {
                 let r = rng.near_boundaries::<P>();
                 let mut hint = Hint::<P>::default();
                 for row in hint.0.iter_mut() {
@@ -531,16 +531,14 @@ mod test {
             }
         }
 
-        // h=true with negative r0: decrement r1
-        for test_r in (BaseField::Q - TwoGamma2::U32)..BaseField::Q {
-            let r = Elem::new(test_r);
-            let (r1, r0) = r.decompose::<TwoGamma2>();
-            if r0.0 >= BaseField::Q - gamma2 {
-                let result = use_hint::<TwoGamma2>(true, r);
-                assert_eq!(result, Elem::new((r1.0 + m - 1) % m));
-                break;
-            }
-        }
+        // Use the first negative low part directly instead of scanning half a modulus.
+        let r = Elem::new(BaseField::Q - gamma2);
+        let (r1, r0) = r.decompose::<TwoGamma2>();
+        assert_eq!(r0, r);
+        assert_eq!(
+            use_hint::<TwoGamma2>(true, r),
+            Elem::new((r1.0 + m - 1) % m)
+        );
 
         // Test modular wrapping at m-1
         let r_at_max = Elem::new(TwoGamma2::U32 * (m - 1) + 1);

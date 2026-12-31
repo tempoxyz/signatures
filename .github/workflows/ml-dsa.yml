@@ -28,8 +28,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Note: upstream RustCrypto/ctverify@master job omitted because third-party actions
-  # outside actions/* and tempoxyz/gh-actions are blocked by org policy (startup_failure).
+  # Rebuild the scalar fixture, compare it to the pinned machine code, and
+  # replay the Janus trace theorems. This does not cover the full signer.
+  ct-x86:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: 1.100.1
+      - name: Prepare the pinned Janus and Lean toolchains
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends elan
+          sh proofs/scripts/setup-janus.sh
+          cd proofs/lean-bin-x86/mldsa-ntt-x86
+          elan toolchain install "$(cat lean-toolchain)"
+          cargo fetch --locked --manifest-path fixture/Cargo.toml
+      - name: Check scalar x86-64 constant-time traces against the rebuilt ELF
+        run: python3 -I -B proofs/lean-bin-x86/mldsa-ntt-x86/check.py
 
   cortex-m3:
     runs-on: ubuntu-latest
@@ -150,38 +170,24 @@ jobs:
           MIRIFLAGS: "-Zmiri-recursive-validation"
           RUSTFLAGS: ""
         run: |
-          cargo miri test -p ml-dsa --lib -- \
-            --skip for_every_field_element \
-            --skip div_rem_all_coefficients \
-            --skip use_hint_matches_scalar \
-            --skip decompose_arrays_match_scalar \
-            --skip polynomial_infinity_norm_matches_scalar \
-            --skip avx2 \
-            --skip dot_minus_matches_portable \
-            --skip ntt_matches_the_kernel \
-            --skip ntt::test \
-            --skip sampling::test \
-            --skip signing::tests \
-            --skip hint_decode_regression \
-            --skip mod_plus_minus_by_q_keeps_every_field_element \
-            --skip hint_recovers_high_bits_of_the_shifted_value \
-            --skip from_every_mask \
-            --skip verify_encoded_batch_matches_scalar_all_params \
-            --skip algebra::test::mod_plus_minus \
-            --skip algebra::test::decompose \
-            --skip par_shake256_matches_scalar_all_lengths_0_to_410 \
-            --skip verify_encoded_batch_same_key_dedup_positive_all_params \
-            --skip sign_verify_round_trip \
-            --skip randomized_signer_on_signing_key \
-            --skip sign_mu_verify_mu_round_trip \
-            --skip sign_mu_verify_internal_round_trip \
-            --skip sign_internal_verify_mu_round_trip \
-            --skip from_seed_implementations_match \
-            --skip to_seed_returns_correct_seed \
-            --skip verification_rejects_invalid_signature \
-            --skip verification_rejects_wrong_message \
-            --skip context_length_validation \
-            --skip derived_verifying_key_validates_signatures \
-            --skip encode_decode_round_trip \
-            --skip public_from_private \
-            --skip debug_implementations
+          # Keep the native release sweeps exhaustive. Only omit the large
+          # sweeps and multi-key signing scenarios from the interpreter.
+          skips=(
+            --skip for_every_field_element                # 8,380,417 inputs per field sweep
+            --skip div_rem_all_coefficients               # four full field sweeps
+            --skip mod_plus_minus_by_q_keeps_every_field_element # full field, including q - 1
+            --skip decompose_arrays_match_scalar          # two full sweeps in 256-element chunks
+            --skip hint_recovers_high_bits_of_the_shifted_value # two moduli, six shifts per field stride
+            --skip from_every_mask                        # 256 masks × 257 offsets × four lengths
+            --skip expansions_match_single_instances     # regenerate every matrix entry for 12 keys
+            --skip pooled_masks_match_every_signing_nonce # regenerate all 65,536 mask polynomials
+            --skip signing::tests::mask                  # key expansion and signature-based mask recovery
+            --skip verify_encoded_batch_                 # sign and check batches across all parameter sets
+            --skip test::sign_                           # full signing round trips for all parameter sets
+            --skip randomized_signer_on_signing_key      # eight complete signatures per key
+            --skip verification_rejects_                 # make signatures for each negative case
+            --skip context_length_validation             # sign and verify each boundary context
+            --skip derived_verifying_key_validates_signatures # sign with each derived key
+            --skip encode_decode_round_trip              # expand, re-import, and sign with all three keys
+          )
+          cargo miri test -p ml-dsa --lib -- "${skips[@]}"
