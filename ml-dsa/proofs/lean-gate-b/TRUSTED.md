@@ -201,3 +201,39 @@ below. The separate `Cursor` parameter is the SHAKE cursor type.
   the key decoding and matrix relations in `Sign44Laws` and the SHAKE
   contracts in `XofLaws`. They do not establish that a call succeeds or
   verify the Rust signature byte encoder.
+
+## Replay without patch 0035
+
+The ordinary `extract.sh --check` stops in the hints pass with patch 0035
+omitted, before the open top-level pass. The two specializations of
+`module_lattice::encoding::pack` fail on the inner enumeration and
+`add_q_if_negative_inline` fails on its mutable zip. The diagnostics below
+use `<repo>` for the checkout prefix:
+
+```text
+[Error] Unimplemented
+Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/encoding.rs', lines 115:8-117:9
+Compiler source: interp/InterpAbs.ml, line 1474
+[Error] Internal error, please file an issue
+Source: '<repo>/ml-dsa/src/algebra.rs', lines 392:4-394:5
+Compiler source: interp/InterpReduceCollapse.ml, line 1151
+```
+
+This yields partial files (three errors, two unique). They are not used as
+proof inputs. The [release probes](../../../proofs/REFINEMENT_AUDIT.md#reproduce-the-release-extraction-probes)
+exercise key generation and both signing interfaces separately from this
+decoder/encoder check.
+
+With all nine release roots selected together (key generation,
+deterministic and internal signing, each at 44/65/87), the first Aeneas
+failure is instead the vector NTT loop:
+
+```text
+[Error] Internal error, please file an issue
+Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/ntt.rs', lines 96:8-98:9
+Compiler source: interp/InterpReduceCollapse.ml, line 1151
+```
+
+Selecting only the three deterministic signers produces the same error.
+This stops both translations; it does not identify the first
+failure of each root translated in isolation.

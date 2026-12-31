@@ -29,7 +29,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 [suites.json](suites.json) SHA-256: `22110f38f350569b815c7f29b23b05a83b1fad282b9345d10e2d2b7476ee3209`.
 
-The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness.
+The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
 A dash means no manifest extraction step, not a proof of source correspondence. The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. This is not a regeneration result or a statement about the manifest at R.
 
@@ -51,7 +51,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 59ca696618281e63 |
 | [spec](../proofs/Spec/statements.json) | — | — | 04cbd02ee3d9c9c5 |
 | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | cdd7aea3ece9365c |
-| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | 20b1853c709079c2 |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | 1190b35a64be5679 |
 | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-b/extract.sh --check | 49eb702cafc0d7de |
 | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-b/extract.sh --check | 057f484ad663193d |
 
@@ -199,11 +199,11 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 
 ### C36
 
-`SlhDsaGateA.Wire.Shake.sig_refines` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — All input lengths, including errors; all three signature regions. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Production alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs.
+`SlhDsaGateA.Wire.Shake.sig_refines` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — All input lengths, including errors; all three signature regions. For SHAKE-128s, `Wire.Shake.sig_lanes_refine_fips205` proves the actual decoded FORS, WOTS+ and XMSS inputs equal the corresponding `Spec.Fips205.block` slices. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Release alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs.
 
 ### C37
 
-`SlhDsaGateA.Wire.Shake.key_refines` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Production alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof.
+`SlhDsaGateA.Wire.Shake.key_refines` ([slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json)) — All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Release alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof.
 
 ### C38
 

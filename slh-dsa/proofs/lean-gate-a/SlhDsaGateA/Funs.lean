@@ -107,11 +107,19 @@ def
     let (a, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize auth i
     let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice a
-    let i1 ← i * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i2 ← typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE + i1
-    let i3 ← i + 1#usize
-    let i4 ← i3 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i5 ← typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE + i4
+    let i1 ←
+      lift (Std.Usize.wrapping_mul i
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i2 ←
+      lift (Std.Usize.wrapping_add
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE i1)
+    let i3 ← lift (Std.Usize.wrapping_add i 1#usize)
+    let i4 ←
+      lift (Std.Usize.wrapping_mul i3
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i5 ←
+      lift (Std.Usize.wrapping_add
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE i4)
     let s1 ←
       Aeneas.Std.Mono.slice_index_range slice { start := i2, «end» := i5 }
     let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
@@ -190,11 +198,19 @@ def
     let (a, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize auth i
     let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice a
-    let i1 ← i * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i2 ← typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE + i1
-    let i3 ← i + 1#usize
-    let i4 ← i3 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i5 ← typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE + i4
+    let i1 ←
+      lift (Std.Usize.wrapping_mul i
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i2 ←
+      lift (Std.Usize.wrapping_add
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE i1)
+    let i3 ← lift (Std.Usize.wrapping_add i 1#usize)
+    let i4 ←
+      lift (Std.Usize.wrapping_mul i3
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i5 ←
+      lift (Std.Usize.wrapping_add
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE i4)
     let s1 ←
       Aeneas.Std.Mono.slice_index_range slice { start := i2, «end» := i5 }
     let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
@@ -297,8 +313,8 @@ def
   | some i =>
     let i1 ←
       slh_dsa.fors.ForsMTSigShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.SIZE
-    let start ← i * i1
-    let i2 ← start + i1
+    let start ← lift (Std.Usize.wrapping_mul i i1)
+    let i2 ← lift (Std.Usize.wrapping_add start i1)
     let s ← Aeneas.Std.Mono.slice_index_range slice { start, «end» := i2 }
     let r ←
       slh_dsa.fors.ForsMTSig.Insts.CoreConvertTryFromSharedSliceU8.try_from s
@@ -388,8 +404,8 @@ def
   | some i =>
     let i1 ←
       slh_dsa.fors.ForsMTSig_1Sha2L1UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.SIZE
-    let start ← i * i1
-    let i2 ← start + i1
+    let start ← lift (Std.Usize.wrapping_mul i i1)
+    let i2 ← lift (Std.Usize.wrapping_add start i1)
     let s ← Aeneas.Std.Mono.slice_index_range slice { start, «end» := i2 }
     let r ←
       slh_dsa.fors.ForsMTSig_1.Insts.CoreConvertTryFromSharedSliceU8.try_from s
@@ -571,9 +587,13 @@ def
     let (a, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize sig i
     let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice a
-    let i1 ← i * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i2 ← i + 1#usize
-    let i3 ← i2 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
+    let i1 ←
+      lift (Std.Usize.wrapping_mul i
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i2 ← lift (Std.Usize.wrapping_add i 1#usize)
+    let i3 ←
+      lift (Std.Usize.wrapping_mul i2
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
     let s1 ←
       Aeneas.Std.Mono.slice_index_range value { start := i1, «end» := i3 }
     let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
@@ -648,11 +668,15 @@ def
     let (a, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize auth i1
     let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice a
-    let i2 ← i1 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i3 ← i + i2
-    let i4 ← i1 + 1#usize
-    let i5 ← i4 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i6 ← i + i5
+    let i2 ←
+      lift (Std.Usize.wrapping_mul i1
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i3 ← lift (Std.Usize.wrapping_add i i2)
+    let i4 ← lift (Std.Usize.wrapping_add i1 1#usize)
+    let i5 ←
+      lift (Std.Usize.wrapping_mul i4
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i6 ← lift (Std.Usize.wrapping_add i i5)
     let s1 ←
       Aeneas.Std.Mono.slice_index_range value { start := i3, «end» := i6 }
     let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
@@ -736,8 +760,8 @@ def
   | some i =>
     let i1 ←
       slh_dsa.xmss.XmssSigShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.SIZE
-    let start ← i * i1
-    let i2 ← start + i1
+    let start ← lift (Std.Usize.wrapping_mul i i1)
+    let i2 ← lift (Std.Usize.wrapping_add start i1)
     let s ← Aeneas.Std.Mono.slice_index_range value { start, «end» := i2 }
     let r ←
       slh_dsa.xmss.XmssSig.Insts.CoreConvertTryFromSharedSliceU8.try_from s
@@ -815,9 +839,13 @@ def
     let (a, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize sig i
     let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice a
-    let i1 ← i * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i2 ← i + 1#usize
-    let i3 ← i2 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
+    let i1 ←
+      lift (Std.Usize.wrapping_mul i
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i2 ← lift (Std.Usize.wrapping_add i 1#usize)
+    let i3 ←
+      lift (Std.Usize.wrapping_mul i2
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
     let s1 ←
       Aeneas.Std.Mono.slice_index_range value { start := i1, «end» := i3 }
     let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
@@ -892,11 +920,15 @@ def
     let (a, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize auth i1
     let (s, ha_as_mut_slice_back) ← Aeneas.Std.Mono.ha_as_mut_slice a
-    let i2 ← i1 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i3 ← i + i2
-    let i4 ← i1 + 1#usize
-    let i5 ← i4 * typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE
-    let i6 ← i + i5
+    let i2 ←
+      lift (Std.Usize.wrapping_mul i1
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i3 ← lift (Std.Usize.wrapping_add i i2)
+    let i4 ← lift (Std.Usize.wrapping_add i1 1#usize)
+    let i5 ←
+      lift (Std.Usize.wrapping_mul i4
+        typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE)
+    let i6 ← lift (Std.Usize.wrapping_add i i5)
     let s1 ←
       Aeneas.Std.Mono.slice_index_range value { start := i3, «end» := i6 }
     let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
@@ -980,8 +1012,8 @@ def
   | some i =>
     let i1 ←
       slh_dsa.xmss.XmssSig_1Sha2L1UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.SIZE
-    let start ← i * i1
-    let i2 ← start + i1
+    let start ← lift (Std.Usize.wrapping_mul i i1)
+    let i2 ← lift (Std.Usize.wrapping_add start i1)
     let s ← Aeneas.Std.Mono.slice_index_range value { start, «end» := i2 }
     let r ←
       slh_dsa.xmss.XmssSig_1.Insts.CoreConvertTryFromSharedSliceU8.try_from s
@@ -1147,7 +1179,8 @@ def
   := do
   let i := Slice.len bytes
   let i1 ←
-    typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE * 2#usize
+    lift (Std.Usize.wrapping_mul
+      typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE 2#usize)
   if i != i1
   then let e ← signature.error.Error.new
        ok (core.result.Result.Err e)
@@ -1177,7 +1210,8 @@ def
   := do
   let i := Slice.len bytes
   let i1 ←
-    typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE * 2#usize
+    lift (Std.Usize.wrapping_mul
+      typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE 2#usize)
   if i != i1
   then let e ← signature.error.Error.new
        ok (core.result.Result.Err e)

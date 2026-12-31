@@ -33,23 +33,6 @@ theorem cloneListLen_u8 (l : List Std.U8) :
     rw [ih]
     simp [Aeneas.Std.Mono.MonoClone.clone, bind_ok]
 
-theorem usize_mul_16_2 : (16#usize * 2#usize : Result Usize) = ok 32#usize := by
-  change UScalar.tryMk .Usize ((16#usize).val * (2#usize).val) = ok 32#usize
-  have h := UScalar.tryMkOpt_eq .Usize ((16#usize).val * (2#usize).val)
-  unfold UScalar.tryMk
-  cases hopt : UScalar.tryMkOpt .Usize ((16#usize).val * (2#usize).val) with
-  | none =>
-    rw [hopt] at h
-    exfalso; apply h
-    unfold UScalar.inBounds
-    scalar_tac
-  | some v =>
-    rw [hopt] at h
-    simp only [ofOption]
-    congr 1
-    apply UScalar.eq_of_val_eq
-    simpa using h.1
-
 theorem usize_add_ok (a b : Usize) (h : a.val + b.val ≤ Usize.max) :
     ∃ c : Usize, (a + b : Result Usize) = ok c ∧ c.val = a.val + b.val := by
   change ∃ c, UScalar.tryMk .Usize (a.val + b.val) = ok c ∧ c.val = a.val + b.val
@@ -67,6 +50,26 @@ theorem usize_mul_ok (a b : Usize) (h : a.val * b.val ≤ Usize.max) :
   cases hopt : UScalar.tryMkOpt .Usize (a.val * b.val) with
   | none => rw [hopt] at ht; exfalso; apply ht; unfold UScalar.inBounds; scalar_tac
   | some v => rw [hopt] at ht; exact ⟨v, rfl, ht.1⟩
+
+/- The release MIR uses wrapping arithmetic for dynamic slice offsets.
+Transport the existing bounds through the exact-width bitvector operations;
+the range iterator and type-level SIZE constants still use checked arithmetic. -/
+theorem wrapping_add_ok (a b : Usize) (h : a.val + b.val ≤ Usize.max) :
+    ∃ c : Usize, Usize.wrapping_add a b = c ∧ c.val = a.val + b.val := by
+  obtain ⟨c, _, hv⟩ := usize_add_ok a b h
+  refine ⟨c, UScalar.eq_of_val_eq ?_, hv⟩
+  rw [Usize.wrapping_add_val_eq, UScalar.size_def, ← hv, Nat.mod_eq_of_lt c.hBounds]
+
+theorem wrapping_mul_ok (a b : Usize) (h : a.val * b.val ≤ Usize.max) :
+    ∃ c : Usize, Usize.wrapping_mul a b = c ∧ c.val = a.val * b.val := by
+  obtain ⟨c, _, hv⟩ := usize_mul_ok a b h
+  refine ⟨c, UScalar.eq_of_val_eq ?_, hv⟩
+  rw [Usize.wrapping_mul_val_eq, UScalar.size_def, ← hv, Nat.mod_eq_of_lt c.hBounds]
+
+theorem usize_mul_16_2 : Usize.wrapping_mul 16#usize 2#usize = 32#usize := by
+  obtain ⟨c, hc, hv⟩ := wrapping_mul_ok 16#usize 2#usize (by scalar_tac)
+  rw [hc]
+  exact UScalar.eq_of_val_eq hv
 
 theorem range_next_lt (lo hi : Usize) (h : lo.val < hi.val) :
     ∃ lo' : Usize,
@@ -127,11 +130,11 @@ theorem chunk16_loop_spec {N : Usize} (sl : Slice Std.U8) (base : Usize)
         | some i => do
           let (a, back1) ← Aeneas.Std.Mono.ha_index_mut_usize auth0 i
           let (s, back2) ← Aeneas.Std.Mono.ha_as_mut_slice a
-          let i1 ← i * 16#usize
-          let i2 ← base + i1
-          let i3 ← i + 1#usize
-          let i4 ← i3 * 16#usize
-          let i5 ← base + i4
+          let i1 ← lift (Std.Usize.wrapping_mul i 16#usize)
+          let i2 ← lift (Std.Usize.wrapping_add base i1)
+          let i3 ← lift (Std.Usize.wrapping_add i 1#usize)
+          let i4 ← lift (Std.Usize.wrapping_mul i3 16#usize)
+          let i5 ← lift (Std.Usize.wrapping_add base i4)
           let s1 ← Aeneas.Std.Mono.slice_index_range sl { start := i2, «end» := i5 }
           let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
           ok (ControlFlow.cont (iter1, back1 (back2 s2))))
@@ -149,11 +152,11 @@ theorem chunk16_loop_spec {N : Usize} (sl : Slice Std.U8) (base : Usize)
           | some i => do
             let (a, back1) ← Aeneas.Std.Mono.ha_index_mut_usize auth0 i
             let (s, back2) ← Aeneas.Std.Mono.ha_as_mut_slice a
-            let i1 ← i * 16#usize
-            let i2 ← base + i1
-            let i3 ← i + 1#usize
-            let i4 ← i3 * 16#usize
-            let i5 ← base + i4
+            let i1 ← lift (Std.Usize.wrapping_mul i 16#usize)
+            let i2 ← lift (Std.Usize.wrapping_add base i1)
+            let i3 ← lift (Std.Usize.wrapping_add i 1#usize)
+            let i4 ← lift (Std.Usize.wrapping_mul i3 16#usize)
+            let i5 ← lift (Std.Usize.wrapping_add base i4)
             let s1 ← Aeneas.Std.Mono.slice_index_range sl { start := i2, «end» := i5 }
             let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
             ok (ControlFlow.cont (iter1, back1 (back2 s2))))
@@ -188,14 +191,14 @@ theorem chunk16_loop_spec {N : Usize} (sl : Slice Std.U8) (base : Usize)
     have h16 : (16#usize).val = 16 := rfl
     have h1 : (1#usize).val = 1 := rfl
     obtain ⟨lo', hnext, hlo'⟩ := range_next_lt lo N hlt
-    obtain ⟨i1, hm1, hi1⟩ := usize_mul_ok lo 16#usize (by scalar_tac)
+    obtain ⟨i1, hm1, hi1⟩ := wrapping_mul_ok lo 16#usize (by scalar_tac)
     rw [h16] at hi1
-    obtain ⟨i2, ha1, hi2⟩ := usize_add_ok base i1 (by scalar_tac)
-    obtain ⟨i3, ha2, hi3⟩ := usize_add_ok lo 1#usize (by scalar_tac)
+    obtain ⟨i2, ha1, hi2⟩ := wrapping_add_ok base i1 (by scalar_tac)
+    obtain ⟨i3, ha2, hi3⟩ := wrapping_add_ok lo 1#usize (by scalar_tac)
     rw [h1] at hi3
-    obtain ⟨i4, hm2, hi4⟩ := usize_mul_ok i3 16#usize (by scalar_tac)
+    obtain ⟨i4, hm2, hi4⟩ := wrapping_mul_ok i3 16#usize (by scalar_tac)
     rw [h16] at hi4
-    obtain ⟨i5, ha3, hi5⟩ := usize_add_ok base i4 (by scalar_tac)
+    obtain ⟨i5, ha3, hi5⟩ := wrapping_add_ok base i4 (by scalar_tac)
     obtain ⟨sub, hsub, hsub_val⟩ := slice_index_range_ok sl i2 i5 (by omega) (by omega)
     have hsub_len : sub.val.length = (16#usize).val := by
       rw [hsub_val, List.length_take, List.length_drop, h16]; omega
@@ -245,8 +248,8 @@ theorem chunk16_loop_spec {N : Usize} (sl : Slice Std.U8) (base : Usize)
       unfold Array.from_slice
       split_ifs
       simp [Array.from_val]
-    simp [hmut, bind_ok, hm1, ha1, ha2, hm2, ha3, hsub, hstep]
-    exact hloop
+    simp [hmut, lift, bind_ok, hm1, ha1, ha2, hm2, ha3, hsub, hstep]
+    simpa [lift] using hloop
 
 /-- Variant of chunk16_loop_spec with base = 0 and no base+ addition (for WotsSig). -/
 theorem chunk16_loop_zero_spec {N : Usize} (sl : Slice Std.U8)
@@ -262,9 +265,9 @@ theorem chunk16_loop_zero_spec {N : Usize} (sl : Slice Std.U8)
         | some i => do
           let (a, back1) ← Aeneas.Std.Mono.ha_index_mut_usize sig0 i
           let (s, back2) ← Aeneas.Std.Mono.ha_as_mut_slice a
-          let i1 ← i * 16#usize
-          let i2 ← i + 1#usize
-          let i3 ← i2 * 16#usize
+          let i1 ← lift (Std.Usize.wrapping_mul i 16#usize)
+          let i2 ← lift (Std.Usize.wrapping_add i 1#usize)
+          let i3 ← lift (Std.Usize.wrapping_mul i2 16#usize)
           let s1 ← Aeneas.Std.Mono.slice_index_range sl { start := i1, «end» := i3 }
           let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
           ok (ControlFlow.cont (iter1, back1 (back2 s2))))
@@ -282,9 +285,9 @@ theorem chunk16_loop_zero_spec {N : Usize} (sl : Slice Std.U8)
           | some i => do
             let (a, back1) ← Aeneas.Std.Mono.ha_index_mut_usize sig0 i
             let (s, back2) ← Aeneas.Std.Mono.ha_as_mut_slice a
-            let i1 ← i * 16#usize
-            let i2 ← i + 1#usize
-            let i3 ← i2 * 16#usize
+            let i1 ← lift (Std.Usize.wrapping_mul i 16#usize)
+            let i2 ← lift (Std.Usize.wrapping_add i 1#usize)
+            let i3 ← lift (Std.Usize.wrapping_mul i2 16#usize)
             let s1 ← Aeneas.Std.Mono.slice_index_range sl { start := i1, «end» := i3 }
             let s2 ← Aeneas.Std.Mono.slice_copy_from_slice s s1
             ok (ControlFlow.cont (iter1, back1 (back2 s2))))
@@ -317,11 +320,11 @@ theorem chunk16_loop_zero_spec {N : Usize} (sl : Slice Std.U8)
     have h16 : (16#usize).val = 16 := rfl
     have h1 : (1#usize).val = 1 := rfl
     obtain ⟨lo', hnext, hlo'⟩ := range_next_lt lo N hlt
-    obtain ⟨i1, hm1, hi1⟩ := usize_mul_ok lo 16#usize (by scalar_tac)
+    obtain ⟨i1, hm1, hi1⟩ := wrapping_mul_ok lo 16#usize (by scalar_tac)
     rw [h16] at hi1
-    obtain ⟨i2, ha2, hi2⟩ := usize_add_ok lo 1#usize (by scalar_tac)
+    obtain ⟨i2, ha2, hi2⟩ := wrapping_add_ok lo 1#usize (by scalar_tac)
     rw [h1] at hi2
-    obtain ⟨i3, hm2, hi3⟩ := usize_mul_ok i2 16#usize (by scalar_tac)
+    obtain ⟨i3, hm2, hi3⟩ := wrapping_mul_ok i2 16#usize (by scalar_tac)
     rw [h16] at hi3
     obtain ⟨sub, hsub, hsub_val⟩ := slice_index_range_ok sl i1 i3 (by omega) (by omega)
     have hsub_len : sub.val.length = (16#usize).val := by
@@ -372,8 +375,8 @@ theorem chunk16_loop_zero_spec {N : Usize} (sl : Slice Std.U8)
       unfold Array.from_slice
       split_ifs
       simp [Array.from_val]
-    simp [hmut, bind_ok, hm1, ha2, hm2, hsub, hstep]
-    exact hloop
+    simp [hmut, lift, bind_ok, hm1, ha2, hm2, hsub, hstep]
+    simpa [lift] using hloop
 theorem outer_try_from_loop_spec {T : Type} {N : Usize}
     (W : Usize) (toBytes : T → List Std.U8) (sl : Slice Std.U8)
     (body : core.ops.range.Range Std.Usize × Array T N →

@@ -43,5 +43,35 @@ for hybrid-array splits, fixed array conversion, Option control flow,
 identity views and black_box, and the core iterator dictionaries in
 `FunsExternal.lean`. Missing library bindings fail elaboration. These are
 source-level decoder statements, not binary, SIMD, or verifier claims. The separate dispatch and batch theorems
-are mathematical models. The optional batch probe reached a borrow error
-in verifying/batch.rs:259–271 and is not a translation root in the check.
+are mathematical models. The optional batch probe is not a decoder root.
+An earlier probe reached a borrow error in verifying/batch.rs:259–271;
+the separate release run below fails at a different stage.
+
+## Release verifier probe (no patch 0035)
+
+The [release probes](../../../proofs/REFINEMENT_AUDIT.md#reproduce-the-release-extraction-probes)
+add `verify44`, `verify65` and `verify87` as optional roots, each calling
+`VerifyingKey::verify_encoded_with_context`. With scalar, AVX2-capped and
+automatic (including AVX-512) dispatch, selecting all three roots and
+passing the resulting LLBC to Aeneas yielded the same first error:
+
+```text
+[Error] Internal error, please file an issue
+Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/ntt.rs', lines 96:8-98:9
+Compiler source: interp/InterpReduceCollapse.ml, line 1151
+```
+
+The vector NTT writes through `out.0.iter_mut().zip(&self.0)`. The
+translator's check for remaining context markers fails during loop
+joining. No root here supplies a Lean backend, and `BackendSuite.Refines`
+remains an assumption. This is a translation failure, not a disagreement
+observed between backends.
+
+The separate ML-DSA-44 `verify_encoded_batch` root stops at the
+`next_job` closure (checkout prefix shortened):
+
+```text
+[Error] Breaks to outer loops are not supported yet
+Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 912:8-912:97
+Compiler source: PrePasses.ml, line 638
+```

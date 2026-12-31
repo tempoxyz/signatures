@@ -129,9 +129,9 @@ CLAIMS = {
     ],
     "slh-dsa-gate-a": [
         ("SlhDsaGateA.Wire.Shake.sig_refines", "Signature::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)",
-         "Spec.Fips205.decodeSig", "All input lengths, including errors; all three signature regions. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Production alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs."),
+         "Spec.Fips205.decodeSig", "All input lengths, including errors; all three signature regions. For SHAKE-128s, `Wire.Shake.sig_lanes_refine_fips205` proves the actual decoded FORS, WOTS+ and XMSS inputs equal the corresponding `Spec.Fips205.block` slices. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Release alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs."),
         ("SlhDsaGateA.Wire.Shake.key_refines", "VerifyingKey::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)",
-         "Spec.Fips205.decodePk", "All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Production alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof."),
+         "Spec.Fips205.decodePk", "All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Release alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof."),
         ("SlhDsaGateA.batch_eq_single", "Model: lane-sliced verify_batch = map verify_single (all 12 sets, orchestration model)",
          "SlhDsaGateA.verifyBatchBytes", "Orchestration model using the shared FIPS 205 wire decoders and an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF."),
         ("SlhDsaGateA.dispatch_no_ud", "Model: keccak / SHA-256 / SHA-512 runtime dispatch #UD-freedom",
@@ -324,7 +324,8 @@ def render():
         "[SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). "
         "Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and "
         "[SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not "
-        "all callees. The open component assumptions do not establish end-to-end Rust signing correctness.",
+        "all callees. The open component assumptions do not establish end-to-end Rust signing correctness. "
+        "See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.",
         "A dash means no manifest extraction step, not a proof of source correspondence. "
         "The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` "
         "only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. "

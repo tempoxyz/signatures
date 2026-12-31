@@ -32,3 +32,24 @@ pub fn batch(
 ) {
     VerifyingKey::<MlDsa44>::verify_encoded_batch(items, ctx, ok);
 }
+
+#[cfg(feature = "verify")]
+macro_rules! verifier {
+    ($params:ty, $name:ident) => {
+        pub fn $name(
+            key: &EncodedVerifyingKey<$params>,
+            msg: &[u8],
+            ctx: &[u8],
+            sig: &EncodedSignature<$params>,
+        ) -> bool {
+            VerifyingKey::<$params>::verify_encoded_with_context(key, msg, ctx, sig)
+        }
+    };
+}
+
+#[cfg(feature = "verify")]
+verifier!(MlDsa44, verify44);
+#[cfg(feature = "verify")]
+verifier!(MlDsa65, verify65);
+#[cfg(feature = "verify")]
+verifier!(MlDsa87, verify87);

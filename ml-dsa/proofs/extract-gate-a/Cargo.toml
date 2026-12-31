@@ -14,3 +14,4 @@ keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "1804aac526cf1
 
 [features]
 batch = []
+verify = []

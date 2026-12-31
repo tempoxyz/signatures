@@ -21,3 +21,27 @@ decoder!(Sha2_128s, sha2_key, sha2_sig);
 pub fn batch(items: &[(&VerifyingKey<Shake128s>, &[u8], &Signature<Shake128s>)], ok: &mut [bool]) {
     VerifyingKey::verify_batch_each(items, ok);
 }
+
+#[cfg(feature = "verify")]
+pub fn verify(
+    key: &VerifyingKey<Shake128s>,
+    msg: &[u8],
+    ctx: &[u8],
+    sig: &Signature<Shake128s>,
+) -> Result<(), Error> {
+    key.try_verify_with_context(msg, ctx, sig)
+}
+
+#[cfg(feature = "batch")]
+#[allow(clippy::type_complexity)]
+pub fn batch_with_context(
+    items: &[(
+        &VerifyingKey<Shake128s>,
+        &[u8],
+        &[u8],
+        &Signature<Shake128s>,
+    )],
+    ok: &mut [bool],
+) {
+    VerifyingKey::verify_batch_each_with_context(items, ok);
+}

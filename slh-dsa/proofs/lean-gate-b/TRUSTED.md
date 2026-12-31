@@ -143,3 +143,31 @@ that a valid cursor never takes that branch.
 These library semantics and propositional hypotheses are separate from
 the kernel dependency check, which permits only `propext`, `Classical.choice`
 and `Quot.sound`.
+
+## Release extraction without component exclusions
+
+The [release probe](../../../proofs/REFINEMENT_AUDIT.md#reproduce-the-release-extraction-probes)
+selects the key generation, signing, precomputation and cached signing
+roots together. Charon emits LLBC for all four. Without hiding XMSS,
+FORS, WOTS+, the cursor or the permutation, the first Aeneas error occurs
+when moving the first node out of the subtree array after its batched
+updates (checkout prefix shortened):
+
+```text
+[Error] Could not read a borrow
+Source: '<repo>/slh-dsa/src/xmss.rs', lines 109:13-109:17
+Compiler source: interp/InterpPaths.ml, line 461
+```
+
+This is a different experiment from replaying the default open module.
+A successful default drift check cannot supply `XmssRootCorrect`,
+`SignComponents` or `CacheLayersValid`.
+
+Selecting only `sign` rules out interference from the key generation or
+cache roots. It reaches the same FORS recovery closure as verification:
+
+```text
+[Error] Can't end abstraction 69 as it is set as non-endable
+Source: '<repo>/slh-dsa/src/fors.rs', lines 360:16-360:28
+Compiler source: interp/InterpBorrows.ml, line 1213
+```

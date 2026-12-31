@@ -38,7 +38,7 @@ private theorem shake_key_len32 (s : Slice Std.U8) (hlen : s.val.length = 32) :
       unfold Aeneas.Std.Mono.ha_clone_from_slice
       rw [cloneListLen_u8]
       simp [pk_root, h16']
-    simp [usize_mul_16_2, hlenU, hidx1, hidx2, hclone1, hclone2]
+    simp [usize_mul_16_2, lift, hlenU, hidx1, hidx2, hclone1, hclone2]
   · simp [pk_seed]
   · simp [pk_root]
 
@@ -245,7 +245,7 @@ private theorem fors_sig_try_from_len2912 (sl : Slice Std.U8) (hlen : sl.val.len
         have h1 : (1#usize).val = 1 := rfl
         have h14 : (14#usize).val = 14 := rfl
         obtain ⟨lo', hnext, hlo'⟩ := range_next_lt lo 14#usize hlt
-        obtain ⟨i2, hm1, hi2⟩ := usize_mul_ok lo 208#usize (by scalar_tac)
+        obtain ⟨i2, hm1, hi2⟩ := wrapping_mul_ok lo 208#usize (by scalar_tac)
         obtain ⟨i3, ha2, hi3⟩ := usize_add_ok lo 1#usize (by scalar_tac)
         obtain ⟨i4, hm2, hi4⟩ := usize_mul_ok i3 208#usize (by scalar_tac)
         rw [h208] at hi2 hi4; rw [h1] at hi3
@@ -260,13 +260,13 @@ private theorem fors_sig_try_from_len2912 (sl : Slice Std.U8) (hlen : sl.val.len
         · rw [hv_bytes, hsub_val, h208]
           have hd : i4.val - i2.val = 208 := by omega
           rw [hd, hi2]
-        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := usize_add_ok i2 208#usize (by scalar_tac)
+        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := wrapping_add_ok i2 208#usize (by scalar_tac)
           rw [h208] at hi2_1
           have hi2_1_eq : i2_1 = i4 :=
             UScalar.eq_of_val_eq (by rw [hi2_1, hi4, hi3, hi2]; ring)
           subst hi2_1_eq
           unfold slh_dsa.fors.ForsSignature.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
-          simp [hnext, bind_ok, fors_mt_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
+          simp [hnext, lift, bind_ok, fors_mt_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
       (by change 14 * 208 = _; omega) 0#usize (by decide) sig0 (fun j hj => by simp at hj)
   refine ⟨f, ?_, hf_val⟩
   have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 14#usize } : core.ops.range.Range Std.Usize) =
@@ -295,7 +295,7 @@ private theorem ht_sig_try_from_len4928 (sl : Slice Std.U8) (hlen : sl.val.lengt
         have h1 : (1#usize).val = 1 := rfl
         have h7 : (7#usize).val = 7 := rfl
         obtain ⟨lo', hnext, hlo'⟩ := range_next_lt lo 7#usize hlt
-        obtain ⟨i2, hm1, hi2⟩ := usize_mul_ok lo 704#usize (by scalar_tac)
+        obtain ⟨i2, hm1, hi2⟩ := wrapping_mul_ok lo 704#usize (by scalar_tac)
         obtain ⟨i3, ha2, hi3⟩ := usize_add_ok lo 1#usize (by scalar_tac)
         obtain ⟨i4, hm2, hi4⟩ := usize_mul_ok i3 704#usize (by scalar_tac)
         rw [h704] at hi2 hi4; rw [h1] at hi3
@@ -310,13 +310,13 @@ private theorem ht_sig_try_from_len4928 (sl : Slice Std.U8) (hlen : sl.val.lengt
         · rw [hv_bytes, hsub_val, h704]
           have hd : i4.val - i2.val = 704 := by omega
           rw [hd, hi2]
-        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := usize_add_ok i2 704#usize (by scalar_tac)
+        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := wrapping_add_ok i2 704#usize (by scalar_tac)
           rw [h704] at hi2_1
           have hi2_1_eq : i2_1 = i4 :=
             UScalar.eq_of_val_eq (by rw [hi2_1, hi4, hi3, hi2]; ring)
           subst hi2_1_eq
           unfold slh_dsa.hypertree.HypertreeSig.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
-          simp [hnext, bind_ok, xmss_sig_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
+          simp [hnext, lift, bind_ok, xmss_sig_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
       (by change 7 * 704 = _; omega) 0#usize (by decide) sig0 (fun j hj => by simp at hj)
   refine ⟨ht, ?_, hht_val⟩
   have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 7#usize } : core.ops.range.Range Std.Usize) =
@@ -370,7 +370,7 @@ theorem key_refines (s : Slice Std.U8) :
     simp [bytes, h, keyView, hs, hr]
   · refine ⟨.Err (), ?_, by simp [bytes, h]⟩
     unfold slh_dsa.verifying_key.VerifyingKey.Insts.CoreConvertTryFromSharedSliceU8.try_from
-    simp [usize_16_eq, usize_mul_16_2, h, signature.error.Error.new,
+    simp [usize_16_eq, usize_mul_16_2, lift, h, signature.error.Error.new,
       signature.error.Error.Insts.CoreDefaultDefault.default]
 
 theorem sig_refines (s : Slice Std.U8) :
@@ -408,5 +408,129 @@ theorem sig_strict (x y : Slice Std.U8) (v : slh_dsa.signature_encoding.Signatur
   · cases ha
   · cases ha
     simp only [← List.drop_drop, List.take_append_drop]
+
+/-! SHAKE-128s verifier inputs. These indices are in the generated arrays,
+not in an independently parsed batch view. -/
+
+private theorem row_entry {α β : Type} (f : α → List β) (n : Nat) (hf : ∀ x, (f x).length = n)
+    (xs : List α) (i j : Nat) {x : α} {y : β}
+    (hx : xs[i]? = some x) (hy : (f x)[j]? = some y) :
+    (xs.flatMap f)[i * n + j]? = some y := by
+  induction xs generalizing i with
+  | nil => simp at hx
+  | cons a xs ih =>
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hx
+      subst x
+      obtain ⟨hj, _⟩ := List.getElem?_eq_some_iff.mp hy
+      rw [Nat.zero_mul, Nat.zero_add, List.flatMap_cons, List.getElem?_append_left hj, hy]
+    | succ i =>
+      rw [List.getElem?_cons_succ] at hx
+      rw [List.flatMap_cons, Nat.succ_mul, List.getElem?_append_right (by rw [hf]; omega),
+        hf, show i * n + n + j - n = i * n + j by omega]
+      exact ih i hx
+
+private theorem lane_block {α : Type} (f : α → List UInt8) (hf : ∀ x, (f x).length = 16)
+    (xs : List α) (i : Nat) {x : α} (hx : xs[i]? = some x) :
+    f x = Spec.Fips205.block Spec.Fips205.shake_128s (xs.flatMap f) i := by
+  change f x = ((xs.flatMap f).drop (i * 16)).take 16
+  induction xs generalizing i with
+  | nil => simp at hx
+  | cons a xs ih =>
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hx
+      subst x
+      rw [Nat.zero_mul, List.drop_zero, List.flatMap_cons, ← hf a, List.take_left]
+    | succ i =>
+      rw [List.getElem?_cons_succ] at hx
+      rw [Nat.succ_mul, Nat.add_comm, ← List.drop_drop, List.flatMap_cons,
+        show List.drop 16 (f a ++ xs.flatMap f) = xs.flatMap f by rw [← hf a, List.drop_left]]
+      exact ih i hx
+
+/-- Every FORS secret and sibling, WOTS+ chain input and XMSS sibling returned
+by the Rust decoder is the corresponding FIPS 205 block. This is an input
+layout theorem, not a claim about hashing, scheduling or root comparison. -/
+theorem sig_lanes_refine_fips205 (s : Slice Std.U8) (hlen : s.val.length = 7856) :
+    ∃ sig, slh_dsa.signature_encoding.Signature.Insts.CoreConvertTryFromSharedSliceU8.try_from s =
+        ok (.Ok sig) ∧
+      (∀ i < 14, ∃ t, sig.fors_sig.val[i]? = some t ∧
+        t.sk.val.map byte = Spec.Fips205.block Spec.Fips205.shake_128s
+          (((bytes s).drop 16).take 2912) (i * 13) ∧
+        ∀ j < 12, ∃ v, t.auth.val[j]? = some v ∧
+          v.val.map byte = Spec.Fips205.block Spec.Fips205.shake_128s
+            (((bytes s).drop 16).take 2912) (i * 13 + (j + 1))) ∧
+      (∀ i < 7, ∃ t, sig.ht_sig.val[i]? = some t ∧
+        (∀ j < 35, ∃ v, t.sig.val[j]? = some v ∧
+          v.val.map byte = Spec.Fips205.block Spec.Fips205.shake_128s
+            ((bytes s).drop 2928) (i * 44 + j)) ∧
+        (∀ j < 9, ∃ v, t.auth.val[j]? = some v ∧
+          v.val.map byte = Spec.Fips205.block Spec.Fips205.shake_128s
+            ((bytes s).drop 2928) (i * 44 + (35 + j)))) := by
+  obtain ⟨sig, hs, _, hf, hh⟩ := shake_sig_len7856 s hlen
+  let octets := fun v : Array Std.U8 16#usize => v.val.map byte
+  have ho : ∀ v, (octets v).length = 16 := by
+    intro v
+    rw [show octets v = v.val.map byte from rfl, List.length_map, v.property]
+    rfl
+  refine ⟨sig, hs, ?_, ?_⟩
+  · let row := fun t : slh_dsa.fors.ForsMTSig => t.sk :: t.auth.val
+    have hr : ∀ t, (row t).length = 13 := by
+      intro t
+      change (t.sk :: t.auth.val).length = 13
+      rw [List.length_cons, t.auth.property]
+      rfl
+    have he : (sig.fors_sig.val.flatMap row).flatMap octets = ((bytes s).drop 16).take 2912 := by
+      rw [show ((bytes s).drop 16).take 2912 = (forsBytesList sig.fors_sig).map byte by
+        rw [hf, List.map_take, List.map_drop]; rfl]
+      simp only [forsBytesList, forsTreeBytesList, row, octets, ← List.flatMap_def,
+        List.flatMap_assoc, List.flatMap_cons, List.map_flatMap, List.map_append]
+    intro i hi
+    have hi' : i < sig.fors_sig.val.length := by rw [sig.fors_sig.property]; exact hi
+    let t := sig.fors_sig.val[i]
+    have ht : sig.fors_sig.val[i]? = some t := List.getElem?_eq_getElem hi'
+    refine ⟨t, ht, ?_, ?_⟩
+    · rw [← he]
+      exact lane_block octets ho _ _ (row_entry row 13 hr _ i 0 ht (y := t.sk) rfl)
+    · intro j hj
+      have hj' : j < t.auth.val.length := by rw [t.auth.property]; exact hj
+      have hv := List.getElem?_eq_getElem hj'
+      refine ⟨_, hv, ?_⟩
+      rw [← he]
+      exact lane_block octets ho _ _ (row_entry row 13 hr _ i (j + 1) ht hv)
+  · let row := fun t : slh_dsa.xmss.XmssSig => t.sig.val ++ t.auth.val
+    have hr : ∀ t, (row t).length = 44 := by
+      intro t
+      change (t.sig.val ++ t.auth.val).length = 44
+      rw [List.length_append, t.sig.property, t.auth.property]
+      rfl
+    have he : (sig.ht_sig.val.flatMap row).flatMap octets = (bytes s).drop 2928 := by
+      rw [show (bytes s).drop 2928 = (htBytesList sig.ht_sig).map byte by
+        rw [hh, List.map_drop]; rfl]
+      simp only [htBytesList, xmssBytesList, row, octets, ← List.flatMap_def,
+        List.flatMap_assoc, List.flatMap_append, List.map_flatMap, List.map_append]
+    intro i hi
+    have hi' : i < sig.ht_sig.val.length := by rw [sig.ht_sig.property]; exact hi
+    let t := sig.ht_sig.val[i]
+    have ht : sig.ht_sig.val[i]? = some t := List.getElem?_eq_getElem hi'
+    have hw : t.sig.val.length = 35 := t.sig.property
+    refine ⟨t, ht, ?_, ?_⟩
+    · intro j hj
+      have hj' : j < t.sig.val.length := by omega
+      have hv := List.getElem?_eq_getElem hj'
+      refine ⟨_, hv, ?_⟩
+      rw [← he]
+      exact lane_block octets ho _ _ (row_entry row 44 hr _ i j ht
+        ((List.getElem?_append_left hj').trans hv))
+    · intro j hj
+      have hj' : j < t.auth.val.length := by rw [t.auth.property]; exact hj
+      have hv := List.getElem?_eq_getElem hj'
+      refine ⟨_, hv, ?_⟩
+      rw [← he]
+      apply lane_block octets ho
+      apply row_entry row 44 hr _ i (35 + j) ht
+      unfold row
+      rw [List.getElem?_append_right (by omega), hw, Nat.add_sub_cancel_left, hv]
 
 end SlhDsaGateA.Wire.Shake

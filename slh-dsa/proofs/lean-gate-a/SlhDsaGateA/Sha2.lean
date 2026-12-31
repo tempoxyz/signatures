@@ -38,7 +38,7 @@ private theorem sha2_key_len32 (s : Slice Std.U8) (hlen : s.val.length = 32) :
       unfold Aeneas.Std.Mono.ha_clone_from_slice
       rw [cloneListLen_u8]
       simp [pk_root, h16']
-    simp [usize_mul_16_2, hlenU, hidx1, hidx2, hclone1, hclone2]
+    simp [usize_mul_16_2, lift, hlenU, hidx1, hidx2, hclone1, hclone2]
   · simp [pk_seed]
   · simp [pk_root]
 
@@ -245,7 +245,7 @@ private theorem fors_sig_try_from_len2912 (sl : Slice Std.U8) (hlen : sl.val.len
         have h1 : (1#usize).val = 1 := rfl
         have h14 : (14#usize).val = 14 := rfl
         obtain ⟨lo', hnext, hlo'⟩ := range_next_lt lo 14#usize hlt
-        obtain ⟨i2, hm1, hi2⟩ := usize_mul_ok lo 208#usize (by scalar_tac)
+        obtain ⟨i2, hm1, hi2⟩ := wrapping_mul_ok lo 208#usize (by scalar_tac)
         obtain ⟨i3, ha2, hi3⟩ := usize_add_ok lo 1#usize (by scalar_tac)
         obtain ⟨i4, hm2, hi4⟩ := usize_mul_ok i3 208#usize (by scalar_tac)
         rw [h208] at hi2 hi4; rw [h1] at hi3
@@ -260,13 +260,13 @@ private theorem fors_sig_try_from_len2912 (sl : Slice Std.U8) (hlen : sl.val.len
         · rw [hv_bytes, hsub_val, h208]
           have hd : i4.val - i2.val = 208 := by omega
           rw [hd, hi2]
-        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := usize_add_ok i2 208#usize (by scalar_tac)
+        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := wrapping_add_ok i2 208#usize (by scalar_tac)
           rw [h208] at hi2_1
           have hi2_1_eq : i2_1 = i4 :=
             UScalar.eq_of_val_eq (by rw [hi2_1, hi4, hi3, hi2]; ring)
           subst hi2_1_eq
           unfold slh_dsa.fors.ForsSignature_1.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
-          simp [hnext, bind_ok, fors_mt_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
+          simp [hnext, lift, bind_ok, fors_mt_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
       (by change 14 * 208 = _; omega) 0#usize (by decide) sig0 (fun j hj => by simp at hj)
   refine ⟨f, ?_, hf_val⟩
   have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 14#usize } : core.ops.range.Range Std.Usize) =
@@ -295,7 +295,7 @@ private theorem ht_sig_try_from_len4928 (sl : Slice Std.U8) (hlen : sl.val.lengt
         have h1 : (1#usize).val = 1 := rfl
         have h7 : (7#usize).val = 7 := rfl
         obtain ⟨lo', hnext, hlo'⟩ := range_next_lt lo 7#usize hlt
-        obtain ⟨i2, hm1, hi2⟩ := usize_mul_ok lo 704#usize (by scalar_tac)
+        obtain ⟨i2, hm1, hi2⟩ := wrapping_mul_ok lo 704#usize (by scalar_tac)
         obtain ⟨i3, ha2, hi3⟩ := usize_add_ok lo 1#usize (by scalar_tac)
         obtain ⟨i4, hm2, hi4⟩ := usize_mul_ok i3 704#usize (by scalar_tac)
         rw [h704] at hi2 hi4; rw [h1] at hi3
@@ -310,13 +310,13 @@ private theorem ht_sig_try_from_len4928 (sl : Slice Std.U8) (hlen : sl.val.lengt
         · rw [hv_bytes, hsub_val, h704]
           have hd : i4.val - i2.val = 704 := by omega
           rw [hd, hi2]
-        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := usize_add_ok i2 704#usize (by scalar_tac)
+        · obtain ⟨i2_1, ha_i2_add, hi2_1⟩ := wrapping_add_ok i2 704#usize (by scalar_tac)
           rw [h704] at hi2_1
           have hi2_1_eq : i2_1 = i4 :=
             UScalar.eq_of_val_eq (by rw [hi2_1, hi4, hi3, hi2]; ring)
           subst hi2_1_eq
           unfold slh_dsa.hypertree.HypertreeSig_1.Insts.CoreConvertTryFromSharedSliceU8.try_from_loop.body
-          simp [hnext, bind_ok, xmss_sig_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
+          simp [hnext, lift, bind_ok, xmss_sig_size_eq, hm1, ha_i2_add, hsub, hv_ok, hmut])
       (by change 7 * 704 = _; omega) 0#usize (by decide) sig0 (fun j hj => by simp at hj)
   refine ⟨ht, ?_, hht_val⟩
   have hiter : Aeneas.Std.Mono.range_into_iter ({ start := 0#usize, «end» := 7#usize } : core.ops.range.Range Std.Usize) =
@@ -370,7 +370,7 @@ theorem key_refines (s : Slice Std.U8) :
     simp [bytes, h, keyView, hs, hr]
   · refine ⟨.Err (), ?_, by simp [bytes, h]⟩
     unfold slh_dsa.verifying_key.VerifyingKey_1.Insts.CoreConvertTryFromSharedSliceU8.try_from
-    simp [usize_16_eq, usize_mul_16_2, h, signature.error.Error.new,
+    simp [usize_16_eq, usize_mul_16_2, lift, h, signature.error.Error.new,
       signature.error.Error.Insts.CoreDefaultDefault.default]
 
 theorem sig_refines (s : Slice Std.U8) :
