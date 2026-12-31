@@ -18,7 +18,7 @@ use module_lattice::Field;
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 #[path = "rejection/avx2.rs"]
-mod avx2;
+pub(super) mod avx2;
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
 cpufeatures::new!(avx2_cpuid, "avx2", "popcnt");
