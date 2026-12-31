@@ -69,7 +69,7 @@ dependencies = [
 [[package]]
 name = "keccak"
 version = "0.2.4"
-source = "git+https://github.com/tempoxyz/sponges.git?branch=b2%2Ffirst-block-iter#809bf3eb993da6cf8d10bf1b8ee26c2f7383772e"
+source = "git+https://github.com/tempoxyz/sponges.git?rev=1804aac526cf12546dbce1fab662f0ca5a066fd8#1804aac526cf12546dbce1fab662f0ca5a066fd8"
 dependencies = [
  "cfg-if",
  "cpufeatures",

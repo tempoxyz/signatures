@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `22110f38f350569b815c7f29b23b05a83b1fad282b9345d10e2d2b7476ee3209`.
+[suites.json](suites.json) SHA-256: `a11ee8527805aa1ffd27e6a52da57cfe3d8cd5be22c6643c6a4dd35d547d1ef9`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -44,7 +44,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-ntt-x86](../ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/statements.json) | janus, fixture-ntt | — | f71f52d518e7bf21 |
 | [ml-dsa-sail-x86](../ml-dsa/proofs/sail-x86-crosscheck/statements.json) | janus, sail-x86 | — | 0be45dd06eaaee96 |
 | [slh-dsa-lean](../slh-dsa/proofs/lean/statements.json) | vcvio-slhdsa | — | dd4844aee0a5223c |
-| [slh-dsa-extracted](../slh-dsa/proofs/lean-extracted/statements.json) | vcvio-slhdsa, aeneas-slhdsa | bash slh-dsa/proofs/scripts/extract.sh --check | 3bb29b0a16456fe2 |
+| [slh-dsa-extracted](../slh-dsa/proofs/lean-extracted/statements.json) | vcvio-slhdsa, aeneas-slhdsa | — | 3bb29b0a16456fe2 |
 | [ml-dsa-security](../ml-dsa/proofs/security/statements.json) | vcvio-mldsa | — | f53c063466f12dfc |
 | [ml-dsa-quantum](../ml-dsa/proofs/quantum/statements.json) | vcvio-mldsa | — | 2c016a183581f7e4 |
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 614e56e006c06bae |

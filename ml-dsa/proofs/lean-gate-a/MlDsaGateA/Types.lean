@@ -305,7 +305,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_9 where
     ok { inner := __f0 }
 
 /-- [ml_dsa::algebra::NttMatrix::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 31:0-31:55
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 29:0-29:55
     Name pattern: [ml_dsa::algebra::NttMatrix<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[reducible, rust_type
   "ml_dsa::algebra::NttMatrix<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -313,7 +313,7 @@ def ml_dsa.algebra.NttMatrix :=
   Array module_lattice.maybe_box.MaybeBox_2 4#usize
 
 /-- [ml_dsa::algebra::NttMatrix#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 31:0-31:55
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 29:0-29:55
     Name pattern: [ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
 @[reducible, rust_type
   "ml_dsa::algebra::NttMatrix#1<typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
@@ -321,7 +321,7 @@ def ml_dsa.algebra.NttMatrix_1 :=
   Array module_lattice.maybe_box.MaybeBox_5 6#usize
 
 /-- [ml_dsa::algebra::NttMatrix#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 31:0-31:55
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 29:0-29:55
     Name pattern: [ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
 @[reducible, rust_type
   "ml_dsa::algebra::NttMatrix#2<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]

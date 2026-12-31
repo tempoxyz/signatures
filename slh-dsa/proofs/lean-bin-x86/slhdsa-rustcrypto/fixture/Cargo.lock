@@ -82,8 +82,8 @@ dependencies = [
 
 [[package]]
 name = "keccak"
-version = "0.2.3"
-source = "git+https://github.com/tempoxyz/sponges.git?branch=keccak%2Ffirst-block#9ea7f7766d7ee2aff1228ad57e61b3bdfd9bb597"
+version = "0.2.4"
+source = "git+https://github.com/tempoxyz/sponges.git?rev=1804aac526cf12546dbce1fab662f0ca5a066fd8#1804aac526cf12546dbce1fab662f0ca5a066fd8"
 dependencies = [
  "cfg-if",
  "cpufeatures",

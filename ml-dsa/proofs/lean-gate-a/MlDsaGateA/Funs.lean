@@ -29,7 +29,7 @@ set_option linter.concreteInstances false
 variable [calls : Calls]
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::Q]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 89:12-89:30; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 18:0-18:67
+    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 89:12-89:30; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::Q]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -38,7 +38,7 @@ def ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q : Std.U32 :=
   8380417#u32
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::small_reduce]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 100:12-100:54; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 18:0-18:67
+    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 100:12-100:54; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::small_reduce]
     Visibility: public -/
 @[rust_fun
@@ -54,7 +54,7 @@ def ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.small_reduce
   x - i
 
 /-- [ml_dsa::algebra::norm_reaches_public_array_inline]: loop body 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 291:4-293:5
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 289:4-291:5
     Name pattern: [ml_dsa::algebra::norm_reaches_public_array_inline] -/
 @[rust_loop_body, rust_fun "ml_dsa::algebra::norm_reaches_public_array_inline"]
 def ml_dsa.algebra.norm_reaches_public_array_inline_loop.body
@@ -76,7 +76,7 @@ def ml_dsa.algebra.norm_reaches_public_array_inline_loop.body
     ok (cont (iter1, reached1))
 
 /-- [ml_dsa::algebra::norm_reaches_public_array_inline]: loop 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 291:4-293:5
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 289:4-291:5
     Name pattern: [ml_dsa::algebra::norm_reaches_public_array_inline] -/
 @[rust_loop, rust_fun "ml_dsa::algebra::norm_reaches_public_array_inline"]
 def ml_dsa.algebra.norm_reaches_public_array_inline_loop
@@ -91,7 +91,7 @@ def ml_dsa.algebra.norm_reaches_public_array_inline_loop
     (iter, reached)
 
 /-- [ml_dsa::algebra::norm_reaches_public_array_inline]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 287:0-287:72
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 285:0-285:72
     Name pattern: [ml_dsa::algebra::norm_reaches_public_array_inline] -/
 @[rust_fun "ml_dsa::algebra::norm_reaches_public_array_inline"]
 def ml_dsa.algebra.norm_reaches_public_array_inline
@@ -112,21 +112,21 @@ def ml_dsa.algebra.norm_reaches_public_array_inline
   ok (i2 != 0#u32)
 
 /-- [ml_dsa::ntt::kernel::has_avx512]:
-    Source: '<repo>/ml-dsa/src/ntt/kernel.rs', lines 58:0-58:34
+    Source: '<repo>/ml-dsa/src/ntt/kernel.rs', lines 62:0-62:34
     Name pattern: [ml_dsa::ntt::kernel::has_avx512] -/
 @[rust_fun "ml_dsa::ntt::kernel::has_avx512"]
 def ml_dsa.ntt.kernel.has_avx512 : Result Bool := do
   ok false
 
 /-- [ml_dsa::ntt::kernel::has_avx2]:
-    Source: '<repo>/ml-dsa/src/ntt/kernel.rs', lines 44:0-44:32
+    Source: '<repo>/ml-dsa/src/ntt/kernel.rs', lines 48:0-48:32
     Name pattern: [ml_dsa::ntt::kernel::has_avx2] -/
 @[rust_fun "ml_dsa::ntt::kernel::has_avx2"]
 def ml_dsa.ntt.kernel.has_avx2 : Result Bool := do
   ok false
 
 /-- [ml_dsa::algebra::norm_reaches_public_array::avx2]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 317:8-317:52
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 315:8-315:52
     Name pattern: [ml_dsa::algebra::norm_reaches_public_array::avx2] -/
 @[rust_fun "ml_dsa::algebra::norm_reaches_public_array::avx2"]
 def ml_dsa.algebra.norm_reaches_public_array.avx2
@@ -137,7 +137,7 @@ def ml_dsa.algebra.norm_reaches_public_array.avx2
   ml_dsa.algebra.norm_reaches_public_array_inline x bound
 
 /-- [ml_dsa::algebra::norm_reaches_public_array::avx512]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 307:8-307:54
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 305:8-305:54
     Name pattern: [ml_dsa::algebra::norm_reaches_public_array::avx512] -/
 @[rust_fun "ml_dsa::algebra::norm_reaches_public_array::avx512"]
 def ml_dsa.algebra.norm_reaches_public_array.avx512
@@ -151,7 +151,7 @@ def ml_dsa.algebra.norm_reaches_public_array.avx512
   ml_dsa.algebra.norm_reaches_public_array_inline x bound
 
 /-- [ml_dsa::algebra::norm_reaches_public_array]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 298:0-298:65
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 296:0-296:65
     Name pattern: [ml_dsa::algebra::norm_reaches_public_array] -/
 @[rust_fun "ml_dsa::algebra::norm_reaches_public_array"]
 def ml_dsa.algebra.norm_reaches_public_array
@@ -168,7 +168,7 @@ def ml_dsa.algebra.norm_reaches_public_array
     else ml_dsa.algebra.norm_reaches_public_array_inline x bound
 
 /-- [ml_dsa::algebra::norm_reaches_public#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]: loop body 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 332:4-338:1
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 330:4-336:1
     Name pattern: [ml_dsa::algebra::norm_reaches_public#1<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::algebra::norm_reaches_public#1<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
@@ -192,7 +192,7 @@ def ml_dsa.algebra.norm_reaches_public_1_loop.body
     else ok (cont iter1)
 
 /-- [ml_dsa::algebra::norm_reaches_public#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]: loop 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 332:4-338:1
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 330:4-336:1
     Name pattern: [ml_dsa::algebra::norm_reaches_public#1<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
 @[rust_loop, rust_fun
   "ml_dsa::algebra::norm_reaches_public#1<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
@@ -206,7 +206,7 @@ def ml_dsa.algebra.norm_reaches_public_1_loop
     iter
 
 /-- [ml_dsa::algebra::norm_reaches_public#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 331:0-331:82
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 329:0-329:82
     Name pattern: [ml_dsa::algebra::norm_reaches_public#1<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>] -/
 @[rust_fun
   "ml_dsa::algebra::norm_reaches_public#1<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>"]
@@ -218,7 +218,7 @@ def ml_dsa.algebra.norm_reaches_public_1
   ml_dsa.algebra.norm_reaches_public_1_loop iter bound
 
 /-- [ml_dsa::algebra::norm_reaches_public::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 332:4-338:1
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 330:4-336:1
     Name pattern: [ml_dsa::algebra::norm_reaches_public<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::algebra::norm_reaches_public<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -242,7 +242,7 @@ def ml_dsa.algebra.norm_reaches_public_loop.body
     else ok (cont iter1)
 
 /-- [ml_dsa::algebra::norm_reaches_public::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 332:4-338:1
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 330:4-336:1
     Name pattern: [ml_dsa::algebra::norm_reaches_public<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_loop, rust_fun
   "ml_dsa::algebra::norm_reaches_public<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -256,7 +256,7 @@ def ml_dsa.algebra.norm_reaches_public_loop
     iter
 
 /-- [ml_dsa::algebra::norm_reaches_public::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 331:0-331:82
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 329:0-329:82
     Name pattern: [ml_dsa::algebra::norm_reaches_public<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::norm_reaches_public<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -268,7 +268,7 @@ def ml_dsa.algebra.norm_reaches_public
   ml_dsa.algebra.norm_reaches_public_loop iter bound
 
 /-- [ml_dsa::algebra::norm_reaches_public#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]: loop body 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 332:4-338:1
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 330:4-336:1
     Name pattern: [ml_dsa::algebra::norm_reaches_public#2<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::algebra::norm_reaches_public#2<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
@@ -292,7 +292,7 @@ def ml_dsa.algebra.norm_reaches_public_2_loop.body
     else ok (cont iter1)
 
 /-- [ml_dsa::algebra::norm_reaches_public#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]: loop 0:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 332:4-338:1
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 330:4-336:1
     Name pattern: [ml_dsa::algebra::norm_reaches_public#2<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
 @[rust_loop, rust_fun
   "ml_dsa::algebra::norm_reaches_public#2<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]
@@ -306,7 +306,7 @@ def ml_dsa.algebra.norm_reaches_public_2_loop
     iter
 
 /-- [ml_dsa::algebra::norm_reaches_public#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 331:0-331:82
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 329:0-329:82
     Name pattern: [ml_dsa::algebra::norm_reaches_public#2<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>] -/
 @[rust_fun
   "ml_dsa::algebra::norm_reaches_public#2<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>"]

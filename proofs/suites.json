@@ -179,19 +179,11 @@
         "slh-dsa/proofs/lean-extracted/SlhDsaExtracted.lean",
         "slh-dsa/proofs/lean-extracted/Audit.lean"
       ],
-      "extract_check": [
-        "bash",
-        "slh-dsa/proofs/scripts/extract.sh",
-        "--check"
-      ],
       "needs": [
         "vcvio-slhdsa",
         "aeneas-slhdsa"
       ],
-      "runner": [
-        "bash",
-        "slh-dsa/proofs/lean-extracted/check.sh"
-      ]
+      "scope": "pre-release-MIR snapshot (historical, NOT a claim about shipping code)"
     },
     {
       "id": "ml-dsa-security",

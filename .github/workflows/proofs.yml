@@ -56,7 +56,7 @@ jobs:
         run: python3 -I -B proofs/claims.py --check
 
   lean-suite:
-    name: "Lean 4 / ${{ matrix.suite }}${{ matrix.suite == 'ml-dsa-extracted-snapshot' && ' — pre-C12 snapshot (historical, NOT a claim about shipping code)' || '' }}"
+    name: "Lean 4 / ${{ matrix.suite }}${{ (matrix.suite == 'ml-dsa-extracted-snapshot' || matrix.suite == 'slh-dsa-extracted') && ' — historical snapshot (NOT a claim about shipping code)' || '' }}"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -90,7 +90,7 @@ jobs:
           targets: x86_64-unknown-linux-gnu
       - name: Install Lean v4.36.0 via elan
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
       - name: Cache Charon + patched Aeneas binaries (ML-DSA)
@@ -98,27 +98,34 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-mldsa
-          key: charon-aeneas-mldsa-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
+          key: charon-aeneas-mldsa-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py', 'ml-dsa/proofs/scripts/setup-aeneas-lean.sh') }}
       - name: Cache Charon + patched Aeneas binaries (SLH-DSA)
         if: matrix.suite == 'slh-dsa-extracted' || matrix.suite == 'slh-dsa-gate-a' || matrix.suite == 'slh-dsa-gate-b'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-slhdsa
-          key: charon-aeneas-slhdsa-${{ runner.os }}-${{ hashFiles('slh-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
+          key: charon-aeneas-slhdsa-${{ runner.os }}-${{ hashFiles('slh-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py', 'slh-dsa/proofs/scripts/setup-aeneas-lean.sh') }}
       - name: Setup pinned dependencies for ${{ matrix.suite }}
         run: |
           case "${{ matrix.suite }}" in
             ml-dsa-lean)
               sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              (cd ml-dsa/proofs/lean && lake exe cache get) || true
               python3 -I -B ml-dsa/proofs/scripts/test_verify_statements_negative.py
               ;;
             ml-dsa-extracted-snapshot)
               sh ml-dsa/proofs/scripts/setup-vcvio.sh
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              (cd ml-dsa/proofs/lean-extracted && lake exe cache get) || true
               ;;
             ml-dsa-avx512|ml-dsa-gate-a|ml-dsa-gate-b)
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
               python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
+              case "${{ matrix.suite }}" in
+                ml-dsa-avx512) (cd ml-dsa/proofs/lean-avx512 && lake exe cache get) || true ;;
+                ml-dsa-gate-a) (cd ml-dsa/proofs/lean-gate-a && lake exe cache get) || true ;;
+                ml-dsa-gate-b) (cd ml-dsa/proofs/lean-gate-b && lake exe cache get) || true ;;
+              esac
               ;;
             ml-dsa-avx512-x86)
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
@@ -135,14 +142,20 @@ jobs:
               ;;
             slh-dsa-lean)
               sh slh-dsa/proofs/scripts/setup-vcvio.sh
+              (cd slh-dsa/proofs/lean && lake exe cache get) || true
               ;;
             slh-dsa-extracted)
               sh slh-dsa/proofs/scripts/setup-vcvio.sh
               sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
-              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
+              (cd slh-dsa/proofs/lean-extracted && lake exe cache get) || true
               ;;
             ml-dsa-security|ml-dsa-quantum)
               sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              if [ "${{ matrix.suite }}" = ml-dsa-security ]; then
+                (cd ml-dsa/proofs/security && lake exe cache get) || true
+              else
+                (cd ml-dsa/proofs/quantum && lake exe cache get) || true
+              fi
               ;;
             slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
               sh slh-dsa/proofs/scripts/setup-janus.sh
@@ -150,7 +163,9 @@ jobs:
             slh-dsa-gate-a|slh-dsa-gate-b)
               sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
               python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
-              if [ "${{ matrix.suite }}" = slh-dsa-gate-b ]; then
+              if [ "${{ matrix.suite }}" = slh-dsa-gate-a ]; then
+                (cd slh-dsa/proofs/lean-gate-a && lake exe cache get)
+              else
                 (cd slh-dsa/proofs/lean-gate-b && lake exe cache get)
               fi
               ;;
@@ -177,7 +192,7 @@ jobs:
           persist-credentials: false
       - name: Install elan / Lean v4.36.0
         run: |
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build proofs/acvp-kat
         working-directory: proofs/acvp-kat
@@ -199,7 +214,7 @@ jobs:
           persist-credentials: false
       - name: Install elan / Lean v4.36.0
         run: |
-          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Re-check proofs/Spec with leanchecker --fresh
         run: python3 -I -B proofs/verify_second_kernel.py --checker leanchecker --suite spec

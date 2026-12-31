@@ -237,7 +237,7 @@ def keccak.Keccak.with_p1600.Closure_1 :=
   shake.XofReaderShakeReader136.read.closure
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake<N, M>}::batch_fors_subtrees::IsParallel::<'_>]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 641:8-641:29
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 500:8-500:29
     Name pattern: [mono_item] -/
 @[reducible, rust_type "mono_item" (mutRegions := #[0])]
 def slh_dsa.hashes.shake.batch_fors_subtrees.IsParallel := Bool
@@ -320,7 +320,7 @@ structure slh_dsa.cache.HypertreeCache where
 def slh_dsa.signing_key.SkSeed := Array Std.U8 16#usize
 
 /-- [slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 288:0-288:22
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 260:0-260:22
     Name pattern: [slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_type
