@@ -10,7 +10,8 @@ pub(crate) fn base_2b<OutLen: ArraySize, B: Unsigned>(x: &[u8]) -> Array<u16, Ou
     let mut i = 0;
     let mut total = 0usize;
 
-    Array::<u16, OutLen>::from_fn(|_: usize| {
+    let mut res = Array::<u16, OutLen>::default();
+    for k in 0..OutLen::USIZE {
         while bits < B::USIZE {
             total = (total << 8) + x[i] as usize;
             bits += 8;
@@ -19,8 +20,9 @@ pub(crate) fn base_2b<OutLen: ArraySize, B: Unsigned>(x: &[u8]) -> Array<u16, Ou
         bits -= B::USIZE;
         let out = (total >> bits) & ((1 << B::U8) - 1);
         total &= (1 << bits) - 1; // Deviation from spec pseudocode - clear used component to prevent usize overflow
-        out.try_into().expect("B is less than 16")
-    })
+        res[k] = out.try_into().expect("B is less than 16");
+    }
+    res
 }
 
 /// Separates the digest into the FORS message, the Xmss tree index, and the Xmss leaf index.
