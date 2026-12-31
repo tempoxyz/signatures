@@ -116,10 +116,10 @@ CLAIMS = {
          "Spec.Fips205.allParams", "Kernel-checked FIPS 205 Table 2 size and algebraic invariants across all 12 parameter sets; standalone specification check, not linked to Rust or ELF."),
     ],
     "ml-dsa-gate-a": [
-        ("MlDsaGateA.DecodeStrict.decode_sig_strict", "Model: Signature::decode canonical injectivity (ML-DSA-44/65/87)",
-         "MlDsaGateA.DecodeStrict.decodeSig", "Modeled byte decoder over valid ParamSet; proves canonical injectivity only: two byte strings that decode to the same Signature are equal. Round-trip bijectivity is pinned for the z component (tryEncodeZ_decodeZ, decodeZ_tryEncodeZ) and the public key (C32), not for the full signature. Not yet composed with extracted Rust or binary ELF."),
-        ("MlDsaGateA.DecodeStrict.decode_pk_strict", "Model: VerifyingKey::decode strict bijectivity (ML-DSA-44/65/87)",
-         "MlDsaGateA.DecodeStrict.decodePk", "Modeled byte decoder; proves exact-length acceptance, round-trip bijectivity and canonical injectivity. decodePk_accepts_eq_spec_fips204 proves only that Gate A decodePk and Spec.Fips204.decodePk accept the same byte strings and return the same rho; t1 agreement is not proved. decodeHint_eq_spec_hintBitUnpack proves the Gate A hint decoder has the same acceptance and decoded hint as Spec.Fips204.hintBitUnpack (k > 0). Gate A decodeSig also rejects ‖z‖∞ ≥ γ1 − β at decode time, while Spec.Fips204 performs that check in verify (checkZBound), so the two signature decoders intentionally differ in acceptance. Not yet composed with extracted Rust or binary ELF."),
+        ("MlDsaGateA.DecodeStrict.sig44_refines", "Signature::decode = decodeSig filtered by checkZBound (ML-DSA-44/65/87)",
+         "Spec.Fips204.decodeSig", "Every fixed-size input, production scalar non-allocating build. Rust implements `decodeSig` filtered by `checkZBound`. The corresponding `sig65_refines` and `sig87_refines` pins cover the other sets; `hint*_refines` pins link each hint to hintBitUnpack. The `sig*_strict` and `hint*_strict` pins give canonical injectivity. See the [translation boundary](../ml-dsa/proofs/lean-gate-a/TRUSTED.md)."),
+        ("MlDsaGateA.DecodeStrict.key44_refines", "VerifyingKey::decode (ML-DSA-44/65/87)",
+         "Spec.Fips204.decodePk", "On every normal return, rho and every t1 coefficient agree with the specification. The `key65_refines` and `key87_refines` pins cover the other sets. The `key*_returns` pins give the exact split and total t1 decoding, then constructor return conditional only on expansion and precomputation for those specific arguments. The [scalar extraction](../ml-dsa/proofs/lean-gate-a/TRUSTED.md) does not establish termination or correctness of cache construction or matrix/hash expansion."),
         ("MlDsaGateA.BatchEqSingle.BatchPrimitives.batch_eq_single", "Model: verify_encoded_batch = map verify_encoded_single (orchestration model)",
          "MlDsaGateA.BatchEqSingle.BatchPrimitives.verifyEncodedBatch", "Orchestration model over abstract BatchPrimitives, arbitrary lane width W > 0, rho-dedup and chunking; proves elementwise equality to modeled single verify. ParShake256 (modeled by parSponge over an abstract absorb/squeeze), sample_in_ball_batch and the AVX-512 fused reduce_row are abstracted as equal to their scalar counterparts; none is proved against Rust or ELF. Undecodable public keys occur only in the raw-byte item model (the Rust API takes fixed-size EncodedVerifyingKey<P>). Not yet composed with extracted Rust or binary ELF."),
         ("MlDsaGateA.DispatchAgrees.dispatch_no_ud", "Model: x86_64 CpuProfile runtime dispatch #UD-freedom",
@@ -128,12 +128,12 @@ CLAIMS = {
          "Spec.Fips204.verify", "Valid CpuProfiles p1, p2 and the hypothesis suite.Refines (Spec.Fips204.verify sp), which assumes every backend already equals Spec.Fips204.verify. Proves only that dispatch preserves this assumed refinement (backend consensus) and is #UD-free; no refinement of any Rust backend to Spec.Fips204.verify is proved."),
     ],
     "slh-dsa-gate-a": [
-        ("SlhDsaGateA.decode_sig_strict", "Model: Signature::try_from strict bijectivity (all 12 FIPS 205 sets)",
-         "SlhDsaGateA.decodeSig", "Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance, round-trip bijectivity, and canonical injectivity (linked to Spec.Fips205.decodeSig by decodeSig_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF."),
-        ("SlhDsaGateA.decode_pk_strict", "Model: VerifyingKey::try_from strict bijectivity (all 12 FIPS 205 sets)",
-         "SlhDsaGateA.decodePk", "Modeled byte decoder over all 12 ParamIds; proves exact-length acceptance and canonical injectivity (linked to Spec.Fips205.decodePk by decodePk_eq_spec_fips205). Not yet composed with extracted Rust or binary ELF."),
+        ("SlhDsaGateA.Wire.Shake.sig_refines", "Signature::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)",
+         "Spec.Fips205.decodeSig", "All input lengths, including errors; all three signature regions. The parallel `Sha2.sig_refines` and both `sig_strict` pins cover the second hash family and canonical injectivity. [Production alloc build and indexed loops](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); the other ten sets are not covered by these Rust proofs."),
+        ("SlhDsaGateA.Wire.Shake.key_refines", "VerifyingKey::try_from (SLH-DSA-SHAKE-128s and SHA2-128s)",
+         "Spec.Fips205.decodePk", "All input lengths, including errors; both key fields. See also `Sha2.key_refines` and both `key_strict` pins for the second hash family and canonical injectivity. [Production alloc build](../slh-dsa/proofs/lean-gate-a/TRUSTED.md); not a verifier proof."),
         ("SlhDsaGateA.batch_eq_single", "Model: lane-sliced verify_batch = map verify_single (all 12 sets, orchestration model)",
-         "SlhDsaGateA.verifyBatchBytes", "Orchestration model over an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF."),
+         "SlhDsaGateA.verifyBatchBytes", "Orchestration model using the shared FIPS 205 wire decoders and an abstract SlhOracle, arbitrary lane width and batch length with compaction, counting-sorted WOTS+ chains, and lockstep T_k; proves elementwise equality to modeled single verify. Undecodable keys/signatures occur only in the raw-byte item model (the Rust batch API takes typed VerifyingKey and Signature values). Not yet composed with extracted Rust or binary ELF."),
         ("SlhDsaGateA.dispatch_no_ud", "Model: keccak / SHA-256 / SHA-512 runtime dispatch #UD-freedom",
          "SlhDsaGateA.insnAllowed", "Valid CpuProfile (x86_64 CPUID + OSXSAVE/XCR0, aarch64 HWCAP). Proves every instruction class of the selected keccak 0.2.4, sha2 0.11.0 SHA-256 and SHA-512 backends (plus the architecture baseline) satisfies the independent insnAllowed predicate; dispatch_no_ud_with_override covers every KECCAK_CPU_FEATURES value and os_disabled_xcr0_would_ud witnesses #UD when XCR0 state is OS-disabled. Does not model the compile-time keccak_backend cfg or sha2 compile-time target_feature builds (the ML-DSA counterpart, C34, also omits keccak BMI1/BMI2 dispatch and KECCAK_CPU_FEATURES). Model of runtime detection, not linked to compiled binary."),
         ("SlhDsaGateA.verify_agrees_spec_fips205", "Model: dispatch preserves an assumed Spec refinement (no Rust refinement proved)",
@@ -142,9 +142,13 @@ CLAIMS = {
 }
 
 # Conservative attribution by statement subject, not by suite directory.
-# Count only direct row functions and selected single-function harness exports,
+# Count direct decoder and row functions, selected single-function harness exports,
 # and symbol-specific ELF results (including trace and non-vacuity statements).
 def subject(suite, name, statement):
+    if suite == "ml-dsa-gate-a" and "ml_dsa_gate_a.ml_dsa." in statement:
+        return SHIPPING
+    if suite == "slh-dsa-gate-a" and "slh_dsa_gate_a.slh_dsa." in statement:
+        return SHIPPING
     if suite == "ml-dsa-extracted-snapshot":
         return SNAPSHOT
     if suite == "slh-dsa-extracted" and not name.startswith("SlhDsaExtracted.StackEquiv."):
@@ -233,12 +237,12 @@ def render():
         f"**{count} pinned theorems across {len(suites)} suites.** Counts are entries in "
         "the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.",
         table(["Suite → statements", "Pins", SHIPPING, SNAPSHOT, MODEL], summaries),
-        "Shipping-linked means a selected kernel, its thin harness export, or its specific ELF fixture "
+        "Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture "
         "(including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) "
         "and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. "
         "Snapshot includes historical ML and the scalar SLH translation, never production verification. "
         "Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, "
-        "shared Spec KATs, Gate A verifier/decoder/dispatch models and the SLH StackEquiv model.",
+        "shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas and the SLH StackEquiv model.",
         "## Claim map",
         "Follow each ID for open assumptions. Targets use the actual Lean names, not invented `Spec.*` aliases. "
         "The row uses `mathInvNtt256` and `fipsUseHint`; `fipsUseHint_eq_spec` connects it to "

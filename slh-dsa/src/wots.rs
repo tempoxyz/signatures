@@ -20,7 +20,6 @@ fn chain(i: usize) -> u32 {
 #[derive(Clone, Debug)]
 pub(crate) struct WotsSig<P: WotsParams>(pub(crate) Array<Array<u8, P::N>, P::WotsSigLen>);
 
-#[cfg(aeneas)]
 impl<P: WotsParams> Default for WotsSig<P> {
     fn default() -> Self {
         Self(Array::default())

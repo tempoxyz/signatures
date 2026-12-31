@@ -9,38 +9,39 @@ use crate::algebra::{BaseField, Elem, Polynomial, Vector, sub_from};
 use module_lattice::Field;
 
 #[inline(always)]
+fn z_coeff(v: u64, mask: u64, b: u32) -> (Elem, u32) {
+    let val: u32 = Truncate::truncate(v & mask);
+    let diff = b.wrapping_sub(val);
+    (Elem::new(diff), 0u32.wrapping_sub(diff >> 31))
+}
+
+#[inline(always)]
 fn unpack_z_coeffs_inline(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
     let mask = (1u64 << bits) - 1;
     let mut neg = [0u32; 256];
-    for ((chunk, neg_chunk), bytes) in out
-        .as_chunks_mut::<4>()
-        .0
-        .iter_mut()
-        .zip(neg.as_chunks_mut::<4>().0.iter_mut())
-        .zip(enc.chunks_exact(bits >> 1))
-    {
-        let (lo, hi) = bytes.split_at(8);
-        let lo = u64::from_le_bytes(lo.try_into().expect("split at 8 bytes"));
-        let hi = hi
-            .iter()
-            .rev()
-            .fold(0, |hi, &byte| (hi << 8) | u64::from(byte));
-        let vals = [
-            lo,
-            lo >> bits,
-            lo >> (2 * bits),
-            (lo >> (3 * bits)) | (hi << (64 - 3 * bits)),
-        ];
-        for ((dst, n), val) in chunk.iter_mut().zip(neg_chunk.iter_mut()).zip(vals) {
-            let val: u32 = Truncate::truncate(val & mask);
-            let diff = b.wrapping_sub(val);
-            *dst = Elem::new(diff);
-            *n = (diff.cast_signed() >> 31).cast_unsigned();
-        }
+    let stride = bits >> 1;
+    assert!(enc.len() == 64 * stride);
+    for i in 0..64 {
+        let base = i * stride;
+        let bytes = &enc[base..base + stride];
+        let lo = u64::from_le_bytes([
+            bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+        ]);
+        let hi = if bits == 18 {
+            u64::from(bytes[8])
+        } else {
+            u64::from(bytes[8]) | (u64::from(bytes[9]) << 8)
+        };
+        let last = (lo >> (3 * bits)) | (hi << (64 - 3 * bits));
+        let j = 4 * i;
+        (out[j], neg[j]) = z_coeff(lo, mask, b);
+        (out[j + 1], neg[j + 1]) = z_coeff(lo >> bits, mask, b);
+        (out[j + 2], neg[j + 2]) = z_coeff(lo >> (2 * bits), mask, b);
+        (out[j + 3], neg[j + 3]) = z_coeff(last, mask, b);
     }
     core::hint::black_box(&mut neg);
-    for (dst, n) in out.iter_mut().zip(&neg) {
-        *dst = Elem::new(dst.0.wrapping_add(n & BaseField::Q));
+    for i in 0..256 {
+        out[i] = Elem::new(out[i].0.wrapping_add(neg[i] & BaseField::Q));
     }
 }
 
@@ -272,12 +273,11 @@ pub(crate) fn encode_w1_poly(w1: &[Elem; 256], out: &mut [u8]) {
 
 #[inline(always)]
 pub(crate) fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Elem; 256]) {
-    for (dst, bytes) in out
-        .as_chunks_mut::<4>()
-        .0
-        .iter_mut()
-        .zip(enc.as_chunks::<5>().0)
-    {
+    // The 256 ten-bit coefficients occupy exactly 64 groups of five bytes.
+    assert!(enc.len() == 320);
+    for group in 0..64 {
+        let start = 5 * group;
+        let bytes = &enc[start..start + 5];
         let v = u64::from(bytes[0])
             | (u64::from(bytes[1]) << 8)
             | (u64::from(bytes[2]) << 16)
@@ -287,10 +287,10 @@ pub(crate) fn decode_t1_poly_inline<const SHIFT: u32>(enc: &[u8], out: &mut [Ele
         let c1: u32 = Truncate::truncate((v >> 10) & 0x3ff);
         let c2: u32 = Truncate::truncate((v >> 20) & 0x3ff);
         let c3: u32 = Truncate::truncate((v >> 30) & 0x3ff);
-        dst[0] = Elem::new(c0 << SHIFT);
-        dst[1] = Elem::new(c1 << SHIFT);
-        dst[2] = Elem::new(c2 << SHIFT);
-        dst[3] = Elem::new(c3 << SHIFT);
+        out[4 * group] = Elem::new(c0 << SHIFT);
+        out[4 * group + 1] = Elem::new(c1 << SHIFT);
+        out[4 * group + 2] = Elem::new(c2 << SHIFT);
+        out[4 * group + 3] = Elem::new(c3 << SHIFT);
     }
 }
 
@@ -427,6 +427,22 @@ pub(crate) trait BitPack<A, B>: Sized {
     fn try_unpack(enc: &Array<u8, Self::PackedSize>) -> Option<Self>;
 }
 
+// Coefficient encodings that do not fill their bit range need a separate bound check.
+fn unpack_bounded<A, B>(enc: &RangeEncodedPolynomial<A, B>, bound: u32, b: u32) -> Polynomial
+where
+    (A, B): RangeEncodingSize,
+{
+    let mut decoded: Polynomial = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+
+    let out_of_range = decoded
+        .0
+        .iter()
+        .fold(0, |acc, z| acc | bound.wrapping_sub(z.0));
+    assert!(out_of_range >> 31 == 0);
+    sub_from(b, &mut decoded);
+    decoded
+}
+
 impl<A, B> BitPack<A, B> for Polynomial
 where
     (A, B): RangeEncodingSize,
@@ -465,16 +481,7 @@ where
             return decoded;
         }
 
-        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
-
-        let bound = (a + b).0;
-        let out_of_range = decoded
-            .0
-            .iter()
-            .fold(0, |acc, z| acc | bound.wrapping_sub(z.0));
-        assert!(out_of_range >> 31 == 0);
-        sub_from(b.0, &mut decoded);
-        decoded
+        unpack_bounded::<A, B>(enc, (a + b).0, b.0)
     }
 
     fn try_unpack(enc: &RangeEncodedPolynomial<A, B>) -> Option<Self> {
@@ -508,13 +515,16 @@ where
     }
 
     fn unpack(enc: &RangeEncodedVector<A, B, K>) -> Self {
-        let unfold = RangeEncodingBits::<A, B>::unflatten(enc);
-        Self(
-            unfold
-                .into_iter()
-                .map(|x| <Polynomial as BitPack<A, B>>::unpack(x))
-                .collect(),
-        )
+        let width = RangeEncodedPolynomialSize::<A, B>::USIZE;
+        let mut polys = Array::<Polynomial, K>::default();
+        for i in 0..K::USIZE {
+            let start = i * width;
+            let bytes = &enc[start..start + width];
+            let poly =
+                <&RangeEncodedPolynomial<A, B>>::try_from(bytes).expect("fixed polynomial width");
+            polys[i] = <Polynomial as BitPack<A, B>>::unpack(poly);
+        }
+        Self(polys)
     }
 
     fn try_unpack(enc: &RangeEncodedVector<A, B, K>) -> Option<Self> {

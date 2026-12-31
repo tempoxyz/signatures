@@ -279,7 +279,14 @@
       "scan_paths": [
         "ml-dsa/proofs/lean-gate-a"
       ],
-      "needs": []
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/extract.sh",
+        "--check"
+      ]
     },
     {
       "id": "slh-dsa-gate-a",
@@ -292,7 +299,14 @@
       "scan_paths": [
         "slh-dsa/proofs/lean-gate-a"
       ],
-      "needs": []
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/extract-gate-a/extract.sh",
+        "--check"
+      ]
     }
   ]
 }

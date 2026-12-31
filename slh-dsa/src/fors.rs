@@ -85,27 +85,15 @@ impl<P: ForsParams> TryFrom<&[u8]> for ForsSignature<P> {
         if slice.len() != Self::SIZE {
             return Err(());
         }
-        #[cfg(not(aeneas))]
-        {
-            Ok(Self(
-                slice
-                    .chunks(ForsMTSig::<P>::SIZE)
-                    .map(|c| c.try_into().unwrap())
-                    .collect(),
-            ))
-        }
-        #[cfg(aeneas)]
-        {
-            let mut sigs = Array::<ForsMTSig<P>, P::K>::default();
-            for i in 0..P::K::USIZE {
-                let start = i * ForsMTSig::<P>::SIZE;
-                match ForsMTSig::try_from(&slice[start..start + ForsMTSig::<P>::SIZE]) {
-                    Ok(v) => sigs[i] = v,
-                    Err(e) => return Err(e),
-                }
+        let mut sigs = Array::<ForsMTSig<P>, P::K>::default();
+        for i in 0..P::K::USIZE {
+            let start = i * ForsMTSig::<P>::SIZE;
+            match ForsMTSig::try_from(&slice[start..start + ForsMTSig::<P>::SIZE]) {
+                Ok(v) => sigs[i] = v,
+                Err(()) => return Err(()),
             }
-            Ok(Self(sigs))
         }
+        Ok(Self(sigs))
     }
 }
 

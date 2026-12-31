@@ -9,7 +9,6 @@ pub(crate) struct XmssSig<P: XmssParams> {
     pub(crate) auth: Array<Array<u8, P::N>, P::HPrime>,
 }
 
-#[cfg(aeneas)]
 impl<P: XmssParams> Default for XmssSig<P> {
     fn default() -> Self {
         Self {

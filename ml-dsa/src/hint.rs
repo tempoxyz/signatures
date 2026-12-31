@@ -352,38 +352,58 @@ where
 
     pub(crate) fn bit_unpack(y: &EncodedHint<P>) -> Option<Self> {
         let (indices, cuts) = P::split_hint(y);
-        let cuts: Array<usize, P::K> = cuts.iter().map(|x| usize::from(*x)).collect();
-
-        let indices: Array<usize, P::Omega> = indices.iter().map(|x| usize::from(*x)).collect();
-        let max_cut: usize = cuts.iter().copied().max().expect("should have a maximum");
-
-        // cuts must be monotonic but can repeat
-        if !cuts.windows(2).all(|w| w[0] <= w[1])
-            || max_cut > indices.len()
-            || indices[max_cut..].iter().copied().max().unwrap_or(0) > 0
-        {
-            return None;
-        }
-
         let mut h = Self::default();
-        let mut start = 0;
-        for (i, &end) in cuts.iter().enumerate() {
-            let indices = &indices[start..end];
-
-            // indices must be strictly increasing
-            if !indices.windows(2).all(|w| w[0] < w[1]) {
-                return None;
-            }
-
-            for &j in indices {
-                h.0[i][j] = true;
-            }
-
-            start = end;
+        if unpack_rows(indices.as_slice(), cuts.as_slice(), h.0.as_mut_slice()) {
+            Some(h)
+        } else {
+            None
         }
-
-        Some(h)
     }
+}
+
+/// Algorithm 21: validate the cuts while consuming the segments. Each segment
+/// is checked as it is applied; repeated cuts represent empty polynomials.
+#[inline]
+fn unpack_rows(indices: &[u8], cuts: &[u8], rows: &mut [Array<bool, U256>]) -> bool {
+    let mut start = 0;
+    let mut i = 0;
+    while i < cuts.len() {
+        let end = usize::from(cuts[i]);
+        if end < start || end > indices.len() {
+            return false;
+        }
+        if !unpack_row(&indices[start..end], &mut rows[i]) {
+            return false;
+        }
+        start = end;
+        i += 1;
+    }
+    zero_padding(&indices[start..])
+}
+
+#[inline]
+fn zero_padding(padding: &[u8]) -> bool {
+    for &byte in padding {
+        if byte != 0 {
+            return false;
+        }
+    }
+    true
+}
+
+#[inline]
+fn unpack_row(segment: &[u8], row: &mut Array<bool, U256>) -> bool {
+    let mut previous = None;
+    for &index in segment {
+        if let Some(prev) = previous
+            && index <= prev
+        {
+            return false;
+        }
+        row[usize::from(index)] = true;
+        previous = Some(index);
+    }
+    true
 }
 
 #[cfg(test)]

@@ -1,4 +1,4 @@
-import SlhDsaGateA.DecodeStrict
+import SlhDsaGateA.BatchViews
 
 /-!
 # SLH-DSA Gate A — Word-Level Keccak Sponge, FIPS 205 Addresses, and Batch Primitives
@@ -11,6 +11,17 @@ and multi-block `lockstepT` matching `slh-dsa/src/batch_verify.rs`.
 -/
 
 namespace SlhDsaGateA
+
+theorem flatten_length_of_eq (size : Nat) (chunks : List Bytes)
+    (hall : ∀ c ∈ chunks, c.length = size) :
+    chunks.flatten.length = chunks.length * size := by
+  induction chunks with
+  | nil => simp
+  | cons hd tl ih =>
+    simp only [List.flatten_cons, List.length_append, List.length_cons, Nat.succ_mul]
+    rw [hall hd (List.mem_cons_self ..), ih (fun x hx => hall x (List.mem_cons_of_mem _ hx))]
+    omega
+
 
 /-! ## Little-Endian Word ↔ Byte Bijection (Recursive Base-256) -/
 
