@@ -45,6 +45,7 @@ thm_list = "thm_list"
 valid_thm = "valid_thm"
 
 [default.extend-words]
+Hom = "Hom"
 unparseable = "unparseable"
 
 [type.lean]
@@ -58,6 +59,7 @@ fo = "fo"
 haa = "haa"
 hav = "hav"
 hsa = "hsa"
+htmp = "htmp"
 ot = "ot"
 pn = "pn"
 yout = "yout"

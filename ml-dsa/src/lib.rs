@@ -546,6 +546,20 @@ pub mod proof_harness {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     #[allow(
         unsafe_code,
+        reason = "valid 256-Elem raw pointers for unreduced forward NTT ELF proof fixture"
+    )]
+    #[target_feature(enable = "avx512f")]
+    pub unsafe fn avx512_ntt_raw_unreduced_ptr(input: *const Elem, out: *mut Elem) {
+        // SAFETY: caller guarantees `input` and `out` are valid for 256 `Elem` reads/writes
+        // and either non-overlapping or identical.
+        unsafe {
+            crate::ntt::avx512_ntt::ntt_raw_ptr::<false>(input, out);
+        }
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    #[allow(
+        unsafe_code,
         clippy::as_conversions,
         clippy::cast_possible_truncation,
         clippy::cast_possible_wrap,
