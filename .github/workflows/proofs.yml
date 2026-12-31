@@ -1,0 +1,168 @@
+name: proofs
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/proofs.yml"
+      - "proofs/**"
+      - "ml-dsa/**"
+      - "slh-dsa/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+  push:
+    branches:
+      - master
+      - pq/main
+    paths:
+      - ".github/workflows/proofs.yml"
+      - "proofs/**"
+      - "ml-dsa/**"
+      - "slh-dsa/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: "-Dwarnings"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  proof-harness-and-audit:
+    name: Proof harness tests & Lean source audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: 1.100.1
+      - name: Run ml-dsa proof-harness unit tests
+        run: cargo test -p ml-dsa --features proof-harness --lib
+      - name: Audit Lean sources for forbidden tokens
+        run: python3 -I ml-dsa/proofs/scripts/audit-lean-source.py ml-dsa/proofs/lean
+      - name: Run Lean audit negative self-tests
+        run: sh ml-dsa/proofs/scripts/test-lean-audit-negative.sh
+      - name: Validate unified proof manifest
+        run: python3 -I -B proofs/gate.py --list
+      - name: Verify shared Spec package link and hygiene
+        run: python3 -I -B proofs/check_spec_link.py
+      - name: Verify generated claims manifest
+        run: python3 -I -B proofs/claims.py --check
+
+  lean-suite:
+    name: "Lean 4 / ${{ matrix.suite }}${{ matrix.suite == 'ml-dsa-extracted-snapshot' && ' — pre-C12 snapshot (historical, NOT a claim about shipping code)' || '' }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - ml-dsa-lean
+          - ml-dsa-extracted-snapshot
+          - ml-dsa-avx512
+          - ml-dsa-avx512-x86
+          - ml-dsa-ntt-x86
+          - ml-dsa-sail-x86
+          - slh-dsa-lean
+          - slh-dsa-extracted
+          - ml-dsa-security
+          - ml-dsa-quantum
+          - slh-dsa-awslc-equiv
+          - slh-dsa-rustcrypto
+          - spec
+          - ml-dsa-gate-a
+          - slh-dsa-gate-a
+          - ml-dsa-gate-b
+          - slh-dsa-gate-b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: 1.100.1
+          targets: x86_64-unknown-linux-gnu
+      - name: Install Lean v4.36.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/lean" --version
+      - name: Cache Charon + patched Aeneas binaries (ML-DSA)
+        if: matrix.suite == 'ml-dsa-avx512' || matrix.suite == 'ml-dsa-gate-a' || matrix.suite == 'ml-dsa-gate-b'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/charon-aeneas-mldsa
+          key: charon-aeneas-mldsa-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
+      - name: Cache Charon + patched Aeneas binaries (SLH-DSA)
+        if: matrix.suite == 'slh-dsa-extracted' || matrix.suite == 'slh-dsa-gate-a' || matrix.suite == 'slh-dsa-gate-b'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/charon-aeneas-slhdsa
+          key: charon-aeneas-slhdsa-${{ runner.os }}-${{ hashFiles('slh-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py') }}
+      - name: Setup pinned dependencies for ${{ matrix.suite }}
+        run: |
+          case "${{ matrix.suite }}" in
+            ml-dsa-lean)
+              sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              python3 -I -B ml-dsa/proofs/scripts/test_verify_statements_negative.py
+              ;;
+            ml-dsa-extracted-snapshot)
+              sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              ;;
+            ml-dsa-avx512|ml-dsa-gate-a|ml-dsa-gate-b)
+              sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
+              ;;
+            ml-dsa-avx512-x86)
+              sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/fixture/Cargo.toml
+              ;;
+            ml-dsa-ntt-x86)
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              cargo fetch --manifest-path ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/Cargo.toml
+              ;;
+            ml-dsa-sail-x86)
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              sh ml-dsa/proofs/scripts/setup-sail-x86.sh
+              ;;
+            slh-dsa-lean)
+              sh slh-dsa/proofs/scripts/setup-vcvio.sh
+              ;;
+            slh-dsa-extracted)
+              sh slh-dsa/proofs/scripts/setup-vcvio.sh
+              sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
+              ;;
+            ml-dsa-security|ml-dsa-quantum)
+              sh ml-dsa/proofs/scripts/setup-vcvio.sh
+              ;;
+            slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
+              sh slh-dsa/proofs/scripts/setup-janus.sh
+              ;;
+            slh-dsa-gate-a|slh-dsa-gate-b)
+              sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
+              python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
+              if [ "${{ matrix.suite }}" = slh-dsa-gate-b ]; then
+                (cd slh-dsa/proofs/lean-gate-b && lake exe cache get)
+              fi
+              ;;
+            spec)
+              echo "Zero external Lake dependencies (local proofs/Spec only)"
+              ;;
+          esac
+      - name: Check SLH-DSA signing and cache paths with portable Keccak
+        if: matrix.suite == 'slh-dsa-gate-b'
+        env:
+          CARGO_TARGET_DIR: /var/tmp/slh-extract-target
+          RUSTFLAGS: '--cfg keccak_backend="soft"'
+        run: cargo test -p slh-dsa --lib --test known_answer_tests
+      - name: Run unified proof gate (${{ matrix.suite }})
+        run: python3 -I -B proofs/gate.py --suite "${{ matrix.suite }}"

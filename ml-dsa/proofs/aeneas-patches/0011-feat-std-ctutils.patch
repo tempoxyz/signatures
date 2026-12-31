@@ -1,0 +1,175 @@
+From 62f6a11d591669d70b5bb37e53c94eb939b26f1e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 19:38:44 +0000
+Subject: [PATCH 11/11] feat(std): add ctutils crate Choice/CtEq traits and
+ Lean models
+
+---
+ backends/lean/Aeneas/Std.lean         |   1 +
+ backends/lean/Aeneas/Std/Ctutils.lean | 102 ++++++++++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml     |  12 +++
+ 3 files changed, 115 insertions(+)
+ create mode 100644 backends/lean/Aeneas/Std/Ctutils.lean
+
+diff --git a/backends/lean/Aeneas/Std.lean b/backends/lean/Aeneas/Std.lean
+index 6603f6dc..960191a7 100644
+--- a/backends/lean/Aeneas/Std.lean
++++ b/backends/lean/Aeneas/Std.lean
+@@ -17,3 +17,4 @@ public import Aeneas.Std.Target
+ public import Aeneas.Data.Tuples
+ public import Aeneas.Std.RangeIter
+ public import Aeneas.Std.Zeroize
++public import Aeneas.Std.Ctutils
+diff --git a/backends/lean/Aeneas/Std/Ctutils.lean b/backends/lean/Aeneas/Std/Ctutils.lean
+new file mode 100644
+index 00000000..8ae376c5
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/Ctutils.lean
+@@ -0,0 +1,102 @@
++module
++public import Aeneas.Std.Core.Core
++public import Aeneas.Std.Slice
++public import Aeneas.Std.Primitives
++
++@[expose] public section
++
++namespace Aeneas.Std
++
++open Result
++
++/-! # `ctutils` crate primitives -/
++
++@[rust_type "ctutils::choice::Choice"]
++structure ctutils.choice.Choice where
++  val : Bool
++  deriving DecidableEq, Repr
++
++@[rust_fun "ctutils::choice::{ctutils::choice::Choice}::to_bool"]
++def ctutils.choice.Choice.to_bool (c : ctutils.choice.Choice) : Result Bool :=
++  ok c.val
++
++@[simp]
++theorem ctutils.choice.Choice.to_bool_eq (c : ctutils.choice.Choice) :
++    ctutils.choice.Choice.to_bool c = ok c.val := rfl
++
++@[step]
++theorem ctutils.choice.Choice.to_bool.spec (c : ctutils.choice.Choice) :
++    ctutils.choice.Choice.to_bool c ⦃ r => r = c.val ⦄ := by
++  simp [ctutils.choice.Choice.to_bool]
++
++@[rust_trait "ctutils::traits::ct_eq::CtEq"]
++structure ctutils.traits.ct_eq.CtEq (Self : Type _) (Rhs : Type _) where
++  ct_eq : Self → Rhs → Result ctutils.choice.Choice
++
++@[rust_trait "ctutils::traits::ct_eq::CtEqSlice" (parentClauses := ["CtEqInst"])]
++structure ctutils.traits.ct_eq.CtEqSlice (Self : Type _) where
++  CtEqInst : ctutils.traits.ct_eq.CtEq Self Self
++
++@[rust_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<u8, u8>}::ct_eq"]
++def U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq (a b : Std.U8) : Result ctutils.choice.Choice :=
++  ok ⟨decide (a = b)⟩
++
++@[reducible, rust_trait_impl "ctutils::traits::ct_eq::CtEq<u8, u8>"]
++def U8.Insts.CtutilsTraitsCt_eqCtEqU8 : ctutils.traits.ct_eq.CtEq Std.U8 Std.U8 := {
++  ct_eq := U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq
++}
++
++@[reducible, rust_trait_impl "ctutils::traits::ct_eq::CtEqSlice<u8>"]
++def U8.Insts.CtutilsTraitsCt_eqCtEqSlice : ctutils.traits.ct_eq.CtEqSlice Std.U8 := {
++  CtEqInst := U8.Insts.CtutilsTraitsCt_eqCtEqU8
++}
++
++def ctEqList {T : Type _} (eq : T → T → Result ctutils.choice.Choice) :
++    List T → List T → Result Bool
++  | [], [] => ok true
++  | x :: xs, y :: ys => do
++    let c ← eq x y
++    let rest ← ctEqList eq xs ys
++    ok (c.val && rest)
++  | _, _ => ok false
++
++theorem ctEqList_u8 :
++    ∀ (xs ys : List Std.U8), ctEqList U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq xs ys = ok (decide (xs = ys))
++  | [], [] => rfl
++  | [], _ :: _ => rfl
++  | _ :: _, [] => rfl
++  | x :: xs, y :: ys => by
++    simp only [ctEqList, U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq, ctEqList_u8 xs ys]
++    by_cases h : x = y
++    · subst h; simp
++    · simp [h]
++
++@[rust_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<[@T], [@T]>}::ct_eq"]
++def Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq {T : Type _}
++    (CtEqSliceInst : ctutils.traits.ct_eq.CtEqSlice T)
++    (a b : Slice T) : Result ctutils.choice.Choice := do
++  if a.length != b.length then
++    ok ⟨false⟩
++  else
++    let eq ← ctEqList CtEqSliceInst.CtEqInst.ct_eq a.val b.val
++    ok ⟨eq⟩
++
++@[simp]
++theorem Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq_u8_eq (a b : Slice Std.U8) :
++    Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq U8.Insts.CtutilsTraitsCt_eqCtEqSlice a b =
++      ok (ctutils.choice.Choice.mk (decide (a.val = b.val))) := by
++  unfold Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq
++  by_cases hlen : a.length = b.length
++  · simp only [hlen, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
++    rw [ctEqList_u8]
++    simp
++  · have hne : a.val ≠ b.val := fun h => hlen (by simp [Slice.length, h])
++    simp [hlen, hne]
++
++@[step]
++theorem Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq_u8_spec (a b : Slice Std.U8) :
++    Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq U8.Insts.CtutilsTraitsCt_eqCtEqSlice a b
++      ⦃ c => c.val = decide (a.val = b.val) ⦄ := by
++  simp [Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq_u8_eq]
++
++end Aeneas.Std
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index ac5a4497..0d48cd39 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -61,6 +61,8 @@ let lean_builtin_types =
+     (* file: "Aeneas/Std/Core/Iter.lean", line: 70 *)
+     mk_type "core::iter::adapters::zip::Zip" "core.iter.adapters.zip.Zip"
+       ~kind:(KStruct [ ("fst", Some "fst"); ("snd", Some "snd") ]);
++    (* file: "Aeneas/Std/Ctutils.lean" *)
++    mk_type "ctutils::choice::Choice" "ctutils.choice.Choice";
+     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 805 *)
+     mk_type "core::num::error::TryFromIntError" "core.num.error.TryFromIntError";
+     (* file: "Aeneas/Std/Core/Ops.lean", line: 78 *)
+@@ -1638,6 +1640,10 @@ let lean_builtin_funs =
+     mk_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize" "zeroize.Zeroize.Blanket.zeroize";
+     mk_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize" "Array.Insts.ZeroizeZeroize.zeroize";
+     mk_fun "zeroize::{zeroize::Zeroize<[@Z]>}::zeroize" "Slice.Insts.ZeroizeZeroize.zeroize";
++    (* file: "Aeneas/Std/Ctutils.lean" *)
++    mk_fun "ctutils::choice::{ctutils::choice::Choice}::to_bool" "ctutils.choice.Choice.to_bool";
++    mk_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<u8, u8>}::ct_eq" "U8.Insts.CtutilsTraitsCt_eqCtEqU8.ct_eq";
++    mk_fun "ctutils::traits::ct_eq::{ctutils::traits::ct_eq::CtEq<[@T], [@T]>}::ct_eq" "Slice.Insts.CtutilsTraitsCt_eqCtEqSlice.ct_eq";
+   ]
+ 
+ let lean_builtin_trait_decls =
+@@ -1843,6 +1849,9 @@ let lean_builtin_trait_decls =
+     mk_trait_decl "zeroize::Zeroize" "zeroize.Zeroize" ~methods:[ ("zeroize", "zeroize") ];
+     mk_trait_decl "zeroize::ZeroizeOnDrop" "zeroize.ZeroizeOnDrop";
+     mk_trait_decl "zeroize::DefaultIsZeroes" "zeroize.DefaultIsZeroes" ~parent_clauses:[ "coremarkerCopyInst"; "coredefaultDefaultInst" ];
++    (* file: "Aeneas/Std/Ctutils.lean" *)
++    mk_trait_decl "ctutils::traits::ct_eq::CtEq" "ctutils.traits.ct_eq.CtEq" ~methods:[ ("ct_eq", "ct_eq") ];
++    mk_trait_decl "ctutils::traits::ct_eq::CtEqSlice" "ctutils.traits.ct_eq.CtEqSlice" ~parent_clauses:[ "CtEqInst" ];
+   ]
+ 
+ let lean_builtin_trait_impls =
+@@ -2153,4 +2162,7 @@ let lean_builtin_trait_impls =
+     mk_trait_impl "zeroize::DefaultIsZeroes<u64>" "U64.Insts.ZeroizeDefaultIsZeroes";
+     mk_trait_impl "zeroize::DefaultIsZeroes<u128>" "U128.Insts.ZeroizeDefaultIsZeroes";
+     mk_trait_impl "zeroize::DefaultIsZeroes<usize>" "Usize.Insts.ZeroizeDefaultIsZeroes";
++    (* file: "Aeneas/Std/Ctutils.lean" *)
++    mk_trait_impl "ctutils::traits::ct_eq::CtEq<u8, u8>" "U8.Insts.CtutilsTraitsCt_eqCtEqU8";
++    mk_trait_impl "ctutils::traits::ct_eq::CtEqSlice<u8>" "U8.Insts.CtutilsTraitsCt_eqCtEqSlice";
+   ]
+-- 
+2.43.0
+

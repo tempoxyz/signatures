@@ -49,6 +49,18 @@ const SHA256_IV: [u32; 8] = [
     0x5be0_cd19,
 ];
 
+/// SHA-512 initial hash value (FIPS 180-4, section 5.3.5).
+const SHA512_IV: [u64; 8] = [
+    0x6a09_e667_f3bc_c908,
+    0xbb67_ae85_84ca_a73b,
+    0x3c6e_f372_fe94_f82b,
+    0xa54f_f53a_5f1d_36f1,
+    0x510e_527f_ade6_82d1,
+    0x9b05_688c_2b3e_6c1f,
+    0x1f83_d9ab_fb41_bd6b,
+    0x5be0_cd19_137e_2179,
+];
+
 /// Size of the compressed address `ADRSc`.
 const ADRSC_LEN: usize = 22;
 
@@ -62,32 +74,189 @@ const ADRSC_LEN: usize = 22;
 /// avoiding the overhead of cloning and finalizing a buffered `Sha256` per call.
 #[inline(always)]
 #[allow(clippy::inline_always)]
-fn sha256_second_block<N: ArraySize>(
-    midstate: &[u32; 8],
-    adrs: &impl Address,
-    parts: &[&[u8]],
-) -> Array<u8, N> {
-    let mut block = [0u8; 64];
-    block[..ADRSC_LEN].copy_from_slice(&adrs.compressed());
-    let mut len = ADRSC_LEN;
-    for part in parts {
-        block[len..len + part.len()].copy_from_slice(part);
-        len += part.len();
-    }
-    assert!(len <= 55, "input does not fit in a single SHA-256 block");
-    block[len] = 0x80;
-    // Total message length in bits: the 64-byte cached block plus this block's data.
-    let bit_len = u64::try_from((64 + len) * 8).expect("length fits in u64");
-    block[56..].copy_from_slice(&bit_len.to_be_bytes());
-
-    let mut state = *midstate;
-    sha2::block_api::compress256(&mut state, &[block]);
-
+fn write_sha256_out<N: ArraySize>(state: &[u32; 8]) -> Array<u8, N> {
     let mut out = Array::<u8, N>::default();
-    for (chunk, word) in out.chunks_mut(4).zip(state.iter()) {
+    if N::USIZE == 16 {
+        out[0..4].copy_from_slice(&state[0].to_be_bytes());
+        out[4..8].copy_from_slice(&state[1].to_be_bytes());
+        out[8..12].copy_from_slice(&state[2].to_be_bytes());
+        out[12..16].copy_from_slice(&state[3].to_be_bytes());
+    } else {
+        for (chunk, word) in out.chunks_mut(4).zip(state.iter()) {
+            chunk.copy_from_slice(&word.to_be_bytes()[..chunk.len()]);
+        }
+    }
+    out
+}
+
+/// Extracts the first `N` bytes from an SHA-512 state (`[u64; 8]`).
+#[inline(always)]
+#[allow(clippy::inline_always)]
+fn write_sha512_out<N: ArraySize>(state: &[u64; 8]) -> Array<u8, N> {
+    let mut out = Array::<u8, N>::default();
+    for (chunk, word) in out.chunks_mut(8).zip(state.iter()) {
         chunk.copy_from_slice(&word.to_be_bytes()[..chunk.len()]);
     }
     out
+}
+
+#[inline(always)]
+#[allow(clippy::inline_always)]
+fn sha256_second_block_1<N: ArraySize>(
+    midstate: &[u32; 8],
+    adrs: &impl Address,
+    m: &[u8],
+) -> Array<u8, N> {
+    let len = ADRSC_LEN + m.len();
+    debug_assert!(len <= 55);
+    let mut block = [0u8; 64];
+    block[..ADRSC_LEN].copy_from_slice(&adrs.compressed());
+    block[ADRSC_LEN..len].copy_from_slice(m);
+    block[len] = 0x80;
+    let bit_len = ((64 + len) as u64) * 8;
+    block[56..64].copy_from_slice(&bit_len.to_be_bytes());
+
+    let mut state = *midstate;
+    sha2::block_api::compress256(&mut state, &[block]);
+    write_sha256_out(&state)
+}
+
+#[inline(always)]
+#[allow(clippy::inline_always)]
+fn sha256_second_block_2<N: ArraySize>(
+    midstate: &[u32; 8],
+    adrs: &impl Address,
+    m1: &[u8],
+    m2: &[u8],
+) -> Array<u8, N> {
+    let n1 = ADRSC_LEN + m1.len();
+    let len = n1 + m2.len();
+    debug_assert!(len <= 55);
+    let mut block = [0u8; 64];
+    block[..ADRSC_LEN].copy_from_slice(&adrs.compressed());
+    block[ADRSC_LEN..n1].copy_from_slice(m1);
+    block[n1..len].copy_from_slice(m2);
+    block[len] = 0x80;
+    let bit_len = ((64 + len) as u64) * 8;
+    block[56..64].copy_from_slice(&bit_len.to_be_bytes());
+
+    let mut state = *midstate;
+    sha2::block_api::compress256(&mut state, &[block]);
+    write_sha256_out(&state)
+}
+
+#[inline(always)]
+#[allow(clippy::inline_always)]
+fn sha256_from_midstate_multi<N: ArraySize, L: ArraySize>(
+    midstate: &[u32; 8],
+    adrs: &impl Address,
+    m: &Array<Array<u8, N>, L>,
+) -> Array<u8, N> {
+    let mut state = *midstate;
+    let mut block = [0u8; 64];
+    block[..ADRSC_LEN].copy_from_slice(&adrs.compressed());
+    let mut pos = ADRSC_LEN;
+    let mut total_bytes: u64 = 64 + ADRSC_LEN as u64;
+
+    for elem in m {
+        let mut src = elem.as_slice();
+        total_bytes += src.len() as u64;
+        while !src.is_empty() {
+            let take = (64 - pos).min(src.len());
+            block[pos..pos + take].copy_from_slice(&src[..take]);
+            pos += take;
+            src = &src[take..];
+            if pos == 64 {
+                sha2::block_api::compress256(&mut state, &[block]);
+                pos = 0;
+            }
+        }
+    }
+
+    block[pos] = 0x80;
+    pos += 1;
+    if pos > 56 {
+        block[pos..64].fill(0);
+        sha2::block_api::compress256(&mut state, &[block]);
+        block.fill(0);
+    } else {
+        block[pos..56].fill(0);
+    }
+    block[56..64].copy_from_slice(&(total_bytes * 8).to_be_bytes());
+    sha2::block_api::compress256(&mut state, &[block]);
+    write_sha256_out(&state)
+}
+
+/// Compresses `ADRSc || m1 || m2` as the second SHA-512 block after a precomputed midstate.
+///
+/// For L3 (N=24): 22 + 24 + 24 = 70 bytes, well within the 119-byte second-block limit.
+/// For L5 (N=32): 22 + 32 + 32 = 86 bytes, also within the limit.
+#[inline(always)]
+#[allow(clippy::inline_always)]
+fn sha512_second_block_2<N: ArraySize>(
+    midstate: &[u64; 8],
+    adrs: &impl Address,
+    m1: &[u8],
+    m2: &[u8],
+) -> Array<u8, N> {
+    let n1 = ADRSC_LEN + m1.len();
+    let len = n1 + m2.len();
+    debug_assert!(len <= 119);
+    let mut block = [0u8; 128];
+    block[..ADRSC_LEN].copy_from_slice(&adrs.compressed());
+    block[ADRSC_LEN..n1].copy_from_slice(m1);
+    block[n1..len].copy_from_slice(m2);
+    block[len] = 0x80;
+    let bit_len = ((128 + len) as u128) * 8;
+    block[112..128].copy_from_slice(&bit_len.to_be_bytes());
+
+    let mut state = *midstate;
+    sha2::block_api::compress512(&mut state, &[block]);
+    write_sha512_out(&state)
+}
+
+/// Compresses `ADRSc || m[0] || m[1] || ...` after a precomputed SHA-512 midstate,
+/// streaming across 128-byte blocks as needed. Used for `T_l`.
+#[inline(always)]
+#[allow(clippy::inline_always)]
+fn sha512_from_midstate_multi<N: ArraySize, L: ArraySize>(
+    midstate: &[u64; 8],
+    adrs: &impl Address,
+    m: &Array<Array<u8, N>, L>,
+) -> Array<u8, N> {
+    let mut state = *midstate;
+    let mut block = [0u8; 128];
+    block[..ADRSC_LEN].copy_from_slice(&adrs.compressed());
+    let mut pos = ADRSC_LEN;
+    let mut total_bytes: u128 = 128 + ADRSC_LEN as u128;
+
+    for elem in m {
+        let mut src = elem.as_slice();
+        total_bytes += src.len() as u128;
+        while !src.is_empty() {
+            let take = (128 - pos).min(src.len());
+            block[pos..pos + take].copy_from_slice(&src[..take]);
+            pos += take;
+            src = &src[take..];
+            if pos == 128 {
+                sha2::block_api::compress512(&mut state, &[block]);
+                pos = 0;
+            }
+        }
+    }
+
+    block[pos] = 0x80;
+    pos += 1;
+    if pos > 112 {
+        block[pos..128].fill(0);
+        sha2::block_api::compress512(&mut state, &[block]);
+        block.fill(0);
+    } else {
+        block[pos..112].fill(0);
+    }
+    block[112..128].copy_from_slice(&(total_bytes * 8).to_be_bytes());
+    sha2::block_api::compress512(&mut state, &[block]);
+    write_sha512_out(&state)
 }
 
 /// Implementation of the component hash functions using SHA2 at Security Category 1
@@ -97,10 +266,8 @@ fn sha256_second_block<N: ArraySize>(
 pub struct Sha2L1<N, M> {
     _n: core::marker::PhantomData<N>,
     _m: core::marker::PhantomData<M>,
-    /// Buffered hasher over `PK.seed || toByte(0, 64 - n)`, used for the multi-block `T_l`.
-    cached_hasher: Sha256,
     /// SHA-256 chaining value after compressing `PK.seed || toByte(0, 64 - n)`, used for
-    /// the single-block `F`, `H` and `PRF`.
+    /// `F`, `H`, `PRF`, and `T_l`.
     midstate: [u32; 8],
 }
 
@@ -128,11 +295,6 @@ where
         Self {
             _n: core::marker::PhantomData,
             _m: core::marker::PhantomData,
-            cached_hasher: Sha256::new_with_prefix(pk_seed.as_ref()).chain_update(Array::<
-                u8,
-                Diff<U64, N>,
-            >::default(
-            )),
             midstate,
         }
     }
@@ -172,7 +334,7 @@ where
     }
 
     fn prf_sk(&self, sk_seed: &SkSeed<Self::N>, adrs: &impl Address) -> Array<u8, Self::N> {
-        sha256_second_block(&self.midstate, adrs, &[sk_seed.as_ref()])
+        sha256_second_block_1(&self.midstate, adrs, sk_seed.as_ref())
     }
 
     fn t<L: ArraySize>(
@@ -180,10 +342,7 @@ where
         adrs: &impl Address,
         m: &Array<Array<u8, Self::N>, L>,
     ) -> Array<u8, Self::N> {
-        let mut hasher = self.cached_hasher.clone().chain_update(adrs.compressed());
-        m.iter().for_each(|x| hasher.update(x.as_slice()));
-        let hash = hasher.finalize();
-        Array::clone_from_slice(&hash[..Self::N::USIZE])
+        sha256_from_midstate_multi(&self.midstate, adrs, m)
     }
 
     fn h(
@@ -192,11 +351,11 @@ where
         m1: &Array<u8, Self::N>,
         m2: &Array<u8, Self::N>,
     ) -> Array<u8, Self::N> {
-        sha256_second_block(&self.midstate, adrs, &[m1.as_slice(), m2.as_slice()])
+        sha256_second_block_2(&self.midstate, adrs, m1.as_slice(), m2.as_slice())
     }
 
     fn f(&self, adrs: &impl Address, m: &Array<u8, Self::N>) -> Array<u8, Self::N> {
-        sha256_second_block(&self.midstate, adrs, &[m.as_slice()])
+        sha256_second_block_1(&self.midstate, adrs, m.as_slice())
     }
 }
 
@@ -257,8 +416,12 @@ impl ParameterSet for Sha2_128f {
 pub struct Sha2L35<N, M> {
     _n: core::marker::PhantomData<N>,
     _m: core::marker::PhantomData<M>,
-    cached_hasher_256: Sha256,
-    cached_hasher_512: Sha512,
+    /// SHA-256 chaining value after compressing `PK.seed || toByte(0, 64 - n)`, used for
+    /// `F` and `PRF_sk` (which use SHA-256 per FIPS-205 section 11.2.1).
+    midstate_256: [u32; 8],
+    /// SHA-512 chaining value after compressing `PK.seed || toByte(0, 128 - n)`, used for
+    /// `H` and `T_l` (which use SHA-512 per FIPS-205 section 11.2.1).
+    midstate_512: [u64; 8],
 }
 
 impl<N: ArraySize, M: ArraySize> HashSuite for Sha2L35<N, M>
@@ -278,15 +441,23 @@ where
     type M = M;
 
     fn new_from_pk_seed(pk_seed: &PkSeed<Self::N>) -> Self {
+        // SHA-256 midstate: PK.seed || toByte(0, 64 - n)
+        let mut first_block_256 = [0u8; 64];
+        first_block_256[..N::USIZE].copy_from_slice(pk_seed.as_ref());
+        let mut midstate_256 = SHA256_IV;
+        sha2::block_api::compress256(&mut midstate_256, &[first_block_256]);
+
+        // SHA-512 midstate: PK.seed || toByte(0, 128 - n)
+        let mut first_block_512 = [0u8; 128];
+        first_block_512[..N::USIZE].copy_from_slice(pk_seed.as_ref());
+        let mut midstate_512 = SHA512_IV;
+        sha2::block_api::compress512(&mut midstate_512, &[first_block_512]);
+
         Self {
             _n: core::marker::PhantomData,
             _m: core::marker::PhantomData,
-            cached_hasher_256: Sha256::new_with_prefix(pk_seed.as_ref())
-                // Pad with zeroes, according to section 11.2.1 of FIPS-205.
-                .chain_update(Array::<u8, Diff<U64, N>>::default()),
-            cached_hasher_512: Sha512::new_with_prefix(pk_seed.as_ref())
-                // Pad with zeroes, according to section 11.2.1 of FIPS-205.
-                .chain_update(Array::<u8, Diff<U128, N>>::default()),
+            midstate_256,
+            midstate_512,
         }
     }
 
@@ -325,13 +496,7 @@ where
     }
 
     fn prf_sk(&self, sk_seed: &SkSeed<Self::N>, adrs: &impl Address) -> Array<u8, Self::N> {
-        let hash = self
-            .cached_hasher_256
-            .clone()
-            .chain_update(adrs.compressed())
-            .chain_update(sk_seed)
-            .finalize();
-        Array::clone_from_slice(&hash[..Self::N::USIZE])
+        sha256_second_block_1(&self.midstate_256, adrs, sk_seed.as_ref())
     }
 
     fn t<L: ArraySize>(
@@ -339,13 +504,7 @@ where
         adrs: &impl Address,
         m: &Array<Array<u8, Self::N>, L>,
     ) -> Array<u8, Self::N> {
-        let mut hasher = self
-            .cached_hasher_512
-            .clone()
-            .chain_update(adrs.compressed());
-        m.iter().for_each(|x| hasher.update(x.as_slice()));
-        let hash = hasher.finalize();
-        Array::clone_from_slice(&hash[..Self::N::USIZE])
+        sha512_from_midstate_multi(&self.midstate_512, adrs, m)
     }
 
     fn h(
@@ -354,24 +513,11 @@ where
         m1: &Array<u8, Self::N>,
         m2: &Array<u8, Self::N>,
     ) -> Array<u8, Self::N> {
-        let hash = self
-            .cached_hasher_512
-            .clone()
-            .chain_update(adrs.compressed())
-            .chain_update(m1)
-            .chain_update(m2)
-            .finalize();
-        Array::clone_from_slice(&hash[..Self::N::USIZE])
+        sha512_second_block_2(&self.midstate_512, adrs, m1.as_slice(), m2.as_slice())
     }
 
     fn f(&self, adrs: &impl Address, m: &Array<u8, Self::N>) -> Array<u8, Self::N> {
-        let hash = self
-            .cached_hasher_256
-            .clone()
-            .chain_update(adrs.compressed())
-            .chain_update(m)
-            .finalize();
-        Array::clone_from_slice(&hash[..Self::N::USIZE])
+        sha256_second_block_1(&self.midstate_256, adrs, m.as_slice())
     }
 }
 

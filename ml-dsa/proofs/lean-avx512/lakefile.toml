@@ -1,0 +1,18 @@
+name = "ml_dsa_avx512"
+defaultTargets = ["MlDsaExtractAvx512", "MlDsaAvx512"]
+packagesDir = "../.tools/VCVio-upstream/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "MlDsaExtractAvx512"
+
+[[lean_lib]]
+name = "MlDsaAvx512"
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "../lean"
+roots = ["Spec.RoundingCoeff"]
