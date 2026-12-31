@@ -1892,7 +1892,7 @@ def ml_dsa.ntt.kernel.avx512.use_hint_16
       CoreArch.core.core_arch.x86.avx512f._mm512_and_si512 mi10 mi11
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop body 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1052:4-1082:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1057:4-1087:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -1989,7 +1989,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop0.body
     ok (cont (iter1, a1))
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1052:4-1082:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1057:4-1087:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2017,7 +2017,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop0
     (iter, tmp)
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop body 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1087:4-1103:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1092:4-1108:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2073,7 +2073,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop1.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1087:4-1103:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1092:4-1108:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2093,7 +2093,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop1
     (iter, out)
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1028:0-1049:18
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1033:0-1054:18
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
