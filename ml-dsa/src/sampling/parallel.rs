@@ -1,7 +1,9 @@
 //! Algorithms 30, 31 and 34 on as many SHAKE instances as the Keccak backend permutes at once.
 
+#[cfg(test)]
+use super::rej_ntt_coeffs;
 use super::{
-    expand_mask_xof, rej_bounded_coeffs, rej_bounded_poly, rej_ntt_coeffs, rej_ntt_poly,
+    expand_mask_xof, rej_bounded_coeffs, rej_bounded_poly, rej_ntt_poly,
     rejection::rej_ntt_block_168,
 };
 use crate::{
@@ -361,7 +363,7 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                     }
                 }
 
-                let start_lane = usize::from(!tr_done);
+                let start_lane = usize::from(!tr_done || tr_finishing);
                 for lane in start_lane..width {
                     if active[lane].is_none() {
                         continue;
@@ -487,6 +489,79 @@ pub(super) fn expand_a_dynamic<'a>(rho: &'a [u8], entries: impl Iterator<Item = 
         rho,
         entries: entries.fuse(),
     });
+}
+
+/// Samples public `ExpandA` entries from potentially distinct `rho` seeds with dynamic
+/// lane-refill across all `B::ParLanesSize1600` lanes.
+pub(crate) fn expand_a_multi_rho<'a, B: Backend>(
+    entries: impl Iterator<Item = (&'a [u8], &'a mut [Elem; 256], [u8; 2])>,
+) {
+    let mut entries = entries.fuse();
+    let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
+    if width < 2 {
+        for (rho, coeffs, [s, r]) in entries {
+            *coeffs = rej_ntt_poly(rho, r, s).0.into();
+        }
+        return;
+    }
+    let permute = B::get_par_f1600_lanes();
+    let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
+
+    #[inline]
+    fn init_lane<B: Backend>(lanes: &mut ParLanes1600<B>, lane: usize, rho: &[u8], nonce: [u8; 2]) {
+        debug_assert_eq!(rho.len(), 32);
+        for (w, chunk) in rho.as_chunks::<8>().0.iter().enumerate() {
+            lanes[w][lane] = u64::from_le_bytes(*chunk);
+        }
+        lanes[4][lane] = u64::from(nonce[0]) | (u64::from(nonce[1]) << 8) | (0x1fu64 << 16);
+        for w in 5..20 {
+            lanes[w][lane] = 0;
+        }
+        lanes[20][lane] = 0x80u64 << 56;
+        for w in 21..25 {
+            lanes[w][lane] = 0;
+        }
+    }
+
+    let mut active: Array<Option<&'a mut [Elem; 256]>, B::ParLanesSize1600> =
+        Array::from_fn(|lane| match entries.next() {
+            Some((rho, coeffs, nonce)) => {
+                init_lane::<B>(&mut lanes, lane, rho, nonce);
+                Some(coeffs)
+            }
+            None => None,
+        });
+    let mut counts: Array<usize, B::ParLanesSize1600> =
+        Array::from_fn(|lane| if active[lane].is_some() { 0 } else { 256 });
+    let mut buf = [0u8; SHAKE128_RATE + 8];
+    let words_per_block = SHAKE128_RATE >> 3;
+
+    while active.iter().any(Option::is_some) {
+        permute(&mut lanes);
+        for lane in 0..width {
+            let Some(coeffs) = active[lane].as_mut() else {
+                continue;
+            };
+            for (dst, word_lane) in buf[..SHAKE128_RATE]
+                .as_chunks_mut::<8>()
+                .0
+                .iter_mut()
+                .zip(&lanes[..words_per_block])
+            {
+                *dst = word_lane[lane].to_le_bytes();
+            }
+            counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
+            if counts[lane] == 256 {
+                if let Some((rho, next_coeffs, nonce)) = entries.next() {
+                    init_lane::<B>(&mut lanes, lane, rho, nonce);
+                    active[lane] = Some(next_coeffs);
+                    counts[lane] = 0;
+                } else {
+                    active[lane] = None;
+                }
+            }
+        }
+    }
 }
 
 /// Algorithm 30 `RejNTTPoly`, with the nonce `[s, r]`.

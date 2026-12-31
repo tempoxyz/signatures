@@ -11,6 +11,7 @@ use zeroize::Zeroize;
 
 #[path = "sampling/parallel.rs"]
 mod parallel;
+pub(crate) use parallel::expand_a_multi_rho;
 #[path = "sampling/rejection.rs"]
 mod rejection;
 
