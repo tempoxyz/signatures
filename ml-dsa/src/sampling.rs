@@ -5,7 +5,7 @@ use crate::{
     param::{Eta, MaskSamplingSize},
 };
 use hybrid_array::Array;
-use module_lattice::{ArraySize, Field, Truncate};
+use module_lattice::{ArraySize, Field};
 #[cfg(feature = "zeroize")]
 use zeroize::Zeroize;
 
@@ -162,12 +162,38 @@ fn rej_bounded_poly(rho: &[u8], eta: Eta, r: u16) -> Polynomial {
 // Algorithm 32 ExpandA
 pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L> {
     let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
-    let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-        let indexed = row.0.iter_mut().zip(0u8..);
-        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-    });
-    parallel::sample::<parallel::RejNtt>(rho, entries);
+    parallel::fill_matrix(rho, &mut matrix);
     matrix
+}
+
+/// Co-schedules ExpandA(rho) with tr = SHAKE256(enc, 64) in a single multi-lane Keccak pass.
+pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    enc: &[u8],
+) -> (NttMatrix<K, L>, crate::B64) {
+    let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
+    let tr = {
+        let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
+            let indexed = row.0.iter_mut().zip(0u8..);
+            indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
+        });
+        parallel::expand_a_and_hash_tr(rho, enc, entries)
+    };
+    (matrix, tr.into())
+}
+
+/// Algorithm 33 ExpandS for both `s1` (`0..L`) and `s2` (`L..L+K`) in a single multi-lane batch.
+pub(crate) fn expand_s_pair<L: ArraySize, K: ArraySize>(
+    rho: &[u8],
+    eta: Eta,
+) -> (Vector<L>, Vector<K>) {
+    let mut s1 = Vector::<L>::default();
+    let mut s2 = Vector::<K>::default();
+    match eta {
+        Eta::Two => parallel::fill_pair::<parallel::RejBoundedTwo, _, _>(rho, &mut s1, &mut s2),
+        Eta::Four => parallel::fill_pair::<parallel::RejBoundedFour, _, _>(rho, &mut s1, &mut s2),
+    }
+    (s1, s2)
 }
 
 // Algorithm 33 ExpandS
@@ -177,7 +203,9 @@ pub(crate) fn expand_a<K: ArraySize, L: ArraySize>(rho: &[u8]) -> NttMatrix<K, L
 //
 //    let s1 = Vector::<K>::expand_s(rho, 0);
 //    let s2 = Vector::<L>::expand_s(rho, L::USIZE);
+#[cfg(test)]
 pub(crate) fn expand_s<K: ArraySize>(rho: &[u8], eta: Eta, base: usize) -> Vector<K> {
+    use module_lattice::Truncate;
     let mut vector = Vector::<K>::default();
     let base: u16 = Truncate::truncate(base);
     let entries = vector.0.iter_mut().zip(base..);
@@ -196,9 +224,7 @@ where
     Gamma1: MaskSamplingSize,
 {
     let mut vector = Vector::<K>::default();
-    let entries = vector.0.iter_mut().zip(0u16..);
-    let entries = entries.map(|(entry, r)| (entry.0.as_mut(), (mu + r).to_le_bytes()));
-    parallel::sample::<parallel::Mask<Gamma1>>(rho, entries);
+    parallel::fill_mask::<Gamma1, _>(rho, &mut vector, mu);
     vector
 }
 
@@ -212,6 +238,68 @@ pub(crate) fn expand_mask_xof<Gamma1: MaskSamplingSize>(
         .absorb(rho)
         .absorb(&nonce.to_le_bytes())
         .squeeze_new::<Gamma1::SampleSize>()
+}
+
+/// Rolling lookahead pool for Algorithm 34 `ExpandMask` that fills full 8-lane Keccak batches
+/// across consecutive signing attempts and zeroizes any unused polynomials on drop.
+pub(crate) struct MaskPool<Gamma1: MaskSamplingSize> {
+    buf: [Polynomial; 8],
+    head: usize,
+    tail: usize,
+    next_nonce: u16,
+    _gamma1: core::marker::PhantomData<Gamma1>,
+}
+
+impl<Gamma1: MaskSamplingSize> MaskPool<Gamma1> {
+    #[inline]
+    pub(crate) fn new() -> Self {
+        Self {
+            buf: Default::default(),
+            head: 0,
+            tail: 0,
+            next_nonce: 0,
+            _gamma1: core::marker::PhantomData,
+        }
+    }
+
+    #[inline]
+    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
+    pub(crate) fn next_vector<L: ArraySize>(&mut self, rho: &[u8], kappa: u16) -> Vector<L> {
+        debug_assert_eq!(
+            self.next_nonce.wrapping_sub((self.tail - self.head) as u16),
+            kappa
+        );
+        let mut out = Vector::<L>::default();
+        let mut filled = 0usize;
+        let need = L::USIZE;
+        while filled < need {
+            if self.head == self.tail {
+                let batch_len = 8usize;
+                let start = self.next_nonce;
+                parallel::refill_mask::<Gamma1>(rho, &mut self.buf, start);
+                self.head = 0;
+                self.tail = batch_len;
+                self.next_nonce = start.wrapping_add(batch_len as u16);
+            }
+            let take = (self.tail - self.head).min(need - filled);
+            for i in 0..take {
+                out.0[filled + i] = self.buf[self.head + i].clone();
+            }
+            self.head += take;
+            filled += take;
+        }
+        out
+    }
+}
+
+#[cfg(feature = "zeroize")]
+impl<Gamma1: MaskSamplingSize> Drop for MaskPool<Gamma1> {
+    fn drop(&mut self) {
+        use zeroize::Zeroize;
+        for p in &mut self.buf {
+            p.zeroize();
+        }
+    }
 }
 
 #[cfg(test)]
