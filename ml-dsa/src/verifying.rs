@@ -1,16 +1,19 @@
 //! ML-DSA signature verification.
 
 use crate::{
-    B32, B64, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature,
-    algebra::{NttMatrix, NttVector, Vector, shift_left_13},
+    B32, B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature,
+    algebra::{BaseField, NttMatrix, NttPolynomial, NttVector, Polynomial, Vector, shift_left_13},
     crypto::H,
-    ntt::Ntt,
-    param::ParameterSet,
-    param::VerifyingKeySize,
-    sampling::{expand_a_and_hash_tr, sample_in_ball},
+    encode::decode_t1_poly,
+    ntt::{Ntt, dot_minus_ntt_inverse},
+    param::{EncodedW1, ParameterSet, VerifyingKeySize},
+    sampling::{
+        expand_a_and_hash_tr, expand_a_and_hash_tr_into, sample_in_ball, sample_in_ball_into_zeroed,
+    },
 };
 use common::{Key, KeyExport, KeyInit, KeySizeUser};
-use module_lattice::MaybeBox;
+use hybrid_array::{Array, typenum::Unsigned};
+use module_lattice::{MaybeBox, ntt::NttField};
 use shake::Shake256;
 use signature::{DigestVerifier, Error, MultipartVerifier};
 
@@ -42,10 +45,13 @@ struct PrecomputedValues<P: ParameterSet> {
 }
 
 impl<P: MlDsaParams> PrecomputedValues<P> {
-    fn new(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
-        let mut t1_2d = t1.clone();
-        shift_left_13(&mut t1_2d);
-        let t1_2d_hat = t1_2d.ntt();
+    fn precompute(t1: &Vector<P::K>, tr: B64, A_hat: NttMatrix<P::K, P::L>) -> Self {
+        let mut t1_2d_hat = NttVector::default();
+        for (t1, t1_2d_hat) in t1.0.iter().zip(t1_2d_hat.0.iter_mut()) {
+            let mut t1_2d = t1.clone();
+            shift_left_13(&mut t1_2d);
+            BaseField::forward_into(&t1_2d, t1_2d_hat);
+        }
 
         Self {
             A_hat,
@@ -57,7 +63,7 @@ impl<P: MlDsaParams> PrecomputedValues<P> {
 
 impl<P: MlDsaParams> VerifyingKey<P> {
     pub(crate) fn new(rho: B32, t1: Vector<P::K>, A_hat: NttMatrix<P::K, P::L>, tr: B64) -> Self {
-        let precomputed_values = PrecomputedValues::new(&t1, tr, A_hat);
+        let precomputed_values = PrecomputedValues::precompute(&t1, tr, A_hat);
 
         Self {
             rho,
@@ -108,28 +114,35 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         P: MlDsaParams,
     {
         // Reconstruct w
-        let c = sample_in_ball(&sigma.c_tilde, P::TAU);
+        let mut c = Polynomial::default();
+        sample_in_ball_into_zeroed(&sigma.c_tilde, P::TAU, &mut c);
+        let w1_poly_bytes =
+            <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
 
-        let z_hat = sigma.z.ntt();
-        let c_hat = c.ntt();
-        // Reconstruct one polynomial at a time to avoid temporary K-vectors.
-        let mut w1p = Vector::<P::K>::default();
-        for (i, w1p) in w1p.0.iter_mut().enumerate() {
-            self.precomputed_values.A_hat.mul_sub_row_ntt_inverse(
-                i,
-                &z_hat,
-                &c_hat,
-                &self.precomputed_values.t1_2d_hat.0[i],
-                w1p,
-            );
+        let mut w1p_tilde = EncodedW1::<P>::default();
+        {
+            let z_hat = sigma.z.ntt();
+            let c_hat = c.ntt();
+            let mut w1p_i = Polynomial::default();
+            for (i, w1_dst) in w1p_tilde.chunks_exact_mut(w1_poly_bytes).enumerate() {
+                self.precomputed_values.A_hat.mul_sub_row_ntt_inverse(
+                    i,
+                    &z_hat,
+                    &c_hat,
+                    &self.precomputed_values.t1_2d_hat.0[i],
+                    &mut w1p_i,
+                );
+                sigma.h.use_hint_and_encode_w1(i, &w1p_i, w1_dst);
+            }
         }
-        sigma.h.use_hint(&mut w1p);
-
-        let w1p_tilde = P::encode_w1(&w1p);
-        let cp_tilde = H::default()
-            .absorb(mu)
-            .absorb(&w1p_tilde)
-            .squeeze_new::<P::Lambda>();
+        let mut cp_tilde = Array::<u8, P::Lambda>::default();
+        {
+            use shake::digest::{ExtendableOutput, Update, XofReader};
+            let mut hasher = Shake256::default();
+            hasher.update(mu);
+            hasher.update(&w1p_tilde);
+            hasher.finalize_xof().read(&mut cp_tilde);
+        }
 
         sigma.c_tilde == cp_tilde
     }
@@ -137,6 +150,55 @@ impl<P: MlDsaParams> VerifyingKey<P> {
     /// Implementation of Algorithm 3: `ML-DSA.Verify` from FIPS 204.
     pub fn verify_with_context(&self, M: &[u8], ctx: &[u8], sigma: &Signature<P>) -> bool {
         self.raw_verify_with_context(&[M], ctx, sigma)
+    }
+
+    /// One-shot cold verification from an encoded public key and encoded signature.
+    ///
+    /// Decodes the signature first (rejecting malformed signatures before expanding `A_hat`),
+    /// co-schedules `tr = H(pk)` with `ExpandA`, and transforms `t1 * 2^d` one polynomial at
+    /// a time on the stack without allocating `VerifyingKey` or `PrecomputedValues`.
+    pub fn verify_encoded_with_context(
+        enc_vk: &EncodedVerifyingKey<P>,
+        M: &[u8],
+        ctx: &[u8],
+        enc_sig: &EncodedSignature<P>,
+    ) -> bool {
+        if ctx.len() > 255 {
+            return false;
+        }
+        let Some(sigma) = Signature::<P>::decode(enc_sig) else {
+            return false;
+        };
+        let (rho, t1_enc) = P::split_vk(enc_vk);
+        let mut rows = Array::<NttVector<P::L>, P::K>::default();
+        let tr = expand_a_and_hash_tr_into::<P::K, P::L>(rho, enc_vk, &mut rows);
+        let rows = &rows;
+        let mu = MuBuilder::new(&tr, ctx).message(&[M]);
+        let c = sample_in_ball(&sigma.c_tilde, P::TAU);
+        let w1_poly_bytes =
+            <<P::W1Bits as module_lattice::EncodingSize>::EncodedPolynomialSize as Unsigned>::USIZE;
+        {
+            use shake::digest::{ExtendableOutput, Update, XofReader};
+            let z_hat = sigma.z.ntt();
+            let c_hat = c.ntt();
+            let mut t1_2d = Polynomial::default();
+            let mut t1_i_hat = NttPolynomial::default();
+            let mut w1p_i = Polynomial::default();
+            let mut hasher = Shake256::default();
+            hasher.update(&mu);
+            let mut w1_row = [0u8; 192];
+            for (i, t1_bytes) in t1_enc.as_chunks::<320>().0.iter().enumerate() {
+                decode_t1_poly::<13>(t1_bytes, t1_2d.0.as_mut());
+                BaseField::forward_into(&t1_2d, &mut t1_i_hat);
+                dot_minus_ntt_inverse(&rows[i].0, &z_hat.0, Some((&c_hat, &t1_i_hat)), &mut w1p_i);
+                let w1_dst = &mut w1_row[..w1_poly_bytes];
+                sigma.h.use_hint_and_encode_w1(i, &w1p_i, w1_dst);
+                hasher.update(w1_dst);
+            }
+            let mut cp_tilde = Array::<u8, P::Lambda>::default();
+            hasher.finalize_xof().read(&mut cp_tilde);
+            sigma.c_tilde == cp_tilde
+        }
     }
 
     /// Implementation of Algorithm 3: `ML-DSA.Verify` from FIPS 204 with a pre-computed μ.
