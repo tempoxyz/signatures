@@ -1,0 +1,15 @@
+name = "acvp-kat"
+version = "0.1.0"
+defaultTargets = ["fips-acvp-kat"]
+
+[[require]]
+name = "Spec"
+path = "../Spec"
+
+[[lean_exe]]
+name = "fips-acvp-kat"
+root = "Main"
+
+[[lean_exe]]
+name = "bench"
+root = "Bench"
