@@ -19,8 +19,8 @@ STATUS = "not yet run"
 # Editorial mapping: the pins do not encode Rust provenance. Require each named
 # target to occur in the corresponding type, and reject missing suites or pins.
 # An entry is (theorem, subject, exact target token, remaining conditions).
-ROW = ("AVX-512F, len(a) ≤ len(b), verifyRowBounds (L ≤ 7; a,d in [0,q); "
-       "b,c in (−9q,9q)), supplied masks, mode and concrete tables. No caller or byte stores.")
+ROW = ("AVX-512F, len(a) ≤ len(b), verifyRowBounds (L ≤ 7; a in [0,q); "
+       "b,c,d in (−9q,9q), covering cached, encoded-key and batch verify callers), supplied masks, mode and concrete tables. No caller or byte stores.")
 WIRE = ("Scalar cfg(aeneas), soft Keccak, Charon/Aeneas, cursor and ADRS models, "
         "approved primitives and wire codec. Not production lane slicing.")
 CLAIMS = {

@@ -119,10 +119,10 @@
     "MlDsaAvx512.avx512_use_hint_16_fips204": "cf92b0a4b4c1bc5d4ee8b62cab3337b04456ebc7b242cdcd5e074ae74093364b",
     "MlDsaAvx512.verifyInv_range": "2af415d1b0165a497cb3ab1ae0659455b2d82f45725e4b5f53a8ce82353abea7",
     "MlDsaAvx512.avx512_fused_verify_row_concrete": "161fb70fae6b9803a41ee1f2576f07aa677dd6b4faff91d1183794c1e94b0553",
-    "MlDsaAvx512.avx512_fused_verify_row_fips204": "d899727854c9c172286470664e1550c1fee734e019c8fc5afe8206b8727306f1",
+    "MlDsaAvx512.avx512_fused_verify_row_fips204": "bc4f59d35132eceb9e0a552ac089a40dce2e0415ce683283bef33e5a9744aa60",
     "MlDsaAvx512.fipsUseHint_eq_spec": "7d66f4e115d8bb389e6b613278e0a28a57c27f8d9573bb6fd1c8e9eddb2a0955",
-    "MlDsaAvx512.scalarDotMinusPoly_range": "2f3120a207c51815f7a0bb50a1f4c321e3c6960e07f1c2546101fee246f7f2c5",
-    "MlDsaAvx512.verify_row_accept_zero": "ea8f230cdf7f6505acb1833d2d7b5e4cfa22c1fbc31bdb4f4f9b70722ec055a6",
-    "MlDsaAvx512.verify_row_reject_zero": "a86408508172d6e9a0267c049d2aba36c0816c4ed2e2e0d1c666f52fdb50e03e"
+    "MlDsaAvx512.scalarDotMinusPoly_range": "a785f4bb47256eceef24974ad143683d0f8c040da93d242e381c1ce8ec55428a",
+    "MlDsaAvx512.verify_row_accept_zero": "3f15485485b4b8bcfa9cc83985f6618499db901ca03479ee1d502275df8ed7b6",
+    "MlDsaAvx512.verify_row_reject_zero": "87c5123d76e9e341148222505077cb3b84e171f2f80232b3bc3b0200307d2287"
   }
 }

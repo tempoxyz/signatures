@@ -457,6 +457,39 @@ private theorem dotAccBound (n : Nat) (a b : Nat → BitVec 512) (l : Nat)
     rw [BitVec.toInt_add, Int.bmod_eq_of_le (by omega) (by omega)]
     constructor <;> omega
 
+/-- Two unreduced forward-NTT coefficients multiplied as signed 64-bit integers. -/
+private theorem signedLaneProductBound (x y : BitVec 32)
+    (hx : -(9 * QInt) < x.toInt ∧ x.toInt < 9 * QInt)
+    (hy : -(9 * QInt) < y.toInt ∧ y.toInt < 9 * QInt) :
+    let p := (x.signExtend 64 * y.signExtend 64).toInt;
+    -(81 * QInt * QInt) ≤ p ∧ p ≤ 81 * QInt * QInt := by
+  dsimp only
+  obtain ⟨hx0, hx1⟩ := hx
+  obtain ⟨hy0, hy1⟩ := hy
+  have h9q : 0 ≤ 9 * QInt := by unfold QInt; omega
+  have hab : -(81 * QInt * QInt) ≤ x.toInt * y.toInt ∧ x.toInt * y.toInt ≤ 81 * QInt * QInt := by
+    by_cases hxnonneg : 0 ≤ x.toInt
+    · have h1 := Int.mul_le_mul_of_nonneg_left hy0.le hxnonneg
+      have h2 := Int.mul_le_mul_of_nonneg_left hy1.le hxnonneg
+      have h3 := Int.mul_le_mul_of_nonneg_right hx1.le h9q
+      have hmulneg : x.toInt * (-(9 * QInt)) = -(x.toInt * (9 * QInt)) := Int.mul_neg _ _
+      unfold QInt at *
+      omega
+    · have hxneg : 0 ≤ -x.toInt := by omega
+      have hxle : -x.toInt ≤ 9 * QInt := by omega
+      have h1 := Int.mul_le_mul_of_nonneg_left hy0.le hxneg
+      have h2 := Int.mul_le_mul_of_nonneg_left hy1.le hxneg
+      have h3 := Int.mul_le_mul_of_nonneg_right hxle h9q
+      have hneg : (-x.toInt) * y.toInt = -(x.toInt * y.toInt) := Int.neg_mul _ _
+      have hmulneg : (-x.toInt) * (-(9 * QInt)) = -((-x.toInt) * (9 * QInt)) := Int.mul_neg _ _
+      unfold QInt at *
+      omega
+  rw [BitVec.toInt_mul, BitVec.toInt_signExtend_of_le (by decide),
+    BitVec.toInt_signExtend_of_le (by decide)]
+  unfold QInt at *
+  rw [Int.bmod_eq_of_le (by omega) (by omega)]
+  exact hab
+
 private theorem highWordSigned (v : BitVec 64) :
     ((v >>> 32).truncate 32).toInt = v.toInt / 4294967296 := by
   have hv := v.isLt
@@ -465,10 +498,10 @@ private theorem highWordSigned (v : BitVec 64) :
     Nat.shiftRight_eq_div_pow]
   split <;> split <;> omega
 
-/-- Seven products and one subtraction leave room for the signed Montgomery
-correction even at either extreme of the low 32-bit word. -/
+/-- Seven products (≤ 63·q²) and one signed unreduced subtraction (≤ 81·q², total ≤ 144·q²)
+leave room for the signed Montgomery correction even at either extreme of the low 32-bit word. -/
 private theorem montgomeryRowBound (v : BitVec 64)
-    (hv : -(72 * QInt * QInt) ≤ v.toInt ∧ v.toInt ≤ 72 * QInt * QInt) :
+    (hv : -(144 * QInt * QInt) ≤ v.toInt ∧ v.toInt ≤ 144 * QInt * QInt) :
     -QInt < (montgomeryReduceLane v).toInt ∧ (montgomeryReduceLane v).toInt < QInt := by
   let m := v.truncate 32 * QINV32
   have hlo := m.le_toInt
@@ -485,7 +518,9 @@ private theorem montgomeryRowBound (v : BitVec 64)
   rw [Int.bmod_eq_of_le (by omega) (by omega)]
   constructor <;> omega
 
-/-- Bounds at the row ABI, before multiplication, accumulation or reduction. -/
+/-- Bounds at the row ABI, before multiplication, accumulation or reduction.
+Covers canonical cached keys (d ∈ [0, q) ⊂ (-9q, 9q)) as well as unreduced forward-NTT
+public keys from encoded-key and batch verification (d ∈ (-9q, 9q)). -/
 def verifyRowBounds (a b : Slice RegRow) (c d : RegRow) : Prop :=
   (Slice.len a).val ≤ 7 ∧
   (∀ j < (Slice.len a).val, ∀ i < 256,
@@ -493,7 +528,7 @@ def verifyRowBounds (a b : Slice RegRow) (c d : RegRow) : Prop :=
     let y := (getLane (sliceBitsCol b j (i / 16)) 32 (i % 16)).toInt
     (0 ≤ x ∧ x < QInt) ∧ (-(9 * QInt) < y ∧ y < 9 * QInt)) ∧
   (∀ i < 256, (-(9 * QInt) < (polyOfRegs c i).toInt ∧ (polyOfRegs c i).toInt < 9 * QInt) ∧
-    (0 ≤ (polyOfRegs d i).toInt ∧ (polyOfRegs d i).toInt < QInt))
+    (-(9 * QInt) < (polyOfRegs d i).toInt ∧ (polyOfRegs d i).toInt < 9 * QInt))
 
 theorem scalarDotMinusPoly_range (a b : Slice RegRow) (c d : RegRow)
     (bounds : verifyRowBounds a b c d) (i : Nat) (hi : i < 256) :
@@ -503,7 +538,7 @@ theorem scalarDotMinusPoly_range (a b : Slice RegRow) (c d : RegRow)
   have acc := dotAccBound (Slice.len a).val (sliceBitsCol a · (i / 16))
     (sliceBitsCol b · (i / 16)) (i % 16) hn
     (fun j hj => (hab j hj i hi).1) (fun j hj => (hab j hj i hi).2)
-  have prod := laneProductBound _ _ (hcd i hi).2 (hcd i hi).1
+  have prod := signedLaneProductBound _ _ (hcd i hi).2 (hcd i hi).1
   simp only [polyOfRegs, dite_eq_left hi] at prod
   rw [scalarDotMinusPoly, dite_eq_left hi]
   apply montgomeryRowBound
@@ -513,8 +548,8 @@ theorem scalarDotMinusPoly_range (a b : Slice RegRow) (c d : RegRow)
   rw [Int.bmod_eq_of_le (by omega) (by omega)]
   constructor <;> omega
 
-/-- From canonical matrix and public key coefficients and unreduced transform
-bounds, the fused row returns exactly Algorithm 40
+/-- From canonical matrix coefficients and unreduced forward-NTT bounds (covering cached,
+encoded-key, and batch verify call sites), the fused row returns exactly Algorithm 40
 on the mathematical inverse transform, with no canonicality assumption on its output. -/
 theorem avx512_fused_verify_row_fips204
     (a b : Slice (Aeneas.Std.Array __m512i 16#usize))

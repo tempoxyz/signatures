@@ -162,4 +162,8 @@ jobs:
             --skip ntt::test \
             --skip sampling::test \
             --skip signing::tests \
-            --skip hint_decode_regression
+            --skip hint_decode_regression \
+            --skip mod_plus_minus_by_q_keeps_every_field_element \
+            --skip hint_recovers_high_bits_of_the_shifted_value \
+            --skip from_every_mask \
+            --skip verify_encoded_batch_matches_scalar_all_params

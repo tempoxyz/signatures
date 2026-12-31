@@ -1,6 +1,6 @@
 # What we have proved so far
 
-**Draft · this freeze branch (`pq/freeze-phase-a-b`) · [claim map](../proofs/HEADLINES.md)**
+**Draft · this freeze branch (`pq/freeze-gate-a-v1`) · [claim map](../proofs/HEADLINES.md)**
 
 This freeze branch supports **Option 1, not Option 2**: the strongest ML-DSA row theorem returns coefficients, whereas the public verifier returns a decision (`MlDsaAvx512.avx512_fused_verify_row_fips204`; [verifying.rs](../ml-dsa/src/verifying.rs)).
 
@@ -30,7 +30,7 @@ Read each row as a conditional statement about the named program, not about all 
 
 The standalone SLH address comparison ([C24](../proofs/TRUST.md#c24)) requires both return slots to be zero: `readLE SP_aws 8 = 0` and `readLE SP_rc 8 = 0`. It compares final memory, not verifier decisions.
 
-For q = 8380417 the row requires L = len(a) ≤ 7, L ≤ len(b), a and d in [0, q), and b and c in (−9q, 9q); it **derives**, rather than assumes, the intermediate (−q, q) bound ([`verifyRowBounds` and `scalarDotMinusPoly_range`](../ml-dsa/proofs/lean-avx512/MlDsaAvx512/VerifyPathConcrete.lean)). The link from the shared coefficient function to VCVio is definitional, not a second independent transcription ([`useHintNat_eq_useHintCoeff`](../ml-dsa/proofs/lean/Spec/Rounding.lean)).
+For q = 8380417 the row requires L = len(a) ≤ 7, L ≤ len(b), a in [0, q), and b, c, and d in (−9q, 9q) (covering cached, encoded-key, and batch verify call sites); it **derives**, rather than assumes, the intermediate (−q, q) bound ([`verifyRowBounds` and `scalarDotMinusPoly_range`](../ml-dsa/proofs/lean-avx512/MlDsaAvx512/VerifyPathConcrete.lean)). The link from the shared coefficient function to VCVio is definitional, not a second independent transcription ([`useHintNat_eq_useHintCoeff`](../ml-dsa/proofs/lean/Spec/Rounding.lean)).
 
 ## 3. What is tested
 

@@ -11,6 +11,7 @@ extend-ignore-re = [
     'index [0-9a-f]+\.\.[0-9a-f]+',
     'commit [0-9a-f]{7,}',
     '"message": "[0-9A-Fa-f]+"',
+    '\b[0-9a-f]{16,}\b',
     '`embed`ded',
 ]
 
