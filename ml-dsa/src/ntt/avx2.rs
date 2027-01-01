@@ -112,7 +112,7 @@ impl<const N: usize> Lanes<N> {
     /// places from `first`: upwards, or downwards and negated.
     const fn new(first: usize, per_entry: usize, order: [usize; 8], is_inverse: bool) -> Self {
         let mut out = Self {
-            factors: [const { Factors::new([Constant::from_montgomery(0); 4]) }; N],
+            factors: [Factors::new([Constant::from_montgomery(0); 4]); N],
         };
         let mut entry = 0;
         while entry < N {

@@ -742,15 +742,17 @@ pub(crate) unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut
         assert!(size_of::<Elem>() == size_of::<i32>());
         assert!(align_of::<Elem>() == align_of::<i32>());
     }
+    let src = src.cast::<__m512i>();
+    let dst = dst.cast::<__m512i>();
     ntt_256_regs::<REDUCE, _>(
         (),
         // SAFETY: every index is below 16, each block holds 16 coefficients,
         // and pass 1 reads a complete group before overwriting it in-place.
-        |_, i| unsafe { _mm512_loadu_si512(src.add(16 * i).cast()) },
+        |_, i| unsafe { _mm512_loadu_si512(src.add(i)) },
         // SAFETY: pass 1 initialized all sixteen blocks of the destination.
-        |_, i| unsafe { _mm512_loadu_si512(dst.add(16 * i).cast()) },
+        |_, i| unsafe { _mm512_loadu_si512(dst.cast_const().add(i)) },
         // SAFETY: the destination spans 256 writable coefficients.
-        |_, i, block| unsafe { _mm512_storeu_si512(dst.add(16 * i).cast(), block) },
+        |_, i, block| unsafe { _mm512_storeu_si512(dst.add(i), block) },
         const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
         const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
         |a, b, k| fwd_short_pair(a, b, k),
@@ -1098,9 +1100,10 @@ fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [u8]) {
             q24,
             _mm_setr_epi8(0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, -1, -1, -1, -1),
         );
+        let offset = 12 * chunk;
         // SAFETY: caller asserted `out.len() >= 192` and `chunk < 16`, so `12 * chunk + 12 <= out.len()`.
         unsafe {
-            let dst = out.as_mut_ptr().add(12 * chunk);
+            let dst = out.as_mut_ptr().add(offset);
             _mm_storel_epi64(dst.cast(), pack12);
             core::ptr::write_unaligned(
                 dst.add(8).cast::<u32>(),
@@ -1111,9 +1114,10 @@ fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [u8]) {
         let b16 = _mm512_cvtepi32_epi8(w1);
         let p8 = _mm_maddubs_epi16(b16, _mm_set1_epi16(0x1001));
         let packed = _mm_packus_epi16(p8, p8);
+        let offset = 8 * chunk;
         // SAFETY: caller asserted `out.len() >= 128` and `chunk < 16`, so `8 * chunk + 8 <= out.len()`.
         unsafe {
-            _mm_storel_epi64(out.as_mut_ptr().add(8 * chunk).cast(), packed);
+            _mm_storel_epi64(out.as_mut_ptr().add(offset).cast(), packed);
         }
     }
 }

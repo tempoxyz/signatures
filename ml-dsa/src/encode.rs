@@ -3,7 +3,7 @@ use hybrid_array::{
     Array,
     typenum::{Len, Length, Sum, Unsigned},
 };
-use module_lattice::{ArraySize, Encode, EncodingSize, Truncate, VectorEncodingSize};
+use module_lattice::{ArraySize, EncodingSize, Truncate, VectorEncodingSize};
 
 use crate::algebra::{BaseField, Elem, Polynomial, Vector, sub_from};
 use module_lattice::Field;
@@ -308,24 +308,21 @@ pub(crate) unsafe fn decode_t1_poly_avx512<const SHIFT: u32>(enc: &[u8], out: *m
     let shuf = unsafe { _mm512_loadu_si512(SHUF.as_ptr().cast()) };
     let rshift = _mm512_setr_epi32(0, 2, 4, 6, 0, 2, 4, 6, 0, 2, 4, 6, 0, 2, 4, 6);
     let mask10 = _mm512_set1_epi32(0x3ff);
-    let mut g = 0usize;
-    while g < 16 {
-        // SAFETY: g < 16 => 20*g + 20 <= 320 <= enc.len(), and 16*g + 16 <= 256 == out.len().
-        unsafe {
-            let p = enc.as_ptr().add(20 * g);
-            let lo = _mm_loadu_si128(p.cast());
-            let hi = _mm_loadu_si128(p.add(4).cast());
-            let raw = _mm512_inserti32x4::<3>(_mm512_broadcast_i32x4(lo), hi);
-            let paired = _mm512_shuffle_epi8(raw, shuf);
-            let shifted = _mm512_and_si512(_mm512_srlv_epi32(paired, rshift), mask10);
-            let scaled = if SHIFT == 0 {
-                shifted
-            } else {
-                _mm512_slli_epi32::<SHIFT>(shifted)
-            };
-            _mm512_storeu_si512(out.add(16 * g).cast(), scaled);
-        }
-        g += 1;
+    let out = out.cast::<[Elem; 16]>();
+    for (g, bytes) in enc[..320].as_chunks::<20>().0.iter().enumerate() {
+        let p = bytes.as_ptr();
+        // SAFETY: both 16-byte loads fit in this 20-byte group.
+        let (lo, hi) = unsafe { (_mm_loadu_si128(p.cast()), _mm_loadu_si128(p.add(4).cast())) };
+        let raw = _mm512_inserti32x4::<3>(_mm512_broadcast_i32x4(lo), hi);
+        let paired = _mm512_shuffle_epi8(raw, shuf);
+        let shifted = _mm512_and_si512(_mm512_srlv_epi32(paired, rshift), mask10);
+        let scaled = if SHIFT == 0 {
+            shifted
+        } else {
+            _mm512_slli_epi32::<SHIFT>(shifted)
+        };
+        // SAFETY: the caller provides space for all 16 groups of 16 coefficients.
+        unsafe { _mm512_storeu_si512(out.add(g).cast(), scaled) };
     }
 }
 
@@ -424,6 +421,34 @@ pub(crate) fn pack_poly<D: EncodingSize>(p: &Polynomial) -> module_lattice::Enco
     out
 }
 
+/// Algorithm 18 SimpleBitUnpack, with the same byte-aligned groups as `pack_poly`.
+#[inline]
+fn unpack_poly<D: EncodingSize>(enc: &module_lattice::EncodedPolynomial<D>) -> Polynomial {
+    let values = D::ValueStep::USIZE;
+    let bytes = D::ByteStep::USIZE;
+    const { assert!(D::ByteStep::USIZE <= size_of::<u128>()) };
+    let mask = 1u128.unbounded_shl(D::U32).wrapping_sub(1);
+    let mut out = Polynomial::default();
+    let mut start = 0;
+    let mut offset = 0;
+    while start < 256 {
+        let mut group = [0u8; 16];
+        group[..bytes].copy_from_slice(&enc[offset..offset + bytes]);
+        let word = u128::from_le_bytes(group);
+        for j in 0..values {
+            let val = Truncate::truncate((word >> (D::USIZE * j)) & mask);
+            out.0[start + j] = Elem::new(if D::USIZE == 12 {
+                BaseField::small_reduce(val)
+            } else {
+                val
+            });
+        }
+        start += values;
+        offset += bytes;
+    }
+    out
+}
+
 /// `BitPack` represents range-encoding logic
 pub(crate) trait BitPack<A, B>: Sized {
     type PackedSize: ArraySize;
@@ -437,7 +462,7 @@ fn unpack_bounded<A, B>(enc: &RangeEncodedPolynomial<A, B>, bound: u32, b: u32) 
 where
     (A, B): RangeEncodingSize,
 {
-    let mut decoded: Polynomial = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+    let mut decoded: Polynomial = unpack_poly::<RangeEncodingBits<A, B>>(enc);
 
     let out_of_range = decoded
         .0
@@ -492,7 +517,7 @@ where
     fn try_unpack(enc: &RangeEncodedPolynomial<A, B>) -> Option<Self> {
         let a = Elem::new(RangeMin::<A, B>::U32);
         let b = Elem::new(RangeMax::<A, B>::U32);
-        let mut decoded: Self = Encode::<RangeEncodingBits<A, B>>::decode(enc);
+        let mut decoded: Self = unpack_poly::<RangeEncodingBits<A, B>>(enc);
         let bound = (a + b).0;
         let out_of_range = decoded
             .0
@@ -557,7 +582,7 @@ pub(crate) mod tests {
         marker_traits::Zero,
         operator_aliases::{Diff, Mod, Shleft},
     };
-    use module_lattice::{EncodedPolynomial, Field};
+    use module_lattice::{Encode, EncodedPolynomial, Field};
 
     // A helper trait to construct larger arrays by repeating smaller ones
     trait Repeat<T: Clone, D: ArraySize> {
@@ -585,6 +610,7 @@ pub(crate) mod tests {
         assert_eq!(actual_encoded, *encoded);
 
         let actual_decoded: Polynomial = Encode::<D>::decode(encoded);
+        assert_eq!(unpack_poly::<D>(encoded), actual_decoded);
         assert_eq!(actual_decoded, *decoded);
 
         // Test random decode/encode and encode/decode round trips
@@ -596,6 +622,7 @@ pub(crate) mod tests {
 
         let actual_encoded = pack_poly::<D>(&decoded);
         let actual_decoded: Polynomial = Encode::<D>::decode(&actual_encoded);
+        assert_eq!(unpack_poly::<D>(&actual_encoded), actual_decoded);
         assert_eq!(actual_decoded, decoded);
 
         let actual_reencoded = Encode::<D>::encode(&actual_decoded);
@@ -716,6 +743,7 @@ pub(crate) mod tests {
             }
 
             let mut expected: Polynomial = Encode::<RangeEncodingBits<A, B>>::decode(&encoded);
+            assert_eq!(unpack_poly::<RangeEncodingBits<A, B>>(&encoded), expected);
             for z in &mut expected.0 {
                 *z = b - *z;
             }

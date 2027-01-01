@@ -109,14 +109,14 @@ fn rej_ntt_poly(rho: &[u8], r: u8, s: u8) -> NttPolynomial {
 /// May write a rejected candidate to the slot at the returned count.
 fn rej_bounded_coeffs(coeffs: &mut [Elem; 256], n: usize, bytes: &[u8], eta: Eta) -> usize {
     let (mut n, consumed) = rejection::rej_bounded_coeffs_simd(coeffs, n, bytes, eta);
-    let mut bytes = bytes[consumed..].iter();
+    let bytes = &bytes[consumed..];
+    let mut i = 0;
 
     // While two slots are free, each candidate is stored and the count advances only if it is
     // accepted, so the loop has no branch on a candidate.
-    while n + 1 < coeffs.len() {
-        let Some(&byte) = bytes.next() else {
-            return n;
-        };
+    while n + 1 < coeffs.len() && i < bytes.len() {
+        let byte = bytes[i];
+        i += 1;
         let (z0, is_z0_accepted) = coeff_from_half_byte(byte & 0x0F, eta);
         let (z1, is_z1_accepted) = coeff_from_half_byte(byte >> 4, eta);
 
@@ -126,10 +126,10 @@ fn rej_bounded_coeffs(coeffs: &mut [Elem; 256], n: usize, bytes: &[u8], eta: Eta
         n += usize::from(is_z1_accepted);
     }
 
-    for &byte in bytes {
-        if n == coeffs.len() {
-            break;
-        }
+    // For the final slot the low nibble takes precedence if both are accepted.
+    while n != coeffs.len() && i < bytes.len() {
+        let byte = bytes[i];
+        i += 1;
         let (z0, is_z0_accepted) = coeff_from_half_byte(byte & 0x0F, eta);
         let (z1, is_z1_accepted) = coeff_from_half_byte(byte >> 4, eta);
 

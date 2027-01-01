@@ -37,7 +37,7 @@ def
   8380417#u32
 
 /-- [ml_dsa::sampling::parallel::broadcast_words]: loop body 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 103:4-106:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 143:4-146:5
     Name pattern: [ml_dsa::sampling::parallel::broadcast_words] -/
 @[rust_loop_body, rust_fun "ml_dsa::sampling::parallel::broadcast_words"]
 def ml_dsa.sampling.parallel.broadcast_words_loop.body
@@ -61,7 +61,7 @@ def ml_dsa.sampling.parallel.broadcast_words_loop.body
   else ok (done lanes)
 
 /-- [ml_dsa::sampling::parallel::broadcast_words]: loop 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 103:4-106:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 143:4-146:5
     Name pattern: [ml_dsa::sampling::parallel::broadcast_words] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::broadcast_words"]
 def ml_dsa.sampling.parallel.broadcast_words_loop
@@ -76,7 +76,7 @@ def ml_dsa.sampling.parallel.broadcast_words_loop
     (lanes, w)
 
 /-- [ml_dsa::sampling::parallel::broadcast_words]:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 100:0-100:96
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 140:0-140:96
     Name pattern: [ml_dsa::sampling::parallel::broadcast_words] -/
 @[rust_fun "ml_dsa::sampling::parallel::broadcast_words"]
 def ml_dsa.sampling.parallel.broadcast_words
@@ -101,7 +101,7 @@ def ml_dsa.sampling.parallel.broadcast_words
   ok (index_mut_back t1)
 
 /-- [ml_dsa::sampling::parallel::init_lanes]: loop body 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 138:4-143:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 178:4-183:5
     Name pattern: [ml_dsa::sampling::parallel::init_lanes] -/
 @[rust_loop_body, rust_fun "ml_dsa::sampling::parallel::init_lanes"]
 def ml_dsa.sampling.parallel.init_lanes_loop.body
@@ -148,7 +148,7 @@ def ml_dsa.sampling.parallel.init_lanes_loop.body
   else ok (done lanes)
 
 /-- [ml_dsa::sampling::parallel::init_lanes]: loop 0:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 138:4-143:5
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 178:4-183:5
     Name pattern: [ml_dsa::sampling::parallel::init_lanes] -/
 @[rust_loop, rust_fun "ml_dsa::sampling::parallel::init_lanes"]
 def ml_dsa.sampling.parallel.init_lanes_loop
@@ -168,7 +168,7 @@ def ml_dsa.sampling.parallel.init_lanes_loop
     (lanes, lane)
 
 /-- [ml_dsa::sampling::parallel::init_lanes]:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 115:0-118:15
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 155:0-158:15
     Name pattern: [ml_dsa::sampling::parallel::init_lanes] -/
 @[rust_fun "ml_dsa::sampling::parallel::init_lanes"]
 def ml_dsa.sampling.parallel.init_lanes
@@ -1522,7 +1522,7 @@ def ml_dsa.proof_harness.x86.avx512_ntt_256_regs
     v () () () z_long zb_long (z4, z4q, z5, z5q, z6, z6q, z7, z7q)
 
 /-- [ml_dsa::sampling::parallel::transpose_8x8_regs]:
-    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 547:0-549:37
+    Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 574:0-576:37
     Name pattern: [ml_dsa::sampling::parallel::transpose_8x8_regs] -/
 @[rust_fun "ml_dsa::sampling::parallel::transpose_8x8_regs"]
 def ml_dsa.sampling.parallel.transpose_8x8_regs
@@ -2127,7 +2127,7 @@ def ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs
     { start := 0#usize, «end» := 8#usize } v4 last last_b scale scale_b
 
 /-- [ml_dsa::ntt::kernel::avx512::load_verify_chunk]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 898:0-898:46
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 900:0-900:46
     Name pattern: [ml_dsa::ntt::kernel::avx512::load_verify_chunk] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::load_verify_chunk"]
 def ml_dsa.ntt.kernel.avx512.load_verify_chunk
@@ -2155,7 +2155,7 @@ def ml_dsa.ntt.kernel.avx512.load_verify_chunk
     i8 i9 i10 i11 i12 i13 i14 i15
 
 /-- [ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col]: loop body 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 918:4-927:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 920:4-929:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col"]
@@ -2188,7 +2188,7 @@ def ml_dsa.ntt.kernel.avx512.dot_minus_montgomery16_col_loop.body
   else ok (done (even, odd))
 
 /-- [ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col]: loop 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 918:4-927:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 920:4-929:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col] -/
 @[rust_loop, rust_fun
   "ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col"]
@@ -2207,7 +2207,7 @@ def ml_dsa.ntt.kernel.avx512.dot_minus_montgomery16_col_loop
     (even, odd, j)
 
 /-- [ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 907:0-913:12
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 909:0-915:12
     Name pattern: [ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::dot_minus_montgomery16_col"]
 def ml_dsa.ntt.kernel.avx512.dot_minus_montgomery16_col
@@ -2237,7 +2237,7 @@ def ml_dsa.ntt.kernel.avx512.dot_minus_montgomery16_col
   ml_dsa.ntt.kernel.avx512.montgomery_reduce even2 odd1
 
 /-- [ml_dsa::ntt::kernel::avx512::use_hint_16]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 941:0-941:66
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 943:0-943:66
     Name pattern: [ml_dsa::ntt::kernel::avx512::use_hint_16] -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::use_hint_16"]
 def ml_dsa.ntt.kernel.avx512.use_hint_16
@@ -2339,7 +2339,7 @@ def ml_dsa.ntt.kernel.avx512.use_hint_16
       CoreArch.core.core_arch.x86.avx512f._mm512_and_si512 mi10 mi11
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop body 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1030:4-1060:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1032:4-1062:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2436,7 +2436,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop0.body
     ok (cont (iter1, a1))
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop 0:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1030:4-1060:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1032:4-1062:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2464,7 +2464,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop0
     (iter, tmp)
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop body 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1065:4-1081:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1067:4-1083:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop_body, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2520,7 +2520,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop1.body
     ok (cont (iter1, a))
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]: loop 1:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1065:4-1081:5
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1067:4-1083:5
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_loop, rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]
@@ -2540,7 +2540,7 @@ def ml_dsa.ntt.kernel.avx512.fused_verify_row_loop1
     (iter, out)
 
 /-- [ml_dsa::ntt::kernel::avx512::fused_verify_row]:
-    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1006:0-1027:18
+    Source: '<repo>/ml-dsa/src/ntt/avx512.rs', lines 1008:0-1029:18
     Name pattern: [ml_dsa::ntt::kernel::avx512::fused_verify_row]
     Visibility: public -/
 @[rust_fun "ml_dsa::ntt::kernel::avx512::fused_verify_row"]

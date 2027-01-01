@@ -22,7 +22,34 @@ const SHAKE256_RATE: usize = 136;
 /// The coefficients of a polynomial and the two bytes following the seed in its XOF input.
 pub(super) type Entry<'a> = (&'a mut [Elem; 256], [u8; 2]);
 
-type Batch<'a, B> = Array<Option<Entry<'a>>, <B as Backend>::ParLanesSize1600>;
+/// Active lanes form a prefix. Their destinations are consecutive, but a
+/// batch may cross the boundary between the two vectors in ExpandS.
+pub(super) struct Batch<'a, B: Backend> {
+    first: &'a mut [Polynomial],
+    second: &'a mut [Polynomial],
+    nonces: Array<[u8; 2], B::ParLanesSize1600>,
+}
+
+impl<B: Backend> Batch<'_, B> {
+    #[inline]
+    fn len(&self) -> usize {
+        self.first.len() + self.second.len()
+    }
+}
+
+/// Index the concatenation without building an array of mutable references.
+#[inline]
+fn output_coeffs<'a>(
+    first: &'a mut [Polynomial],
+    second: &'a mut [Polynomial],
+    lane: usize,
+) -> &'a mut [Elem; 256] {
+    if lane < first.len() {
+        first[lane].0.as_mut()
+    } else {
+        second[lane - first.len()].0.as_mut()
+    }
+}
 
 /// A rejection or mask sampler over an XOF of `seed || nonce`.
 pub(super) trait Sampler {
@@ -35,7 +62,7 @@ pub(super) trait Sampler {
     /// Samples one polynomial per lane.
     ///
     /// `seed` must be shorter than `RATE - 2` bytes.
-    fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>);
+    fn sample_batch<B: Backend>(seed: &[u8], batch: Batch<'_, B>);
 }
 
 /// Sample consecutive nonces across one or two output vectors. A batch may
@@ -58,28 +85,41 @@ pub(super) fn sample<S: Sampler>(
         fn call_once<B: Backend>(self) {
             let width = B::ParLanesSize1600::USIZE;
             let is_batchable = width >= 2 && self.seed.len() + 2 < S::RATE;
-            let count = self.first.len() + self.second.as_ref().map_or(0, |s| s.len());
-            let mut entries = self
-                .first
-                .iter_mut()
-                .chain(self.second.into_iter().flatten())
-                .enumerate();
-            for start in (0..count).step_by(width) {
-                let mut batch: Batch<'_, B> = Array::from_fn(|_| {
-                    entries.next().map(|(index, poly)| {
-                        let nonce = self
-                            .start
-                            .wrapping_add(module_lattice::Truncate::truncate(index));
-                        (poly.0.as_mut(), nonce.to_le_bytes())
-                    })
-                });
-                if is_batchable && count - start >= 2 {
-                    S::sample_batch::<B>(self.seed, &mut batch);
-                } else {
-                    for entry in batch.into_iter().flatten() {
-                        S::sample(self.seed, entry);
+            let second = self.second.unwrap_or_default();
+            let count = self.first.len() + second.len();
+            let nonce = |index: usize| {
+                self.start
+                    .wrapping_add(module_lattice::Truncate::truncate(index))
+                    .to_le_bytes()
+            };
+            let mut start = 0;
+            while is_batchable && count - start >= 2 {
+                let n = width.min(count - start);
+                let i = start.min(self.first.len());
+                let j = start - i;
+                let left = n.min(self.first.len() - i);
+                let nonces = Array::from_fn(|lane| {
+                    if lane < n {
+                        nonce(start + lane)
+                    } else {
+                        [0; 2]
                     }
-                }
+                });
+                S::sample_batch::<B>(
+                    self.seed,
+                    Batch {
+                        first: &mut self.first[i..i + left],
+                        second: &mut second[j..j + (n - left)],
+                        nonces,
+                    },
+                );
+                start += n;
+            }
+
+            // A single trailing output is cheaper to sample serially.
+            for i in start..count {
+                let coeffs = output_coeffs(self.first, second, i);
+                S::sample(self.seed, (coeffs, nonce(i)));
             }
         }
     }
@@ -145,6 +185,18 @@ pub(crate) fn init_lanes<const RATE: usize, const SECRET: bool, Word: Default + 
     lanes
 }
 
+/// Serialize a prefix of a single permutation lane, including a possible partial word.
+#[inline]
+fn squeeze_lane<B: Backend>(lanes: &ParLanes1600<B>, lane: usize, out: &mut [u8]) {
+    let (words, rest) = out.as_chunks_mut::<8>();
+    for i in 0..words.len() {
+        words[i] = lanes[i][lane].to_le_bytes();
+    }
+    if let Some(word) = lanes.get(words.len()) {
+        rest.copy_from_slice(&word[lane].to_le_bytes()[..rest.len()]);
+    }
+}
+
 /// SHAKE instances after their input, with blocks of `RATE` bytes, stored lane-sliced.
 struct Shake<B: Backend, const RATE: usize, const SECRET: bool> {
     lanes: ParLanes1600<B>,
@@ -157,10 +209,8 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
     ///
     /// # Panics
     /// If `seed` is not shorter than `RATE - 2` bytes.
-    fn new(seed: &[u8], batch: &Batch<'_, B>) -> Self {
-        let lanes = init_lanes::<RATE, SECRET, _>(seed, |lane| {
-            batch[lane].as_ref().map_or([0; 2], |(_, nonce)| *nonce)
-        });
+    fn new(seed: &[u8], nonces: &Array<[u8; 2], B::ParLanesSize1600>) -> Self {
+        let lanes = init_lanes::<RATE, SECRET, _>(seed, move |lane| nonces[lane]);
         Self {
             lanes,
             permute: B::get_par_f1600_lanes(),
@@ -177,19 +227,11 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
         const { assert!(RATE <= 200 && BUF >= RATE && RATE.is_multiple_of(8)) };
         (self.permute)(&mut self.lanes);
         let mut buf = [0u8; BUF];
-        let words_per_block = RATE >> 3;
         for lane in 0..<B::ParLanesSize1600 as Unsigned>::USIZE {
             if (active_mask >> lane) & 1 == 0 {
                 continue;
             }
-            for (dst, word_lane) in buf[..RATE]
-                .as_chunks_mut::<8>()
-                .0
-                .iter_mut()
-                .zip(&self.lanes[..words_per_block])
-            {
-                *dst = word_lane[lane].to_le_bytes();
-            }
+            squeeze_lane::<B>(&self.lanes, lane, &mut buf[..RATE]);
             f(lane, &buf);
         }
         #[cfg(feature = "zeroize")]
@@ -201,21 +243,15 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
     /// Fills each output with the next bytes of its instance.
     ///
     /// Discards the rest of the last block, so only a multiple of `RATE` bytes can be continued.
+    #[inline(never)]
     fn squeeze<T: AsMut<[u8]>>(&mut self, outputs: &mut [T]) {
         let len = outputs.iter_mut().map(|x| x.as_mut().len()).max();
         for index in 0..len.unwrap_or(0).div_ceil(RATE) {
             (self.permute)(&mut self.lanes);
 
-            for (lane, output) in outputs.iter_mut().enumerate() {
-                if let Some(block) = output.as_mut().chunks_mut(RATE).nth(index) {
-                    // Whole words have a constant size, so their copies stay inline.
-                    let (words, rest) = block.as_chunks_mut::<8>();
-                    for (bytes, word_lane) in words.iter_mut().zip(&self.lanes) {
-                        *bytes = word_lane[lane].to_le_bytes();
-                    }
-                    if let Some(word_lane) = self.lanes.get(words.len()) {
-                        rest.copy_from_slice(&word_lane[lane].to_le_bytes()[..rest.len()]);
-                    }
+            for lane in 0..outputs.len() {
+                if let Some(block) = outputs[lane].as_mut().chunks_mut(RATE).nth(index) {
+                    squeeze_lane::<B>(&self.lanes, lane, block);
                 }
             }
         }
@@ -236,28 +272,33 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Drop for Shake<B, RATE, 
 /// Runs `rej` over `first` and then over further blocks until every entry has 256 coefficients.
 fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize, const SECRET: bool>(
     seed: &[u8],
-    batch: &mut Batch<'_, B>,
+    batch: Batch<'_, B>,
     rej: impl Fn(&mut [Elem; 256], usize, &[u8]) -> usize,
 ) {
     const { assert!(FIRST.is_multiple_of(RATE)) };
-    let mut xof = Shake::<B, RATE, SECRET>::new(seed, batch);
+    let mut xof = Shake::<B, RATE, SECRET>::new(seed, &batch.nonces);
 
     let mut first: Array<[u8; FIRST], B::ParLanesSize1600> = Array::from_fn(|_| [0; FIRST]);
     xof.squeeze(&mut first);
-    let mut counts: Array<usize, B::ParLanesSize1600> =
-        Array::from_fn(|lane| match &mut batch[lane] {
-            Some((coeffs, _)) => rej(coeffs, 0, &first[lane]),
-            None => 256,
-        });
+    let mut counts: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| 256);
+    for lane in 0..batch.len() {
+        counts[lane] = rej(
+            output_coeffs(batch.first, batch.second, lane),
+            0,
+            &first[lane],
+        );
+    }
 
     if counts.iter().any(|n| *n < 256) {
         let mut block: Array<[u8; RATE], B::ParLanesSize1600> = Array::from_fn(|_| [0; RATE]);
         while counts.iter().any(|n| *n < 256) {
             xof.squeeze(&mut block);
-            for ((entry, n), block) in batch.iter_mut().zip(&mut counts).zip(&block) {
-                if let Some((coeffs, _)) = entry {
-                    *n = rej(coeffs, *n, block);
-                }
+            for lane in 0..batch.len() {
+                counts[lane] = rej(
+                    output_coeffs(batch.first, batch.second, lane),
+                    counts[lane],
+                    &block[lane],
+                );
             }
         }
         #[cfg(feature = "zeroize")]
@@ -322,20 +363,30 @@ fn expand_matrix<const HASH: bool, M: Matrix>(rho: &[u8], enc: &[u8], matrix: &m
         tr: &'a mut [u8; 64],
     }
 
-    /// Absorbs one 136-byte SHAKE256 block of `enc` into lane 0 of `lanes`, returning `true`
+    #[inline]
+    fn absorb_tr_words<B: Backend>(lanes: &mut ParLanes1600<B>, block: &[u8]) {
+        let (words, _) = block.as_chunks::<8>();
+        for i in 0..(SHAKE256_RATE >> 3) {
+            lanes[i][0] ^= u64::from_le_bytes(words[i]);
+        }
+    }
+
+    /// While the hash is active, absorb one SHAKE256 block into lane 0. Return `true`
     /// if that block was the final padded block.
     #[inline]
     fn absorb_tr_block<B: Backend>(
         lanes: &mut ParLanes1600<B>,
         enc: &[u8],
         offset: &mut usize,
+        done: bool,
     ) -> bool {
+        if done {
+            return false;
+        }
         let rem = enc.len() - *offset;
         if rem >= SHAKE256_RATE {
             let chunk = &enc[*offset..*offset + SHAKE256_RATE];
-            for (word_slot, bytes) in lanes.iter_mut().zip(chunk.as_chunks::<8>().0) {
-                word_slot[0] ^= u64::from_le_bytes(*bytes);
-            }
+            absorb_tr_words::<B>(lanes, chunk);
             *offset += SHAKE256_RATE;
             false
         } else {
@@ -343,9 +394,7 @@ fn expand_matrix<const HASH: bool, M: Matrix>(rho: &[u8], enc: &[u8], matrix: &m
             block[..rem].copy_from_slice(&enc[*offset..]);
             block[rem] = 0x1f;
             block[SHAKE256_RATE - 1] ^= 0x80;
-            for (word_slot, bytes) in lanes.iter_mut().zip(block.as_chunks::<8>().0) {
-                word_slot[0] ^= u64::from_le_bytes(*bytes);
-            }
+            absorb_tr_words::<B>(lanes, &block);
             *offset = enc.len();
             true
         }
@@ -414,30 +463,17 @@ fn expand_matrix<const HASH: bool, M: Matrix>(rho: &[u8], enc: &[u8], matrix: &m
             let mut counts: Array<usize, B::ParLanesSize1600> =
                 Array::from_fn(|lane| if active[lane].is_some() { 0 } else { 256 });
             let mut buf = [0u8; SHAKE128_RATE + 8];
-            let words_per_block = SHAKE128_RATE >> 3;
 
             // Unified dynamic lane-refill loop: lane 0 hashes `tr` and joins the ExpandA pool
             // as soon as `tr` finishes; every ExpandA lane refills immediately upon reaching 256.
-            loop {
-                let any_ntt = active.iter().any(Option::is_some);
-                if tr_done && !any_ntt {
-                    break;
-                }
-
-                let tr_finishing = if !tr_done {
-                    absorb_tr_block::<B>(&mut lanes, self.enc, &mut tr_offset)
-                } else {
-                    false
-                };
+            while !tr_done || active.iter().flatten().next().is_some() {
+                let tr_finishing =
+                    absorb_tr_block::<B>(&mut lanes, self.enc, &mut tr_offset, tr_done);
 
                 permute(&mut lanes);
 
                 if tr_finishing {
-                    for (dst, word_lane) in
-                        self.tr.as_chunks_mut::<8>().0.iter_mut().zip(&lanes[..8])
-                    {
-                        *dst = word_lane[0].to_le_bytes();
-                    }
+                    squeeze_lane::<B>(&lanes, 0, self.tr);
                     tr_done = true;
                     if let Some(nonce) = nonces.next() {
                         init_ntt_lane::<B>(&mut lanes, 0, &shared_words, self.rho.len(), nonce);
@@ -481,21 +517,12 @@ fn expand_matrix<const HASH: bool, M: Matrix>(rho: &[u8], enc: &[u8], matrix: &m
                     continue;
                 }
                 for lane in start_lane..width {
-                    if active[lane].is_none() {
+                    let Some(nonce) = active[lane] else {
                         continue;
-                    }
-                    for (dst, word_lane) in buf[..SHAKE128_RATE]
-                        .as_chunks_mut::<8>()
-                        .0
-                        .iter_mut()
-                        .zip(&lanes[..words_per_block])
-                    {
-                        *dst = word_lane[lane].to_le_bytes();
-                    }
-                    if let Some(nonce) = active[lane] {
-                        let coeffs = self.matrix.coeffs(nonce);
-                        counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
-                    }
+                    };
+                    squeeze_lane::<B>(&lanes, lane, &mut buf[..SHAKE128_RATE]);
+                    let coeffs = self.matrix.coeffs(nonce);
+                    counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
                     if counts[lane] == 256 {
                         if let Some(nonce) = nonces.next() {
                             init_ntt_lane::<B>(
@@ -815,6 +842,36 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         return;
     }
 
+    // Decode each active seed once. Every column reuses these four words.
+    let seeds: Array<[u64; 4], B::ParLanesSize1600> = Array::from_fn(|key| {
+        if key >= n {
+            return [0; 4];
+        }
+        let rho = rhos[active[key]].expect("active seed");
+        let words = rho.as_chunks::<8>().0;
+        core::array::from_fn(|i| u64::from_le_bytes(words[i]))
+    });
+
+    #[inline]
+    fn init_row_lane<B: Backend>(
+        lanes: &mut ParLanes1600<B>,
+        lane: usize,
+        words: &[u64; 4],
+        col: usize,
+        row: usize,
+    ) {
+        for w in 0..4 {
+            lanes[w][lane] = words[w];
+        }
+        let s: u8 = module_lattice::Truncate::truncate(col);
+        let r: u8 = module_lattice::Truncate::truncate(row);
+        lanes[4][lane] = u64::from(s) | (u64::from(r) << 8) | (0x1fu64 << 16);
+        for w in 5..25 {
+            lanes[w][lane] = 0;
+        }
+        lanes[20][lane] = 0x80u64 << 56;
+    }
+
     let permute = B::get_par_f1600_lanes();
     let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
 
@@ -831,18 +888,7 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
         // a polynomial, and rows are consumed before their slots are reused.
         while used < width && row < num_rows && row - first < 2 {
             let sig = active[key];
-            let rho = rhos[sig].expect("active seed");
-            let words = rho.as_chunks::<8>().0;
-            for w in 0..4 {
-                lanes[w][used] = u64::from_le_bytes(words[w]);
-            }
-            let s: u8 = module_lattice::Truncate::truncate(col);
-            let r: u8 = module_lattice::Truncate::truncate(row);
-            lanes[4][used] = u64::from(s) | (u64::from(r) << 8) | (0x1fu64 << 16);
-            for w in 5..25 {
-                lanes[w][used] = 0;
-            }
-            lanes[20][used] = 0x80u64 << 56;
+            init_row_lane::<B>(&mut lanes, used, &seeds[key], col, row);
             jobs[used] = (row & 1, sig, col);
             used += 1;
             col += 1;
@@ -882,9 +928,7 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                     let (slot, sig, s) = jobs[lane];
                     let coeffs = ring[slot][sig].0[s].0.as_mut();
                     let mut buf = [0u8; SHAKE128_RATE + 8];
-                    for w in 0..SHAKE128_RATE >> 3 {
-                        buf[w * 8..w * 8 + 8].copy_from_slice(&lanes[w][lane].to_le_bytes());
-                    }
+                    squeeze_lane::<B>(&lanes, lane, &mut buf[..SHAKE128_RATE]);
                     counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
                 }
             }
@@ -906,10 +950,10 @@ impl Sampler for RejNtt {
     }
 
     // The XOF input is the public seed `rho`, so the data-dependent loop does not leak secrets.
-    fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
-        let mut xof = Shake::<B, SHAKE128_RATE, false>::new(seed, batch);
+    fn sample_batch<B: Backend>(seed: &[u8], batch: Batch<'_, B>) {
+        let mut xof = Shake::<B, SHAKE128_RATE, false>::new(seed, &batch.nonces);
         let mut counts: Array<usize, B::ParLanesSize1600> =
-            Array::from_fn(|lane| if batch[lane].is_some() { 0 } else { 256 });
+            Array::from_fn(|lane| if lane < batch.len() { 0 } else { 256 });
 
         // Squeeze one 168-byte block at a time into a single 176-byte L1-resident buffer
         // (8 trailing zero bytes let AVX2 process all 7 * 24 = 168 bytes without a scalar tail).
@@ -924,9 +968,11 @@ impl Sampler for RejNtt {
                 break;
             }
             xof.squeeze_block::<{ SHAKE128_RATE + 8 }>(active_mask, |lane, buf| {
-                if let Some((coeffs, _)) = &mut batch[lane] {
-                    counts[lane] = rej_ntt_block_168(coeffs, counts[lane], buf);
-                }
+                counts[lane] = rej_ntt_block_168(
+                    output_coeffs(batch.first, batch.second, lane),
+                    counts[lane],
+                    buf,
+                );
             });
         }
     }
@@ -944,7 +990,7 @@ impl Sampler for RejBoundedTwo {
             .into();
     }
 
-    fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
+    fn sample_batch<B: Backend>(seed: &[u8], batch: Batch<'_, B>) {
         sample_by_rejection::<B, SHAKE256_RATE, { 2 * SHAKE256_RATE }, true>(
             seed,
             batch,
@@ -965,7 +1011,7 @@ impl Sampler for RejBoundedFour {
             .into();
     }
 
-    fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
+    fn sample_batch<B: Backend>(seed: &[u8], batch: Batch<'_, B>) {
         sample_by_rejection::<B, SHAKE256_RATE, { 2 * SHAKE256_RATE }, true>(
             seed,
             batch,
@@ -988,24 +1034,24 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
         v.as_mut_slice().zeroize();
     }
 
-    fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>) {
-        let mut xof = Shake::<B, SHAKE256_RATE, true>::new(seed, batch);
+    fn sample_batch<B: Backend>(seed: &[u8], batch: Batch<'_, B>) {
+        let mut xof = Shake::<B, SHAKE256_RATE, true>::new(seed, &batch.nonces);
         let mut packed: Array<Array<u8, Gamma1::SampleSize>, B::ParLanesSize1600> =
             Array::default();
         // A short final batch need not copy SHAKE output for the unused lanes.
-        let n = batch.iter().rposition(Option::is_some).map_or(0, |i| i + 1);
+        let n = batch.len();
         xof.squeeze(&mut packed[..n]);
 
-        for (entry, v) in batch.iter_mut().zip(&packed) {
-            if let Some((coeffs, _)) = entry {
-                // A mask has the same full-width encoding as z. Decode into
-                // its lane instead of copying a temporary 1 KiB polynomial.
-                let bits = Gamma1::SampleSize::USIZE >> 5; // 256 coefficients / 8
-                if matches!(bits, 18 | 20) && Gamma1::U32 == 1 << (bits - 1) {
-                    crate::encode::unpack_z_coeffs(v, bits, Gamma1::U32, coeffs);
-                } else {
-                    **coeffs = Gamma1::unpack(v).0.into();
-                }
+        for lane in 0..n {
+            let coeffs = output_coeffs(batch.first, batch.second, lane);
+            let v = &packed[lane];
+            // A mask has the same full-width encoding as z. Decode into
+            // its lane instead of copying a temporary 1 KiB polynomial.
+            let bits = Gamma1::SampleSize::USIZE >> 5; // 256 coefficients / 8
+            if matches!(bits, 18 | 20) && Gamma1::U32 == 1 << (bits - 1) {
+                crate::encode::unpack_z_coeffs(v, bits, Gamma1::U32, coeffs);
+            } else {
+                *coeffs = Gamma1::unpack(v).0.into();
             }
         }
 
@@ -1065,7 +1111,7 @@ mod tests {
     }
 
     fn check_batch<B: Backend, const N: usize>(
-        sample_batch: impl Fn(&[u8], &mut Batch<'_, B>),
+        sample_batch: impl Fn(&[u8], Batch<'_, B>),
         sample: impl Fn(&[u8], Entry<'_>),
     ) {
         // A full batch and a partial batch suffice for the interpreted run.
@@ -1074,23 +1120,23 @@ mod tests {
             let filled = lanes_to_fill::<B>(n);
             let nonce = |lane: usize| [n ^ 0x55, lane as u8];
 
-            let mut outputs: Array<[Elem; 256], B::ParLanesSize1600> =
-                Array::from_fn(|_| [Elem::new(0); 256]);
-            {
-                let mut slots = outputs.iter_mut().enumerate();
-                let mut batch = Array::from_fn(|_| {
-                    let slot = slots.next().filter(|(lane, _)| *lane < filled);
-                    slot.map(|(lane, coeffs)| (coeffs, nonce(lane)))
-                });
-                sample_batch(&seed, &mut batch);
-            }
+            let mut outputs: Array<Polynomial, B::ParLanesSize1600> = Array::default();
+            let (first, second) = outputs[..filled].split_at_mut(filled >> 1);
+            sample_batch(
+                &seed,
+                Batch {
+                    first,
+                    second,
+                    nonces: Array::from_fn(|lane| if lane < filled { nonce(lane) } else { [0; 2] }),
+                },
+            );
 
             for (lane, output) in outputs.iter().enumerate() {
                 let mut expected = [Elem::new(0); 256];
                 if lane < filled {
                     sample(&seed, (&mut expected, nonce(lane)));
                 }
-                assert_eq!(*output, expected, "n = {n}, lane = {lane}");
+                assert_eq!(output.0.0, expected, "n = {n}, lane = {lane}");
             }
         }
     }
@@ -1125,12 +1171,12 @@ mod tests {
             const RATE: usize = SHAKE256_RATE;
             const LEN: usize = 2 * RATE + 13;
             let seed = seed::<32>(7);
-            let batch: Batch<'_, B> = Array::from_fn(|_| None);
+            let nonces: Array<[u8; 2], B::ParLanesSize1600> = Array::default();
 
             let mut whole: Array<[u8; 3 * RATE], B::ParLanesSize1600> = Array::from_fn(|_| [0; _]);
-            Shake::<B, RATE, false>::new(&seed, &batch).squeeze(&mut whole);
+            Shake::<B, RATE, false>::new(&seed, &nonces).squeeze(&mut whole);
             let mut partial: Array<[u8; LEN], B::ParLanesSize1600> = Array::from_fn(|_| [0; LEN]);
-            Shake::<B, RATE, false>::new(&seed, &batch).squeeze(&mut partial);
+            Shake::<B, RATE, false>::new(&seed, &nonces).squeeze(&mut partial);
 
             for (partial, whole) in partial.iter().zip(&whole) {
                 assert_eq!(partial[..], whole[..LEN]);
@@ -1184,9 +1230,9 @@ mod tests {
             coeffs[0] = Elem::new(1);
         }
 
-        fn sample_batch<B: Backend>(_: &[u8], batch: &mut Batch<'_, B>) {
-            for (coeffs, _) in batch.iter_mut().flatten() {
-                coeffs[0] = Elem::new(2);
+        fn sample_batch<B: Backend>(_: &[u8], batch: Batch<'_, B>) {
+            for lane in 0..batch.len() {
+                output_coeffs(batch.first, batch.second, lane)[0] = Elem::new(2);
             }
         }
     }
