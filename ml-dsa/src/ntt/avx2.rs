@@ -510,6 +510,12 @@ mod tests {
     use super::*;
     use module_lattice::montgomery::{MontgomeryField, fqmul};
 
+    #[target_feature(enable = "avx2")]
+    fn load(values: &[i32; 8]) -> __m256i {
+        // SAFETY: the reference is valid for eight values.
+        unsafe { _mm256_loadu_si256(values.as_ptr().cast()) }
+    }
+
     fn lanes(v: __m256i) -> [i32; 8] {
         // SAFETY: both types are 32 bytes of plain data.
         unsafe { core::mem::transmute(v) }
@@ -521,8 +527,7 @@ mod tests {
         let mut inputs = inputs.peekable();
         while inputs.peek().is_some() {
             let values: [i32; 8] = core::array::from_fn(|_| inputs.next().unwrap_or(0));
-            // SAFETY: the reference is valid for eight values.
-            let a = unsafe { _mm256_loadu_si256(values.as_ptr().cast()) };
+            let a = load(&values);
             for (a, r) in values.iter().zip(lanes(multiply(a, factor))) {
                 assert_eq!(
                     r,
@@ -562,8 +567,7 @@ mod tests {
     #[target_feature(enable = "avx2")]
     fn check_lanes<const N: usize>(table: &Lanes<N>) {
         let values: [i32; 8] = core::array::from_fn(|i| 1_000_003 * (i as i32 - 4));
-        // SAFETY: the reference is valid for eight values.
-        let a = unsafe { _mm256_loadu_si256(values.as_ptr().cast()) };
+        let a = load(&values);
         for entry in 0..N {
             let product = lanes(multiply(a, table.factor(entry)));
             for lane in 0..8 {
@@ -603,8 +607,7 @@ mod tests {
     fn check_adjacent<const N: usize>(table: &Lanes<N>, is_inverse: bool) {
         let bound = if is_inverse { 128 * Q } else { 8 * Q };
         let values: [i32; 8] = [bound, -bound, -bound, bound, 0, 1, -1_000_003, 5 * Q - 7];
-        // SAFETY: the reference is valid for eight values.
-        let x = unsafe { _mm256_loadu_si256(values.as_ptr().cast()) };
+        let x = load(&values);
         for entry in 0..N {
             let zeta = |lane: usize| {
                 (
@@ -655,8 +658,8 @@ mod tests {
         }
 
         let values: [i32; 8] = [1 - Q, -(Q >> 1), -2, -1, 0, 1, Q >> 1, Q - 1];
-        // SAFETY: the CPU supports AVX2, and the reference is valid for eight values.
-        let mapped = unsafe { lanes(canonical(_mm256_loadu_si256(values.as_ptr().cast()))) };
+        // SAFETY: the CPU supports AVX2.
+        let mapped = unsafe { lanes(canonical(load(&values))) };
         for (a, r) in values.iter().zip(mapped) {
             assert_eq!(r, a.rem_euclid(Q), "a = {a}");
         }
@@ -710,8 +713,8 @@ mod tests {
         let mut a = -bound;
         while a <= bound {
             let values: [i32; 8] = core::array::from_fn(|i| (a + i as i32).min(bound));
-            // SAFETY: the CPU supports AVX2, and the reference is valid for eight values.
-            let reduced = unsafe { lanes(reduce(_mm256_loadu_si256(values.as_ptr().cast()))) };
+            // SAFETY: the CPU supports AVX2.
+            let reduced = unsafe { lanes(reduce(load(&values))) };
             for (a, r) in values.iter().zip(reduced) {
                 assert_eq!(r, <BaseField as MontgomeryField>::reduce(*a), "a = {a}");
             }

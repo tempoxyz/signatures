@@ -29,7 +29,7 @@ set_option linter.concreteInstances false
 variable [calls : Calls]
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::Q]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 89:12-89:30; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 89:12-89:30; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::Q]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -38,7 +38,7 @@ def ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q : Std.U32 :=
   8380417#u32
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::small_reduce]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 100:12-100:54; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 100:12-100:54; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::small_reduce]
     Visibility: public -/
 @[rust_fun
@@ -110,7 +110,7 @@ def ml_dsa.algebra.norm_reaches_public_array_inline
   let reached ←
     ml_dsa.algebra.norm_reaches_public_array_inline_loop iter upper bound_m1
       0#u32
-  let i2 ← lift (Std.U32.wrapping_shr reached 31#u32)
+  let i2 ← lift (Std.U32.wrapping_shr reached (IScalar.hcast .U32 31#i32))
   ok (i2 != 0#u32)
 
 /-- [ml_dsa::ntt::kernel::has_avx512]:
@@ -320,7 +320,7 @@ def ml_dsa.algebra.norm_reaches_public_2
   ml_dsa.algebra.norm_reaches_public_2_loop iter bound
 
 /-- [module_lattice::truncate::{impl module_lattice::truncate::Truncate<u64> for u32}::truncate]:
-    Source: '<cargo-git>/module-lattice/src/truncate.rs', lines 17:12-17:40; this code is generated from a macro invocation at: '<cargo-git>/module-lattice/src/truncate.rs', lines 26:0-26:26
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/truncate.rs', lines 17:12-17:40; this code is generated from a macro invocation at: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/truncate.rs', lines 26:0-26:26
     Name pattern: [module_lattice::truncate::{module_lattice::truncate::Truncate<u32, u64>}::truncate]
     Visibility: public -/
 @[rust_fun
@@ -332,7 +332,7 @@ def U32.Insts.Module_latticeTruncateTruncateU64.truncate
   ok (UScalar.cast .U32 i1)
 
 /-- [module_lattice::algebra::{module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::new::<ml_dsa::algebra::BaseField>]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 137:4-137:39
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 137:4-137:39
     Name pattern: [module_lattice::algebra::{module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>}::new<ml_dsa::algebra::BaseField>]
     Visibility: public -/
 @[rust_fun
@@ -353,7 +353,7 @@ def ml_dsa.encode.z_coeff
   let val ← U32.Insts.Module_latticeTruncateTruncateU64.truncate i
   let diff ← lift (core.num.U32.wrapping_sub b val)
   let e ← module_lattice.algebra.ElemBaseField.new diff
-  let i1 ← lift (Std.U32.wrapping_shr diff 31#u32)
+  let i1 ← lift (Std.U32.wrapping_shr diff (IScalar.hcast .U32 31#i32))
   let i2 ← lift (core.num.U32.wrapping_sub 0#u32 i1)
   ok (e, i2)
 
@@ -402,7 +402,7 @@ def ml_dsa.encode.unpack_z_coeffs_inline_loop0.body
         let i11 ← lift (core.convert.num.FromU64U8.from i10)
         let i12 ← Slice.index_usize bytes 9#usize
         let i13 ← lift (core.convert.num.FromU64U8.from i12)
-        let i14 ← lift (Std.U64.wrapping_shl i13 8#u32)
+        let i14 ← lift (Std.U64.wrapping_shl i13 (IScalar.hcast .U32 8#i32))
         ok (i11 ||| i14)
     let i10 ← lift (Std.Usize.wrapping_mul 3#usize bits)
     let i11 ← lift (Std.U64.wrapping_shr lo (UScalar.cast .U32 i10))
@@ -511,7 +511,7 @@ def ml_dsa.encode.unpack_z_coeffs_inline
   let i ← lift (Std.U64.wrapping_shl 1#u64 (UScalar.cast .U32 bits))
   let mask ← lift (Std.U64.wrapping_sub i 1#u64)
   let neg := Array.repeat 256#usize 0#u32
-  let stride ← lift (Std.Usize.wrapping_shr bits 1#u32)
+  let stride ← lift (Std.Usize.wrapping_shr bits (IScalar.hcast .U32 1#i32))
   let i1 := Slice.len enc
   let i2 ← lift (Std.Usize.wrapping_mul 64#usize stride)
   massert (decide (i1 = i2))
@@ -578,29 +578,29 @@ def ml_dsa.encode.decode_t1_poly_inline_loop.body
     let i2 ← lift (core.convert.num.FromU64U8.from i1)
     let i3 ← Slice.index_usize bytes 1#usize
     let i4 ← lift (core.convert.num.FromU64U8.from i3)
-    let i5 ← lift (Std.U64.wrapping_shl i4 8#u32)
+    let i5 ← lift (Std.U64.wrapping_shl i4 (IScalar.hcast .U32 8#i32))
     let i6 ← lift (i2 ||| i5)
     let i7 ← Slice.index_usize bytes 2#usize
     let i8 ← lift (core.convert.num.FromU64U8.from i7)
-    let i9 ← lift (Std.U64.wrapping_shl i8 16#u32)
+    let i9 ← lift (Std.U64.wrapping_shl i8 (IScalar.hcast .U32 16#i32))
     let i10 ← lift (i6 ||| i9)
     let i11 ← Slice.index_usize bytes 3#usize
     let i12 ← lift (core.convert.num.FromU64U8.from i11)
-    let i13 ← lift (Std.U64.wrapping_shl i12 24#u32)
+    let i13 ← lift (Std.U64.wrapping_shl i12 (IScalar.hcast .U32 24#i32))
     let i14 ← lift (i10 ||| i13)
     let i15 ← Slice.index_usize bytes 4#usize
     let i16 ← lift (core.convert.num.FromU64U8.from i15)
-    let i17 ← lift (Std.U64.wrapping_shl i16 32#u32)
+    let i17 ← lift (Std.U64.wrapping_shl i16 (IScalar.hcast .U32 32#i32))
     let v ← lift (i14 ||| i17)
     let i18 ← lift (v &&& 1023#u64)
     let c0 ← U32.Insts.Module_latticeTruncateTruncateU64.truncate i18
-    let i19 ← lift (Std.U64.wrapping_shr v 10#u32)
+    let i19 ← lift (Std.U64.wrapping_shr v (IScalar.hcast .U32 10#i32))
     let i20 ← lift (i19 &&& 1023#u64)
     let c1 ← U32.Insts.Module_latticeTruncateTruncateU64.truncate i20
-    let i21 ← lift (Std.U64.wrapping_shr v 20#u32)
+    let i21 ← lift (Std.U64.wrapping_shr v (IScalar.hcast .U32 20#i32))
     let i22 ← lift (i21 &&& 1023#u64)
     let c2 ← U32.Insts.Module_latticeTruncateTruncateU64.truncate i22
-    let i23 ← lift (Std.U64.wrapping_shr v 30#u32)
+    let i23 ← lift (Std.U64.wrapping_shr v (IScalar.hcast .U32 30#i32))
     let i24 ← lift (i23 &&& 1023#u64)
     let c3 ← U32.Insts.Module_latticeTruncateTruncateU64.truncate i24
     let i25 ← lift (Std.U32.wrapping_shl c0 0#u32)
@@ -702,7 +702,7 @@ def ml_dsa.encode.decode_t1_poly
     else ml_dsa.encode.decode_t1_poly_inline enc out
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -712,7 +712,7 @@ def typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE
   18#usize
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#119<typenum::uint::UInt#120<typenum::uint::UInt#121<typenum::uint::UInt#122<typenum::uint::UInt#123<typenum::uint::UInt#124<typenum::uint::UInt#125<typenum::uint::UInt#126<typenum::uint::UInt#127<typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#120<typenum::uint::UInt#121<typenum::uint::UInt#122<typenum::uint::UInt#123<typenum::uint::UInt#124<typenum::uint::UInt#125<typenum::uint::UInt#126<typenum::uint::UInt#127<typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -721,7 +721,7 @@ def typenum.uint.UInt_119.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   131072#u32
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#106<typenum::uint::UInt#107<typenum::uint::UInt#108<typenum::uint::UInt#109<typenum::uint::UInt#110<typenum::uint::UInt#111<typenum::uint::UInt#112<typenum::uint::UInt#113<typenum::uint::UInt#114<typenum::uint::UInt#115<typenum::uint::UInt#116<typenum::uint::UInt#117<typenum::uint::UInt#118<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::U32<typenum::uint::UInt#107<typenum::uint::UInt#108<typenum::uint::UInt#109<typenum::uint::UInt#110<typenum::uint::UInt#111<typenum::uint::UInt#112<typenum::uint::UInt#113<typenum::uint::UInt#114<typenum::uint::UInt#115<typenum::uint::UInt#116<typenum::uint::UInt#117<typenum::uint::UInt#118<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -730,7 +730,7 @@ def typenum.uint.UInt_106.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   131071#u32
 
 /-- [module_lattice::algebra::{impl core::default::Default for module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::default::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 206:16-206:23
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 206:16-206:23
     Name pattern: [module_lattice::algebra::{core::default::Default<module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::default<ml_dsa::algebra::BaseField, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_fun
@@ -741,7 +741,7 @@ def module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
   ok a
 
 /-- [module_lattice::algebra::{impl core::ops::arith::Add<module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>> for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::add::<ml_dsa::algebra::BaseField>]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 176:4-176:41
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 176:4-176:41
     Name pattern: [module_lattice::algebra::{core::ops::arith::Add<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>, module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::add<ml_dsa::algebra::BaseField>]
     Visibility: public -/
 @[rust_fun
@@ -776,8 +776,8 @@ def
     let e ←
       module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
     let i ←
-      lift (Std.U32.wrapping_shl 1#u32
-        (UScalar.cast .U32 typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE))
+      lift (Std.U32.wrapping_shl 1#u32 (UScalar.cast .U32
+        typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE))
     let i1 ← lift (Std.U32.wrapping_sub i 1#u32)
     if e = i1
     then
@@ -799,8 +799,8 @@ def
       let e ←
         module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
       let i ←
-        lift (Std.U32.wrapping_shl 1#u32
-          (UScalar.cast .U32 typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE))
+        lift (Std.U32.wrapping_shl 1#u32 (UScalar.cast .U32
+          typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE))
       let i1 ← lift (Std.U32.wrapping_sub i 1#u32)
       if e = i1
       then
@@ -822,7 +822,7 @@ def
       ml_dsa.encode.unpack_bounded enc e b
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -831,7 +831,7 @@ def typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE : Std.Usize :=
   20#usize
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#136<typenum::uint::UInt#137<typenum::uint::UInt#119<typenum::uint::UInt#120<typenum::uint::UInt#121<typenum::uint::UInt#122<typenum::uint::UInt#123<typenum::uint::UInt#124<typenum::uint::UInt#125<typenum::uint::UInt#126<typenum::uint::UInt#127<typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#137<typenum::uint::UInt#119<typenum::uint::UInt#120<typenum::uint::UInt#121<typenum::uint::UInt#122<typenum::uint::UInt#123<typenum::uint::UInt#124<typenum::uint::UInt#125<typenum::uint::UInt#126<typenum::uint::UInt#127<typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -840,7 +840,7 @@ def typenum.uint.UInt_136.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   524288#u32
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#134<typenum::uint::UInt#135<typenum::uint::UInt#106<typenum::uint::UInt#107<typenum::uint::UInt#108<typenum::uint::UInt#109<typenum::uint::UInt#110<typenum::uint::UInt#111<typenum::uint::UInt#112<typenum::uint::UInt#113<typenum::uint::UInt#114<typenum::uint::UInt#115<typenum::uint::UInt#116<typenum::uint::UInt#117<typenum::uint::UInt#118<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::U32<typenum::uint::UInt#135<typenum::uint::UInt#106<typenum::uint::UInt#107<typenum::uint::UInt#108<typenum::uint::UInt#109<typenum::uint::UInt#110<typenum::uint::UInt#111<typenum::uint::UInt#112<typenum::uint::UInt#113<typenum::uint::UInt#114<typenum::uint::UInt#115<typenum::uint::UInt#116<typenum::uint::UInt#117<typenum::uint::UInt#118<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -869,8 +869,8 @@ def
     let e ←
       module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
     let i ←
-      lift (Std.U32.wrapping_shl 1#u32
-        (UScalar.cast .U32 typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE))
+      lift (Std.U32.wrapping_shl 1#u32 (UScalar.cast .U32
+        typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE))
     let i1 ← lift (Std.U32.wrapping_sub i 1#u32)
     if e = i1
     then
@@ -892,8 +892,8 @@ def
       let e ←
         module_lattice.algebra.Elem.Insts.CoreOpsArithAddElemBaseField.add a b
       let i ←
-        lift (Std.U32.wrapping_shl 1#u32
-          (UScalar.cast .U32 typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE))
+        lift (Std.U32.wrapping_shl 1#u32 (UScalar.cast .U32
+          typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE))
       let i1 ← lift (Std.U32.wrapping_sub i 1#u32)
       if e = i1
       then
@@ -915,7 +915,7 @@ def
       ml_dsa.encode.unpack_bounded_1 enc e b
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#63<typenum::uint::UInt#64<typenum::uint::UInt#65<typenum::uint::UInt#66<typenum::uint::UInt#47<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#64<typenum::uint::UInt#65<typenum::uint::UInt#66<typenum::uint::UInt#47<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -925,7 +925,7 @@ def typenum.uint.UInt_63.Insts.TypenumMarker_traitsUnsigned.USIZE
   640#usize
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -1009,7 +1009,7 @@ def
   ok polys1
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#69<typenum::uint::UInt#70<typenum::uint::UInt#53<typenum::uint::UInt#54<typenum::uint::UInt#55<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#70<typenum::uint::UInt#53<typenum::uint::UInt#54<typenum::uint::UInt#55<typenum::uint::UInt#18<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -1019,7 +1019,7 @@ def typenum.uint.UInt_69.Insts.TypenumMarker_traitsUnsigned.USIZE
   576#usize
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -1103,7 +1103,7 @@ def
   ok polys1
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -1189,7 +1189,7 @@ def
   ok polys1
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<[[bool; 256usize]; 4usize]>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#11<[[bool; 256]; 4]>}::new<[[bool; 256]; 4]>]
     Visibility: public -/
 @[rust_fun
@@ -1213,7 +1213,7 @@ def ml_dsa.hint.Hint.Insts.CoreDefaultDefault.default
   ok mb
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::new::<[[bool; 256usize]; 6usize]>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#12<[[bool; 256]; 6]>}::new<[[bool; 256]; 6]>]
     Visibility: public -/
 @[rust_fun
@@ -1237,7 +1237,7 @@ def ml_dsa.hint.Hint_1.Insts.CoreDefaultDefault.default
   ok mb
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<[[bool; 256usize]; 8usize]>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#13<[[bool; 256]; 8]>}::new<[[bool; 256]; 8]>]
     Visibility: public -/
 @[rust_fun
@@ -1261,7 +1261,7 @@ def ml_dsa.hint.Hint_2.Insts.CoreDefaultDefault.default
   ok mb
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::DerefMut for module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>>}::deref_mut::<[[bool; 256usize]; 4usize]>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 53:4-53:48
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 53:4-53:48
     Name pattern: [module_lattice::maybe_box::{core::ops::deref::DerefMut<module_lattice::maybe_box::MaybeBox#11<[[bool; 256]; 4]>>}::deref_mut<[[bool; 256]; 4]>]
     Visibility: public -/
 @[rust_fun
@@ -1470,7 +1470,7 @@ def ml_dsa.hint.HintMlDsa44.bit_unpack
   else ok o
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::DerefMut for module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::deref_mut::<[[bool; 256usize]; 6usize]>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 53:4-53:48
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 53:4-53:48
     Name pattern: [module_lattice::maybe_box::{core::ops::deref::DerefMut<module_lattice::maybe_box::MaybeBox#12<[[bool; 256]; 6]>>}::deref_mut<[[bool; 256]; 6]>]
     Visibility: public -/
 @[rust_fun
@@ -1524,7 +1524,7 @@ def ml_dsa.hint.Hint_1MlDsa65.bit_unpack
   else ok o
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::DerefMut for module_lattice::maybe_box::MaybeBox::<hybrid_array::Array::<hybrid_array::Array::<bool, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::deref_mut::<[[bool; 256usize]; 8usize]>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 53:4-53:48
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 53:4-53:48
     Name pattern: [module_lattice::maybe_box::{core::ops::deref::DerefMut<module_lattice::maybe_box::MaybeBox#13<[[bool; 256]; 8]>>}::deref_mut<[[bool; 256]; 8]>]
     Visibility: public -/
 @[rust_fun
@@ -1578,7 +1578,7 @@ def ml_dsa.hint.Hint_2MlDsa87.bit_unpack
   else ok o
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::deref::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 47:4-47:36
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 47:4-47:36
     Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>>}::deref<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -1590,7 +1590,7 @@ def module_lattice.maybe_box.MaybeBox.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -1633,7 +1633,7 @@ def ml_dsa.MlDsa44.Insts.Ml_dsaParamSignatureParams.decode_z
     enc
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>>}::U32<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -1702,7 +1702,7 @@ def ml_dsa.SignatureMlDsa44.decode
       residual
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::deref::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 47:4-47:36
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 47:4-47:36
     Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>>}::deref<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -1714,7 +1714,7 @@ def module_lattice.maybe_box.MaybeBox_6.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -1759,7 +1759,7 @@ def ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z
     enc
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>}::U32::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 166:4-166:18
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>}::U32<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -1828,7 +1828,7 @@ def ml_dsa.Signature_1MlDsa65.decode
       residual
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::deref::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 47:4-47:36
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 47:4-47:36
     Name pattern: [module_lattice::maybe_box::{core::ops::deref::Deref<module_lattice::maybe_box::MaybeBox#10<module_lattice::algebra::Vector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>>}::deref<module_lattice::algebra::Vector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -1840,7 +1840,7 @@ def module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#10<module_lattice::algebra::Vector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new<module_lattice::algebra::Vector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -1945,7 +1945,7 @@ def ml_dsa.Signature_2MlDsa87.decode
       residual
 
 /-- [module_lattice::algebra::{impl core::default::Default for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::default::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 288:16-288:23
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 288:16-288:23
     Name pattern: [module_lattice::algebra::{core::default::Default<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::default<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_fun
@@ -2021,7 +2021,7 @@ def ml_dsa.MlDsa44.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1
     out
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -2031,7 +2031,7 @@ def typenum.uint.UInt_40.Insts.TypenumMarker_traitsUnsigned.USIZE
   6#usize
 
 /-- [module_lattice::algebra::{impl core::default::Default for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::default::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 288:16-288:23
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 288:16-288:23
     Name pattern: [module_lattice::algebra::{core::default::Default<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::default<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_fun
@@ -2109,7 +2109,7 @@ def ml_dsa.MlDsa65.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1
     out
 
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
-    Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::USIZE<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -2119,7 +2119,7 @@ def typenum.uint.UInt_58.Insts.TypenumMarker_traitsUnsigned.USIZE
   8#usize
 
 /-- [module_lattice::algebra::{impl core::default::Default for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::default::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 288:16-288:23
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 288:16-288:23
     Name pattern: [module_lattice::algebra::{core::default::Default<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::default<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_fun
@@ -2236,7 +2236,7 @@ def ml_dsa.MlDsa87.Insts.Ml_dsaParamVerifyingKeyParams.split_vk
     enc
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>>}::new::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#1<ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>>}::new<ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>>]
     Visibility: public -/
 @[rust_fun
@@ -2268,7 +2268,7 @@ def ml_dsa.verifying.VerifyingKeyMlDsa44.new
   ok { rho, t1 := mb, precomputed_values := mb1 }
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>>}::new::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#4<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>}::new<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>]
     Visibility: public -/
 @[rust_fun
@@ -2280,7 +2280,7 @@ def module_lattice.maybe_box.MaybeBox_4PrecomputedValues_1MlDsa65.new
   ok { inner }
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#3<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun
@@ -2313,7 +2313,7 @@ def ml_dsa.verifying.VerifyingKey_1MlDsa65.new
   ok { rho, t1 := mb, precomputed_values := mb1 }
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>>}::new::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#8<ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>>}::new<ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>>]
     Visibility: public -/
 @[rust_fun
@@ -2325,7 +2325,7 @@ def module_lattice.maybe_box.MaybeBox_8PrecomputedValues_2MlDsa87.new
   ok { inner }
 
 /-- [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 16:4-16:32
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 16:4-16:32
     Name pattern: [module_lattice::maybe_box::{module_lattice::maybe_box::MaybeBox#7<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::new<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_fun

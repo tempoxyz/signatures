@@ -25,8 +25,11 @@ if [[ ${1-} == --probe ]]; then
   exit
 fi
 mir="$tmp/ml_dsa_gate_a.llbc"
+unset CARGO_ENCODED_RUSTFLAGS
 export RUSTFLAGS='--cfg keccak_backend="soft" --cfg ml_dsa_backend="scalar"'
-"$CHARON" cargo --monomorphize --no-dedup-serialized-ast --start-from-pub \
+# Charon remaps Cargo home to /cargo. Give the local crate a stable path too.
+RUSTFLAGS+=" --remap-path-prefix=$(cd "$proofs/../.." && pwd)=<repo>"
+"$CHARON" cargo --sysroot default --monomorphize --no-dedup-serialized-ast --start-from-pub \
   --lift-associated-types '*' --treat-box-as-builtin \
   --reconstruct-fallible-operations --reconstruct-panic-calls \
   --reconstruct-asserts --reconstruct-matches --hide-marker-traits \
@@ -39,9 +42,26 @@ export RUSTFLAGS='--cfg keccak_backend="soft" --cfg ml_dsa_backend="scalar"'
   --opaque ml_dsa::ntt::kernel::avx2_cpuid --opaque ml_dsa::ntt::kernel::avx512_cpuid \
   --opaque ml_dsa::encode::unpack_z_coeffs_avx512 --opaque ml_dsa::encode::decode_t1_poly_avx512 \
   --dest-file "$mir" -- --lib --locked --release
-"$AENEAS" -backend lean -core-arch -feature-gates -split-files -lean-call-class -no-progress-bar \
-  -print-error-emitters -sequential -dest "$tmp/out" "$mir"
-python3 -I -B normalize.py "$tmp/out"
+"$AENEAS" -backend lean -core-arch -feature-gates -split-files -lean-call-class -lean-mono -no-progress-bar \
+  -print-error-emitters -abort-on-error -sequential -dest "$tmp/out" "$mir"
+units=("$tmp/out/"*.lean)
+if [[ ${#units[@]} != 3 || ! -f "$tmp/out/Types.lean" || ! -f "$tmp/out/Funs.lean" ||
+      ! -f "$tmp/out/FunsExternal_Template.lean" ]]; then
+  echo "Unexpected decoder translation units" >&2
+  exit 1
+fi
+# Check the release shift inventory without rewriting any generated terms.
+awk -v RS=')' '
+  /Std\.[[:alnum:]]+\.wrapping_sh[lr] [[:alnum:]_]+ \(IScalar\.hcast \.U32 [0-9]+#i32$/ { literals++ }
+  /Std\.U32\.wrapping_shl 1#u32 \(UScalar\.cast \.U32[[:space:]]+typenum\.[[:alnum:]_.]+\.USIZE$/ { widths++ }
+  /Std\.U64\.wrapping_sh[lr] (lo|hi|1#u64) \(UScalar\.cast \.U32 (bits|i10|i13|i20)$/ { offsets++ }
+  END {
+    if (literals != 11 || widths != 4 || offsets != 5) {
+      print "Unexpected shift sites:", literals, widths, offsets > "/dev/stderr"
+      exit 1
+    }
+  }
+' "$tmp/out/Funs.lean"
 for f in Types.lean Funs.lean; do
   if [[ ${1-} == --check ]]; then
     diff -u "$out/$f" "$tmp/out/$f"

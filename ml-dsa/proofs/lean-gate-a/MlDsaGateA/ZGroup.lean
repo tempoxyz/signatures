@@ -160,7 +160,8 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   refine ⟨i',out3,neg3,?_,hi',?_⟩
   · unfold unpack_z_coeffs_inline_loop0.body
     simp at hh
-    simp [hnext, lift, hbase, hstop, hj0, hj1, hj2, hj3, ht, ha, hu]
+    simp [hnext, lift, hbase, hstop, hj0, hj1, hj2, hj3, ht, ha, hu,
+      show IScalar.hcast .U32 8#i32 = 8#u32 from rfl]
     apply bind_step hs
     apply bind_step hb0
     apply bind_step hb1

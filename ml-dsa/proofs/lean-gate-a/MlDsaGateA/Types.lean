@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace ml_dsa_gate_a
 
 /-- [module_lattice::maybe_box::MaybeBox#11::<[[bool; 256usize]; 4usize]>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#11<[[bool; 256]; 4]>]
     Visibility: public -/
 @[rust_type "module_lattice::maybe_box::MaybeBox#11<[[bool; 256]; 4]>"]
@@ -41,7 +41,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_11 wher
 def ml_dsa.hint.Hint := module_lattice.maybe_box.MaybeBox_11
 
 /-- [module_lattice::maybe_box::MaybeBox#12::<[[bool; 256usize]; 6usize]>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#12<[[bool; 256]; 6]>]
     Visibility: public -/
 @[rust_type "module_lattice::maybe_box::MaybeBox#12<[[bool; 256]; 6]>"]
@@ -61,7 +61,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_12 wher
 def ml_dsa.hint.Hint_1 := module_lattice.maybe_box.MaybeBox_12
 
 /-- [module_lattice::maybe_box::MaybeBox#13::<[[bool; 256usize]; 8usize]>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#13<[[bool; 256]; 8]>]
     Visibility: public -/
 @[rust_type "module_lattice::maybe_box::MaybeBox#13<[[bool; 256]; 8]>"]
@@ -81,7 +81,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_13 wher
 def ml_dsa.hint.Hint_2 := module_lattice.maybe_box.MaybeBox_13
 
 /-- [module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 129:0-129:25
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 129:0-129:25
     Name pattern: [module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>]
     Visibility: public -/
 @[reducible, rust_type
@@ -89,7 +89,7 @@ def ml_dsa.hint.Hint_2 := module_lattice.maybe_box.MaybeBox_13
 def module_lattice.algebra.Elem := Std.U32
 
 /-- [module_lattice::algebra::Polynomial::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 207:0-207:52
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 207:0-207:52
     Name pattern: [module_lattice::algebra::Polynomial<ml_dsa::algebra::BaseField, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -98,7 +98,7 @@ def module_lattice.algebra.Polynomial :=
   Array module_lattice.algebra.Elem 256#usize
 
 /-- [module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 289:0-289:62
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 289:0-289:62
     Name pattern: [module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -107,7 +107,7 @@ def module_lattice.algebra.Vector :=
   Array module_lattice.algebra.Polynomial 4#usize
 
 /-- [module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox<module_lattice::algebra::Vector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -140,7 +140,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature where
     ok { c_tilde := __f0, z := __f1, h := __f2 }
 
 /-- [module_lattice::algebra::Vector#2::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 289:0-289:62
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 289:0-289:62
     Name pattern: [module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -149,7 +149,7 @@ def module_lattice.algebra.Vector_2 :=
   Array module_lattice.algebra.Polynomial 5#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#6::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#6<module_lattice::algebra::Vector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -182,7 +182,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature_1 where
     ok { c_tilde := __f0, z := __f1, h := __f2 }
 
 /-- [module_lattice::algebra::Vector#4::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 289:0-289:62
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 289:0-289:62
     Name pattern: [module_lattice::algebra::Vector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -191,7 +191,7 @@ def module_lattice.algebra.Vector_4 :=
   Array module_lattice.algebra.Polynomial 7#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#10::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#10<module_lattice::algebra::Vector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -224,7 +224,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.Signature_2 where
     ok { c_tilde := __f0, z := __f1, h := __f2 }
 
 /-- [module_lattice::algebra::NttPolynomial::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 380:0-380:55
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 380:0-380:55
     Name pattern: [module_lattice::algebra::NttPolynomial<ml_dsa::algebra::BaseField, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -233,7 +233,7 @@ def module_lattice.algebra.NttPolynomial :=
   Array module_lattice.algebra.Elem 256#usize
 
 /-- [module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 523:0-523:65
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 523:0-523:65
     Name pattern: [module_lattice::algebra::NttVector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -242,7 +242,7 @@ def module_lattice.algebra.NttVector :=
   Array module_lattice.algebra.NttPolynomial 4#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#2::<module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#2<module_lattice::algebra::NttVector<ml_dsa::algebra::BaseField, typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -257,7 +257,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_2 where
     ok { inner := __f0 }
 
 /-- [module_lattice::algebra::NttVector#1::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 523:0-523:65
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 523:0-523:65
     Name pattern: [module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -266,7 +266,7 @@ def module_lattice.algebra.NttVector_1 :=
   Array module_lattice.algebra.NttPolynomial 5#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#5::<module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#5<module_lattice::algebra::NttVector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -281,7 +281,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_5 where
     ok { inner := __f0 }
 
 /-- [module_lattice::algebra::NttVector#2::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 523:0-523:65
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 523:0-523:65
     Name pattern: [module_lattice::algebra::NttVector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -290,7 +290,7 @@ def module_lattice.algebra.NttVector_2 :=
   Array module_lattice.algebra.NttPolynomial 7#usize
 
 /-- [module_lattice::maybe_box::MaybeBox#9::<module_lattice::algebra::NttVector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#9<module_lattice::algebra::NttVector#2<ml_dsa::algebra::BaseField, typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -329,7 +329,7 @@ def ml_dsa.algebra.NttMatrix_2 :=
   Array module_lattice.maybe_box.MaybeBox_9 8#usize
 
 /-- [module_lattice::algebra::Vector#1::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 289:0-289:62
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 289:0-289:62
     Name pattern: [module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -338,7 +338,7 @@ def module_lattice.algebra.Vector_1 :=
   Array module_lattice.algebra.Polynomial 6#usize
 
 /-- [module_lattice::algebra::Vector#3::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 289:0-289:62
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 289:0-289:62
     Name pattern: [module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -364,7 +364,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.PrecomputedValues where
     ok { A_hat := __f0, t1_2d_hat := __f1, tr := __f2 }
 
 /-- [module_lattice::maybe_box::MaybeBox#1::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa44>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#1<ml_dsa::verifying::PrecomputedValues<ml_dsa::MlDsa44>>]
     Visibility: public -/
 @[rust_type
@@ -397,7 +397,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.VerifyingKey where
     ok { rho := __f0, t1 := __f1, precomputed_values := __f2 }
 
 /-- [module_lattice::algebra::NttVector#3::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 523:0-523:65
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 523:0-523:65
     Name pattern: [module_lattice::algebra::NttVector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -423,7 +423,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.PrecomputedValues_1 wher
     ok { A_hat := __f0, t1_2d_hat := __f1, tr := __f2 }
 
 /-- [module_lattice::maybe_box::MaybeBox#4::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa65>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#4<ml_dsa::verifying::PrecomputedValues#1<ml_dsa::MlDsa65>>]
     Visibility: public -/
 @[rust_type
@@ -438,7 +438,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_4 where
     ok { inner := __f0 }
 
 /-- [module_lattice::maybe_box::MaybeBox#3::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#3<module_lattice::algebra::Vector#1<ml_dsa::algebra::BaseField, typenum::uint::UInt#40<typenum::uint::UInt#30<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type
@@ -471,7 +471,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.VerifyingKey_1 where
     ok { rho := __f0, t1 := __f1, precomputed_values := __f2 }
 
 /-- [module_lattice::algebra::NttVector#4::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 523:0-523:65
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 523:0-523:65
     Name pattern: [module_lattice::algebra::NttVector#4<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Visibility: public -/
 @[reducible, rust_type
@@ -497,7 +497,7 @@ instance : Aeneas.Std.Mono.MonoDefault ml_dsa.verifying.PrecomputedValues_2 wher
     ok { A_hat := __f0, t1_2d_hat := __f1, tr := __f2 }
 
 /-- [module_lattice::maybe_box::MaybeBox#8::<ml_dsa::verifying::PrecomputedValues::<ml_dsa::MlDsa87>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#8<ml_dsa::verifying::PrecomputedValues#2<ml_dsa::MlDsa87>>]
     Visibility: public -/
 @[rust_type
@@ -512,7 +512,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_8 where
     ok { inner := __f0 }
 
 /-- [module_lattice::maybe_box::MaybeBox#7::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
-    Source: '<cargo-git>/module-lattice/src/maybe_box.rs', lines 6:0-6:22
+    Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 6:0-6:22
     Name pattern: [module_lattice::maybe_box::MaybeBox#7<module_lattice::algebra::Vector#3<ml_dsa::algebra::BaseField, typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#59<typenum::uint::UInt#60<typenum::uint::UInt#61<typenum::uint::UInt#56<typenum::uint::UInt#57<typenum::uint::UInt#58<typenum::uint::UInt#20<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]
     Visibility: public -/
 @[rust_type

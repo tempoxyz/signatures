@@ -332,7 +332,7 @@ def render():
         "## Replay inputs",
         f"[suites.json](suites.json) SHA-256: `{sha256(manifest_file.read_bytes()).hexdigest()}`.",
         "The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with "
-        "[ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or "
+        "[numbered ML patches](../ml-dsa/proofs/aeneas-patches) or "
         "[SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). "
         "Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and "
         "[SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not "

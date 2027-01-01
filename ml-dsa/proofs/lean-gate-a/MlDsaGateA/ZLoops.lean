@@ -120,7 +120,8 @@ theorem z_poly_eq (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   obtain ⟨res,hr,hval⟩ := corrected_eq o n
   refine ⟨res,?_, prefix_full ys off o n res hp hval⟩
   simp [unpack_z_coeffs, ml_dsa.ntt.kernel.has_avx512, ml_dsa.ntt.kernel.has_avx2,
-    unpack_z_coeffs_inline, lift, hshift, hm, hs, hmul, hl', massert, Mono.range_into_iter, hloop,
+    unpack_z_coeffs_inline, lift, hshift, hm, show IScalar.hcast .U32 1#i32 = 1#u32 from rfl,
+    hs, hmul, hl', massert, Mono.range_into_iter, hloop,
     core.hint.black_box, hr]
 
 end MlDsaGateA.DecodeStrict

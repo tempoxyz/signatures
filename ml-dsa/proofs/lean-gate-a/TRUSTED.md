@@ -37,13 +37,17 @@ functions directly; they do not assume a relation to another Rust decoder.
 ## Translation boundary
 
 Release MIR uses wrapping arithmetic for the byte offsets and shifts.
-The loop proofs bound the offsets before removing the modulus. In addition
-to normalizing paths in comments, `normalize.py` supplies the U32 right
-operand required by Aeneas's wrapping shift primitives: eleven nonnegative
-I32 literals, four type-level widths and five Usize offsets. The latter
-two groups use `UScalar.cast`; the widths are 18 and 20 and the dynamic
-shift proofs establish that each count is below 64. Unexpected site counts
-fail extraction. Patch 0036 adds an opt-in Lean header binder
+The loop proofs bound the offsets before removing the modulus. Rustc
+remaps the repository path before extraction, and Charon remaps Cargo
+home. Both Lean files are checked byte-for-byte against Aeneas output.
+
+Patch 0042 (`-lean-mono`) supplies the U32 operands required by Aeneas's
+wrapping shifts. It emits `IScalar.hcast` for eleven nonnegative I32
+literals and `UScalar.cast` for four type-level widths and five Usize
+offsets. The widths are 18 and 20 and the dynamic shift proofs establish
+that each count is below 64. Unexpected site counts fail extraction.
+
+Patch 0036 adds an opt-in Lean header binder
 (`-lean-call-class`) for the `Calls` class in `FunsExternal.lean`. Lean includes the
 binder only in declarations that use those operations. The proofs quantify
 over arbitrary implementations. The scalar target rules out the AVX-512 and

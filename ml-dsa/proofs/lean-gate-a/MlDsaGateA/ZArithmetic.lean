@@ -45,7 +45,7 @@ theorem z_coeff_eq (v mask : Std.U64) (b : Std.U32) (bits : Nat)
   have hd : d.val = (2^32 - u.val + b.val) % 2^32 := by
     change (b.bv - u.bv).toNat = _
     rw [BitVec.toNat_sub]; rfl
-  obtain ⟨s,hs,hsv⟩ := u32_shr_ok d 31#u32 (by decide)
+  obtain ⟨s,hs,hsv⟩ := u32_shr_ok d (IScalar.hcast .U32 31#i32) (by decide)
   change s.val = d.val / 2^31 at hsv
   refine ⟨d, core.num.U32.wrapping_sub 0#u32 s, ?_, ?_⟩
   · unfold z_coeff

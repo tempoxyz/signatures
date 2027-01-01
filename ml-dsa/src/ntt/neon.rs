@@ -543,6 +543,11 @@ fn dot_minus_ntt_inverse_neon(
 mod tests {
     use super::*;
 
+    fn to_array(v: int32x4_t) -> [i32; 4] {
+        // SAFETY: both types are 16 bytes of plain data.
+        unsafe { core::mem::transmute(v) }
+    }
+
     #[target_feature(enable = "neon")]
     fn check_multiply(inputs: impl Iterator<Item = i32>, factor: Factor) {
         let vector_factor = VectorFactor::splat(factor);
@@ -550,9 +555,7 @@ mod tests {
         while inputs.peek().is_some() {
             let values: [i32; 4] = core::array::from_fn(|_| inputs.next().unwrap_or(0));
             let product = multiply(lanes(&values), vector_factor);
-            // SAFETY: both types are 16 bytes of plain data.
-            let product = unsafe { core::mem::transmute::<int32x4_t, [i32; 4]>(product) };
-            for (a, r) in values.iter().zip(product) {
+            for (a, r) in values.iter().zip(to_array(product)) {
                 assert!(r.abs() < Q, "a = {a}");
                 let expected = i64::from(*a) * i64::from(factor.value());
                 assert_eq!(
@@ -615,14 +618,7 @@ mod tests {
         ];
         for (factor, product) in factors.iter().zip(products) {
             let expected = multiply(a, VectorFactor::splat(*factor));
-            // SAFETY: both types are 16 bytes of plain data.
-            let (product, expected) = unsafe {
-                (
-                    core::mem::transmute::<int32x4_t, [i32; 4]>(product),
-                    core::mem::transmute::<int32x4_t, [i32; 4]>(expected),
-                )
-            };
-            assert_eq!(product, expected);
+            assert_eq!(to_array(product), to_array(expected));
         }
     }
 
@@ -720,9 +716,8 @@ mod tests {
         let mut a = -bound;
         while a <= bound {
             let values: [i32; 4] = core::array::from_fn(|i| (a + i as i32).min(bound));
-            // SAFETY: this module is compiled only with NEON in the target features, and both
-            // types are 16 bytes of plain data.
-            let reduced: [i32; 4] = unsafe { core::mem::transmute(reduce(lanes(&values))) };
+            // SAFETY: this module is compiled only with NEON in the target features.
+            let reduced = unsafe { to_array(reduce(lanes(&values))) };
             for (a, r) in values.iter().zip(reduced) {
                 assert!(r.abs() < Q, "a = {a}");
                 assert_eq!(r.rem_euclid(Q), a.rem_euclid(Q), "a = {a}");

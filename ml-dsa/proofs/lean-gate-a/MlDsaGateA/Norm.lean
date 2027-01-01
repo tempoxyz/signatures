@@ -98,7 +98,7 @@ theorem poly_norm (p : Polynomial) (b : Std.U32) (hb : 0 < b.val) (hu : b.val �
   obtain ⟨lo, hlo, hlov⟩ := u32_sub_ok b 1#u32 (by scalar_tac)
   obtain ⟨r, he, hv⟩ := poly_norm_loop p.val p.to_slice 0 (by simp [Array.to_slice])
     hc 0#u32 lo hi b (by scalar_tac) (by scalar_tac) hu
-  obtain ⟨v, hshr, hval⟩ := u32_shr_ok r 31#u32 (by decide)
+  obtain ⟨v, hshr, hval⟩ := u32_shr_ok r (IScalar.hcast .U32 31#i32) (by decide)
   change v.val = r.val / 2^31 at hval
   have ht : (v != 0#u32) = r.val.testBit 31 := by
     have hr : r.val < 2^32 := by scalar_tac
