@@ -487,7 +487,7 @@ def typenum.uint.UInt_4.Insts.TypenumMarker_traitsUnsigned.USIZE : Std.Usize :=
   1#usize
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake<N, M>}::batch_fors_subtrees::{impl keccak::backends::BackendClosure for slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake<N, M>}::batch_fors_subtrees::IsParallel::<'_><'_>}::call_once::<'_, keccak::backends::soft::Backend>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 508:12-508:42
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 522:12-522:42
     Name pattern: [mono_item]
     Visibility: public -/
 @[rust_fun "mono_item"]
@@ -785,13 +785,13 @@ def slh_dsa.verifying_key.PkSeed.Insts.CoreConvertAsRefSliceU8.as_ref
   ArrayU816.Insts.CoreConvertAsRefSliceU8.as_ref self
 
 /-- [slh_dsa::hashes::shake::ADRS]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 80:0-80:17
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 71:0-71:28
     Name pattern: [slh_dsa::hashes::shake::ADRS] -/
 @[global_simps, irreducible, rust_const "slh_dsa::hashes::shake::ADRS"]
 def slh_dsa.hashes.shake.ADRS : Std.Usize := 4#usize
 
 /-- [slh_dsa::hashes::shake::load]: loop body 0:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 41:4-53:5
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 30:4-42:5
     Name pattern: [slh_dsa::hashes::shake::load] -/
 @[rust_loop_body, rust_fun "slh_dsa::hashes::shake::load"]
 def slh_dsa.hashes.shake.load_loop.body
@@ -828,7 +828,7 @@ def slh_dsa.hashes.shake.load_loop.body
     ok (cont (iter1, words1))
 
 /-- [slh_dsa::hashes::shake::load]: loop 0:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 41:4-53:5
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 30:4-42:5
     Name pattern: [slh_dsa::hashes::shake::load] -/
 @[rust_loop, rust_fun "slh_dsa::hashes::shake::load"]
 def slh_dsa.hashes.shake.load_loop
@@ -842,7 +842,7 @@ def slh_dsa.hashes.shake.load_loop
     (iter, words)
 
 /-- [slh_dsa::hashes::shake::load]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 38:0-38:40
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 27:0-27:51
     Name pattern: [slh_dsa::hashes::shake::load] -/
 @[rust_fun "slh_dsa::hashes::shake::load"]
 def slh_dsa.hashes.shake.load
@@ -856,13 +856,13 @@ def slh_dsa.hashes.shake.load
   slh_dsa.hashes.shake.load_loop iter bytes words
 
 /-- [slh_dsa::hashes::shake::RATE]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 22:0-22:17
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 22:0-22:28
     Name pattern: [slh_dsa::hashes::shake::RATE] -/
 @[global_simps, irreducible, rust_const "slh_dsa::hashes::shake::RATE"]
 def slh_dsa.hashes.shake.RATE : Std.Usize := 17#usize
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::new_from_pk_seed::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 351:4-351:58
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 365:4-365:58
     Name pattern: [slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::new_from_pk_seed<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>] -/
 @[rust_fun
   "slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::new_from_pk_seed<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
@@ -1434,7 +1434,7 @@ def typenum.uint.UInt_12.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   14#u32
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::batch_fors_subtrees::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 503:4-503:41
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 517:4-517:41
     Name pattern: [slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::batch_fors_subtrees<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>] -/
 @[rust_fun
   "slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::batch_fors_subtrees<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>"]
@@ -1812,7 +1812,7 @@ def slh_dsa.fors.ForsParams.fors_sign.default
     indices
 
 /-- [slh_dsa::hashes::shake::absorb_parts::<&'_ [u8]>]: loop body 0:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 338:4-340:5
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 352:4-354:5
     Name pattern: [slh_dsa::hashes::shake::absorb_parts<&'_ [u8]>] -/
 @[rust_loop_body, rust_fun "slh_dsa::hashes::shake::absorb_parts<&'_ [u8]>"]
 def slh_dsa.hashes.shake.absorb_parts_loop.body
@@ -1831,7 +1831,7 @@ def slh_dsa.hashes.shake.absorb_parts_loop.body
     ok (cont (iter1, hasher1))
 
 /-- [slh_dsa::hashes::shake::absorb_parts::<&'_ [u8]>]: loop 0:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 338:4-340:5
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 352:4-354:5
     Name pattern: [slh_dsa::hashes::shake::absorb_parts<&'_ [u8]>] -/
 @[rust_loop, rust_fun "slh_dsa::hashes::shake::absorb_parts<&'_ [u8]>"]
 def slh_dsa.hashes.shake.absorb_parts_loop
@@ -1845,7 +1845,7 @@ def slh_dsa.hashes.shake.absorb_parts_loop
     (iter, hasher)
 
 /-- [slh_dsa::hashes::shake::absorb_parts::<&'_ [u8]>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 337:0-337:67
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 351:0-351:67
     Name pattern: [slh_dsa::hashes::shake::absorb_parts<&'_ [u8]>] -/
 @[rust_fun "slh_dsa::hashes::shake::absorb_parts<&'_ [u8]>"]
 def slh_dsa.hashes.shake.absorb_parts
@@ -1858,7 +1858,7 @@ def slh_dsa.hashes.shake.absorb_parts
   slh_dsa.hashes.shake.absorb_parts_loop calls iter hasher parts
 
 /-- [slh_dsa::hashes::shake::absorb_msg::<&'_ [u8]>]: loop body 0:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 330:4-332:5
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 344:4-346:5
     Name pattern: [slh_dsa::hashes::shake::absorb_msg<&'_ [u8]>] -/
 @[rust_loop_body, rust_fun "slh_dsa::hashes::shake::absorb_msg<&'_ [u8]>"]
 def slh_dsa.hashes.shake.absorb_msg_loop.body
@@ -1876,7 +1876,7 @@ def slh_dsa.hashes.shake.absorb_msg_loop.body
     ok (cont (iter1, hasher1))
 
 /-- [slh_dsa::hashes::shake::absorb_msg::<&'_ [u8]>]: loop 0:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 330:4-332:5
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 344:4-346:5
     Name pattern: [slh_dsa::hashes::shake::absorb_msg<&'_ [u8]>] -/
 @[rust_loop, rust_fun "slh_dsa::hashes::shake::absorb_msg<&'_ [u8]>"]
 def slh_dsa.hashes.shake.absorb_msg_loop
@@ -1890,7 +1890,7 @@ def slh_dsa.hashes.shake.absorb_msg_loop
     (iter, hasher)
 
 /-- [slh_dsa::hashes::shake::absorb_msg::<&'_ [u8]>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 329:0-329:69
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 343:0-343:69
     Name pattern: [slh_dsa::hashes::shake::absorb_msg<&'_ [u8]>] -/
 @[rust_fun "slh_dsa::hashes::shake::absorb_msg<&'_ [u8]>"]
 def slh_dsa.hashes.shake.absorb_msg
@@ -1913,7 +1913,7 @@ def slh_dsa.signing_key.SkPrf.Insts.CoreConvertAsRefSliceU8.as_ref
   ArrayU816.Insts.CoreConvertAsRefSliceU8.as_ref self
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::prf_msg::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, &'_ [u8]>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 385:4-389:27
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 399:4-403:27
     Name pattern: [slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::prf_msg<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, &'_ [u8]>] -/
 @[rust_fun
   "slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::prf_msg<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, &'_ [u8]>"]
@@ -1935,7 +1935,7 @@ def slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite.prf_msg
   ok (ha_as_mut_slice_back s5)
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>}::h_msg::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, &'_ [u8]>]:
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 400:4-405:27
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 414:4-419:27
     Name pattern: [slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::h_msg<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, &'_ [u8]>] -/
 @[rust_fun
   "slh_dsa::hashes::shake::{slh_dsa::hashes::HashSuite<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::h_msg<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, &'_ [u8]>"]

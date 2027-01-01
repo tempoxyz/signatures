@@ -74,40 +74,26 @@ Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
 Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
-Both batch roots reach the FORS index loop in `run_group`, with the
-permutation function pointers live across the loop:
+The F/H batch advances over active lane indices. The WOTS+ scheduler
+fills empty lanes longest-first and runs the existing iterated first-block
+backend until the shortest active chain finishes. The batch verifier and
+single-signature kernels now share the permutation calls, so function
+pointers do not remain live across the FORS index loop or lane refills.
+`run_group` retains the compacted item indices, seed words and coordinates
+in `GroupState`. FORS recovery, WOTS+ leaf generation and the XMSS climb
+are separate functions; none is excluded from the probes.
 
-```text
-[Error] Not implemented yet
-Source: '<repo>/slh-dsa/src/batch_verify.rs', lines 203:8-205:9
-Compiler source: interp/InterpMatchCtxs.ml, line 359
-```
-
-Continuing diagnostics on the verifier LLBC without `-abort-on-error` also
-reports the following in the shared F/H lane loop and the chain scheduler:
-
-```text
-[Error] Could not compute a loop fixed point in 2 iterations
-Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 118:16-120:17
-Compiler source: interp/InterpLoopsFixedPoint.ml, line 158
-
-[Error] Could not compute a loop fixed point in 2 iterations
-Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 191:24-193:25
-Compiler source: interp/InterpLoopsFixedPoint.ml, line 158
-```
-
-In the Keccak dependency, the following failures are independent of the
-FORS callback:
+Both `batch` and `batch_with_context` now reach the indirect call through
+Keccak's `get_par_f1600_first_block` result:
 
 ```text
 [Error] Function pointers are not supported yet
-Source: '<cargo-git>/keccak/src/backends.rs', lines 136:12-136:51
+Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 84:4-84:60
 Compiler source: interp/InterpStatements.ml, line 1324
-
-[Error] Could not match the contexts
-Source: '<cargo-git>/keccak/src/backends/x86/times8.rs', lines 273:4-276:5
-Compiler source: interp/InterpJoin.ml, line 1571
 ```
+
+See the [key-generation diagnostics](../lean-gate-b/TRUSTED.md#release-extraction-without-component-exclusions)
+for the failures at those calls and in the backend itself.
 
 These runs do not establish lane, backend, verifier or batch refinement.
 The existing mathematical dispatch and batch theorems remain separate.

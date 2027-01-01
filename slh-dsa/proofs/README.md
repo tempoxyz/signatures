@@ -10,12 +10,10 @@ Theorems proved over the Aeneas Lean 4 extraction of `tempoxyz/signatures`'s `sl
 **Scope & Drift Status:**
 - Extraction compiles with `RUSTFLAGS='--cfg keccak_backend="soft"'`, covering the **portable Keccak build only** (not the shipped SIMD/parallel Keccak backends).
 - `lean-extracted/SlhDsaExtracted/{Types,Funs}.lean` is currently a **pre-`b2/first-block-iter` snapshot** of `tempoxyz/signatures/slh-dsa/src/` (still containing the earlier `run_first_block` and `find_next_chain` helpers in `Funs.lean` and `ChainsSpec.lean`, which were refactored in `pq/main` into `Many::run`, `Chains::run`, and `Backend::get_par_f1600_first_block`).
-- Live re-extraction against current `pq/main` (`extract-harness/Cargo.toml` patched to `tempoxyz/sponges` `b2/first-block-iter`) succeeds in **Charon `--monomorphize`**, but is currently **blocked in Aeneas** (`2e3d4488` + patches `0001..0032`) by 5 translation issues:
-  1. `keccak::backends::Backend::get_par_f1600_first_block` (`keccak/src/backends.rs:136`): function pointers not supported yet.
-  2. `slh_dsa::hashes::shake::{load,store}` (`slh-dsa/src/hashes/shake.rs:28-30, 37-39`): internal error in `interp/Interp.ml:686` on `.zip()` over slice chunk iterators.
-  3. `slh_dsa::hashes::shake::Many::run` (`slh-dsa/src/hashes/shake.rs:93-95`, `W=2,3,4`): loop fixed point failed in 2 iterations.
-  4. `slh_dsa::hashes::shake::Chains::run` (`slh-dsa/src/hashes/shake.rs:164-166`, `W=2,3,4`): loop fixed point failed in 2 iterations.
-  5. `slh_dsa::hashes::HInput::children` (`slh-dsa/src/hashes.rs:30`): non-endable abstraction error returning a tuple of shared references.
+- This snapshot is not a translation of the current lane kernels. For the live
+  SHAKE-128s release probes, see [verification and batch verification](lean-gate-a/TRUSTED.md#release-verifier-probes)
+  and [key generation and signing](lean-gate-b/TRUSTED.md#release-extraction-without-component-exclusions).
+  These probes include runtime Keccak dispatch and do not replace the snapshot.
 
 | Directory | Verified Target | Theorems & Axioms | Gate Command |
 |---|---|---|---|

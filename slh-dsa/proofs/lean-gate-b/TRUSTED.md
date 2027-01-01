@@ -40,9 +40,9 @@ tools and these mechanical compatibility steps:
 
 ## Rust path
 
-The public seed is loaded by word index during initialization. The repeated
-address and message loads in the hash kernels index eight-byte chunks
-(`load_lanes`). PRFmsg and Hmsg feed the same fragment
+The public seed, addresses and messages share the indexed little-endian
+word loader (`load`). The lane kernels and the batch verifier also share
+the output store and Keccak dispatch helpers. PRFmsg and Hmsg feed the same fragment
 absorber. Both loops use indexed ranges over shared slices, with constant
 stack depth. Patch 0034 fixes two failures at the loop head: a shared
 reference reached the mutable-loan search in `InterpBorrows`, and
@@ -160,26 +160,30 @@ exclusions or compatibility edits. Charon emits the production bodies, but
 Aeneas does not complete their translation. The default Gate B check above
 remains a separate open module.
 
-XMSS now reads the first node by index like the larger bottom-up tree,
-rather than moving it out of the entire array after the batched updates.
 The key-generation probe reaches `wots_pk_gen_many`, `f_chains` and
-`t_many`. Its first error, also seen with all four default roots together,
-is in the chunked word load:
+`t_many`. The indexed word loader and the seed loop in `TMany::run`
+no longer cause join or fixed-point errors. The first failure is the
+indirect call in `first_block`, not the acquisition of the backend:
 
 ```text
-[Error] Could not match the contexts
-Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 29:4-31:5
-Compiler source: interp/InterpJoin.ml, line 1571
+[Error] Function pointers are not supported yet
+Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 84:4-84:60
+Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
-Continuing diagnostics on the four-root release LLBC without
-`-abort-on-error` also reaches the seed loop in `TMany::run`:
+Continuing diagnostics on the same release path without `-abort-on-error`
+reports the same error for `permute_lanes` (89:4-89:35) and
+`advance_chains` (99:4-103:5). These are calls through Keccak's
+`get_par_f1600_lanes` and `get_par_f1600_first_block_iter` results.
+The dependency also reports the following errors (paths relative to
+`keccak/src/` at `1804aac5`):
 
-```text
-[Error] Could not compute a loop fixed point in 2 iterations
-Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 609:24-611:25
-Compiler source: interp/InterpLoopsFixedPoint.ml, line 158
-```
+| Source span | Aeneas error | Compiler source |
+|---|---|---|
+| `backends.rs:136:12-136:51`, `backends.rs:162:16-162:35` | Function pointers are not supported yet | `interp/InterpStatements.ml:1324` |
+| `backends.rs:109:16-111:17` | Could not compute a loop fixed point in 2 iterations | `interp/InterpLoopsFixedPoint.ml:158` |
+| `backends/x86/times8.rs:273:4-276:5`, `backends/x86/times4.rs:316:4-319:5` | Could not match the contexts | `interp/InterpJoin.ml:1571` |
+| `backends/x86/times8.rs:308:4-314:5` | Unimplemented: found a loan and its corresponding borrow in the same region abstraction (this can happen in some situations involving the 'static lifetime) | `interp/InterpReduceCollapse.ml:781` |
 
 The separate `sign` probe now gets past FORS recovery and stops at the
 same sponge callback as verification:
@@ -190,12 +194,17 @@ Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
 Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
-The parallel signer stops before symbolic evaluation:
+The parallel signer collects FORS jobs, sibling subtrees and complete
+hypertree layers in submission order. Each fallible collection loop is
+separate; the layer loop no longer contains another loop with an early
+return. Charon finds `try_sign_parallel_with_context`, `run_job` and
+`fors_pk_from_sig`. The probe now passes loop preprocessing and stops at
+the Keccak dispatch type:
 
 ```text
-[Error] Returns inside of nested loops are not supported yet
-Source: '<repo>/slh-dsa/src/parallel_sign.rs', lines 242:4-247:36
-Compiler source: PrePasses.ml, line 648
+[Error] Internal error: please file an issue
+Source: '<cargo-git>/keccak/src/lib.rs', lines 67:0-67:17
+Compiler source: llbc/TypesAnalysis.ml, line 400
 ```
 
 Neither the probes nor the default drift check discharge `XmssRootCorrect`,
