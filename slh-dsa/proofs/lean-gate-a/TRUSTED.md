@@ -8,9 +8,10 @@ calls. FORS and hypertree decoding use one production path: each indexed
 loop checks the result of the nested TryFrom before writing its element.
 The emitted code also includes the XMSS, WOTS and FORS tree loops.
 
-The LLBC goes directly from Charon to Aeneas. `normalize.py` normalizes only
-source paths in comments. No local collector, iterator dictionary, closure
-adapter or formatting dictionary is supplied. Trust the compiler, translator
+The LLBC goes directly from Charon to Aeneas. Rustc remaps the repository
+prefix to `<repo>` before extraction; Charon uses `/cargo` for Cargo home.
+The generated Lean files are compared byte-for-byte. No local collector,
+iterator dictionary, closure adapter or formatting dictionary is supplied. Trust the compiler, translator
 and pinned Aeneas library semantics for slices, arrays, defaults and
 arithmetic. The release MIR uses wrapping multiplication and addition
 for dynamic slice offsets. `wrapping_mul_ok` and `wrapping_add_ok` use
@@ -44,10 +45,13 @@ hypothesis. It stops at the input to the hash loops.
 ## SHAKE-128s release lane operations
 
 The same check also runs Charon directly on the locked `slh-dsa` library,
-starting at `hashes::shake::{load, template, store}` with `alloc` and the
-release profile. [Lanes/Funs.lean](SlhDsaGateA/Lanes/Funs.lean) and its
-types are compared byte-for-byte with Aeneas output. These roots need no
-extra bindings, backend override or edits to the emitted code. Their
+starting at `hashes::shake::{load, template, store}`, `wots::chain` and
+`fors::index` with `alloc` and the release profile. The last two are
+checked index conversions, not hash loops. [Lanes/Funs.lean](SlhDsaGateA/Lanes/Funs.lean)
+and its types are compared byte-for-byte with Aeneas output, without a
+backend override. [FunsExternal.lean](SlhDsaGateA/Lanes/FunsExternal.lean)
+aliases the monomorphic `u32::try_from(usize)` name to the pinned Aeneas
+checked conversion. The blanket `TryInto` body is extracted. The
 [statement and cone pins](SlhDsaGateA/Lanes/statements.json) are checked
 separately from the decoder inventory by `extract.sh --check`.
 
@@ -76,6 +80,33 @@ combined results use a word-wise XOR fold and the **Spec.Keccak** permutation.
 They do not establish the Rust backend, lane scheduler, `f_many`, `h_many`,
 `t_many`, `f_chains`, key generation, signing or verification.
 
+## SHAKE-128s verification with the specification schedule
+
+[Recovery.lean](SlhDsaGateA/Lanes/Recovery.lean) composes the extracted
+decoder and lane equations. The statements are in the same lane pin set.
+
+- `wots_chain_lane_refines_fips205` uses the extracted WOTS+ index and
+  reuses one template through an arbitrary Algorithm 5 fold. Each step
+  loads the address and node and writes back to that node.
+- `wots_layer_refines_fips205` starts with a 7,856-byte signature and
+  proves Algorithm 8 at any of the seven decoded layers. It feeds all
+  35 chain outputs to T in order.
+- `h_pair_lane_refines_fips205` proves H with independent loads of the
+  left and right nodes, not a pre-concatenated input.
+- `fors_lanes_refine_fips205` uses the extracted FORS index, all 14
+  decoded secrets and all 168 siblings to recover the Algorithm 17 result.
+- `verify_wire_lanes_refines_fips205` proves both existence and uniqueness:
+  for arbitrary key and signature slices, message and context, the two
+  release decoders return normally and the lane equations hold for an
+  answer **if and only if** it equals `Spec.Fips205.verify`. This includes
+  malformed lengths and contexts longer than 255 bytes.
+
+The schedule, address encoding, message digest, digit and index
+arithmetic, word folds, permutation and final comparison are mathematical.
+There is no hypothesis that a verifier agrees with the specification.
+The theorem is about those equations, not the extracted Rust verifier,
+the parallel schedulers, or the separate `VerifyAgrees` dispatch model.
+
 ## Release verifier probes
 
 From this directory, run each probe separately:
@@ -101,13 +132,20 @@ to its caller. The SHAKE batch owns its address rather than capturing a
 mutable reference. The public batch loops use explicit indices and a fresh
 fixed-size group for empty contexts, passing only its active prefix.
 
-The first error for `verify` is now in SHAKE message absorption:
+With the Phase 9 translator, both `verify` and `keygen` pass the indirect
+calls and stop in the runtime Keccak dependency at revision `1804aac5`:
 
 ```text
-[Error] Function pointers are not supported yet
-Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
-Compiler source: interp/InterpStatements.ml, line 1324
+[Error] Unimplemented: found a loan and its corresponding borrow in the same region abstraction
+Source: keccak/src/backends/x86/times8.rs, lines 308:4-314:5
+Compiler source: interp/InterpReduceCollapse.ml, line 781
 ```
+
+For comparison, forcing the portable Keccak backend for the verifier
+lets Aeneas emit Lean, but does not produce a checked module. For example,
+the generated `advance_chains` passes `56#i32` to `U64.wrapping_shl`,
+which expects a `U32`. The `Many::run` array constructors also require
+`MonoFromFn` instances. No output of that diagnostic is installed here.
 
 The F/H batch advances over active lane indices. The WOTS+ scheduler
 fills empty lanes longest-first and runs the existing iterated first-block
@@ -117,18 +155,6 @@ pointers do not remain live across the FORS index loop or lane refills.
 `run_group` retains the compacted item indices, seed words and coordinates
 in `GroupState`. FORS recovery, WOTS+ leaf generation and the XMSS climb
 are separate functions; none is excluded from the probes.
-
-Both `batch` and `batch_with_context` now reach the indirect call through
-Keccak's `get_par_f1600_first_block` result:
-
-```text
-[Error] Function pointers are not supported yet
-Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 84:4-84:60
-Compiler source: interp/InterpStatements.ml, line 1324
-```
-
-See the [key-generation diagnostics](../lean-gate-b/TRUSTED.md#release-extraction-without-component-exclusions)
-for the failures at those calls and in the backend itself.
 
 These runs do not establish lane, backend, verifier or batch refinement.
 The existing mathematical dispatch and batch theorems remain separate.

@@ -59,7 +59,7 @@ instance : Aeneas.Std.Mono.MonoDefault slh_dsa.verifying_key.VerifyingKey where
     ok { pk_seed := __f0, pk_root := __f1 }
 
 /-- [signature::error::Error]
-    Source: '<cargo-registry>/signature-3.0.0/src/error.rs', lines 25:0-25:16
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0/src/error.rs', lines 25:0-25:16
     Name pattern: [signature::error::Error]
     Visibility: public -/
 @[reducible, rust_type "signature::error::Error"]

@@ -41,6 +41,10 @@ if [[ ${1-} == --probe ]]; then
     *) usage ;;
   esac
   roots=(--start-from "crate::$2")
+else
+  # Give rustc a stable name for the local path dependency, before Charon
+  # sees it. Charon already remaps its Cargo home to /cargo.
+  export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$(cd "$proofs/../.." && pwd)=<repo>"
 fi
 "$CHARON" cargo --sysroot default --monomorphize --no-dedup-serialized-ast "${roots[@]}" \
   --lift-associated-types '*' --treat-box-as-builtin \
@@ -60,7 +64,12 @@ if [[ ${1-} == --probe ]]; then
   echo "SLH-DSA: translated release probe $2 (not a Lean proof)."
   exit 0
 fi
-python3 -I -B normalize.py "$tmp/out"
+unset CARGO_ENCODED_RUSTFLAGS
+units=("$tmp/out/"*.lean)
+if [[ ${#units[@]} != 2 ]]; then
+  echo "Unexpected decoder translation units" >&2
+  exit 1
+fi
 for f in Types.lean Funs.lean; do
   if [[ ${1-} == --check ]]; then
     diff -u "$out/$f" "$tmp/out/$f"
@@ -76,6 +85,8 @@ echo "SLH-DSA Gate A: checked SHAKE-128s and SHA2-128s key and signature decoder
 cd "$proofs/.."
 lanes="$tmp/slh_dsa_lanes.llbc"
 "$CHARON" cargo --sysroot default --monomorphize --no-dedup-serialized-ast \
+  --start-from crate::wots::chain --start-from crate::fors::index \
+  --include core::convert::_::try_into \
   --start-from crate::hashes::shake::template \
   --start-from crate::hashes::shake::load --start-from crate::hashes::shake::store \
   --lift-associated-types '*' --treat-box-as-builtin \

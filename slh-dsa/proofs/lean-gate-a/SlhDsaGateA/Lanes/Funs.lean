@@ -3,6 +3,7 @@
 module
 public import Aeneas
 public import SlhDsaGateA.Lanes.Types
+public import SlhDsaGateA.Lanes.FunsExternal
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -23,6 +24,24 @@ set_option maxRecDepth 2048
 noncomputable section
 
 namespace slh_dsa_lanes
+
+/-- [core::convert::{impl core::convert::TryInto<u32> for usize}::try_into::<usize, u32>]:
+    Source: '/rustc/library/core/src/convert/mod.rs', lines 805:4-805:44
+    Name pattern: [core::convert::{core::convert::TryInto<usize, u32>}::try_into<usize, u32>]
+    Visibility: public -/
+@[rust_fun
+  "core::convert::{core::convert::TryInto<usize, u32>}::try_into<usize, u32>"]
+def Usize.Insts.CoreConvertTryIntoU32.try_into
+  (self : Std.Usize) :
+  Result (core.result.Result Std.U32 core.num.error.TryFromIntError)
+  := do
+  U32.Insts.CoreConvertTryFromUsize.try_from self
+
+/-- [slh_dsa::fors::index]:
+    Source: 'slh-dsa/src/fors.rs', lines 136:0-138:1 -/
+def fors.index (i : Std.Usize) : Result Std.U32 := do
+  let r ← Usize.Insts.CoreConvertTryIntoU32.try_into i
+  Aeneas.Std.Mono.result_expect r (toStr "FORS index is less than 2^32")
 
 /-- [slh_dsa::hashes::shake::RATE]
     Source: 'slh-dsa/src/hashes/shake.rs', lines 22:0-22:34 -/
@@ -163,5 +182,11 @@ def hashes.shake.template
   let i5 ← lift (i4 ^^^ i2)
   let (_, index_mut_usize_back1) ← Array.index_mut_usize state2 i3
   ok (index_mut_usize_back1 i5)
+
+/-- [slh_dsa::wots::chain]:
+    Source: 'slh-dsa/src/wots.rs', lines 16:0-18:1 -/
+def wots.chain (i : Std.Usize) : Result Std.U32 := do
+  let r ← Usize.Insts.CoreConvertTryIntoU32.try_into i
+  Aeneas.Std.Mono.result_expect r (toStr "chain index is less than 2^32")
 
 end slh_dsa_lanes
