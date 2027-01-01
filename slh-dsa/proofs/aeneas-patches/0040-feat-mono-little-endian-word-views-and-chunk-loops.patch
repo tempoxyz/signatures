@@ -1,3 +1,6 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 01 Jan 2027 15:00:00 +0000
 Subject: [PATCH] mono: lower little-endian word views and exact chunk loops
 
 Recognize a closed array-to-slice/as_ptr/cast/reborrow chain only for
