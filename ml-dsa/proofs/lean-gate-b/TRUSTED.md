@@ -97,8 +97,10 @@ need no declarations from an external types template.
 The third pass monomorphizes the same public Rust `SigningKey::from_seed`,
 `ExpandedSigningKey::sign_internal` and `ExpandedSigningKey::sign_deterministic`
 methods for ML-DSA-44, 65 and 87. The calls select the normal parallel sampling
-backend. The destination adapters in `sampling/parallel.rs` build the lane
-iterators inside that backend. The normal mask pool is retained, including
+backend. Matrix expansion keeps the row and column nonce of each active
+lane, borrowing the destination only while applying a rejection step.
+The secret and mask samplers pass the output slices to the backend before
+constructing batches. The normal mask pool is retained, including
 refill and lookahead; it borrows the unchanged seed at each call instead of
 storing a cross-iteration reference. The single-instance tests check sampler
 ordering; the pool test compares every legal ML-DSA-44 batch to direct sampling
@@ -218,23 +220,11 @@ These probes use `../extract-gate-a/release.sh`, with no Charon opacity
 filters, Rust configuration overrides, or LLBC edits. They do not write
 the checked files.
 
-For key generation (and for all nine roots together), the first error
-is in `fill_matrix`, which constructs an iterator over borrowed destinations:
+All four selections, including the combined nine-root probe, now reach
+the indirect permutation call in `SpongeCursor::absorb_u64_le`. The first
+error from the pinned translator is:
 
 ```text
-[Error] Internal error, please file an issue
-Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 1137:0-1140:1
-Compiler source: interp/InterpBorrowsCore.ml, line 1492
-```
-
-The deterministic signers stop in the parallel sampler. The internal
-signers stop at a function-pointer call in the sponge cursor:
-
-```text
-[Error] Internal error, please file an issue
-Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 42:0-42:91
-Compiler source: interp/InterpBorrowsCore.ml, line 1492
-
 [Error] Function pointers are not supported yet
 Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
 Compiler source: interp/InterpStatements.ml, line 1324
@@ -242,3 +232,5 @@ Compiler source: interp/InterpStatements.ml, line 1324
 
 Each probe selects 44, 65 and 87 together; the first error is not
 necessarily the first error for each parameter set in isolation.
+Neither the probes nor the open entry module establish end-to-end
+key generation, signing or sign-then-verify correctness.

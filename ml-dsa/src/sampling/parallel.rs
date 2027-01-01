@@ -3,7 +3,7 @@
 #[cfg(test)]
 use super::rej_ntt_coeffs;
 use super::{
-    NttPolynomial, NttVector, expand_mask_xof, rej_bounded_coeffs, rej_bounded_poly, rej_ntt_poly,
+    NttVector, Polynomial, expand_mask_xof, rej_bounded_coeffs, rej_bounded_poly, rej_ntt_poly,
     rejection::rej_ntt_block_168,
 };
 use crate::{
@@ -38,29 +38,46 @@ pub(super) trait Sampler {
     fn sample_batch<B: Backend>(seed: &[u8], batch: &mut Batch<'_, B>);
 }
 
-/// Samples every entry, in batches where the Keccak backend permutes several states at once.
-pub(super) fn sample<'a, S: Sampler>(seed: &[u8], entries: impl Iterator<Item = Entry<'a>>) {
-    struct Sample<'s, S, I> {
-        seed: &'s [u8],
-        entries: I,
+/// Sample consecutive nonces across one or two output vectors. A batch may
+/// straddle the boundary between `s1` and `s2` in ExpandS.
+pub(super) fn sample<S: Sampler>(
+    seed: &[u8],
+    first: &mut [Polynomial],
+    second: Option<&mut [Polynomial]>,
+    start: u16,
+) {
+    struct Sample<'a, S> {
+        seed: &'a [u8],
+        first: &'a mut [Polynomial],
+        second: Option<&'a mut [Polynomial]>,
+        start: u16,
         sampler: PhantomData<S>,
     }
 
-    impl<'a, S: Sampler, I: Iterator<Item = Entry<'a>>> BackendClosure for Sample<'_, S, I> {
-        fn call_once<B: Backend>(mut self) {
-            let is_batchable = self.seed.len() + 2 < S::RATE;
-
-            loop {
-                let mut batch: Batch<'_, B> = Array::from_fn(|_| self.entries.next());
-                match batch.as_mut_slice() {
-                    [] | [None, ..] => break,
-                    [Some(_), Some(_), ..] if is_batchable => {
-                        S::sample_batch::<B>(self.seed, &mut batch);
-                    }
-                    _ => {
-                        for entry in batch.iter_mut().filter_map(Option::take) {
-                            S::sample(self.seed, entry);
-                        }
+    impl<S: Sampler> BackendClosure for Sample<'_, S> {
+        fn call_once<B: Backend>(self) {
+            let width = B::ParLanesSize1600::USIZE;
+            let is_batchable = width >= 2 && self.seed.len() + 2 < S::RATE;
+            let count = self.first.len() + self.second.as_ref().map_or(0, |s| s.len());
+            let mut entries = self
+                .first
+                .iter_mut()
+                .chain(self.second.into_iter().flatten())
+                .enumerate();
+            for start in (0..count).step_by(width) {
+                let mut batch: Batch<'_, B> = Array::from_fn(|_| {
+                    entries.next().map(|(index, poly)| {
+                        let nonce = self
+                            .start
+                            .wrapping_add(module_lattice::Truncate::truncate(index));
+                        (poly.0.as_mut(), nonce.to_le_bytes())
+                    })
+                });
+                if is_batchable && count - start >= 2 {
+                    S::sample_batch::<B>(self.seed, &mut batch);
+                } else {
+                    for entry in batch.into_iter().flatten() {
+                        S::sample(self.seed, entry);
                     }
                 }
             }
@@ -69,7 +86,9 @@ pub(super) fn sample<'a, S: Sampler>(seed: &[u8], entries: impl Iterator<Item = 
 
     Keccak::new().with_backend(Sample {
         seed,
-        entries: entries.fuse(),
+        first,
+        second,
+        start,
         sampler: PhantomData::<S>,
     });
 }
@@ -182,7 +201,7 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
     /// Fills each output with the next bytes of its instance.
     ///
     /// Discards the rest of the last block, so only a multiple of `RATE` bytes can be continued.
-    fn squeeze<T: AsMut<[u8]>>(&mut self, outputs: &mut Array<T, B::ParLanesSize1600>) {
+    fn squeeze<T: AsMut<[u8]>>(&mut self, outputs: &mut [T]) {
         let len = outputs.iter_mut().map(|x| x.as_mut().len()).max();
         for index in 0..len.unwrap_or(0).div_ceil(RATE) {
             (self.permute)(&mut self.lanes);
@@ -257,18 +276,50 @@ fn sample_by_rejection<B: Backend, const RATE: usize, const FIRST: usize, const 
     }
 }
 
-/// Co-schedules `tr = SHAKE256(enc, 64)` in lane 0 alongside `ExpandA` (`RejNtt`) entries in
-/// lanes `1..W` whenever the Keccak backend permutes at least 2 states at once.
-pub(super) fn expand_a_and_hash_tr<'a>(
-    rho: &'a [u8],
-    enc: &'a [u8],
-    entries: impl Iterator<Item = Entry<'a>>,
-) -> [u8; 64] {
-    struct CoSched<'r, 'a, I> {
+/// Matrix destinations can be boxed by row or stored inline. Track just the
+/// SHAKE nonce in each active lane and borrow its coefficients only for the
+/// duration of a rejection step.
+pub(super) trait Matrix {
+    const ROWS: usize;
+    const COLS: usize;
+    fn coeffs(&mut self, nonce: [u8; 2]) -> &mut [Elem; 256];
+}
+
+impl<K: ArraySize, L: ArraySize> Matrix for super::NttMatrix<K, L> {
+    const ROWS: usize = K::USIZE;
+    const COLS: usize = L::USIZE;
+
+    #[inline]
+    fn coeffs(&mut self, [s, r]: [u8; 2]) -> &mut [Elem; 256] {
+        self.0[usize::from(r)].0[usize::from(s)].0.as_mut()
+    }
+}
+
+impl<K: ArraySize, L: ArraySize> Matrix for Array<NttVector<L>, K> {
+    const ROWS: usize = K::USIZE;
+    const COLS: usize = L::USIZE;
+
+    #[inline]
+    fn coeffs(&mut self, [s, r]: [u8; 2]) -> &mut [Elem; 256] {
+        self[usize::from(r)].0[usize::from(s)].0.as_mut()
+    }
+}
+
+#[inline]
+fn matrix_nonces<M: Matrix>() -> impl Iterator<Item = [u8; 2]> {
+    use module_lattice::Truncate;
+    (0..M::ROWS)
+        .flat_map(|r| (0..M::COLS).map(move |s| [Truncate::truncate(s), Truncate::truncate(r)]))
+}
+
+/// Expand the matrix, optionally using lane zero for `tr = SHAKE256(enc, 64)`
+/// until the hash is complete. Key generation starts with every lane free.
+fn expand_matrix<const HASH: bool, M: Matrix>(rho: &[u8], enc: &[u8], matrix: &mut M) -> [u8; 64] {
+    struct CoSched<'a, const HASH: bool, M> {
         rho: &'a [u8],
         enc: &'a [u8],
-        entries: I,
-        tr: &'r mut [u8; 64],
+        matrix: &'a mut M,
+        tr: &'a mut [u8; 64],
     }
 
     /// Absorbs one 136-byte SHAKE256 block of `enc` into lane 0 of `lanes`, returning `true`
@@ -300,22 +351,25 @@ pub(super) fn expand_a_and_hash_tr<'a>(
         }
     }
 
-    impl<'a, I: Iterator<Item = Entry<'a>>> BackendClosure for CoSched<'_, 'a, I> {
-        fn call_once<B: Backend>(mut self) {
+    impl<const HASH: bool, M: Matrix> BackendClosure for CoSched<'_, HASH, M> {
+        fn call_once<B: Backend>(self) {
+            let mut nonces = matrix_nonces::<M>();
             let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
             if width < 2 || self.rho.len() + 2 >= SHAKE128_RATE {
-                let mut h = crate::crypto::H::default().absorb(self.enc);
-                let tr: crate::B64 = h.squeeze_new();
-                *self.tr = tr.into();
-                for entry in self.entries {
-                    RejNtt::sample(self.rho, entry);
+                if HASH {
+                    let mut h = crate::crypto::H::default().absorb(self.enc);
+                    let tr: crate::B64 = h.squeeze_new();
+                    *self.tr = tr.into();
+                }
+                for nonce in nonces {
+                    RejNtt::sample(self.rho, (self.matrix.coeffs(nonce), nonce));
                 }
                 return;
             }
 
             let permute = B::get_par_f1600_lanes();
             let mut tr_offset = 0usize;
-            let mut tr_done = false;
+            let mut tr_done = !HASH;
 
             // Precompute shared SHAKE128 seed+padding words for ExpandA lanes.
             let mut seed_block = [0u8; 200];
@@ -346,12 +400,12 @@ pub(super) fn expand_a_and_hash_tr<'a>(
             }
 
             let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
-            let mut active: Batch<'_, B> = Array::from_fn(|lane| {
-                if lane == 0 {
+            let mut active: Array<Option<[u8; 2]>, B::ParLanesSize1600> = Array::from_fn(|lane| {
+                if HASH && lane == 0 {
                     None
                 } else {
-                    let entry = self.entries.next();
-                    if let Some((_, nonce)) = &entry {
+                    let entry = nonces.next();
+                    if let Some(nonce) = &entry {
                         init_ntt_lane::<B>(&mut lanes, lane, &shared_words, self.rho.len(), *nonce);
                     }
                     entry
@@ -385,15 +439,9 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                         *dst = word_lane[0].to_le_bytes();
                     }
                     tr_done = true;
-                    if let Some(next_entry) = self.entries.next() {
-                        init_ntt_lane::<B>(
-                            &mut lanes,
-                            0,
-                            &shared_words,
-                            self.rho.len(),
-                            next_entry.1,
-                        );
-                        active[0] = Some(next_entry);
+                    if let Some(nonce) = nonces.next() {
+                        init_ntt_lane::<B>(&mut lanes, 0, &shared_words, self.rho.len(), nonce);
+                        active[0] = Some(nonce);
                         counts[0] = 0;
                     }
                 }
@@ -405,7 +453,8 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                     // SAFETY: width == 8, AVX-512F, and AVX2 (+POPCNT) were checked above.
                     let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
                     for lane in start_lane..8 {
-                        if let Some((coeffs, _)) = &mut active[lane] {
+                        if let Some(nonce) = active[lane] {
+                            let coeffs = self.matrix.coeffs(nonce);
                             #[allow(unsafe_code)]
                             // SAFETY: AVX-512F/BW/VL and AVX2 checked above.
                             let next = unsafe {
@@ -414,15 +463,15 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                             counts[lane] = next;
                         }
                         if active[lane].is_some() && counts[lane] == 256 {
-                            if let Some(next_entry) = self.entries.next() {
+                            if let Some(nonce) = nonces.next() {
                                 init_ntt_lane::<B>(
                                     &mut lanes,
                                     lane,
                                     &shared_words,
                                     self.rho.len(),
-                                    next_entry.1,
+                                    nonce,
                                 );
-                                active[lane] = Some(next_entry);
+                                active[lane] = Some(nonce);
                                 counts[lane] = 0;
                             } else {
                                 active[lane] = None;
@@ -443,19 +492,20 @@ pub(super) fn expand_a_and_hash_tr<'a>(
                     {
                         *dst = word_lane[lane].to_le_bytes();
                     }
-                    if let Some((coeffs, _)) = &mut active[lane] {
+                    if let Some(nonce) = active[lane] {
+                        let coeffs = self.matrix.coeffs(nonce);
                         counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
                     }
                     if counts[lane] == 256 {
-                        if let Some(next_entry) = self.entries.next() {
+                        if let Some(nonce) = nonces.next() {
                             init_ntt_lane::<B>(
                                 &mut lanes,
                                 lane,
                                 &shared_words,
                                 self.rho.len(),
-                                next_entry.1,
+                                nonce,
                             );
-                            active[lane] = Some(next_entry);
+                            active[lane] = Some(nonce);
                             counts[lane] = 0;
                         } else {
                             active[lane] = None;
@@ -467,101 +517,26 @@ pub(super) fn expand_a_and_hash_tr<'a>(
     }
 
     let mut tr = [0u8; 64];
-    Keccak::new().with_backend(CoSched {
+    Keccak::new().with_backend(CoSched::<HASH, M> {
         rho,
         enc,
-        entries: entries.fuse(),
+        matrix,
         tr: &mut tr,
     });
     tr
 }
 
-/// Samples public `ExpandA` entries with dynamic lane-refill so finished lanes immediately
-/// start the next polynomial without idling on stragglers.
-pub(super) fn expand_a_dynamic<'a>(rho: &'a [u8], entries: impl Iterator<Item = Entry<'a>>) {
-    struct DynExpandA<'a, I> {
-        rho: &'a [u8],
-        entries: I,
-    }
+#[inline]
+pub(super) fn expand_a_and_hash_tr<M: Matrix>(rho: &[u8], enc: &[u8], matrix: &mut M) -> [u8; 64] {
+    expand_matrix::<true, _>(rho, enc, matrix)
+}
 
-    impl<'a, I: Iterator<Item = Entry<'a>>> BackendClosure for DynExpandA<'a, I> {
-        fn call_once<B: Backend>(mut self) {
-            let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
-            if width < 2 || self.rho.len() + 2 >= SHAKE128_RATE {
-                for entry in self.entries {
-                    RejNtt::sample(self.rho, entry);
-                }
-                return;
-            }
-            let permute = B::get_par_f1600_lanes();
-            let mut seed_block = [0u8; 200];
-            seed_block[..self.rho.len()].copy_from_slice(self.rho);
-            seed_block[self.rho.len() + 2] = 0x1f;
-            seed_block[SHAKE128_RATE - 1] ^= 0x80;
-            let shared_words: [u64; 21] = core::array::from_fn(|i| {
-                u64::from_le_bytes(core::array::from_fn(|j| seed_block[8 * i + j]))
-            });
-            let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
-            let mut active: Batch<'_, B> = Array::from_fn(|lane| {
-                let entry = self.entries.next();
-                if let Some((_, nonce)) = &entry {
-                    for (w, &val) in shared_words.iter().enumerate() {
-                        lanes[w][lane] = val;
-                    }
-                    for (i, byte) in (self.rho.len()..).zip(*nonce) {
-                        lanes[i >> 3][lane] ^= u64::from(byte) << ((i & 7) << 3);
-                    }
-                }
-                entry
-            });
-            let mut counts: Array<usize, B::ParLanesSize1600> =
-                Array::from_fn(|lane| if active[lane].is_some() { 0 } else { 256 });
-            let mut buf = [0u8; SHAKE128_RATE + 8];
-            let words_per_block = SHAKE128_RATE >> 3;
-
-            while active.iter().any(Option::is_some) {
-                permute(&mut lanes);
-                for lane in 0..width {
-                    if active[lane].is_none() {
-                        continue;
-                    }
-                    for (dst, word_lane) in buf[..SHAKE128_RATE]
-                        .as_chunks_mut::<8>()
-                        .0
-                        .iter_mut()
-                        .zip(&lanes[..words_per_block])
-                    {
-                        *dst = word_lane[lane].to_le_bytes();
-                    }
-                    if let Some((coeffs, _)) = &mut active[lane] {
-                        counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
-                    }
-                    if counts[lane] == 256 {
-                        if let Some(next_entry) = self.entries.next() {
-                            for (w, &val) in shared_words.iter().enumerate() {
-                                lanes[w][lane] = val;
-                            }
-                            for w in 21..25 {
-                                lanes[w][lane] = 0;
-                            }
-                            for (i, byte) in (self.rho.len()..).zip(next_entry.1) {
-                                lanes[i >> 3][lane] ^= u64::from(byte) << ((i & 7) << 3);
-                            }
-                            active[lane] = Some(next_entry);
-                            counts[lane] = 0;
-                        } else {
-                            active[lane] = None;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    Keccak::new().with_backend(DynExpandA {
-        rho,
-        entries: entries.fuse(),
-    });
+#[inline]
+pub(super) fn fill_matrix<K: ArraySize, L: ArraySize>(
+    rho: &[u8],
+    matrix: &mut super::NttMatrix<K, L>,
+) {
+    expand_matrix::<false, _>(rho, &[], matrix);
 }
 
 /// Pure register-level AVX-512F 8×8 `u64` lane-slice transpose:
@@ -797,10 +772,8 @@ unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8
     }
 }
 
-/// Streams all `num_rows` rows of public `ExpandA` matrices for up to `ParLanesSize1600`
-/// distinct `rho` seeds through a single continuous multi-lane Keccak pool, invoking
-/// `on_row_done(r, row_polys)` as soon as row `r`'s polynomials finish while lanes continue
-/// expanding row `r + 1` without draining between rows.
+/// Stream rows of the public `ExpandA` matrices. A permutation batch can
+/// straddle two adjacent rows, so a short row need not leave lanes idle.
 pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
     num_rows: usize,
     rhos: &[Option<&[u8]>],
@@ -808,8 +781,15 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
 ) {
     let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
     let l_len = L::USIZE;
-    let active_lanes = rhos.iter().filter(|r| r.is_some()).count();
-    if active_lanes == 0 || num_rows == 0 {
+    let mut active: Array<usize, B::ParLanesSize1600> = Array::default();
+    let mut n = 0;
+    for i in 0..rhos.len() {
+        if rhos[i].is_some() {
+            active[n] = i;
+            n += 1;
+        }
+    }
+    if n == 0 || num_rows == 0 || l_len == 0 {
         return;
     }
 
@@ -838,199 +818,79 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
     let permute = B::get_par_f1600_lanes();
     let mut lanes: ParLanes1600<B> = core::array::from_fn(|_| Array::default());
 
-    #[inline]
-    fn init_lane<B: Backend>(lanes: &mut ParLanes1600<B>, lane: usize, rho: &[u8], nonce: [u8; 2]) {
-        debug_assert_eq!(rho.len(), 32);
-        for (w, chunk) in rho.as_chunks::<8>().0.iter().enumerate() {
-            lanes[w][lane] = u64::from_le_bytes(*chunk);
-        }
-        lanes[4][lane] = u64::from(nonce[0]) | (u64::from(nonce[1]) << 8) | (0x1fu64 << 16);
-        for w in 5..20 {
-            lanes[w][lane] = 0;
-        }
-        lanes[20][lane] = 0x80u64 << 56;
-        for w in 21..25 {
-            lanes[w][lane] = 0;
-        }
-    }
-
-    let polys_per_row = active_lanes * l_len;
-    let mut rem = [0usize; 2];
-    let mut slot_row = [usize::MAX; 2];
-
-    let mut cur_r = 0usize;
-    let mut cur_sig = 0usize;
-    let mut cur_s = 0usize;
-
-    let mut next_job =
-        |rem: &mut [usize; 2], slot_row: &mut [usize; 2]| -> Option<(usize, usize, usize, &[u8])> {
-            while cur_r < num_rows {
-                let slot = cur_r & 1;
-                if slot_row[slot] != cur_r {
-                    if rem[slot] != 0 {
-                        // Ring slot is still in use by row `cur_r - 2`; pause dispatching until it finishes.
-                        return None;
-                    }
-                    slot_row[slot] = cur_r;
-                    rem[slot] = polys_per_row;
-                }
-                if cur_sig == rhos.len() {
-                    cur_sig = 0;
-                    cur_r += 1;
-                } else if let Some(rho) = rhos[cur_sig] {
-                    let job = (cur_r, cur_sig, cur_s, rho);
-                    cur_s += 1;
-                    if cur_s == l_len {
-                        cur_s = 0;
-                        cur_sig += 1;
-                    }
-                    return Some(job);
-                } else {
-                    cur_sig += 1;
-                }
-            }
-            None
-        };
-
-    // Track (row, raw pointer to [Elem; 256]) for each active Keccak lane.
-    let mut active_row: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| usize::MAX);
-    let mut active_ptr: Array<*mut [Elem; 256], B::ParLanesSize1600> =
-        Array::from_fn(|_| core::ptr::null_mut());
-    let mut counts: Array<usize, B::ParLanesSize1600> = Array::from_fn(|_| 256);
-
-    // Derive a single base pointer for `ring` so `active_ptr` entries across lanes never get
-    // invalidated by re-borrowing `ring` inside the loop.
-    let ring_base = ring.as_mut_ptr();
-
-    #[allow(
-        unsafe_code,
-        reason = "indexing disjoint polynomials inside 2-row ring buffer"
-    )]
-    let poly_ptr = |r: usize, sig_lane: usize, s: usize| -> *mut [Elem; 256] {
-        // SAFETY: `r & 1 < 2`, `sig_lane < ParLanesSize1600`, and `s < L`.
-        // `hybrid_array::Array<T, U>` is `#[repr(transparent)]` over `U::ArrayType<T>` (which is
-        // `[T; N]` for `typenum` sizes), while `NttVector` and `NttPolynomial` are accessed via
-        // `addr_of_mut!` on their `.0` fields with no `repr(transparent)` assumption.
-        unsafe {
-            let row_ptr = ring_base.add(r & 1);
-            let vec_ptr = row_ptr.cast::<NttVector<L>>().add(sig_lane);
-            let poly_arr_ptr = core::ptr::addr_of_mut!((*vec_ptr).0);
-            let poly_ptr = poly_arr_ptr.cast::<NttPolynomial>().add(s);
-            core::ptr::addr_of_mut!((*poly_ptr).0).cast::<[Elem; 256]>()
-        }
-    };
-
-    for lane in 0..width {
-        if let Some((r, sig_lane, s, rho)) = next_job(&mut rem, &mut slot_row) {
-            #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-            init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
-            active_row[lane] = r;
-            active_ptr[lane] = poly_ptr(r, sig_lane, s);
-            counts[lane] = 0;
-        }
-    }
-
-    let mut buf = [0u8; SHAKE128_RATE + 8];
-    let words_per_block = SHAKE128_RATE >> 3;
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     let use_avx512_8 = width == 8 && crate::ntt::has_avx512() && crate::ntt::has_avx2();
-
-    while active_ptr.iter().any(|p| !p.is_null()) {
-        permute(&mut lanes);
-        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-        if use_avx512_8 {
-            #[allow(unsafe_code)]
-            // SAFETY: use_avx512_8 checks width == 8, AVX-512F, and AVX2.
-            let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
-            for lane in 0..8 {
-                if !active_ptr[lane].is_null() {
-                    #[allow(
-                        unsafe_code,
-                        reason = "each active Keccak lane owns a distinct polynomial slot"
-                    )]
-                    // SAFETY: active lanes hold distinct `(r, sig_lane, s)` pointers into `ring`; AVX-512 checked above.
-                    let next = unsafe {
-                        rej_ntt_block_168_avx512(&mut *active_ptr[lane], counts[lane], &bufs[lane])
-                    };
-                    counts[lane] = next;
+    let mut row = 0;
+    let mut key = 0;
+    let mut col = 0;
+    while row < num_rows {
+        let first = row;
+        let mut jobs: Array<(usize, usize, usize), B::ParLanesSize1600> = Array::default();
+        let mut used = 0;
+        // Only indices survive the permutation. No job borrows a seed or
+        // a polynomial, and rows are consumed before their slots are reused.
+        while used < width && row < num_rows && row - first < 2 {
+            let sig = active[key];
+            let rho = rhos[sig].expect("active seed");
+            let words = rho.as_chunks::<8>().0;
+            for w in 0..4 {
+                lanes[w][used] = u64::from_le_bytes(words[w]);
+            }
+            let s: u8 = module_lattice::Truncate::truncate(col);
+            let r: u8 = module_lattice::Truncate::truncate(row);
+            lanes[4][used] = u64::from(s) | (u64::from(r) << 8) | (0x1fu64 << 16);
+            for w in 5..25 {
+                lanes[w][used] = 0;
+            }
+            lanes[20][used] = 0x80u64 << 56;
+            jobs[used] = (row & 1, sig, col);
+            used += 1;
+            col += 1;
+            if col == l_len {
+                col = 0;
+                key += 1;
+                if key == n {
+                    key = 0;
+                    row += 1;
                 }
             }
-            for lane in 0..8 {
-                if !active_ptr[lane].is_null() && counts[lane] == 256 {
-                    let done_r = active_row[lane];
-                    active_ptr[lane] = core::ptr::null_mut();
-                    active_row[lane] = usize::MAX;
-                    let slot = done_r & 1;
-                    rem[slot] -= 1;
-                    if rem[slot] == 0 {
-                        #[allow(
-                            unsafe_code,
-                            reason = "all active polynomials of row done_r are complete and no active lane points into ring[slot]"
-                        )]
-                        // SAFETY: `rem[slot] == 0` guarantees no `active_ptr` references `ring[slot]`;
-                        // deriving via `ring_base` preserves provenance for active lanes in the other slot.
-                        let row_ref = unsafe { &*ring_base.add(slot) };
-                        on_row_done(done_r, row_ref);
+        }
+
+        let mut counts: Array<usize, B::ParLanesSize1600> = Array::default();
+        while counts[..used].iter().any(|&count| count < 256) {
+            permute(&mut lanes);
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            if use_avx512_8 {
+                #[allow(unsafe_code)]
+                // SAFETY: use_avx512_8 checks width == 8, AVX-512F, and AVX2.
+                let bufs = unsafe { transpose_8_blocks_avx512::<B>(&lanes) };
+                for lane in 0..used {
+                    if counts[lane] < 256 {
+                        let (slot, sig, s) = jobs[lane];
+                        let coeffs = ring[slot][sig].0[s].0.as_mut();
+                        #[allow(unsafe_code)]
+                        // SAFETY: AVX-512F/BW/VL and AVX2 checked above.
+                        let next =
+                            unsafe { rej_ntt_block_168_avx512(coeffs, counts[lane], &bufs[lane]) };
+                        counts[lane] = next;
                     }
                 }
-            }
-            for lane in 0..8 {
-                if active_ptr[lane].is_null()
-                    && let Some((r, sig_lane, s, rho)) = next_job(&mut rem, &mut slot_row)
-                {
-                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-                    init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
-                    active_row[lane] = r;
-                    active_ptr[lane] = poly_ptr(r, sig_lane, s);
-                    counts[lane] = 0;
-                }
-            }
-            continue;
-        }
-        for lane in 0..width {
-            if active_ptr[lane].is_null() {
                 continue;
             }
-            for (dst, word_lane) in buf[..SHAKE128_RATE]
-                .as_chunks_mut::<8>()
-                .0
-                .iter_mut()
-                .zip(&lanes[..words_per_block])
-            {
-                *dst = word_lane[lane].to_le_bytes();
-            }
-            #[allow(unsafe_code, reason = "active lane owns a distinct polynomial slot")]
-            // SAFETY: active lanes hold distinct pointers into `ring`.
-            let coeffs = unsafe { &mut *active_ptr[lane] };
-            counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
-            if counts[lane] == 256 {
-                let done_r = active_row[lane];
-                active_ptr[lane] = core::ptr::null_mut();
-                active_row[lane] = usize::MAX;
-                let slot = done_r & 1;
-                rem[slot] -= 1;
-                if rem[slot] == 0 {
-                    #[allow(
-                        unsafe_code,
-                        reason = "all active polynomials of row done_r are complete and no active lane points into ring[slot]"
-                    )]
-                    // SAFETY: `rem[slot] == 0` guarantees no `active_ptr` references `ring[slot]`;
-                    // deriving via `ring_base` preserves provenance for active lanes in the other slot.
-                    let row_ref = unsafe { &*ring_base.add(slot) };
-                    on_row_done(done_r, row_ref);
+            for lane in 0..used {
+                if counts[lane] < 256 {
+                    let (slot, sig, s) = jobs[lane];
+                    let coeffs = ring[slot][sig].0[s].0.as_mut();
+                    let mut buf = [0u8; SHAKE128_RATE + 8];
+                    for w in 0..SHAKE128_RATE >> 3 {
+                        buf[w * 8..w * 8 + 8].copy_from_slice(&lanes[w][lane].to_le_bytes());
+                    }
+                    counts[lane] = rej_ntt_block_168(coeffs, counts[lane], &buf);
                 }
             }
         }
-        for lane in 0..width {
-            if active_ptr[lane].is_null()
-                && let Some((r, sig_lane, s, rho)) = next_job(&mut rem, &mut slot_row)
-            {
-                #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-                init_lane::<B>(&mut lanes, lane, rho, [s as u8, r as u8]);
-                active_row[lane] = r;
-                active_ptr[lane] = poly_ptr(r, sig_lane, s);
-                counts[lane] = 0;
-            }
+        for r in first..row {
+            on_row_done(r, &ring[r & 1]);
         }
     }
 }
@@ -1132,11 +992,20 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
         let mut xof = Shake::<B, SHAKE256_RATE, true>::new(seed, batch);
         let mut packed: Array<Array<u8, Gamma1::SampleSize>, B::ParLanesSize1600> =
             Array::default();
-        xof.squeeze(&mut packed);
+        // A short final batch need not copy SHAKE output for the unused lanes.
+        let n = batch.iter().rposition(Option::is_some).map_or(0, |i| i + 1);
+        xof.squeeze(&mut packed[..n]);
 
         for (entry, v) in batch.iter_mut().zip(&packed) {
             if let Some((coeffs, _)) = entry {
-                **coeffs = Gamma1::unpack(v).0.into();
+                // A mask has the same full-width encoding as z. Decode into
+                // its lane instead of copying a temporary 1 KiB polynomial.
+                let bits = Gamma1::SampleSize::USIZE >> 5; // 256 coefficients / 8
+                if matches!(bits, 18 | 20) && Gamma1::U32 == 1 << (bits - 1) {
+                    crate::encode::unpack_z_coeffs(v, bits, Gamma1::U32, coeffs);
+                } else {
+                    **coeffs = Gamma1::unpack(v).0.into();
+                }
             }
         }
 
@@ -1147,32 +1016,13 @@ impl<Gamma1: MaskSamplingSize> Sampler for Mask<Gamma1> {
     }
 }
 
-// Keep the borrowed lane iterators local to the parallel backend. The
-// caller owns the destinations and never has to carry an iterator of borrows.
-#[inline]
-pub(super) fn fill_matrix<K: ArraySize, L: ArraySize>(
-    rho: &[u8],
-    matrix: &mut super::NttMatrix<K, L>,
-) {
-    let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-        let indexed = row.0.iter_mut().zip(0u8..);
-        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-    });
-    expand_a_dynamic(rho, entries);
-}
-
 #[inline]
 pub(super) fn fill_pair<S: Sampler, L: ArraySize, K: ArraySize>(
     rho: &[u8],
     s1: &mut super::Vector<L>,
     s2: &mut super::Vector<K>,
 ) {
-    let entries =
-        s1.0.iter_mut()
-            .chain(s2.0.iter_mut())
-            .zip(0u16..)
-            .map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
-    sample::<S>(rho, entries);
+    sample::<S>(rho, &mut s1.0, Some(&mut s2.0), 0);
 }
 
 #[inline]
@@ -1181,23 +1031,16 @@ pub(super) fn fill_mask<Gamma1: MaskSamplingSize, K: ArraySize>(
     vector: &mut super::Vector<K>,
     mu: u16,
 ) {
-    let entries = vector.0.iter_mut().zip(0u16..);
-    let entries = entries.map(|(entry, r)| (entry.0.as_mut(), (mu + r).to_le_bytes()));
-    sample::<Mask<Gamma1>>(rho, entries);
+    sample::<Mask<Gamma1>>(rho, &mut vector.0, None, mu);
 }
 
 #[inline]
-#[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
 pub(super) fn refill_mask<Gamma1: MaskSamplingSize>(
     rho: &[u8],
-    buf: &mut [super::Polynomial; 8],
+    buf: &mut [Polynomial; 8],
     start: u16,
 ) {
-    let entries = buf.iter_mut().enumerate().map(|(i, poly)| {
-        let nonce = start.wrapping_add(i as u16).to_le_bytes();
-        (poly.0.as_mut(), nonce)
-    });
-    sample::<Mask<Gamma1>>(rho, entries);
+    sample::<Mask<Gamma1>>(rho, buf, None, start);
 }
 
 #[cfg(test)]
@@ -1363,8 +1206,8 @@ mod tests {
         let lanes = lanes.0;
 
         for len in 0..=9 {
-            let mut polys = [[Elem::new(0); 256]; 9];
-            sample::<Marker>(&[0; 64], polys[..len].iter_mut().map(|p| (p, [0, 0])));
+            let mut polys: [Polynomial; 9] = Default::default();
+            sample::<Marker>(&[0; 64], &mut polys[..len], None, 0);
 
             let leftover = if lanes == 1 {
                 len
@@ -1377,12 +1220,12 @@ mod tests {
                     i if i >= len - leftover => 1,
                     _ => 2,
                 };
-                assert_eq!(p[0].0, expected, "len = {len}, i = {i}");
+                assert_eq!(p.0[0].0, expected, "len = {len}, i = {i}");
             }
 
-            let mut polys = [[Elem::new(0); 256]; 9];
-            sample::<Marker>(&[0; 134], polys[..len].iter_mut().map(|p| (p, [0, 0])));
-            assert!(polys[..len].iter().all(|p| p[0].0 == 1));
+            let mut polys: [Polynomial; 9] = Default::default();
+            sample::<Marker>(&[0; 134], &mut polys[..len], None, 0);
+            assert!(polys[..len].iter().all(|p| p.0[0].0 == 1));
         }
     }
 
@@ -1423,8 +1266,7 @@ mod tests {
     }
 
     /// Portable 4-lane Keccak backend so Miri (where runtime CPUID selects the 1-lane soft
-    /// backend) still executes the multi-lane `ring_base` / `poly_ptr` / `active_ptr` / `row_ref`
-    /// unsafe pointer path in `expand_a_multi_rho_rows`.
+    /// backend) still executes multi-lane expansion across both ring slots.
     struct PortablePar4Backend;
 
     impl Backend for PortablePar4Backend {

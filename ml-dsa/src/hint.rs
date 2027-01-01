@@ -1,9 +1,7 @@
 #[cfg(test)]
-use crate::algebra::Elem;
-#[cfg(test)]
 use crate::algebra::{AlgebraExt, Decompose, high_bits_array};
 use crate::{
-    algebra::{BaseField, Polynomial, Vector},
+    algebra::{BaseField, Elem, Polynomial, Vector},
     param::{EncodedHint, SignatureParams},
 };
 #[cfg(test)]
@@ -148,7 +146,7 @@ pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
     const TWO_GAMMA2_44: u32 = 190_464;
     let is_44 = TwoGamma2::U32 == TWO_GAMMA2_44;
     let gamma2 = TwoGamma2::U32 >> 1;
-    let mut w1 = [0u32; 256];
+    let mut w1 = [Elem::new(0); 256];
     let m = (BaseField::Q - 1) / TwoGamma2::U32;
     for j in 0..256 {
         let x = r.0[j].0;
@@ -167,29 +165,16 @@ pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
         let up = u32::from(r0.wrapping_sub(1) < gamma2);
         if is_44 {
             let moved = r1 + hinted * (up + (1 - up) * 43);
-            w1[j] = moved - 44 * u32::from(moved >= 44);
+            w1[j] = Elem::new(moved - 44 * u32::from(moved >= 44));
         } else {
             let delta = (up << 1).wrapping_sub(1); // +1 if up else -1
-            w1[j] = r1.wrapping_add(hinted.wrapping_mul(delta)) & (m - 1);
+            w1[j] = Elem::new(r1.wrapping_add(hinted.wrapping_mul(delta)) & (m - 1));
         }
     }
     if is_44 {
-        for (dst, quad) in out
-            .as_chunks_mut::<3>()
-            .0
-            .iter_mut()
-            .zip(w1.as_chunks::<4>().0)
-        {
-            let packed = quad[0] | (quad[1] << 6) | (quad[2] << 12) | (quad[3] << 18);
-            let b = packed.to_le_bytes();
-            dst[0] = b[0];
-            dst[1] = b[1];
-            dst[2] = b[2];
-        }
+        crate::encode::encode_w1_6bit_inline(&w1, out);
     } else {
-        for (dst, pair) in out.iter_mut().zip(w1.as_chunks::<2>().0) {
-            *dst = pair[0].to_le_bytes()[0] | (pair[1].to_le_bytes()[0] << 4);
-        }
+        crate::encode::encode_w1_4bit_inline(&w1, out);
     }
 }
 

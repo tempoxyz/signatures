@@ -1,37 +1,23 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: rust-pq <noreply@local>
-Date: Sat, 5 Dec 2026 00:00:03 +0000
-Subject: [PATCH] feat(std): drop, bool::then_some, Option, Result
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 1 Jan 2027 03:27:59 +0000
+Subject: [PATCH] feat(std): bool::then_some, Option, Result
 
 Add Lean stdlib models, @[step]/@[simp] specs, and OCaml builtin registrations for:
-- core::mem::drop
 - bool::then_some (fallible Result (Option T))
 - Option::{copied, cloned, as_ref, as_mut, and_then, map_or, map_or_else,
   ok_or_else, unwrap_or_else, unwrap_or_default}
 - Result::{is_err, ok, err, as_ref, as_mut, and_then, unwrap_or_else,
   unwrap_or_default}
+
+Reject explicit core::mem::drop before extracting declarations.
 ---
- backends/lean/Aeneas/Std/Core/Core.lean       |   4 +
  backends/lean/Aeneas/Std/Core/CoreOption.lean | 257 ++++++++++++++++++
  backends/lean/Aeneas/Std/Core/CoreResult.lean | 144 ++++++++++
- src/extract/ExtractBuiltinLean.ml             |  40 +++
- 4 files changed, 445 insertions(+)
+ src/Main.ml                                   |  14 +
+ src/extract/ExtractBuiltinLean.ml             |  38 +++
+ 4 files changed, 453 insertions(+)
 
-diff --git a/backends/lean/Aeneas/Std/Core/Core.lean b/backends/lean/Aeneas/Std/Core/Core.lean
-index 999934ec..eaff2e1a 100644
---- a/backends/lean/Aeneas/Std/Core/Core.lean
-+++ b/backends/lean/Aeneas/Std/Core/Core.lean
-@@ -115,6 +115,10 @@ inductive core.panicking.AssertKind where
- @[expose, rust_fun "core::clone::impls::{core::clone::Clone<&'0 @T>}::clone"]
- def core.clone.impls.CloneShared.clone {T : Type _} (x : T) : Result T := .ok x
- 
-+/- [core::mem::drop] -/
-+@[expose, simp, step_simps, rust_fun "core::mem::drop" -canFail -lift]
-+def core.mem.drop {T : Type _} (_ : T) : Unit := ()
-+
- end Std
- 
- end Aeneas
 diff --git a/backends/lean/Aeneas/Std/Core/CoreOption.lean b/backends/lean/Aeneas/Std/Core/CoreOption.lean
 index 011fa2aa..f66ad661 100644
 --- a/backends/lean/Aeneas/Std/Core/CoreOption.lean
@@ -463,16 +449,39 @@ index 69c14de0..0a090d44 100644
 +  | Err error => exact hd ⟨error, rfl⟩
 +
  end Aeneas.Std
+diff --git a/src/Main.ml b/src/Main.ml
+index 3ec9bc92..77f14f40 100644
+--- a/src/Main.ml
++++ b/src/Main.ml
+@@ -751,6 +751,20 @@ let () =
+               @ trait_impls)));
+         ());
+
++      (* Check the original paths, before monomorphization rewrites them.
++         An explicit drop (including a reified function item) may run user
++         code. Neither an opaque declaration nor its empty wrapper body
++         models that destructor. Do not emit even a partial translation. *)
++      let drop = TypesUtils.to_name [ "core"; "mem"; "drop" ] in
++      check_no_doc
++        (not
++           (LlbcAst.FunDeclId.Map.exists
++              (fun _ (f : LlbcAst.fun_decl) ->
++                LlbcAstUtils.strip_target_or_instantiated_suffix f.item_meta.name
++                = drop)
++              m.fun_decls))
++        "Unsupported explicit core::mem::drop: destructor effects are not modeled.";
++
+       (* Apply the pre-passes *)
+       let m = Aeneas.PrePasses.apply_passes m in
+
 diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
-index f1e1c7c5..f2e46907 100644
+index f1e1c7c5..61887ab6 100644
 --- a/src/extract/ExtractBuiltinLean.ml
 +++ b/src/extract/ExtractBuiltinLean.ml
-@@ -1474,6 +1474,46 @@ let lean_builtin_funs =
+@@ -1474,6 +1474,44 @@ let lean_builtin_funs =
      mk_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u128, core::num::error::TryFromIntError>}::try_from" "core.convert.num.ptr_try_from_impls.TryFromUsizeU128.try_from";
      (* file: "Aeneas/Std/Scalar/Fmt.lean", line: 149 *)
      mk_fun "core::num::error::{core::fmt::Debug<core::num::error::TryFromIntError>}::fmt" "core.num.error.DebugTryFromIntError.fmt";
-+    (* file: "Aeneas/Std/Core/Core.lean", line: 119 *)
-+    mk_fun "core::mem::drop" "core.mem.drop" ~can_fail:false ~lift:false;
 +    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 162 *)
 +    mk_fun "core::option::{core::option::Option<&'0 @T>}::copied" "core.option.OptionShared0T.copied";
 +    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 179 *)

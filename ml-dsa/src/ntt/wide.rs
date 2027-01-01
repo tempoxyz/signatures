@@ -64,8 +64,8 @@ fn reduce(x: &[u64; 256]) -> [u32; 256] {
     let mut negative: [u32; 256] =
         core::array::from_fn(|i| (out[i].cast_signed() >> 31).cast_unsigned());
     core::hint::black_box(&mut negative);
-    for (x, n) in out.iter_mut().zip(negative) {
-        *x = x.wrapping_add(n & BaseField::Q);
+    for i in 0..256 {
+        out[i] = out[i].wrapping_add(negative[i] & BaseField::Q);
     }
     out
 }

@@ -65,25 +65,36 @@ locked release harness with no ML-DSA opacity filters or Keccak override,
 and does not alter the LLBC. The probes run in temporary directories, stop
 on translation errors, and never replace checked Lean files.
 
-All three single-verifier selections now pass the indexed vector transform
-and stop at the same operation. The release MIR still contains the runtime
-branch for the streaming AVX-512 verifier,
-even when `has_avx512()` is compiled to return false. Aeneas translates the
-callee independently and reports:
+The release MIR contains the AVX-512 branch even when the
+backend override makes `has_avx512()` return false. The verifier now
+transforms into aligned, initialized arrays and absorbs the encoded
+rows in one update. The inverse twiddles are stored as aligned integer words and
+viewed as registers at the point of use. This avoids constructing SIMD
+constants whose fields are unavailable to the translator.
+
+All three single-verifier selections now stop at the indirect permutation
+call in `SpongeCursor::absorb_u64_le`:
 
 ```text
-[Error] Unsupported operation: &raw mut (*_14)._0
-Source: '/rustc/library/core/src/ptr/mod.rs', lines 2855:4-2855:19; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/verifying.rs', lines 303:32-303:80
-Compiler source: interp/InterpExpressions.ml, line 1549
+[Error] Function pointers are not supported yet
+Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
+Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
-The batch probe now passes control-flow reconstruction for `next_job`.
-It stops when joining the outer loop over input and output chunks:
+The batch verifier indexes input and output slices by the same range,
+then selects the first active lane for single-item verification or as
+the reference for equal-length message hashing. In `expand_a_multi_rho_rows`,
+each permutation batch tracks row slots, key indices and columns rather
+than borrowed seeds or pointers into the two-row buffer. The first
+reported error is now the indirect permutation call in
+`sample_in_ball_batch` when a lane needs another block:
 
 ```text
-[Error] Internal error, please file an issue
-Source: '<repo>/ml-dsa/src/verifying/batch.rs', lines 605:12-607:13
-Compiler source: interp/InterpReduceCollapse.ml, line 1151
+[Error] Function pointers are not supported yet
+Source: '<repo>/ml-dsa/src/verifying/batch.rs', lines 185:8-185:37
+Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
+Each probe selects 44, 65 and 87 together and reports the first error
+in the combined graph, not one error per parameter set.
 The release probes do not establish verifier or batch agreement.

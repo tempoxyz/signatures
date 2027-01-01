@@ -458,11 +458,12 @@ fn dot_minus_montgomery(
         even = _mm256_add_epi64(even, term.0);
         odd = _mm256_add_epi64(odd, term.1);
     }
-    if let Some((c, d)) = minus {
-        let term = widening_multiply(coefficients(&c.0, i), coefficients(&d.0, i));
-        even = _mm256_sub_epi64(even, term.0);
-        odd = _mm256_sub_epi64(odd, term.1);
-    }
+    let Some((c, d)) = minus else {
+        return montgomery_reduce(even, odd);
+    };
+    let term = widening_multiply(coefficients(&c.0, i), coefficients(&d.0, i));
+    even = _mm256_sub_epi64(even, term.0);
+    odd = _mm256_sub_epi64(odd, term.1);
     montgomery_reduce(even, odd)
 }
 

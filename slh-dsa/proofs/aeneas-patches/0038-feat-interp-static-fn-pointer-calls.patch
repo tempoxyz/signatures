@@ -1,0 +1,504 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 1 Jan 2027 03:48:06 +0000
+Subject: [PATCH] feat(interp): translate calls through Rust function pointers
+
+Pass the actual pointer through symbolic execution, instantiate its late-bound regions at each call and use the regular forward/backward machinery. Check the resulting arrow before applying it. Limit writeback to a single flat mutable input and reject borrowed results.
+
+Match closed, equal pointer and item types across loop joins. For callback loops over split slices, match equal ended shared loans recursively, retaining the ended tag and checking substitutions.
+---
+ src/interp/InterpMatchCtxs.ml             | 25 ++++++-
+ src/interp/InterpStatements.ml            | 83 +++++++++++++++++++++--
+ src/llbc/FunsAnalysis.ml                  |  6 +-
+ src/llbc/TypesUtils.ml                    | 14 +++-
+ src/symbolic/PrintSymbolicAst.ml          |  9 ++-
+ src/symbolic/SymbolicAst.ml               |  7 +-
+ src/symbolic/SymbolicToPureExpressions.ml | 50 ++++++++------
+ src/symbolic/SymbolicToPureTypes.ml       | 35 ++++++----
+ src/symbolic/SynthesizeSymbolic.ml        |  2 +-
+ 9 files changed, 184 insertions(+), 47 deletions(-)
+
+diff --git a/src/interp/InterpMatchCtxs.ml b/src/interp/InterpMatchCtxs.ml
+index 8e9a7ca6..e2c83081 100644
+--- a/src/interp/InterpMatchCtxs.ml
++++ b/src/interp/InterpMatchCtxs.ml
+@@ -355,7 +355,20 @@ let rec match_types (span : Meta.span) ~(recover : bool) (ctx0 : eval_ctx)
+         "Not the same raw pointer types";
+       let ty = match_rec ty0 ty1 in
+       TRawPtr (ty, rk0)
+-  | TDynTrait _, TDynTrait _ | TFnPtr _, TFnPtr _ | TFnDef _, TFnDef _ ->
++  | (TFnPtr _, TFnPtr _ | TFnDef _, TFnDef _)
++    when ty0 = ty1
++         && not
++              (ty_has_regions_in_pred ctx0.type_ctx.type_infos
++                 (function RVar (Bound (0, _)) | RErased -> false | _ -> true)
++                 ty0) ->
++      (* Closed, identical pointer and item types need no region substitution.
++         The caller still matches the identities of the symbolic values. *)
++      ty0
++  | TFnPtr _, TFnPtr _ | TFnDef _, TFnDef _ ->
++      [%craise_recover] recover span
++        ("Cannot match function types: " ^ ty_to_string ctx0 ty0 ^ " and "
++       ^ ty_to_string ctx1 ty1)
++  | TDynTrait _, TDynTrait _ ->
+       [%craise_recover] recover span "Not implemented yet"
+   | TPtrMetadata ty0, TPtrMetadata ty1 ->
+       let ty = match_rec ty0 ty1 in
+@@ -578,6 +591,16 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
+               (not (value_has_mut_borrows sv.value));
+             M.match_ashared_loans match_rec ctx0 ctx1 v0.ty pm0 id0 sv0 av0
+               v1.ty pm1 id1 sv1 av1 ty sv av
++        | AEndedSharedLoan (sv0, av0), AEndedSharedLoan (sv1, av1)
++          when sv0 = sv1 ->
++            (* An earlier split may leave an ended shared loan beside the
++               live tail across the callback loop. Match both payloads and
++               keep the ended tag; there is no live loan id to substitute. *)
++            let sv = match_rec sv0 sv1 in
++            let av = match_arec av0 av1 in
++            [%sanity_check_recover] M.recover M.span
++              (not (value_has_mut_borrows sv.value));
++            { value = ALoan (AEndedSharedLoan (sv, av)); ty }
+         | AMutLoan (pm0, id0, av0), AMutLoan (pm1, id1, av1) ->
+             [%ldebug "mut loans"];
+             [%ldebug "mut loans: matching children values"];
+diff --git a/src/interp/InterpStatements.ml b/src/interp/InterpStatements.ml
+index 153d4688..d680c70e 100644
+--- a/src/interp/InterpStatements.ml
++++ b/src/interp/InterpStatements.ml
+@@ -467,7 +467,7 @@ let create_push_abstractions_from_abs_region_groups
+   List.fold_left insert_abs ctx (List.combine rg_ids empty_absl)
+
+ type symbolic_fun_call_inst = {
+-  call_kind : fn_ptr_kind;
++  call_kind : SA.callee;
+   call_generics : generic_args;
+   call_span : Meta.span;
+   call_sig : bound_fun_sig;
+@@ -475,7 +475,7 @@ type symbolic_fun_call_inst = {
+ }
+
+ let mk_symbolic_fun_call_inst (span : Meta.span) (ctx : eval_ctx)
+-    ~(call_kind : fn_ptr_kind) ~(call_generics : generic_args)
++    ~(call_kind : SA.callee) ~(call_generics : generic_args)
+     ~(call_span : Meta.span) ~(inst_generics : generic_args)
+     ~(tr_self : trait_ref_kind) (signature : bound_fun_sig) :
+     symbolic_fun_call_inst =
+@@ -554,7 +554,7 @@ let eval_function_call_symbolic_inst (span : Meta.span) (func : fn_ptr)
+       (* Lookup the declaration *)
+       let def = ctx_lookup_fun_decl span ctx fid in
+       let signature = bound_fun_sig_of_decl def in
+-      mk_symbolic_fun_call_inst span ctx ~call_kind:func.kind
++      mk_symbolic_fun_call_inst span ctx ~call_kind:(SA.Direct func.kind)
+         ~call_generics:func.generics ~call_span:def.item_meta.span
+         ~inst_generics:func.generics ~tr_self signature
+   | TraitMethod (trait_ref, method_id) ->
+@@ -581,10 +581,75 @@ let eval_function_call_symbolic_inst (span : Meta.span) (func : fn_ptr)
+       let inst_generics =
+         concat_generic_args trait_decl_ref.generics func.generics
+       in
+-      mk_symbolic_fun_call_inst span ctx ~call_kind:func.kind
++      mk_symbolic_fun_call_inst span ctx ~call_kind:(SA.Direct func.kind)
+         ~call_generics:func.generics ~call_span:meth.item_meta.span
+         ~inst_generics ~tr_self signature
+
++(** Open a Rust fn pointer's late-bound regions as item parameters. The
++    operand retains the binder even though runtime values have erased types.
++    Reuse ordinary signature instantiation so a call gets fresh regions and
++    the same abstraction/loan checks as a direct call. *)
++let instantiate_fn_ptr_call (span : Meta.span) (ctx : eval_ctx) (op : operand)
++    (args : region_args) (ptr : tvalue) : symbolic_fun_call_inst =
++  let ty =
++    match op with
++    | Copy (p, _) | Move p | Read p -> p.ty
++    | Constant c -> c.ty
++  in
++  [%sanity_check] span (Subst.erase_regions ty = ptr.ty);
++  let binder =
++    match ty with
++    | TFnPtr binder -> binder
++    | _ -> [%craise] span "Expected a function pointer"
++  in
++  let sg = binder.binder_value in
++  [%cassert] span
++    (not !Config.use_fuel && !Config.simplify_merged_fwd_backs
++     && sg.abi = AbiRust && not sg.is_unsafe && not sg.is_variadic
++     && binder.outlives = []
++     && List.length binder.binder_regions = List.length args.regions)
++    "Unsupported function pointer signature";
++  (* The fn-pointer arrow convention supports owned results and flat inputs.
++     Restrict the mutable writeback to one slot; multiple region groups need
++     not be returned in argument order. *)
++  let owned ty =
++    ty_no_regions ty
++    && not (ty_has_borrows (Some span) ctx.type_ctx.type_infos ty)
++  in
++  let input = function
++    | TRef (RVar (Bound (0, rid)), ty, _) ->
++        List.exists
++          (fun (p : region_param) -> p.index = rid)
++          binder.binder_regions
++        && owned ty
++    | ty -> owned ty
++  in
++  let is_mut = function TRef (_, _, RMut) -> true | _ -> false in
++  [%cassert] span
++    (owned sg.output && List.for_all input sg.inputs
++     && List.length (List.filter is_mut sg.inputs) <= 1)
++    "Unsupported borrows in function pointer signature";
++  let params =
++    {
++      empty_generic_params with
++      regions = binder.binder_regions;
++      types = ctx.type_vars;
++      const_generics = ctx.const_generic_vars;
++    }
++  in
++  let subst = Subst.subst_remove_binder_zero Subst.empty_free_sb_subst in
++  let signature =
++    {
++      item_binder_params = params;
++      item_binder_value = Subst.st_substitute_visitor#visit_fun_sig subst sg;
++    }
++  in
++  let generics = generic_args_of_params (Some span) params in
++  mk_symbolic_fun_call_inst span ctx ~call_kind:(SA.Indirect ptr)
++    ~call_generics:empty_generic_args ~call_span:span
++    ~inst_generics:{ generics with regions = args.regions } ~tr_self:Self
++    signature
++
+ (** Helper: introduce a fresh symbolic value for a global.
+
+     We return the value as well as its type with regions. Note that we currently
+@@ -1321,7 +1386,11 @@ and eval_function_call_symbolic (config : config) (span : Meta.span)
+     (call : call) (dest : place) : stl_cm_fun =
+  fun ctx ->
+   match call.func with
+-  | FnOpDynamic _ -> [%craise] span "Function pointers are not supported yet"
++  | FnOpDynamic (op, regions) ->
++      let ptr, ctx, cc = eval_operand config span op ctx in
++      let info = instantiate_fn_ptr_call span ctx op regions ptr in
++      comp cc
++        (eval_function_call_symbolic_from_inst_sig config info call.args dest ctx)
+   | FnOpRegular func ->
+       [%ltrace
+         "function call:\n- call: " ^ call_to_string ctx call ^ "\n- fn_ptr : "
+@@ -1450,7 +1519,9 @@ and eval_function_call_symbolic_from_inst_sig (config : config)
+     (call_info.call_inst_sig.output :: call_info.call_inst_sig.inputs);
+   [%ltrace
+     "- fid: "
+-    ^ fn_ptr_kind_to_string ctx fid
++    ^ (match fid with
++      | SA.Direct id -> fn_ptr_kind_to_string ctx id
++      | SA.Indirect ptr -> tvalue_to_string ctx ptr)
+     ^ "\n- inst_sg:\n"
+     ^ inst_fun_sig_to_string ctx inst_sg
+     ^ "\n- call.generics:\n"
+diff --git a/src/llbc/FunsAnalysis.ml b/src/llbc/FunsAnalysis.ml
+index 850d9643..0964c2ab 100644
+--- a/src/llbc/FunsAnalysis.ml
++++ b/src/llbc/FunsAnalysis.ml
+@@ -179,9 +179,9 @@ let analyze_module (m : crate) (funs_map : fun_decl FunDeclId.Map.t) :
+           method! visit_Call env call dest on_unwind =
+             (match call.func with
+             | FnOpDynamic _ ->
+-                (* Ignoring this: we lookup the called function upon creating
+-                   the closure *)
+-                ()
++                (* The pointer may have come from an argument or a call. *)
++                self#may_fail true;
++                can_diverge := true
+             | FnOpRegular func -> (
+                 match func.kind with
+                 | Fun id -> self#visit_fid env id
+diff --git a/src/llbc/TypesUtils.ml b/src/llbc/TypesUtils.ml
+index 798cfbf7..2ba91757 100644
+--- a/src/llbc/TypesUtils.ml
++++ b/src/llbc/TypesUtils.ml
+@@ -347,8 +347,18 @@ let ety_has_nested_borrows (span : Meta.span option)
+      but it's cleaner if we avoid the problem), we also refresh the existing non-erased
+      regions.
+   *)
+-  let _, fresh_region = RegionId.fresh_stateful_generator () in
+-  let _, ty = ty_refresh_regions span fresh_region ty in
++  let ty =
++    match ty with
++    | TFnDef _ ->
++        (* A function item is a ZST. Its erased generic lifetimes describe
++           its signature, not stored references. Do not invent free regions
++           for them; analyze the original item so any actual free regions
++           are still rejected by [TypesAnalysis]. *)
++        ty
++    | _ ->
++        let _, fresh_region = RegionId.fresh_stateful_generator () in
++        snd (ty_refresh_regions span fresh_region ty)
++  in
+   let info = TypesAnalysis.analyze_ty span infos ty in
+   info.TypesAnalysis.contains_nested_borrows
+
+diff --git a/src/symbolic/PrintSymbolicAst.ml b/src/symbolic/PrintSymbolicAst.ml
+index b006c4c9..8b0f53f0 100644
+--- a/src/symbolic/PrintSymbolicAst.ml
++++ b/src/symbolic/PrintSymbolicAst.ml
+@@ -7,8 +7,13 @@ type fmt_env = Print.fmt_env
+
+ let call_id_to_string (env : fmt_env) (call_id : call_id) : string =
+   match call_id with
+-  | Fun (fid, call_id) ->
+-      fn_ptr_kind_to_string env fid ^ "@" ^ FunCallId.to_string call_id
++  | Fun (callee, call_id) ->
++      let name =
++        match callee with
++        | Direct fid -> fn_ptr_kind_to_string env fid
++        | Indirect ptr -> Values.tvalue_to_string env ptr
++      in
++      name ^ "@" ^ FunCallId.to_string call_id
+   | Unop unop -> unop_to_string env unop
+   | Binop binop -> binop_to_string binop
+
+diff --git a/src/symbolic/SymbolicAst.ml b/src/symbolic/SymbolicAst.ml
+index 6493df01..a071c3cc 100644
+--- a/src/symbolic/SymbolicAst.ml
++++ b/src/symbolic/SymbolicAst.ml
+@@ -34,8 +34,13 @@ type mplace =
+   | PlaceProjection of mplace * mprojection_elem
+ [@@deriving show]
+
++(** Keep the evaluated pointer, not just its signature: two callees with the
++    same type need not compute the same result. *)
++type callee = Direct of fn_ptr_kind | Indirect of tvalue
++[@@deriving show, ord]
++
+ type call_id =
+-  | Fun of fn_ptr_kind * FunCallId.id
++  | Fun of callee * FunCallId.id
+       (** A "regular" function (i.e., a function which is not a primitive
+           operation) *)
+   | Unop of unop
+diff --git a/src/symbolic/SymbolicToPureExpressions.ml b/src/symbolic/SymbolicToPureExpressions.ml
+index ffe90b6b..151c829a 100644
+--- a/src/symbolic/SymbolicToPureExpressions.ml
++++ b/src/symbolic/SymbolicToPureExpressions.ml
+@@ -435,15 +435,21 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+   in
+   (* Retrieve the function id, and register the function call in the context
+      if necessary. *)
+-  let ctx, fun_id, effect_info, args, back_funs, dest_v =
++  let ctx, callee, effect_info, args, back_funs, dest_v =
+     match call.call_id with
+-    | S.Fun (fid, call_id) ->
+-        (* Regular function call *)
+-        let fid_t = translate_fn_ptr_kind ctx fid in
+-        let func = Fun (FromLlbc (fid_t, None)) in
+-        (* Retrieve the effect information about this function (can fail,
+-         * takes a state as input, etc.) *)
+-        let effect_info = get_fun_effect_info ctx fid_t None in
++    | S.Fun (callee, call_id) ->
++        let fid_t, func, effect_info =
++          match callee with
++          | S.Direct fid ->
++              let id = translate_fn_ptr_kind ctx fid in
++              ( Some id,
++                `Named (Fun (FromLlbc (id, None))),
++                get_fun_effect_info ctx id None )
++          | S.Indirect ptr ->
++              ( None,
++                `Pointer (tvalue_to_texpr ctx call.ctx ptr),
++                fn_ptr_effect_info None )
++        in
+         (* Generate the variables for the backward functions returned by the forward
+            function. *)
+         let ctx, ignore_fwd_output, back_funs =
+@@ -466,11 +472,12 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+           (* Compute a proper basename for the variables *)
+           let back_fun_name =
+             let name =
+-              match fid with
+-              | Fun fid ->
++              match callee with
++              | S.Indirect _ -> "ptr"
++              | S.Direct (Fun fid) ->
+                   compute_back_fun_name ctx
+                     (FunDeclId.Map.find fid ctx.fun_ctx.llbc_fun_decls)
+-              | TraitMethod (trait_ref, method_id) ->
++              | S.Direct (TraitMethod (trait_ref, method_id)) ->
+                   Charon.GAstUtils.get_method_name ctx.decls_ctx.crate
+                     trait_ref.trait_decl_ref.id method_id
+             in
+@@ -569,7 +576,7 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+             in
+             let ctx, dest = fresh_var_for_symbolic_value call.dest ctx in
+             let dest = mk_tpat_from_fvar dest_mplace dest in
+-            (ctx, Unop (Not ty), effect_info, args, [], dest)
++            (ctx, `Named (Unop (Not ty)), effect_info, args, [], dest)
+         | _ -> [%craise] ctx.span "Unreachable")
+     | S.Unop (E.Neg overflow) -> (
+         match args with
+@@ -589,7 +596,7 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+             let unop =
+               if overflow = OWrap then WrappingNeg int_ty else Neg int_ty
+             in
+-            (ctx, Unop unop, effect_info, args, [], dest)
++            (ctx, `Named (Unop unop), effect_info, args, [], dest)
+         | _ -> [%craise] ctx.span "Unreachable")
+     | S.Unop (E.Cast kind) -> begin
+         let arg_ty =
+@@ -691,7 +698,7 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+         let effect_info = { can_fail; can_diverge = false; is_rec = false } in
+         let ctx, dest = fresh_var_for_symbolic_value call.dest ctx in
+         let dest = mk_tpat_from_fvar dest_mplace dest in
+-        (ctx, Unop (Cast kind), effect_info, args, [], dest)
++        (ctx, `Named (Unop (Cast kind)), effect_info, args, [], dest)
+       end
+     | S.Binop binop -> (
+         [%ldebug
+@@ -760,16 +767,21 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+                   Shr (om, ty0, ty1)
+               | Expressions.Cmp -> Cmp (get_single_int_ty ())
+             in
+-            (ctx, Binop binop, effect_info, args, [], dest)
++            (ctx, `Named (Binop binop), effect_info, args, [], dest)
+         | _ -> [%craise] ctx.span "Unreachable")
+   in
+-  let func = { id = FunOrOp fun_id; generics } in
+   let input_tys = (List.map (fun (x : texpr) -> x.ty)) args in
+   let ret_ty =
+     if effect_info.can_fail then mk_result_ty dest_v.ty else dest_v.ty
+   in
+   let func_ty = mk_arrows input_tys ret_ty in
+-  let func = { e = Qualif func; ty = func_ty } in
++  let func =
++    match callee with
++    | `Named id -> { e = Qualif { id = FunOrOp id; generics }; ty = func_ty }
++    | `Pointer (ptr : texpr) ->
++        [%sanity_check] ctx.span (ptr.ty = func_ty);
++        ptr
++  in
+   let call_e = [%add_loc] mk_apps ctx.span func args in
+   (* This is a **hack** for [Box::new]: introduce backward functions
+      which are the identity if we instantiated [Box::new] with types
+@@ -781,7 +793,7 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+   *)
+   let ctx, call_e =
+     match call.call_id with
+-    | S.Fun (Fun fid, _)
++    | S.Fun (S.Direct (Fun fid), _)
+       when (FunDeclId.Map.find fid ctx.fun_ctx.llbc_fun_decls).item_meta
+              .diagnostic_item = Some "box_new" ->
+         let ctx, back_funs_bodies =
+@@ -816,7 +828,7 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+   *)
+   let call_e =
+     match call.call_id with
+-    | S.Fun (Fun fid, _)
++    | S.Fun (S.Direct (Fun fid), _)
+       when List.exists
+              (TypesUtils.ty_has_mut_borrows ctx.type_ctx.type_infos)
+              call.generics.types -> (
+diff --git a/src/symbolic/SymbolicToPureTypes.ml b/src/symbolic/SymbolicToPureTypes.ml
+index 7e849b52..452f5bbd 100644
+--- a/src/symbolic/SymbolicToPureTypes.ml
++++ b/src/symbolic/SymbolicToPureTypes.ml
+@@ -132,6 +132,11 @@ and translate_trait_ref_kind (span : Meta.span option)
+   | Dyn -> [%craise_opt_span] span "Dynamic trait types are not supported yet"
+   | UnknownTrait s -> [%craise_opt_span] span ("Unknown trait found: " ^ s)
+
++(** As in [translate_fn_ptr_ty], the forward call always returns a Result.
++    A backward output with no inputs is just a value. *)
++let fn_ptr_effect_info gid : fun_effect_info =
++  { can_fail = Option.is_none gid; can_diverge = true; is_rec = false }
++
+ (** Translate a function pointer type [for<'a, ...> fn(t1, ..., tn) -> out]
+     into a pure arrow type [t1' -> ... -> tn' -> Result out'].
+     Top-level [&mut T] inputs contribute updated values to the result tuple,
+@@ -793,7 +798,7 @@ and compute_raw_fun_effect_info (span : Meta.span option)
+     [T], which is not unit) rather than the instantiated output (here [()])
+     gives the correct behavior. *)
+ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
+-    (decls_ctx : C.decls_ctx) (fun_id : fn_ptr_kind) (sg : A.inst_fun_sig)
++    (decls_ctx : C.decls_ctx) (fun_id : fn_ptr_kind option) (sg : A.inst_fun_sig)
+     (uninst_output : Types.ty) (input_names : string option list) :
+     decomposed_fun_type =
+   [%ltrace
+@@ -803,7 +808,17 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
+     ^ "\n- inst_sg (inputs, output): "
+     ^ Print.Values.inst_fun_sig_to_string ctx sg];
+
+-  let fun_infos = decls_ctx.fun_ctx.fun_infos in
++  let effects gid =
++    match fun_id with
++    | Some fid ->
++        compute_raw_fun_effect_info span decls_ctx.fun_ctx.fun_infos fid gid
++    | None -> fn_ptr_effect_info gid
++  in
++  let name pctx =
++    match fun_id with
++    | Some fid -> PrintPure.regular_fun_id_to_string pctx (FromLlbc (fid, None))
++    | None -> "function pointer"
++  in
+
+   (* We need an evaluation context to normalize the types (to normalize the
+      associated types, etc. - for instance it may happen that the types
+@@ -811,9 +826,7 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
+      is a known impl). *)
+
+   (* Is the forward function stateful, and can it fail? *)
+-  let fwd_effect_info =
+-    compute_raw_fun_effect_info span fun_infos fun_id None
+-  in
++  let fwd_effect_info = effects None in
+   (* Compute the forward inputs *)
+   let fwd_inputs = List.map (translate_fwd_ty span decls_ctx) sg.inputs in
+   (* Compute the backward output, without the effect information *)
+@@ -923,7 +936,7 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
+           inputs
+       in
+       "translate_back_inputs_for_gid:" ^ "\n- function:"
+-      ^ PrintPure.regular_fun_id_to_string pctx (FromLlbc (fun_id, None))
++      ^ name pctx
+       ^ "\n- gid: "
+       ^ RegionGroupId.to_string gid
+       ^ "\n- output: " ^ output ^ "\n- back inputs: " ^ inputs];
+@@ -957,7 +970,7 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
+           outputs
+       in
+       "compute_back_outputs_for_gid:" ^ "\n- function:"
+-      ^ PrintPure.regular_fun_id_to_string pctx (FromLlbc (fun_id, None))
++      ^ name pctx
+       ^ "\n- gid: "
+       ^ RegionGroupId.to_string gid
+       ^ "\n- inputs: " ^ inputs ^ "\n- back outputs: " ^ outputs];
+@@ -966,9 +979,7 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
+   let compute_back_info_for_group (rg : T.region_group) :
+       RegionGroupId.id * back_sg_info =
+     let gid = rg.id in
+-    let back_effect_info =
+-      compute_raw_fun_effect_info span fun_infos fun_id (Some gid)
+-    in
++    let back_effect_info = effects (Some gid) in
+     let inputs = translate_back_inputs_for_gid gid in
+     (* We consider a backward function as stateful and potentially failing
+        **only if it has inputs** (for the "potentially failing": if it has
+@@ -1072,8 +1083,8 @@ and translate_fun_sigs (span : span option) (decls_ctx : C.decls_ctx)
+   let fun_ty =
+     (* Here the signature is not instantiated, so the uninstantiated output is
+        simply the signature's output. *)
+-    translate_inst_fun_sig_to_decomposed_fun_type span decls_ctx fun_id inst_sg
+-      inst_sg.output input_names
++    translate_inst_fun_sig_to_decomposed_fun_type span decls_ctx (Some fun_id)
++      inst_sg inst_sg.output input_names
+   in
+   let dsg =
+     { generics; llbc_generics = sg.item_binder_params; preds; fun_ty }
+diff --git a/src/symbolic/SynthesizeSymbolic.ml b/src/symbolic/SynthesizeSymbolic.ml
+index e5536224..264d2cb6 100644
+--- a/src/symbolic/SynthesizeSymbolic.ml
++++ b/src/symbolic/SynthesizeSymbolic.ml
+@@ -138,7 +138,7 @@ let synthesize_global_eval (gref : global_decl_ref) (dest : symbolic_value)
+     (e : expr) : expr =
+   EvalGlobal (gref.id, gref.generics, dest, e)
+
+-let synthesize_regular_function_call (span : Meta.span) (fun_id : fn_ptr_kind)
++let synthesize_regular_function_call (span : Meta.span) (fun_id : callee)
+     (call_id : FunCallId.id) (ctx : Contexts.eval_ctx) (sg : fun_sig)
+     (inst_sg : inst_fun_sig) (abstractions : AbsId.id list)
+     (generics : generic_args) (args : tvalue list)

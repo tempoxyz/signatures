@@ -431,19 +431,19 @@ const fn build_short_tables(inv: bool) -> ShortTables {
     }
 }
 
-// Forward butterflies load 16 words at a time; both inverse paths use aligned register tables.
+// Keep the inverse words ZMM-aligned; both paths load them as registers at the point of use.
 static FWD_SHORT_WORDS: ShortTables = build_short_tables(false);
-static INV_SHORT_LANES: ShortTables<[__m512i; 8]> = {
+static INV_SHORT_WORDS: ShortTables<ShortWords> = {
     let table = build_short_tables(true);
     ShortTables {
-        z4: short_regs(table.z4),
-        z4q: short_regs(table.z4q),
-        z5: short_regs(table.z5),
-        z5q: short_regs(table.z5q),
-        z6: short_regs(table.z6),
-        z6q: short_regs(table.z6q),
-        z7: short_regs(table.z7),
-        z7q: short_regs(table.z7q),
+        z4: ShortWords(table.z4),
+        z4q: ShortWords(table.z4q),
+        z5: ShortWords(table.z5),
+        z5q: ShortWords(table.z5q),
+        z6: ShortWords(table.z6),
+        z6q: ShortWords(table.z6q),
+        z7: ShortWords(table.z7),
+        z7q: ShortWords(table.z7q),
     }
 };
 
@@ -757,30 +757,17 @@ pub(crate) unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut
     );
 }
 
-/// Algorithm 41: single-pass 16-wide AVX-512 `NTT` writing into an uninitialized buffer.
-///
-/// When `REDUCE` is `false`, skips the final Barrett + canonical reduction (outputs lie in
-/// `(-9q, 9q)`, which is exact when feeding directly into `dot_minus_montgomery16` with `L <= 7`).
-///
-/// # Safety
-/// `out_ptr` must be valid for writes of 256 `Elem`s and must not alias `input`.
-/// For an in-place transform, use [`ntt_in_place_ptr`] instead.
+/// Algorithm 41: single-pass 16-wide AVX-512 `NTT`. Verification can skip
+/// the final reduction when the next operation is the fused row product.
 #[inline]
-#[allow(unsafe_code, reason = "valid 256-Elem pointer write")]
+#[allow(
+    unsafe_code,
+    reason = "the array references guarantee the pointer bounds"
+)]
 #[target_feature(enable = "avx512f")]
-pub(crate) unsafe fn ntt_ptr<const REDUCE: bool>(input: &Array<Elem, U256>, out_ptr: *mut Elem) {
-    // SAFETY: `input` is a valid 256-Elem array; caller guarantees `out_ptr` is valid for 256
-    // Elem writes and does not alias `input`.
-    unsafe { ntt_raw_ptr::<REDUCE>(input.as_ptr(), out_ptr) };
-}
-
-/// Algorithm 41: single-pass 16-wide AVX-512 `NTT`.
-#[inline]
-#[allow(unsafe_code, reason = "out has length 256")]
-#[target_feature(enable = "avx512f")]
-pub(crate) fn ntt(input: &Array<Elem, U256>, out: &mut Array<Elem, U256>) {
-    // SAFETY: `out` is a valid 256-element `Array<Elem, U256>`.
-    unsafe { ntt_ptr::<true>(input, out.as_mut_ptr()) };
+pub(crate) fn ntt<const REDUCE: bool>(input: &Array<Elem, U256>, out: &mut Array<Elem, U256>) {
+    // SAFETY: the two 256-element arrays are valid and disjoint.
+    unsafe { ntt_raw_ptr::<REDUCE>(input.as_ptr(), out.as_mut_ptr()) };
 }
 
 /// Apply Algorithm 42 to 16 ZMM vectors (values in `(-q, q)`) and write canonical output.
@@ -795,14 +782,14 @@ fn ntt_inverse_regs(
         v,
         const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
         const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
-        &INV_SHORT_LANES.z4,
-        &INV_SHORT_LANES.z4q,
-        &INV_SHORT_LANES.z5,
-        &INV_SHORT_LANES.z5q,
-        &INV_SHORT_LANES.z6,
-        &INV_SHORT_LANES.z6q,
-        &INV_SHORT_LANES.z7,
-        &INV_SHORT_LANES.z7q,
+        &INV_SHORT_WORDS.z4.registers(),
+        &INV_SHORT_WORDS.z4q.registers(),
+        &INV_SHORT_WORDS.z5.registers(),
+        &INV_SHORT_WORDS.z5q.registers(),
+        &INV_SHORT_WORDS.z6.registers(),
+        &INV_SHORT_WORDS.z6q.registers(),
+        &INV_SHORT_WORDS.z7.registers(),
+        &INV_SHORT_WORDS.z7q.registers(),
         last,
         last_b,
         scale,
@@ -856,15 +843,16 @@ fn dot_minus_montgomery16(
             _mm512_mul_epi32(_mm512_srli_epi64::<32>(va), _mm512_srli_epi64::<32>(vb)),
         );
     }
-    if let Some((c, d)) = minus {
-        let vc = load16(&c.0, i);
-        let vd = load16(&d.0, i);
-        even = _mm512_sub_epi64(even, _mm512_mul_epi32(vc, vd));
-        odd = _mm512_sub_epi64(
-            odd,
-            _mm512_mul_epi32(_mm512_srli_epi64::<32>(vc), _mm512_srli_epi64::<32>(vd)),
-        );
-    }
+    let Some((c, d)) = minus else {
+        return montgomery_reduce(even, odd);
+    };
+    let vc = load16(&c.0, i);
+    let vd = load16(&d.0, i);
+    even = _mm512_sub_epi64(even, _mm512_mul_epi32(vc, vd));
+    odd = _mm512_sub_epi64(
+        odd,
+        _mm512_mul_epi32(_mm512_srli_epi64::<32>(vc), _mm512_srli_epi64::<32>(vd)),
+    );
     montgomery_reduce(even, odd)
 }
 
@@ -894,7 +882,13 @@ pub(crate) fn dot_minus_ntt_inverse(
     minus: Option<(&NttPolynomial, &NttPolynomial)>,
     out: &mut Array<Elem, U256>,
 ) {
-    let sums: [__m512i; 16] = core::array::from_fn(|i| dot_minus_montgomery16(a, b, minus, i));
+    // Multiplication by the challenge is a one-term row. Make its length
+    // visible to the optimizer before the loop over coefficient blocks.
+    let sums: [__m512i; 16] = if a.len() == 1 && b.len() == 1 && minus.is_none() {
+        core::array::from_fn(|i| dot_minus_montgomery16(&a[..1], &b[..1], None, i))
+    } else {
+        core::array::from_fn(|i| dot_minus_montgomery16(a, b, minus, i))
+    };
     ntt_inverse_regs(sums, SCALING_R, |i, v| store16(out, i, v));
 }
 
@@ -1095,7 +1089,7 @@ pub fn fused_verify_row<const L: usize>(
     reason = "bounds checked by caller on 256-coeff polynomial chunks"
 )]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
-fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [core::mem::MaybeUninit<u8>]) {
+fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [u8]) {
     if is_44 {
         let b16 = _mm512_cvtepi32_epi8(w1);
         let p12 = _mm_maddubs_epi16(b16, _mm_set1_epi16(0x4001));
@@ -1124,12 +1118,17 @@ fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [core::mem::Ma
     }
 }
 
-/// Each inverse twiddle vector is a compile-time bitcast of 16 signed lanes.
-/// Keeping these in static storage avoids staging 4 KiB of twiddles per row.
-#[allow(unsafe_code, reason = "all bit patterns are valid SIMD lanes")]
-const fn short_regs(table: [[i32; 16]; 8]) -> [__m512i; 8] {
-    // SAFETY: __m512i is exactly 16 consecutive i32 lanes on x86-64.
-    unsafe { core::mem::transmute(table) }
+/// Store integer lanes rather than target-specific register constants.
+#[repr(align(64))]
+struct ShortWords([[i32; 16]; 8]);
+
+impl ShortWords {
+    #[inline(always)]
+    #[allow(unsafe_code, reason = "all bit patterns are valid SIMD lanes")]
+    fn registers(&self) -> [__m512i; 8] {
+        // SAFETY: each __m512i is exactly 16 consecutive i32 lanes on x86-64.
+        unsafe { core::mem::transmute(self.0) }
+    }
 }
 
 /// Reborrow the coefficients as 16 contiguous chunks, without strengthening alignment.
@@ -1163,7 +1162,7 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
     c: &NttPolynomial,
     d: &NttPolynomial,
     h: &Array<bool, U256>,
-    out: &mut [core::mem::MaybeUninit<u8>],
+    out: &mut [u8],
 ) {
     let min_out = if TwoGamma2::U32 == 190_464 { 192 } else { 128 };
     assert!(out.len() >= min_out);
@@ -1187,14 +1186,14 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
                 is_44,
                 const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
                 const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
-                &INV_SHORT_LANES.z4,
-                &INV_SHORT_LANES.z4q,
-                &INV_SHORT_LANES.z5,
-                &INV_SHORT_LANES.z5q,
-                &INV_SHORT_LANES.z6,
-                &INV_SHORT_LANES.z6q,
-                &INV_SHORT_LANES.z7,
-                &INV_SHORT_LANES.z7q,
+                &INV_SHORT_WORDS.z4.registers(),
+                &INV_SHORT_WORDS.z4q.registers(),
+                &INV_SHORT_WORDS.z5.registers(),
+                &INV_SHORT_WORDS.z5q.registers(),
+                &INV_SHORT_WORDS.z6.registers(),
+                &INV_SHORT_WORDS.z6q.registers(),
+                &INV_SHORT_WORDS.z7.registers(),
+                &INV_SHORT_WORDS.z7q.registers(),
                 last,
                 last_b,
                 scale,
@@ -1210,5 +1209,16 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
     };
     for (i, &v) in w1.iter().enumerate() {
         encode_w1_16(v, is_44, i, out);
+    }
+}
+
+/// Pack a signing polynomial with the same register encoder used by the
+/// fused verification kernel.
+#[target_feature(enable = "avx512f,avx512bw,avx512vl")]
+pub(crate) fn encode_w1(w1: &Array<Elem, U256>, out: &mut [u8]) {
+    assert!(matches!(out.len(), 128 | 192));
+    let is_44 = out.len() == 192;
+    for i in 0..16 {
+        encode_w1_16(load16(w1, i), is_44, i, out);
     }
 }

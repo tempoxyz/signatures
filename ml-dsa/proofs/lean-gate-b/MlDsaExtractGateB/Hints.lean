@@ -35,7 +35,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_3 where
     ok { inner := __f0 }
 
 /-- [ml_dsa::hint::Hint::<ml_dsa::MlDsa44>]
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 279:0-279:25
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 264:0-264:25
     Name pattern: [ml_dsa::hint::Hint<ml_dsa::MlDsa44>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint<ml_dsa::MlDsa44>"]
 def ml_dsa.hint.Hint := module_lattice.maybe_box.MaybeBox_3
@@ -55,7 +55,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_4 where
     ok { inner := __f0 }
 
 /-- [ml_dsa::hint::Hint#1::<ml_dsa::MlDsa65>]
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 279:0-279:25
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 264:0-264:25
     Name pattern: [ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>"]
 def ml_dsa.hint.Hint_1 := module_lattice.maybe_box.MaybeBox_4
@@ -75,7 +75,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_5 where
     ok { inner := __f0 }
 
 /-- [ml_dsa::hint::Hint#2::<ml_dsa::MlDsa87>]
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 279:0-279:25
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 264:0-264:25
     Name pattern: [ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>"]
 def ml_dsa.hint.Hint_2 := module_lattice.maybe_box.MaybeBox_5
@@ -123,7 +123,7 @@ def module_lattice.maybe_box.MaybeBox_3.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::bit_pack::<ml_dsa::MlDsa44>]: loop body 1:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 340:12-345:13
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 325:12-330:13
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>"]
@@ -153,7 +153,7 @@ def ml_dsa.hint.HintMlDsa44.bit_pack_loop0_loop0.body
     else ok (cont (iter1, self, y, index))
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::bit_pack::<ml_dsa::MlDsa44>]: loop 1:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 340:12-345:13
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 325:12-330:13
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>] -/
 @[rust_loop, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>"]
@@ -169,7 +169,7 @@ def ml_dsa.hint.HintMlDsa44.bit_pack_loop0_loop0
     (iter, self, y, index)
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::bit_pack::<ml_dsa::MlDsa44>]: loop body 0:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 338:8-348:9
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 323:8-333:9
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>"]
@@ -197,7 +197,7 @@ def ml_dsa.hint.HintMlDsa44.bit_pack_loop0.body
     ok (cont (iter1, self1, y2, index1))
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::bit_pack::<ml_dsa::MlDsa44>]: loop 0:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 338:8-348:9
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 323:8-333:9
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>] -/
 @[rust_loop, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>"]
@@ -212,7 +212,7 @@ def ml_dsa.hint.HintMlDsa44.bit_pack_loop0
     (iter, self, y, index)
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa44>}::bit_pack::<ml_dsa::MlDsa44>]:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 334:4-334:51
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 319:4-319:51
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>] -/
 @[rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint<ml_dsa::MlDsa44>}::bit_pack<ml_dsa::MlDsa44>"]
@@ -259,7 +259,7 @@ def module_lattice.maybe_box.MaybeBox_4.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_pack::<ml_dsa::MlDsa65>]: loop body 1:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 340:12-345:13
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 325:12-330:13
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>"]
@@ -289,7 +289,7 @@ def ml_dsa.hint.Hint_1MlDsa65.bit_pack_loop0_loop0.body
     else ok (cont (iter1, self, y, index))
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_pack::<ml_dsa::MlDsa65>]: loop 1:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 340:12-345:13
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 325:12-330:13
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>] -/
 @[rust_loop, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>"]
@@ -305,7 +305,7 @@ def ml_dsa.hint.Hint_1MlDsa65.bit_pack_loop0_loop0
     (iter, self, y, index)
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_pack::<ml_dsa::MlDsa65>]: loop body 0:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 338:8-348:9
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 323:8-333:9
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>"]
@@ -333,7 +333,7 @@ def ml_dsa.hint.Hint_1MlDsa65.bit_pack_loop0.body
     ok (cont (iter1, self1, y2, index1))
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_pack::<ml_dsa::MlDsa65>]: loop 0:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 338:8-348:9
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 323:8-333:9
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>] -/
 @[rust_loop, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>"]
@@ -349,7 +349,7 @@ def ml_dsa.hint.Hint_1MlDsa65.bit_pack_loop0
     (iter, self, y, index)
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa65>}::bit_pack::<ml_dsa::MlDsa65>]:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 334:4-334:51
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 319:4-319:51
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>] -/
 @[rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>}::bit_pack<ml_dsa::MlDsa65>"]
@@ -395,7 +395,7 @@ def module_lattice.maybe_box.MaybeBox_5.Insts.CoreOpsDerefDeref.deref
   ok self.inner
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::bit_pack::<ml_dsa::MlDsa87>]: loop body 1:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 340:12-345:13
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 325:12-330:13
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>"]
@@ -425,7 +425,7 @@ def ml_dsa.hint.Hint_2MlDsa87.bit_pack_loop0_loop0.body
     else ok (cont (iter1, self, y, index))
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::bit_pack::<ml_dsa::MlDsa87>]: loop 1:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 340:12-345:13
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 325:12-330:13
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>] -/
 @[rust_loop, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>"]
@@ -441,7 +441,7 @@ def ml_dsa.hint.Hint_2MlDsa87.bit_pack_loop0_loop0
     (iter, self, y, index)
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::bit_pack::<ml_dsa::MlDsa87>]: loop body 0:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 338:8-348:9
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 323:8-333:9
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>] -/
 @[rust_loop_body, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>"]
@@ -469,7 +469,7 @@ def ml_dsa.hint.Hint_2MlDsa87.bit_pack_loop0.body
     ok (cont (iter1, self1, y2, index1))
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::bit_pack::<ml_dsa::MlDsa87>]: loop 0:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 338:8-348:9
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 323:8-333:9
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>] -/
 @[rust_loop, rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>"]
@@ -485,7 +485,7 @@ def ml_dsa.hint.Hint_2MlDsa87.bit_pack_loop0
     (iter, self, y, index)
 
 /-- [ml_dsa::hint::{ml_dsa::hint::Hint::<ml_dsa::MlDsa87>}::bit_pack::<ml_dsa::MlDsa87>]:
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 334:4-334:51
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 319:4-319:51
     Name pattern: [ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>] -/
 @[rust_fun
   "ml_dsa::hint::{ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>}::bit_pack<ml_dsa::MlDsa87>"]

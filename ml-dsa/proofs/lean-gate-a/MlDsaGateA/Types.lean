@@ -35,7 +35,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_11 wher
     ok { inner := __f0 }
 
 /-- [ml_dsa::hint::Hint::<ml_dsa::MlDsa44>]
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 279:0-279:25
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 264:0-264:25
     Name pattern: [ml_dsa::hint::Hint<ml_dsa::MlDsa44>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint<ml_dsa::MlDsa44>"]
 def ml_dsa.hint.Hint := module_lattice.maybe_box.MaybeBox_11
@@ -55,7 +55,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_12 wher
     ok { inner := __f0 }
 
 /-- [ml_dsa::hint::Hint#1::<ml_dsa::MlDsa65>]
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 279:0-279:25
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 264:0-264:25
     Name pattern: [ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint#1<ml_dsa::MlDsa65>"]
 def ml_dsa.hint.Hint_1 := module_lattice.maybe_box.MaybeBox_12
@@ -75,7 +75,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_13 wher
     ok { inner := __f0 }
 
 /-- [ml_dsa::hint::Hint#2::<ml_dsa::MlDsa87>]
-    Source: '<repo>/ml-dsa/src/hint.rs', lines 279:0-279:25
+    Source: '<repo>/ml-dsa/src/hint.rs', lines 264:0-264:25
     Name pattern: [ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>] -/
 @[reducible, rust_type "ml_dsa::hint::Hint#2<ml_dsa::MlDsa87>"]
 def ml_dsa.hint.Hint_2 := module_lattice.maybe_box.MaybeBox_13

@@ -285,7 +285,7 @@ impl module_lattice::ntt::NttField for BaseField {
             #[allow(unsafe_code)]
             // SAFETY: AVX-512F support was detected above.
             unsafe {
-                avx512::ntt(&f.0, &mut out.0);
+                avx512::ntt::<true>(&f.0, &mut out.0);
             }
             return;
         }

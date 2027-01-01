@@ -171,7 +171,7 @@ fn unpack_z_coeffs_avx512(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]
 }
 
 #[inline(never)]
-fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
+pub(crate) fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
         #[allow(unsafe_code)]
@@ -198,7 +198,7 @@ fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
 }
 
 #[inline(always)]
-fn encode_w1_4bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
+pub(crate) fn encode_w1_4bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
     for i in 0..128 {
         let lo = w1[2 * i].0.to_le_bytes()[0];
         let hi = w1[2 * i + 1].0.to_le_bytes()[0];
@@ -207,7 +207,7 @@ fn encode_w1_4bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
 }
 
 #[inline(always)]
-fn encode_w1_6bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
+pub(crate) fn encode_w1_6bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
     for i in 0..64 {
         let j = 4 * i;
         let packed = w1[j].0 | (w1[j + 1].0 << 6) | (w1[j + 2].0 << 12) | (w1[j + 3].0 << 18);
@@ -223,23 +223,10 @@ fn encode_w1_6bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
 pub(crate) fn encode_w1_poly(w1: &[Elem; 256], out: &mut [u8]) {
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     if crate::ntt::has_avx512() {
-        #[target_feature(
-            enable = "avx512f",
-            enable = "avx512bw",
-            enable = "avx512dq",
-            enable = "avx512vl"
-        )]
-        fn avx512(w1: &[Elem; 256], out: &mut [u8]) {
-            if out.len() == 128 {
-                encode_w1_4bit_inline(w1, out);
-            } else {
-                encode_w1_6bit_inline(w1, out);
-            }
-        }
         #[allow(unsafe_code)]
         // SAFETY: AVX-512 support was detected above.
         unsafe {
-            avx512(w1, out);
+            crate::ntt::avx512_ntt::encode_w1(w1.into(), out);
         }
         return;
     }
@@ -613,6 +600,25 @@ pub(crate) mod tests {
 
         let actual_reencoded = Encode::<D>::encode(&actual_decoded);
         assert_eq!(actual_reencoded, actual_encoded);
+    }
+
+    #[test]
+    fn encode_w1_matches_simple_bit_pack() {
+        for offset in 0..64 {
+            let values = |mask| {
+                Polynomial::new(Array::from_fn(|i| {
+                    let j = u32::try_from(i).expect("coefficient index");
+                    Elem::new((j * 13 + offset) & mask)
+                }))
+            };
+            let mut out = [0u8; 192];
+            let p = values(15);
+            encode_w1_poly(p.0.as_ref(), &mut out[..128]);
+            assert_eq!(&out[..128], pack_poly::<U4>(&p).as_slice());
+            let p = values(63);
+            encode_w1_poly(p.0.as_ref(), &mut out);
+            assert_eq!(out.as_slice(), pack_poly::<U6>(&p).as_slice());
+        }
     }
 
     #[test]

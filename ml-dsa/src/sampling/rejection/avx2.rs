@@ -204,12 +204,9 @@ pub(crate) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], mut n: usize, buf: &[u
         offset += 24;
     }
 
-    let mut chunks = buf[offset..168].as_chunks::<3>().0.iter();
-    while n < coeffs.len() {
-        let Some(&chunk) = chunks.next() else {
-            return n;
-        };
-        let z = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], 0]) & 0x7f_ffff;
+    while n < coeffs.len() && offset < 168 {
+        let z = u32::from_le_bytes([buf[offset], buf[offset + 1], buf[offset + 2], 0]) & 0x7f_ffff;
+        offset += 3;
         coeffs[n] = Elem::new(z);
         n += usize::from(z < BaseField::Q);
     }

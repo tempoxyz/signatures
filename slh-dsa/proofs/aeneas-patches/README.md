@@ -17,7 +17,9 @@ upstream commits, dropped once upstreamed, or cherry-picked cleanly:
    `TryFrom` for every narrowing unsigned integer pair and
    `Debug for TryFromIntError`.
 3. `0003-feat-std-drop-bool-then_some-Option-Result.patch` —
-   `core::mem::drop`, `bool::then_some`, `Option::{copied, cloned, as_ref,
+   Reject explicit `core::mem::drop` before extraction: a destructor can run
+   user code. This is not a model of implicit drops. Model `bool::then_some`,
+   `Option::{copied, cloned, as_ref,
    as_mut, and_then, map_or, map_or_else, ok_or_else, unwrap_or_else,
    unwrap_or_default}`, and `Result::{is_err, ok, err, as_ref, as_mut,
    and_then, unwrap_or_else, unwrap_or_default}`.
@@ -151,3 +153,22 @@ git format-patch --no-signature --zero-commit -N \
   matcher recognizes identical nested, shared-only symbolic values and
   still checks the substitution. Distinct nested values and concrete
   mutable borrows remain unsupported on these paths.
+- `0038-feat-interp-static-fn-pointer-calls.patch`
+  Extends the function-item casts and arrow types in 0024 to symbolic calls
+  through safe Rust function pointers. Each call instantiates fresh regions
+  and uses the normal call abstractions. The supported signatures have owned
+  results and flat arguments with at most one mutable reference. Loop joins
+  require identical closed function types and still match value identities.
+  This number is shared with the ML-DSA series, which also has 0036 and 0037.
+
+Run the shared Rust/Lean controls from the repository root after building
+the patched checkout and its Lean library:
+
+```bash
+AENEAS_ROOT="$PWD/slh-dsa/proofs/.tools/aeneas" \
+  bash ml-dsa/proofs/aeneas-patches/test-calls.sh
+```
+
+The test runs with `-checks`, compares the generated functions with Rust's
+array results and checks an assertion failure. A swapped-state proof must
+fail, and a panicking explicit drop must be rejected without emitting Lean.

@@ -182,13 +182,7 @@ pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
     enc: &[u8],
 ) -> (NttMatrix<K, L>, crate::B64) {
     let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
-    let tr = {
-        let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-            let indexed = row.0.iter_mut().zip(0u8..);
-            indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-        });
-        parallel::expand_a_and_hash_tr(rho, enc, entries)
-    };
+    let tr = parallel::expand_a_and_hash_tr(rho, enc, &mut matrix);
     (matrix, tr.into())
 }
 
@@ -199,11 +193,7 @@ pub(crate) fn expand_a_and_hash_tr_into<K: ArraySize, L: ArraySize>(
     enc: &[u8],
     rows: &mut Array<NttVector<L>, K>,
 ) -> crate::B64 {
-    let entries = rows.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-        let indexed = row.0.iter_mut().zip(0u8..);
-        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-    });
-    parallel::expand_a_and_hash_tr(rho, enc, entries).into()
+    parallel::expand_a_and_hash_tr(rho, enc, rows).into()
 }
 
 /// Algorithm 33 ExpandS for both `s1` (`0..L`) and `s2` (`L..L+K`) in a single multi-lane batch.
@@ -232,11 +222,9 @@ pub(crate) fn expand_s<K: ArraySize>(rho: &[u8], eta: Eta, base: usize) -> Vecto
     use module_lattice::Truncate;
     let mut vector = Vector::<K>::default();
     let base: u16 = Truncate::truncate(base);
-    let entries = vector.0.iter_mut().zip(base..);
-    let entries = entries.map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
     match eta {
-        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, entries),
-        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, entries),
+        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, &mut vector.0, None, base),
+        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, &mut vector.0, None, base),
     }
     vector
 }
