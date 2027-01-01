@@ -1,0 +1,747 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 1 Jan 2027 20:20:17 +0000
+Subject: [PATCH] feat(lean): recover monomorphic calls and closure arguments
+
+Add -lean-mono to reconstruct arguments for Lean translations of
+monomorphized MIR. Keep existing output for snapshot adapters.
+
+Select FnMut implementations by closure identity before reducing tuple
+structs to their fields. Retain the methods and emit their dependencies
+before callers. Use the array primitives to thread callback state in
+index order and propagate failures.
+
+Restore well-formedness edges for shared captures of monomorphic ADTs.
+End a shared projection with only symbolic reborrows at its selected
+level, checking that exactly one set changed. Retain the ordinary loan,
+endability, and duplicate-synthesis checks.
+
+Normalize tuple arguments in item names, preserve function argument
+grouping, qualify shadowed types and restore const arguments. Convert
+wrapping shift counts to u32, use signed literal suffixes and retain
+the inclusive iterator's Step instance.
+
+Distinguish iterator adapters by input shape and writeback. Preserve
+opaque conversion and collection boundaries in external signatures.
+Parameterize missing Clone methods rather than assuming an identity.
+---
+ backends/lean/Aeneas/Std/Mono.lean |  54 +++++++++
+ src/Config.ml                      |   4 +
+ src/Main.ml                        |   5 +
+ src/PrePasses.ml                   | 188 +++++++++++++++++++++++------
+ src/Translate.ml                   |   2 +-
+ src/extract/Extract.ml             | 115 +++++++++++++++++-
+ src/extract/ExtractBase.ml         |   4 +-
+ src/extract/ExtractBuiltinLean.ml  |   2 +
+ src/extract/ExtractTypes.ml        |   5 +-
+ src/interp/InterpBorrows.ml        |  45 +++----
+ src/llbc/RegionsHierarchy.ml       |  15 +++
+ 11 files changed, 376 insertions(+), 63 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index b9d2cd15..fef387ec 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -54,6 +54,7 @@ instance : MonoDefault Isize := ⟨ok 0#isize⟩
+ instance : MonoDefault Bool := ⟨ok false⟩
+ instance : MonoDefault Unit := ⟨ok ()⟩
+ instance {T : Type u} : MonoDefault (Option T) := ⟨ok none⟩
++instance {T : Type u} : MonoDefault (Slice T) := ⟨ok (Slice.new T)⟩
+
+ instance {T : Type u} {N : Usize} [MonoDefault T] : MonoDefault (Array T N) where
+   default := do
+@@ -114,6 +115,12 @@ instance : MonoPartialEq Unit Unit := ⟨fun _ _ => ok true⟩
+ instance (priority := low) {T : Type u} [DecidableEq T] : MonoPartialEq T T :=
+   ⟨fun a b => ok (decide (a = b))⟩
+
++instance {A B : Type u} [MonoPartialEq A A] [MonoPartialEq B B] :
++    MonoPartialEq (A × B) (A × B) where
++  eq a b := do
++    let same ← MonoPartialEq.eq a.1 b.1
++    if same then MonoPartialEq.eq a.2 b.2 else ok false
++
+ instance {T : Type u} [MonoPartialEq T T] : MonoPartialEq (Slice T) (Slice T) where
+   eq a b := eqList MonoPartialEq.eq a.val b.val
+
+@@ -159,6 +166,8 @@ instance : MonoFrom U64 U128 := ⟨fun x => ok (UScalar.cast .U128 x)⟩
+ instance : MonoFrom Bool U8 := ⟨fun b => ok (if b then 1#u8 else 0#u8)⟩
+ instance : MonoFrom Bool U32 := ⟨fun b => ok (if b then 1#u32 else 0#u32)⟩
+ instance : MonoFrom Bool Usize := ⟨fun b => ok (if b then 1#usize else 0#usize)⟩
++instance : MonoFrom Bool ctutils.choice.Choice := ⟨fun b => ok ⟨b⟩⟩
++instance : MonoFrom ctutils.choice.Choice U8 := ⟨fun c => ok (if c.val then 1#u8 else 0#u8)⟩
+ instance : MonoFrom ctutils.choice.Choice Bool := ⟨fun c => ok c.val⟩
+
+ instance {T : Type u} {N : Usize} :
+@@ -389,6 +398,18 @@ def ha_index_mut_usize {T : Type u} {N : Usize} (a : Array T N) (i : Usize) :
+     Result (T × (T → Array T N)) :=
+   Array.index_mut_usize a i
+
++/-- The closure environment alone does not determine the callback: distinct
++    tuple structs can have definitionally equal representations. Pass the
++    extracted method explicitly, including its updated environment. -/
++def fn_mut {F T : Type u} {A : Type v} (call : F → A → Result (T × F)) : core.ops.function.FnMut F A T :=
++  ⟨⟨fun g i => do let (x, _) ← call g i; ok x⟩, call⟩
++
++def array_from_fn_mut {F T : Type u} (N : Usize) (call : F → Usize → Result (T × F))
++    (f : F) : Result (Array T N) :=
++  core.array.from_fn N (fn_mut call) f
++
++def atomic_u8_new (v : U8) : Result (core.sync.atomic.Atomic U8) := ok ⟨v⟩
++
+ class MonoFromFn (F : Type u) (T : outParam (Type v)) (N : outParam Usize) where
+   from_fn : F → Result (Array T N)
+
+@@ -396,6 +417,39 @@ def array_from_fn {F : Type u} {T : Type v} {N : Usize} [MonoFromFn F T N] (f :
+     Result (Array T N) :=
+   MonoFromFn.from_fn f
+
++def iter_copied {T : Type _} (i : core.slice.iter.Iter T) :
++    Result (core.iter.adapters.copied.Copied (core.slice.iter.Iter T)) :=
++  ok ⟨i⟩
++
++def iter_chain {T : Type _} (i j : core.slice.iter.Iter T) :
++    Result (core.iter.adapters.chain.Chain (core.slice.iter.Iter T) (core.slice.iter.Iter T)) :=
++  ok ⟨some i, some j⟩
++
++/-- Only an existing mutable slice has a caller to receive updates.
++    Rust defaults a missing slice to the empty slice. -/
++def unwrap_or_default_mut_slice {T : Type u} (s : Option (Slice T)) :
++    Result (Slice T × (Slice T → Option (Slice T))) :=
++  match s with
++  | some v => ok (v, some)
++  | none => ok (Slice.new T, fun _ => none)
++
++def iter_map {I F : Type _} (i : I) (f : F) :
++    Result (core.iter.adapters.map.Map I F) :=
++  ok ⟨i, f⟩
++
++def iter_map_mut {I F : Type _} (i : I) (f : F) :
++    Result (core.iter.adapters.map.Map I F × (core.iter.adapters.map.Map I F → I)) :=
++  ok (⟨i, f⟩, fun m => m.iter)
++
++def iter_zip {A B : Type _} (a : core.slice.iter.Iter A) (b : core.slice.iter.Iter B) :
++    Result (core.iter.adapters.zip.Zip (core.slice.iter.Iter A) (core.slice.iter.Iter B)) :=
++  ok ⟨a, b⟩
++
++def iter_zip_slice {A B : Type _} (a : core.slice.iter.Iter A) (b : Slice B) :
++    Result (core.iter.adapters.zip.Zip (core.slice.iter.Iter A) (core.slice.iter.Iter B)) := do
++  let it ← core.slice.Slice.iter b
++  iter_zip a it
++
+ def iter_zip_mut {A B : Type _} (a : A) (b : B) :
+     Result ((core.iter.adapters.zip.Zip A B) ×
+       (core.iter.adapters.zip.Zip A B → A × B) ×
+diff --git a/src/Config.ml b/src/Config.ml
+index accd825a..ef6bbdbb 100644
+--- a/src/Config.ml
++++ b/src/Config.ml
+@@ -213,6 +213,10 @@ let dont_use_field_projectors = ref false
+     such situations or not. *)
+ let always_deconstruct_adts_with_matches = ref false
+
++(** Reconstruct erased parameters for monomorphized Lean output. Kept opt-in
++    because existing split-file consumers reconstruct these in their adapters. *)
++let lean_mono = ref false
++
+ (** Controls whether we use fuel to control termination. *)
+ let use_fuel = ref false
+
+diff --git a/src/Main.ml b/src/Main.ml
+index 2b9bd492..67dfae90 100644
+--- a/src/Main.ml
++++ b/src/Main.ml
+@@ -118,6 +118,9 @@ let () =
+         Arg.Set extract_decreases_clauses,
+         " Use decreases clauses/termination measures for the recursive \
+          definitions" );
++      ( "-lean-mono",
++        Arg.Set lean_mono,
++        " Recover monomorphized Lean signatures and closure arguments." );
+       ( "-use-fuel",
+         Arg.Set use_fuel,
+         " Use a fuel parameter to control divergence" );
+@@ -487,6 +490,8 @@ let () =
+   if !set_max_heartbeats && not (backend () = Lean) then
+     fail_with_error
+       "The -max-heartbeats option is valid only for the Lean backend";
++  if !lean_mono && backend () <> Lean then
++    fail_with_error "-lean-mono requires the Lean backend";
+   if !set_max_recdepth && not (backend () = Lean) then
+     fail_with_error
+       "The -max-recdepth option is valid only for the Lean backend";
+diff --git a/src/PrePasses.ml b/src/PrePasses.ml
+index cc056635..5d06cbaf 100644
+--- a/src/PrePasses.ml
++++ b/src/PrePasses.ml
+@@ -1774,6 +1774,85 @@ let rename_type_vars (crate : crate) : crate =
+   in
+   visitor#visit_crate () crate
+
++(* A monomorphic from_fn carries no FnMut dictionary. Its sole argument
++   identifies the closure before lowering tuple structs to their fields. *)
++let mono_callback (crate : crate) (f : fun_decl) =
++  match (f.item_meta.name, f.signature.inputs) with
++  | ( [ PeIdent ("aeneas_mono", _); PeIdent ("array_from_fn", _) ],
++      [ TAdt { id; _ } ]
++    | PeIdent ("core", _) :: PeIdent ("array", _) :: PeImpl _ :: PeIdent ("map", _) :: _,
++      [ _; TAdt { id; _ } ] ) when !Config.lean_mono ->
++      let is_fn_mut tid =
++        match TraitImplId.Map.find_opt tid crate.trait_impls with
++        | None -> false
++        | Some impl ->
++            (match TraitDeclId.Map.find_opt impl.impl_trait.id crate.trait_decls with
++            | Some { item_meta = { name = [ PeIdent ("core", _); PeIdent ("ops", _);
++                        PeIdent ("function", _); PeIdent ("FnMut", _) ]; _ }; _ } ->
++                true
++            | _ -> false)
++      in
++      let matches (m : fun_decl) =
++        let path = match List.rev m.item_meta.name with
++          | PeInstantiated _ :: rest -> rest
++          | path -> path
++        in
++        match (path, m.signature.inputs) with
++        | PeIdent ("call_mut", _) :: PeImpl (ImplElemTrait tid) :: _,
++          [ TRef (_, TAdt { id = cid; _ }, RMut); _ ] -> cid = id && is_fn_mut tid
++        | _ -> false
++      in
++      (match List.filter matches (FunDeclId.Map.values crate.fun_decls) with
++      | [ m ] -> Some m.def_id
++      | _ -> [%craise] f.item_meta.span "Expected a unique monomorphic FnMut method")
++  | _ -> None
++
++(* Charon orders the FnMut implementation independently of the opaque
++   from_fn. Visit its dependencies before the first caller, keeping every
++   group intact and preserving the given order otherwise. *)
++let mono_export_order (crate : crate) =
++  let groups = Option.get crate.declarations in
++  if not !Config.lean_mono then groups
++  else
++    let funs = Hashtbl.create 64 and globals = Hashtbl.create 64 in
++    List.iteri
++      (fun i g ->
++        match g with
++        | FunGroup (NonRecGroup id) -> Hashtbl.add funs id i
++        | FunGroup (RecGroup ids) -> List.iter (fun id -> Hashtbl.add funs id i) ids
++        | GlobalGroup (NonRecGroup id) -> Hashtbl.add globals id i
++        | _ -> ())
++      groups;
++    let gs = Array.of_list groups in
++    let seen = Array.make (Array.length gs) false and out = ref [] in
++    let rec visit i =
++      if not seen.(i) then (
++        seen.(i) <- true;
++        let deps =
++          object
++            inherit [_] iter_statement
++            method! visit_fun_decl_id _ id = Option.iter visit (Hashtbl.find_opt funs id)
++            method! visit_global_decl_id _ id = Option.iter visit (Hashtbl.find_opt globals id)
++          end
++        in
++        let visit_fun id =
++          let f = FunDeclId.Map.find id crate.fun_decls in
++          Option.iter (deps#visit_fun_decl_id ()) (mono_callback crate f);
++          match f.body with
++          | StructuredBody b -> deps#visit_block () b.body
++          | _ -> ()
++        in
++        (match gs.(i) with
++        | FunGroup (NonRecGroup id) -> visit_fun id
++        | FunGroup (RecGroup ids) -> List.iter visit_fun ids
++        | GlobalGroup (NonRecGroup id) ->
++            deps#visit_constant_expr () (GlobalDeclId.Map.find id crate.global_decls).value
++        | _ -> ());
++        out := gs.(i) :: !out)
++    in
++    Array.iteri (fun i _ -> visit i) gs;
++    List.rev !out
++
+ (** Simplify calls to:
+     - the blanket [IntoIterator::into_iter] implementation (we replace it with
+       an assignment)
+@@ -1921,6 +2000,7 @@ let simplify_trait_calls (crate : crate) : crate =
+   in
+   FunDeclId.Map.iter
+     (fun _ (f : fun_decl) ->
++      Option.iter (visitor#visit_fun_decl_id ()) (mono_callback crate f);
+       if f.item_meta.is_local then visitor#visit_fun_decl_id () f.def_id;
+       match f.body with
+       | StructuredBody body -> visitor#visit_block () body.body
+@@ -2384,6 +2464,41 @@ let crate_is_monomorphized (crate : crate) : bool =
+        (fun _ (d : fun_decl) -> has_inst d.item_meta.name)
+        crate.fun_decls
+
++(* Charon stores monomorphic arguments in item names, outside the ordinary
++   type visitor. Keep those arguments in sync with signature normalization. *)
++let map_instantiations rewrite (crate : crate) =
++    let rewrite_name (n : name) : name =
++      List.map
++        (function
++          | PeInstantiated b ->
++              PeInstantiated
++                {
++                  b with
++                  binder_value = rewrite b.binder_value;
++                }
++          | pe -> pe)
++        n
++    in
++    {
++        crate with
++        type_decls =
++          TypeDeclId.Map.map
++            (fun (d : type_decl) ->
++              {
++                d with
++                item_meta = { d.item_meta with name = rewrite_name d.item_meta.name };
++              })
++            crate.type_decls;
++        fun_decls =
++          FunDeclId.Map.map
++            (fun (d : fun_decl) ->
++              {
++                d with
++                item_meta = { d.item_meta with name = rewrite_name d.item_meta.name };
++              })
++            crate.fun_decls;
++      }
++
+ (** Normalize monomorphized tuple struct declarations ([PeBuiltin (PeTuple _, _)])
+     into Aeneas's builtin [TTuple] representation (equivalent to Charon's
+     [--no-gen-tuple-structs]). *)
+@@ -2427,6 +2542,10 @@ let normalize_monomorphized_tuples (crate : crate) : crate =
+       end
+     in
+     let crate = visitor#visit_crate () crate in
++    let crate =
++      if !Config.lean_mono then map_instantiations (visitor#visit_generic_args ()) crate
++      else crate
++    in
+     let removed_ids = TypeDeclId.TreeMap.remove TypeDeclId.zero tuple_map in
+     let type_decls =
+       TypeDeclId.Map.map
+@@ -2527,39 +2646,7 @@ let collapse_monomorphized_hybrid_arrays (crate : crate) : crate =
+     let crate = visitor#visit_crate () crate in
+     (* Also rewrite any [hybrid_array::Array] inside [PeInstantiated] binders of
+        remaining declarations so builtin type extraction sees [[T; N]]. *)
+-    let rewrite_name (n : name) : name =
+-      List.map
+-        (function
+-          | PeInstantiated b ->
+-              PeInstantiated
+-                {
+-                  b with
+-                  binder_value = visitor#visit_generic_args () b.binder_value;
+-                }
+-          | pe -> pe)
+-        n
+-    in
+-    let crate =
+-      {
+-        crate with
+-        type_decls =
+-          TypeDeclId.Map.map
+-            (fun (d : type_decl) ->
+-              {
+-                d with
+-                item_meta = { d.item_meta with name = rewrite_name d.item_meta.name };
+-              })
+-            crate.type_decls;
+-        fun_decls =
+-          FunDeclId.Map.map
+-            (fun (d : fun_decl) ->
+-              {
+-                d with
+-                item_meta = { d.item_meta with name = rewrite_name d.item_meta.name };
+-              })
+-            crate.fun_decls;
+-      }
+-    in
++    let crate = map_instantiations (visitor#visit_generic_args ()) crate in
+     (* Keep collapsed [hybrid_array::Array] decls in [type_decls] (only
+        removing them from [declarations]) so [NameMatcher] can still format any
+        surviving path elements referencing them. *)
+@@ -5009,7 +5096,11 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+         :: PeIdent ("into", _)
+         :: _
+         when trait_decl_path tid = Some [ "core"; "convert"; "Into" ] ->
+-          Some "into"
++          (match type_decl_path f.signature.output with
++          | Some ("zerocopy" :: "byteorder" :: _) when !Config.lean_mono ->
++              (* Byte-order wrappers are external types, not Rust scalars. *)
++              Some "into_byteorder"
++          | _ -> Some "into")
+       (* core::cmp::impls::{PartialEq}::eq / ne *)
+       | PeIdent ("core", _)
+         :: PeIdent ("cmp", _)
+@@ -5218,6 +5309,14 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+         :: PeIdent ("array", _)
+         :: PeIdent ("from_fn", _)
+         :: _ -> Some "array_from_fn"
++      (* Monomorphic iterator consumers lack their Iterator and Sum or
++         FromIterator dictionaries. Keep Charon's specialized external
++         signatures rather than invoking polymorphic definitions without
++         the methods that supply their semantics. *)
++      | PeIdent ("core", _) :: PeIdent ("iter", _) :: PeIdent ("traits", _)
++        :: PeIdent ("iterator", _) :: PeIdent ("Iterator", _)
++        :: PeIdent (("sum" | "collect") as method_name, _) :: _ when !Config.lean_mono ->
++          Some (method_name ^ "_from_iter")
+       (* core::iter::traits::iterator::Iterator::{zip, take, enumerate} *)
+       | PeIdent ("core", _)
+         :: PeIdent ("iter", _)
+@@ -5225,7 +5324,21 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+         :: PeIdent ("iterator", _)
+         :: PeIdent ("Iterator", _)
+         :: PeIdent ("zip", _)
+-        :: _ -> Some "iter_zip_mut"
++        :: _ ->
++          (match f.signature.inputs with
++          | [ a; b ] when !Config.lean_mono ->
++              (* The two backwards functions in iter_zip_mut require two
++                 mutable iterators. Array IntoIter is opaque; preserve the
++                 specialized external signature when conversion is needed. *)
++              (match type_decl_path a, b with
++              | Some [ "core"; "slice"; "iter"; "Iter" ],
++                TRef (_, TSlice _, RShared) -> Some "iter_zip_slice"
++              | Some [ "core"; "slice"; "iter"; "Iter" ], _
++                when type_decl_path b = type_decl_path a -> Some "iter_zip"
++              | Some [ "core"; "slice"; "iter"; "IterMut" ], _
++                when type_decl_path b = type_decl_path a -> Some "iter_zip_mut"
++              | _ -> Some "zip_into_iter")
++          | _ -> Some "iter_zip_mut")
+       | PeIdent ("core", _)
+         :: PeIdent ("iter", _)
+         :: PeIdent ("traits", _)
+@@ -5330,6 +5443,11 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+     FunDeclId.Map.map
+       (fun (f : fun_decl) ->
+         match classify f with
++        | Some (("zip_into_iter" | "collect_from_iter" | "sum_from_iter" | "into_byteorder") as key) ->
++            let name = List.map (function
++              | PeIdent (("zip" | "collect" | "sum" | "into"), d) -> PeIdent (key, d)
++              | x -> x) f.item_meta.name in
++            { f with item_meta = { f.item_meta with name } }
+         | Some key ->
+             {
+               f with
+diff --git a/src/Translate.ml b/src/Translate.ml
+index 3248934e..6d9a2f18 100644
+--- a/src/Translate.ml
++++ b/src/Translate.ml
+@@ -1274,7 +1274,7 @@ let extract_definitions (fmt : Format.formatter) (config : gen_config)
+       with CFailure _ ->
+         (* An exception was raised: ignore it *)
+         ())
+-    (Option.get ctx.crate.declarations)
++    (PrePasses.mono_export_order ctx.crate)
+
+ type extract_file_info = {
+   filename : string;
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index e762270a..5fd2ab68 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -681,6 +681,7 @@ let extract_binop (span : Meta.span) (ctx : extraction_ctx)
+       | Div (OWrap, _)
+       | Shl (OWrap, _, _)
+       | Shr (OWrap, _, _) ) ) ->
++      let shift = match binop with Shl _ | Shr _ -> true | _ -> false in
+       let binop =
+         match binop with
+         | Add _ -> "add"
+@@ -702,7 +703,14 @@ let extract_binop (span : Meta.span) (ctx : extraction_ctx)
+       F.pp_print_space fmt ();
+       extract_expr ~inside:true arg0;
+       F.pp_print_space fmt ();
+-      extract_expr ~inside:true arg1
++      (* Rust wraps the count modulo the width of the LHS. All supported
++         widths divide 2^32, so conversion to u32 preserves the low bits. *)
++      (match arg1.ty with
++      | TLiteral ((TInt _ | TUInt _) as src)
++        when !lean_mono && shift && src <> TUInt U32 ->
++          extract_cast_kind span (extract_expr ~in_prop:false) fmt ~inside:true
++            (CastLit (src, TUInt U32)) arg1
++      | _ -> extract_expr ~inside:true arg1)
+   | _ ->
+       let binop_is_shift =
+         match binop with
+@@ -1049,7 +1057,86 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+                 fun_name ^ "_mut"
+             | _ -> fun_name
+           in
+-          F.pp_print_string fmt fun_name);
++          let emit_const (c : Types.constant_expr) =
++            F.pp_print_space fmt ();
++            extract_const_generic span ctx fmt ~inside:true
++              (SymbolicToPureTypes.translate_constant_expr_kind (Some span) c.kind)
++          in
++          (match fun_id with
++          | FromLlbc (FunId id, None) when !lean_mono ->
++              let f = FunDeclId.Map.find id ctx.crate.fun_decls in
++              (match (fun_name, f.signature.output) with
++              | "Aeneas.Std.Mono.array_from_fn", Types.TArray (_, n, _) ->
++                  let cb = [%unwrap_with_span] span (PrePasses.mono_callback ctx.crate f)
++                    "Missing monomorphic array callback" in
++                  F.pp_print_string fmt "Aeneas.Std.Mono.array_from_fn_mut";
++                  emit_const n;
++                  F.pp_print_space fmt ();
++                  F.pp_print_string fmt (ctx_get_function span (FromLlbc (FunId cb, None)) ctx)
++              | ("Aeneas.Std.Mono.range_next_u32" | "Aeneas.Std.Mono.range_next_usize"
++                | "Aeneas.Std.Mono.range_next_u8"), _ ->
++                  (* The legacy lowering records only the index type. Select
++                     the inclusive iterator on the actual receiver ADT. *)
++                  let inclusive =
++                    match f.signature.inputs with
++                    | [ Types.TRef (_, Types.TAdt r, _) ] ->
++                        (match (Types.TypeDeclId.Map.find r.id ctx.crate.type_decls).item_meta.name with
++                        | Types.PeIdent ("core", _) :: Types.PeIdent ("ops", _)
++                          :: Types.PeIdent ("range", _) :: Types.PeIdent ("RangeInclusive", _) :: _ -> true
++                        | _ -> false)
++                    | _ -> false
++                  in
++                  if inclusive then (
++                    let step = if fun_name = "Aeneas.Std.Mono.range_next_u32" then "U32"
++                      else if fun_name = "Aeneas.Std.Mono.range_next_u8" then "U8"
++                      else "Usize" in
++                    F.pp_print_string fmt
++                      ("core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator.next core.iter.range.Step" ^ step))
++                  else F.pp_print_string fmt fun_name
++              | "core.sync.atomic.AtomicU8Align1U8.new", _ ->
++                  F.pp_print_string fmt "Aeneas.Std.Mono.atomic_u8_new"
++              | "core.array.Array.map", _ when
++                  (match f.signature.inputs with
++                   | [_; (Types.TFnDef _ | Types.TFnPtr _)] -> true
++                   | _ -> false) ->
++                  F.pp_print_string fmt "core.array.Array.map (BuiltinFnMut _ _)"
++              | "core.array.Array.map", _ ->
++                  let cb = [%unwrap_with_span] span (PrePasses.mono_callback ctx.crate f)
++                    "Missing monomorphic map callback" in
++                  F.pp_print_string fmt "core.array.Array.map (Aeneas.Std.Mono.fn_mut ";
++                  F.pp_print_string fmt (ctx_get_function span (FromLlbc (FunId cb, None)) ctx);
++                  F.pp_print_string fmt ")"
++              | "core.iter.traits.iterator.Iterator.copied.default", _ ->
++                  F.pp_print_string fmt "Aeneas.Std.Mono.iter_copied"
++              | "core.iter.traits.iterator.Iterator.chain.default", _ ->
++                  F.pp_print_string fmt "Aeneas.Std.Mono.iter_chain"
++              | "core.iter.traits.iterator.Iterator.map.default", _ ->
++                  F.pp_print_string fmt
++                    (if (match out_ty with TAdt (_, {types=[TAdt (TTuple, {types=[_;TArrow _];_})];_}) -> true | _ -> false) then "Aeneas.Std.Mono.iter_map_mut"
++                     else "Aeneas.Std.Mono.iter_map")
++              | "core.option.Option.unwrap_or_default", Types.TRef (_, Types.TSlice _, RMut) ->
++                  F.pp_print_string fmt "Aeneas.Std.Mono.unwrap_or_default_mut_slice"
++              | "core.slice.Slice.fill", _ ->
++                  F.pp_print_string fmt
++                    "core.slice.Slice.fill { clone := Aeneas.Std.Mono.MonoClone.clone }"
++              | "core.slice.Slice.get", _ when
++                  (match f.signature.inputs with
++                   | [_; Types.TScalar (TInteger (Unsigned Usize))] -> true
++                   | _ -> false) ->
++                  F.pp_print_string fmt "core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice _)"
++              | "TupleVUT.Insts.CoreCmpPartialEqTupleVUT.ne", _ ->
++                  F.pp_print_string fmt "Aeneas.Std.Mono.partial_eq_ne"
++              | "TupleVUT.Insts.CoreCmpPartialEqTupleVUT.eq", _ ->
++                  F.pp_print_string fmt "Aeneas.Std.Mono.partial_eq_eq"
++              | _ ->
++                  F.pp_print_string fmt fun_name;
++                  (match List.rev f.item_meta.name with
++                  | Types.PeInstantiated b :: _
++                    when List.mem fun_name ["core.slice.Slice.as_chunks"; "core.slice.Slice.as_chunks_mut"]
++                      || String.starts_with ~prefix:"CoreArch." fun_name ->
++                      List.iter emit_const b.binder_value.const_generics
++                  | _ -> ()))
++          | _ -> F.pp_print_string fmt fun_name));
+
+       (* Sanity check: HOL4 doesn't support const generics *)
+       [%sanity_check] span (generics.const_generics = [] || backend () <> HOL4);
+@@ -1884,7 +1971,7 @@ let extract_fun_parameters (space : bool ref) (ctx : extraction_ctx)
+ let extract_fun_input_parameters_types (span : span) (ctx : extraction_ctx)
+     (fmt : F.formatter) (inputs : ty list) : unit =
+   let extract_param (ty : ty) : unit =
+-    let inside = false in
++    let inside = !lean_mono && (match ty with TArrow _ -> true | _ -> false) in
+     extract_ty span ctx fmt TypeDeclId.TreeSet.empty ~inside ty;
+     F.pp_print_space fmt ();
+     extract_arrow fmt ();
+@@ -2158,6 +2245,7 @@ let extract_fun_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
+     }
+   in
+   let span = def.item_meta.span in
++  let ctx = if !lean_mono then { ctx with current_decl_name = Some def_name } else ctx in
+   (* Add a break before *)
+   if backend () <> HOL4 || not (decl_is_first_from_group kind) then
+     F.pp_print_break fmt 0 0;
+@@ -3541,6 +3629,24 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
+   let span = impl.item_meta.span in
+   (* Retrieve the impl name *)
+   let impl_name = ctx_get_trait_impl span impl.def_id ctx in
++  (* Charon can keep a Clone supertrait only as evidence for Copy, with
++     no method in the crate. Parameterize the dictionary rather than
++     presuming that a potentially user-defined clone is the identity. *)
++  let needs_clone =
++    !lean_mono && impl.methods = [] && impl.generics = empty_generic_params
++    && match (TraitDeclId.Map.find impl.impl_trait.trait_decl_id ctx.trans_trait_decls).item_meta.name,
++             impl.impl_trait.decl_generics.types with
++       | [ Types.PeIdent ("core", _); Types.PeIdent ("clone", _); Types.PeIdent ("Clone", _) ],
++         [ _ ] -> true
++       | _ -> false
++  in
++  if needs_clone then (
++    F.pp_print_break fmt 0 0;
++    F.pp_print_string fmt "variable [Aeneas.Std.Mono.MonoClone ";
++    extract_ty span ctx fmt TypeDeclId.TreeSet.empty ~inside:true
++      (List.hd impl.impl_trait.decl_generics.types);
++    F.pp_print_string fmt "]";
++    F.pp_print_break fmt 0 0);
+   (* Add a break before *)
+   F.pp_print_break fmt 0 0;
+   (* Print a comment to link the extracted type to its original rust definition *)
+@@ -3755,6 +3861,9 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
+         extract_trait_impl_item ctx fmt item_name ty)
+       (List.combine trait_decl.implied_clauses impl.parent_trait_refs);
+
++    if needs_clone then (
++      F.pp_print_break fmt 0 2;
++      F.pp_print_string fmt "clone := Aeneas.Std.Mono.MonoClone.clone");
+     (* The methods.
+
+        If the [filter_trait_impl_methods] option is on, we skip the methods
+diff --git a/src/extract/ExtractBase.ml b/src/extract/ExtractBase.ml
+index d4282c13..9bb922a5 100644
+--- a/src/extract/ExtractBase.ml
++++ b/src/extract/ExtractBase.ml
+@@ -992,7 +992,9 @@ let unop_name (unop : unop) : string =
+       | Lean ->
+           "Std."
+           ^ StringUtils.capitalize_first_letter (int_name int_ty)
+-          ^ ".wrapping_sub 0#" ^ int_name int_ty
++          ^ ".wrapping_sub 0#"
++          ^ (if !lean_mono then String.lowercase_ascii (int_name int_ty)
++             else int_name int_ty)
+       | _ -> int_name int_ty ^ "_wrapping_neg")
+   | ArrayToSlice -> (
+       match backend () with
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index de9f9308..abde9d3f 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -466,6 +466,8 @@ let lean_builtin_funs =
+     mk_fun "aeneas_mono::result_expect" "Aeneas.Std.Mono.result_expect";
+     mk_fun "aeneas_mono::assert_failed" "Aeneas.Std.Mono.assert_failed";
+     mk_fun "aeneas_mono::array_from_fn" "Aeneas.Std.Mono.array_from_fn";
++    mk_fun "aeneas_mono::iter_zip" "Aeneas.Std.Mono.iter_zip";
++    mk_fun "aeneas_mono::iter_zip_slice" "Aeneas.Std.Mono.iter_zip_slice";
+     mk_fun "aeneas_mono::iter_zip_mut" "Aeneas.Std.Mono.iter_zip_mut";
+     mk_fun "aeneas_mono::iter_take_mut" "Aeneas.Std.Mono.iter_take_mut";
+     mk_fun "aeneas_mono::iter_enumerate_mut" "Aeneas.Std.Mono.iter_enumerate_mut";
+diff --git a/src/extract/ExtractTypes.ml b/src/extract/ExtractTypes.ml
+index ce9196ac..619b03bb 100644
+--- a/src/extract/ExtractTypes.ml
++++ b/src/extract/ExtractTypes.ml
+@@ -439,7 +439,8 @@ let rec extract_ty (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+               if print_paren then F.pp_print_string fmt "(";
+               (* TODO: for now, only the opaque *functions* are extracted in the
+                  opaque module. The opaque *types* are builtin. *)
+-              F.pp_print_string fmt (ctx_get_type (Some span) type_id ctx);
++              let name = ctx_get_type (Some span) type_id ctx in
++              F.pp_print_string fmt (if !lean_mono then lean_qualify_if_shadowed ctx name else name);
+               extract_generic_args span ctx fmt no_params_tys ~explicit generics;
+               if print_paren then F.pp_print_string fmt ")"
+           | HOL4 ->
+@@ -478,7 +479,7 @@ let rec extract_ty (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
+   | TLiteral lty -> extract_literal_type ctx fmt lty
+   | TArrow (arg_ty, ret_ty) ->
+       if inside then F.pp_print_string fmt "(";
+-      extract_rec ~inside:false arg_ty;
++      extract_rec ~inside:(!lean_mono && (match arg_ty with TArrow _ -> true | _ -> false)) arg_ty;
+       F.pp_print_space fmt ();
+       extract_arrow fmt ();
+       F.pp_print_space fmt ();
+diff --git a/src/interp/InterpBorrows.ml b/src/interp/InterpBorrows.ml
+index 5a296f71..6695f91a 100644
+--- a/src/interp/InterpBorrows.ml
++++ b/src/interp/InterpBorrows.ml
+@@ -1392,17 +1392,7 @@ and end_abs_borrows (config : config) (span : Meta.span) ~(snapshots : bool)
+             (* Raise an exception *)
+             if check_level level then raise (FoundABorrowContent bc)
+         | AProjSharedBorrow asb ->
+-            (* Raise an exception only if the asb contains borrows *)
+-            if
+-              check_level level
+-              && List.exists
+-                   (fun x ->
+-                     match x with
+-                     | AsbBorrow _ -> true
+-                     | _ -> false)
+-                   asb
+-            then raise (FoundABorrowContent bc)
+-            else ()
++            if check_level level && asb <> [] then raise (FoundABorrowContent bc)
+         | AEndedMutBorrow _
+         | AIgnoredMutBorrow _
+         | AEndedIgnoredMutBorrow _
+@@ -1486,16 +1476,29 @@ and end_abs_borrows (config : config) (span : Meta.span) ~(snapshots : bool)
+                   | AsbProjReborrows _ -> None)
+                 asb
+             in
+-            (* There should be at least one borrow identifier in the set, which we
+-               can use to identify the whole set *)
+-            let repr_bid = List.hd bids in
+-            (* Replace the shared borrow with Bottom *)
+-            let ctx =
+-              update_aborrow span ek_all (UShared repr_bid)
+-                (ABorrow AEndedSharedBorrow) None ctx
+-            in
+-            (* Continue *)
+-            ctx
++            (match bids with
++            | repr_bid :: _ ->
++                update_aborrow span ek_all (UShared repr_bid)
++                  (ABorrow AEndedSharedBorrow) None ctx
++            | [] ->
++                (* A projection through a shared reference may consist solely
++                   of symbolic reborrows. There is no concrete id to give back
++                   and no mutable payload to redistribute. End just the set
++                   the level-aware traversal selected. Leave the loan and all
++                   other intersections for the ordinary end-loan traversal. *)
++                [%sanity_check] span (asb <> []);
++                let count = ref 0 in
++                let visitor = object
++                  inherit [_] map_abs as super
++                  method! visit_aborrow_content env candidate =
++                    if candidate == bc then (
++                      incr count;
++                      AProjSharedBorrow [])
++                    else super#visit_aborrow_content env candidate
++                end in
++                let abs = visitor#visit_abs () abs in
++                [%cassert] span (!count = 1) "Expected one shared projection";
++                fst (ctx_subst_abs span ctx abs_id abs))
+         | AEndedMutBorrow _
+         | AIgnoredMutBorrow _
+         | AEndedIgnoredMutBorrow _
+diff --git a/src/llbc/RegionsHierarchy.ml b/src/llbc/RegionsHierarchy.ml
+index e0acdd32..f6ebc180 100644
+--- a/src/llbc/RegionsHierarchy.ml
++++ b/src/llbc/RegionsHierarchy.ml
+@@ -247,6 +247,21 @@ let compute_regions_hierarchy_for_sig (span : Meta.span option) (crate : crate)
+                  of --exclude)"
+             in
+
++            (* A monomorphic closure has no type parameters for its
++               captures. A freshly reconstructed region inside [< &'a D >]
++               must still outlive 'a: this is the same well-formedness
++               obligation as for [&'a D] in the signature itself. Restore
++               the edges from the instantiated fields, not their names. *)
++            (match decl.src with
++            | ClosureType _ when !Config.lean_mono ->
++                Subst.type_decl_get_instantiated_variants_fields_types
++                  decl.item_meta.span decl generics
++                |> List.concat_map snd
++                |> List.iter (function
++                     | TRef (r, TAdt { generics = g; _ }, RShared) ->
++                         List.iter (fun long -> add_edge ~long ~short:r) g.regions
++                     | _ -> ())
++            | _ -> ());
+             (* Instantiate the predicates *)
+             let subst =
+               [%add_loc] Subst.make_subst_from_generics span decl.generics
