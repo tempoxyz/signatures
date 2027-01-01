@@ -97,5 +97,29 @@
     "MlDsaGateA.DecodeStrict.key65_returns": "dd738c7a2b8a63dad4b76c3fa37698ad89845ae9f9363f18db6d4af702deaa4b",
     "MlDsaGateA.DecodeStrict.key87_returns": "0a5436d6fabb091ba8cb5ef5a44137ff7ef322f60b33ad0a4d55940bdf2e90e2",
     "MlDsaGateA.DecodeStrict.decode_strict": "d711cc8f77e5f33907ea47a96a644f49e233400cc0cfb600e0ba9bd862ad159b"
+  },
+  "theorem_metadata": {
+    "MlDsaGateA.DecodeStrict.decode_strict": {
+      "source_span": [
+        {
+          "file": "ml-dsa/src/lib.rs",
+          "lines": "114:4-114:60",
+          "declaration": "pub fn decode(enc: &EncodedSignature<P>) -> Option<Self>"
+        }
+      ],
+      "witness": "{ asPtr := fun _ => Aeneas.Std.Result.fail .panic, avx512Z := fun _ _ _ _ => Aeneas.Std.Result.fail .panic, avx512 := fun _ _ => Aeneas.Std.Result.fail .panic, bounded18 := fun _ _ _ => Aeneas.Std.Result.fail .panic, bounded20 := fun _ _ _ => Aeneas.Std.Result.fail .panic, expand44 := fun _ _ => Aeneas.Std.Result.fail .panic, expand65 := fun _ _ => Aeneas.Std.Result.fail .panic, expand87 := fun _ _ => Aeneas.Std.Result.fail .panic, cache44 := fun _ _ _ => Aeneas.Std.Result.fail .panic, cache65 := fun _ _ _ => Aeneas.Std.Result.fail .panic, cache87 := fun _ _ _ => Aeneas.Std.Result.fail .panic }",
+      "examples": {
+        "accept": "[Spec.Fips204.mlDsa44, Spec.Fips204.mlDsa65, Spec.Fips204.mlDsa87].all fun p => (MlDsaGateA.DecodeStrict.checked p (List.replicate p.lambdaBytes 0 ++ List.replicate (p.l * p.zPolyBytes) 0x55 ++ List.replicate (p.omega + p.k) 0)).isSome",
+        "reject": "[Spec.Fips204.mlDsa44, Spec.Fips204.mlDsa65, Spec.Fips204.mlDsa87].all fun p => (MlDsaGateA.DecodeStrict.checked p (List.replicate p.sigBytes 0)).isNone"
+      },
+      "mutation_kill": {
+        "subject": "ml_dsa.SignatureMlDsa44.decode",
+        "before": "if b\n    then ok none",
+        "after": "if !b\n    then ok none",
+        "proof": "Signature",
+        "lemma": "sig44_from_z",
+        "diagnostic": "unsolved goals"
+      }
+    }
   }
 }

@@ -92,5 +92,34 @@
     "SlhDsaGateA.Wire.chunk16_loop_spec": "829de48dc9ce1cd57ee29f63ad54092cc466c3550868297f22167ddf98af6d47",
     "SlhDsaGateA.Wire.chunk16_loop_zero_spec": "9243ac584d95da7f4dff4d9f8262a5d7fa3e50f42a2a1971992e479c9d475d69",
     "SlhDsaGateA.Wire.Shake.decode_strict": "671c8839deeaa196356c03a271cd3881d127aeb86e9a93c87efa6a059ad0f7a1"
+  },
+  "theorem_metadata": {
+    "SlhDsaGateA.Wire.Shake.decode_strict": {
+      "source_span": [
+        {
+          "file": "slh-dsa/src/verifying_key.rs",
+          "lines": "270:4-270:58",
+          "declaration": "fn try_from(bytes: &[u8]) -> Result<Self, Self::Error>"
+        },
+        {
+          "file": "slh-dsa/src/signature_encoding.rs",
+          "lines": "85:4-85:58",
+          "declaration": "fn try_from(bytes: &[u8]) -> Result<Self, Self::Error>"
+        }
+      ],
+      "witness": "(Aeneas.Std.Array.repeat 32#usize 0#u8).to_slice (Aeneas.Std.Array.repeat 7856#usize 0#u8).to_slice",
+      "examples": {
+        "accept": "let p := Spec.Fips205.shake_128s; (Spec.Fips205.decodePk p (List.replicate 32 0)).isSome && (Spec.Fips205.decodeSig p (List.replicate 7856 0)).isSome",
+        "reject": "let p := Spec.Fips205.shake_128s; (Spec.Fips205.decodePk p (List.replicate 31 0)).isNone && (Spec.Fips205.decodeSig p (List.replicate 7855 0)).isNone"
+      },
+      "mutation_kill": {
+        "subject": "slh_dsa.verifying_key.VerifyingKey.Insts.CoreConvertTryFromSharedSliceU8.try_from",
+        "before": "if i != i1",
+        "after": "if i == i1",
+        "proof": "Shake",
+        "lemma": "shake_key_len32",
+        "diagnostic": "unsolved goals"
+      }
+    }
   }
 }

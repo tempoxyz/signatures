@@ -80,6 +80,9 @@ jobs:
           - slh-dsa-gate-a
           - ml-dsa-gate-b
           - slh-dsa-gate-b
+          - ml-dsa-awslc-equiv
+          - slh-dsa-security
+          - slh-dsa-quantum
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,6 +159,14 @@ jobs:
               else
                 (cd ml-dsa/proofs/quantum && lake exe cache get) || true
               fi
+              ;;
+            ml-dsa-awslc-equiv)
+              sh ml-dsa/proofs/scripts/setup-janus.sh
+              ;;
+            slh-dsa-security|slh-dsa-quantum)
+              sh slh-dsa/proofs/scripts/setup-vcvio.sh
+              suite="${{ matrix.suite }}"
+              (cd "slh-dsa/proofs/${suite#slh-dsa-}" && lake exe cache get)
               ;;
             slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
               sh slh-dsa/proofs/scripts/setup-janus.sh

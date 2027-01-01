@@ -169,6 +169,18 @@ CLAIMS = {
         ("SlhDsaGateB.cache_rejects_wrong_binding", "SHAKE-128s: extracted cache key check",
          "sign_cached c k", "Either public-key field differing suffices for rejection. No Rayon result is claimed."),
     ],
+    "ml-dsa-awslc-equiv": [
+        ("AwslcMldsaX86.elf_equiv_mldsa_butterfly", "ELF: butterfly output words and return register",
+         "MldsaX86.program.run", "Janus replay of embedded bytes only. Matching low 32 bits of the three inputs, writable outputs disjoint from readable zero return slots. The HighBits pins compare return registers only."),
+    ],
+    "slh-dsa-security": [
+        ("MLink.Sha2Set.signatureBytes_eq", "Model: six SHA-2 signature lengths",
+         "S.spec.sigBytes", "MLink.Basic compares VCVio parameters with the local BitVec specification. No codec or Rust correspondence follows from length equality."),
+    ],
+    "slh-dsa-quantum": [
+        ("PQ.QROM.Hidden.search_le", "Model: weighted search bound",
+         "PQ.QROM.Hidden", "Finite weighted worlds of total mass at most one, a hidden marked set and two oracles agreeing outside that set. No concrete hash instantiation."),
+    ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
@@ -261,7 +273,7 @@ def render():
         link = f"[{sid}](../{path})"
         summaries.append([link, len(types), counts[SHIPPING], counts[SNAPSHOT], counts[MODEL]])
         check = " ".join(suite.get("extract_check", [])) or "—"
-        if sid in {"slh-dsa-awslc-equiv", "slh-dsa-rustcrypto"}:
+        if sid in {"ml-dsa-awslc-equiv", "slh-dsa-awslc-equiv", "slh-dsa-rustcrypto"}:
             check = "Embedded ELF replay only; no source rebuild"
         checks.append([link, ", ".join(suite["needs"]) or "—", check, sha256((ROOT / path).read_bytes()).hexdigest()[:16]])
         for name, symbol, target, conditions in CLAIMS[sid]:

@@ -163,6 +163,8 @@ def run_suite(suite: dict, manifest: dict) -> None:
         targets = suite.get("lake_targets") or []
         run_cmd(["lake", "build", *targets], cwd=project)
     verify_statements(suite, manifest["allowed_axioms"])
+    if suite.get("evidence_check"):
+        run_cmd(suite["evidence_check"], cwd=REPO_ROOT)
     print(f"PASS SUITE: {suite['id']}", flush=True)
 
 

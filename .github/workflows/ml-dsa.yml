@@ -42,8 +42,9 @@ jobs:
           toolchain: 1.100.1
       - name: Prepare the pinned Janus and Lean toolchains
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends elan
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           sh proofs/scripts/setup-janus.sh
           cd proofs/lean-bin-x86/mldsa-ntt-x86
           elan toolchain install "$(cat lean-toolchain)"

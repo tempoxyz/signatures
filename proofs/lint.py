@@ -215,7 +215,21 @@ def check_theorems(v: ViolationLedger) -> None:
         cones = doc.get("cones") or doc.get("cone_hashes") or doc.get("definition_cones") or {}
         entries = doc.get("theorems") or doc.get("statements") or []
         if isinstance(entries, dict):
-            entries = [{"name": k, **(val if isinstance(val, dict) else {})} for k, val in entries.items()]
+            # verify_statements.py requires theorem values to remain exact Lean type
+            # strings. Read only evidence fields from the parallel name-keyed map;
+            # it cannot override a pin's name, type or definition-cone hash.
+            metadata = doc.get("theorem_metadata", {})
+            if not isinstance(metadata, dict) or (metadata and not s.get("evidence_check")):
+                v.add("3.1 invalid theorem metadata", f"{stmt_rel}: expected a theorem map with a registered evidence check")
+                metadata = {}
+            evidence = {"source_span", "witness", "examples", "mutation_kill"}
+            pins = {k: {"name": k, **(val if isinstance(val, dict) else {})} for k, val in entries.items()}
+            for name, fields in metadata.items():
+                if name not in pins or not isinstance(fields, dict) or fields.keys() - evidence:
+                    v.add("3.1 invalid theorem metadata", f"{stmt_rel}: unexpected metadata for {name}")
+                    continue
+                pins[name].update(fields)
+            entries = pins.values()
         for e in entries:
             if not isinstance(e, dict):
                 continue

@@ -2,7 +2,7 @@
 
 Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**688 pinned theorems across 17 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**696 pinned theorems across 20 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -23,7 +23,10 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | 40 | 10 | 0 | 30 |
 | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | 77 | 4 | 0 | 73 |
 | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | 38 | 0 | 28 | 10 |
-| **Total** | 688 | 99 | 183 | 406 |
+| [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | 3 | 0 | 0 | 3 |
+| [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | 3 | 0 | 0 | 3 |
+| [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | 2 | 0 | 0 | 2 |
+| **Total** | 696 | 99 | 183 | 414 |
 
 Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 
@@ -86,3 +89,6 @@ Follow each ID for open assumptions. Targets use the actual Lean names, not inve
 | [C51](TRUST.md#c51) | Snapshot | `SHAKE-128s: extracted split_digest` | `slh_dsa.util.split_digest` | `SlhDsaGateB.split_digest_refines_fips` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
 | [C52](TRUST.md#c52) | Snapshot | `SHAKE-128s: extracted cache key binding` | `precompute c k layers` | `SlhDsaGateB.precompute_binding` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
 | [C53](TRUST.md#c53) | Snapshot | `SHAKE-128s: extracted cache key check` | `sign_cached c k` | `SlhDsaGateB.cache_rejects_wrong_binding` | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | not yet run |
+| [C54](TRUST.md#c54) | Modeled / support | `ELF: butterfly output words and return register` | `MldsaX86.program.run` | `AwslcMldsaX86.elf_equiv_mldsa_butterfly` | [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | not yet run |
+| [C55](TRUST.md#c55) | Modeled / support | `Model: six SHA-2 signature lengths` | `S.spec.sigBytes` | `MLink.Sha2Set.signatureBytes_eq` | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | not yet run |
+| [C56](TRUST.md#c56) | Modeled / support | `Model: weighted search bound` | `PQ.QROM.Hidden` | `PQ.QROM.Hidden.search_le` | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | not yet run |

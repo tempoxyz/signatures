@@ -278,6 +278,13 @@
         "bash",
         "ml-dsa/proofs/extract-gate-a/extract.sh",
         "--check"
+      ],
+      "evidence_check": [
+        "python3",
+        "-I",
+        "-B",
+        "proofs/check_decode_evidence.py",
+        "ml-dsa"
       ]
     },
     {
@@ -298,6 +305,13 @@
         "bash",
         "slh-dsa/proofs/extract-gate-a/extract.sh",
         "--check"
+      ],
+      "evidence_check": [
+        "python3",
+        "-I",
+        "-B",
+        "proofs/check_decode_evidence.py",
+        "slh-dsa"
       ]
     },
     {
@@ -339,6 +353,56 @@
       "needs": [
         "aeneas-slhdsa"
       ]
+    },
+    {
+      "id": "ml-dsa-awslc-equiv",
+      "project": "ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv",
+      "statements": "ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json",
+      "module": "AwslcMldsaX86",
+      "lake_targets": [
+        "AwslcMldsaX86"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv"
+      ],
+      "needs": [
+        "janus"
+      ],
+      "scope": "Janus replay of embedded butterfly and HighBits kernels only; no source rebuild.",
+      "check_janus": true
+    },
+    {
+      "id": "slh-dsa-security",
+      "project": "slh-dsa/proofs/security",
+      "statements": "slh-dsa/proofs/security/statements.json",
+      "module": "MLink.Basic",
+      "lake_targets": [
+        "MLink.Basic"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/security",
+        "slh-dsa/proofs/lean"
+      ],
+      "needs": [
+        "vcvio-slhdsa"
+      ],
+      "scope": "MLink.Basic: SHA-2 parameters and encoded lengths only."
+    },
+    {
+      "id": "slh-dsa-quantum",
+      "project": "slh-dsa/proofs/quantum",
+      "statements": "slh-dsa/proofs/quantum/statements.json",
+      "module": "PQ.QROM.Average",
+      "lake_targets": [
+        "PQ.QROM.Average"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/quantum"
+      ],
+      "needs": [
+        "vcvio-slhdsa"
+      ],
+      "scope": "PQ.QROM.Average: probability and weighted search bounds in the abstract hybrid model only."
     }
   ]
 }

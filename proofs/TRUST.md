@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `a11ee8527805aa1ffd27e6a52da57cfe3d8cd5be22c6643c6a4dd35d547d1ef9`.
+[suites.json](suites.json) SHA-256: `d604987e5234ec8e617ee8ccc8b02ff06fb806a1075ae0ded1ba0bf3da98b653`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [ML patches 0001–0037](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -50,10 +50,13 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 614e56e006c06bae |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 59ca696618281e63 |
 | [spec](../proofs/Spec/statements.json) | — | — | 04cbd02ee3d9c9c5 |
-| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | 20461ac86eb37324 |
-| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | a49f3acf2d095d84 |
+| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | baf5796672a00d59 |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | d1cb5bac39d3d216 |
 | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-b/extract.sh --check | 8982c1c95d6a0e22 |
 | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-b/extract.sh --check | 057f484ad663193d |
+| [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | janus | Embedded ELF replay only; no source rebuild | d500f60f7f28196a |
+| [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | vcvio-slhdsa | — | 58e09764ba9c6318 |
+| [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | vcvio-slhdsa | — | d0b865a7b0372e1a |
 
 ## Open assumptions by claim
 
@@ -268,3 +271,15 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 ### C53
 
 `SlhDsaGateB.cache_rejects_wrong_binding` ([slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json)) — Either public-key field differing suffices for rejection. No Rayon result is claimed.
+
+### C54
+
+`AwslcMldsaX86.elf_equiv_mldsa_butterfly` ([ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json)) — Janus replay of embedded bytes only. Matching low 32 bits of the three inputs, writable outputs disjoint from readable zero return slots. The HighBits pins compare return registers only.
+
+### C55
+
+`MLink.Sha2Set.signatureBytes_eq` ([slh-dsa-security](../slh-dsa/proofs/security/statements.json)) — MLink.Basic compares VCVio parameters with the local BitVec specification. No codec or Rust correspondence follows from length equality.
+
+### C56
+
+`PQ.QROM.Hidden.search_le` ([slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json)) — Finite weighted worlds of total mass at most one, a hidden marked set and two oracles agreeing outside that set. No concrete hash instantiation.
