@@ -20,6 +20,10 @@ functions directly; they do not assume a relation to another Rust decoder.
   the norm must pass and the input must be the unique byte string decoded by
   `Spec.Fips204.decodeSig` to those fields. The competing encoding is an
   arbitrary list, not just another array of the correct length.
+- `VerifyDecode`: for each parameter set, if `Spec.Fips204.verify` accepts
+  a signature, the extracted scalar decoder returns the signature fields
+  computed by `Spec.Fips204.decodeSig` and the norm bound holds. This checks
+  the early rejection step, not the rest of the Rust verifier.
 - `Keys`: the t1 decoder returns all 256 coefficients of every polynomial on
   every fixed-size input. Every normal return of the complete key constructor
   agrees with `Spec.Fips204.decodePk` on both rho and t1. This is partial
@@ -72,28 +76,21 @@ rows in one update. The inverse twiddles are stored as aligned integer words and
 viewed as registers at the point of use. This avoids constructing SIMD
 constants whose fields are unavailable to the translator.
 
-All three single-verifier selections now stop at the indirect permutation
-call in `SpongeCursor::absorb_u64_le`:
-
-```text
-[Error] Function pointers are not supported yet
-Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
-Compiler source: interp/InterpStatements.ml, line 1324
-```
+These probes require translation of indirect permutation calls, including
+`SpongeCursor::absorb_u64_le`. Successful translation does not by itself
+produce a self-contained Lean module. For example, the scalar verification
+graph imports `TypesExternal` and `FunsExternal` for array iterators, raw
+pointer operations and x86 intrinsics. The generated templates are not
+implementations and are not imported by the decoder proofs.
 
 The batch verifier indexes input and output slices by the same range,
 then selects the first active lane for single-item verification or as
 the reference for equal-length message hashing. In `expand_a_multi_rho_rows`,
 each permutation batch tracks row slots, key indices and columns rather
-than borrowed seeds or pointers into the two-row buffer. The first
-reported error is now the indirect permutation call in
-`sample_in_ball_batch` when a lane needs another block:
-
-```text
-[Error] Function pointers are not supported yet
-Source: '<repo>/ml-dsa/src/verifying/batch.rs', lines 185:8-185:37
-Compiler source: interp/InterpStatements.ml, line 1324
-```
+than borrowed seeds or pointers into the two-row buffer. The row consumer
+borrows the output buffer only while reducing a completed row.
+`ParShake256` obtains its permutation from the selected backend at the
+point of use and shares the lane serializer with the sampling code.
 
 Each probe selects 44, 65 and 87 together and reports the first error
 in the combined graph, not one error per parameter set.

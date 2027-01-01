@@ -25,8 +25,8 @@ noncomputable section
 -- Full normalized Types.lean SHA-256: 7bb7db7e33c3a70df7b18ef334e6c6b627c139c53bf5402f85da5189198b752e
 -- Full normalized Funs.lean SHA-256: 1cbc4400d60e62677d1821bb53f710fbfd4e3adb3579d69abc2d97b6dfe1ab5c
 -- Full normalized TypesExternal_Template.lean SHA-256: ac2d645bcb02583b401b93cc956383644827f9b7503953fa5e00c4dae9709fbd
--- Full normalized FunsExternal_Template.lean SHA-256: 7e3c58c295f07e423548a03b459db98b0dffefb64b837ea0e4f4df2029fa511a
--- ml-dsa/src/sampling/parallel.rs SHA-256: 78d05411fbacd520580775705860bcd7e1c05d3183f6ca36b9ab22b3ac797381
+-- Full normalized FunsExternal_Template.lean SHA-256: 54a3ee94d0f7633af91df2d398b7285ed66ccda587e404635d6a92376dc59993
+-- ml-dsa/src/sampling/parallel.rs SHA-256: 0a0f79c7442643828100babf7c3a8ac315f7b257fbc981e71778cd2279aff69d
 
 namespace ml_dsa_gate_b_entry
 

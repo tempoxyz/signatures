@@ -8,10 +8,10 @@ use crate::{
     B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature, VerifyingKey,
     algebra::{BaseField, Elem, NttPolynomial, NttVector, Polynomial},
     ntt::{Ntt, dot_minus_ntt_inverse, ntt_vector},
-    sampling::expand_a_multi_rho_rows,
+    sampling::{expand_a_multi_rho_rows, parallel::squeeze_lane},
 };
 use hybrid_array::{Array, typenum::Unsigned};
-use keccak::{Backend, BackendClosure, Keccak, ParLanes1600, ParLanesFn1600};
+use keccak::{Backend, BackendClosure, Keccak, ParLanes1600};
 use module_lattice::Field;
 
 const SHAKE256_RATE: usize = 136;
@@ -21,7 +21,6 @@ const SHAKE256_WORDS: usize = SHAKE256_RATE >> 3;
 /// equal-length byte sequences in lockstep.
 struct ParShake256<B: Backend> {
     lanes: ParLanes1600<B>,
-    permute: ParLanesFn1600<B>,
     buf: Array<[u8; SHAKE256_RATE], B::ParLanesSize1600>,
     pos: usize,
 }
@@ -30,10 +29,14 @@ impl<B: Backend> ParShake256<B> {
     fn new() -> Self {
         Self {
             lanes: core::array::from_fn(|_| Array::default()),
-            permute: B::get_par_f1600_lanes(),
             buf: Array::from_fn(|_| [0u8; SHAKE256_RATE]),
             pos: 0,
         }
+    }
+
+    #[inline]
+    fn permute(&mut self) {
+        B::get_par_f1600_lanes()(&mut self.lanes);
     }
 
     #[inline]
@@ -50,38 +53,49 @@ impl<B: Backend> ParShake256<B> {
         for lane in 0..w {
             Self::xor_lane(&mut self.lanes, lane, &self.buf[lane]);
         }
-        (self.permute)(&mut self.lanes);
+        self.permute();
     }
 
-    /// Absorbs `len` bytes per lane, supplied by `slice(lane)` (which must return a slice of
-    /// length `len` for every `lane < ParLanesSize1600`).
-    fn absorb_eq<'a>(&mut self, len: usize, slice: impl Fn(usize) -> &'a [u8]) {
-        let w = <B::ParLanesSize1600 as Unsigned>::USIZE;
+    /// XOR a full block directly, or stage the partial block at the current position.
+    #[inline]
+    fn absorb_lane(&mut self, lane: usize, bytes: &[u8]) {
+        if bytes.len() == SHAKE256_RATE {
+            Self::xor_lane(&mut self.lanes, lane, bytes);
+        } else {
+            self.buf[lane][self.pos..self.pos + bytes.len()].copy_from_slice(bytes);
+        }
+    }
+
+    /// Feed the same range of every lane before advancing the shared position.
+    /// Each call to `feed` passes that lane's range to `absorb_lane`.
+    fn absorb_with(
+        &mut self,
+        len: usize,
+        feed: impl Fn(&mut Self, usize, core::ops::Range<usize>),
+    ) {
         let mut offset = 0;
         while offset < len {
-            // Fast path: XOR full 136-byte blocks straight from caller slices without staging in self.buf.
-            if self.pos == 0 && len - offset >= SHAKE256_RATE {
-                for lane in 0..w {
-                    let block = &slice(lane)[offset..offset + SHAKE256_RATE];
-                    Self::xor_lane(&mut self.lanes, lane, block);
-                }
-                (self.permute)(&mut self.lanes);
-                offset += SHAKE256_RATE;
-                continue;
-            }
             let take = (SHAKE256_RATE - self.pos).min(len - offset);
-            for lane in 0..w {
-                let src = slice(lane);
-                self.buf[lane][self.pos..self.pos + take]
-                    .copy_from_slice(&src[offset..offset + take]);
+            for lane in 0..B::ParLanesSize1600::USIZE {
+                feed(self, lane, offset..offset + take);
             }
-            self.pos += take;
             offset += take;
-            if self.pos == SHAKE256_RATE {
-                self.xor_full_block();
-                self.pos = 0;
+            if take == SHAKE256_RATE {
+                self.permute();
+            } else {
+                self.pos += take;
+                if self.pos == SHAKE256_RATE {
+                    self.xor_full_block();
+                    self.pos = 0;
+                }
             }
         }
+    }
+
+    fn absorb_eq<'a>(&mut self, len: usize, slice: impl Fn(usize) -> &'a [u8]) {
+        self.absorb_with(len, |s, lane, range| {
+            s.absorb_lane(lane, &slice(lane)[range]);
+        });
     }
 
     /// Applies SHAKE256 domain-separation padding (`0x1f` .. `0x80`) and absorbs the final block.
@@ -102,13 +116,7 @@ impl<B: Backend> ParShake256<B> {
         for lane in 0..B::ParLanesSize1600::USIZE {
             let dst = out[lane].as_mut();
             assert!(dst.len() <= SHAKE256_RATE);
-            let (words, rest) = dst.as_chunks_mut::<8>();
-            for i in 0..words.len() {
-                words[i] = self.lanes[i][lane].to_le_bytes();
-            }
-            if !rest.is_empty() {
-                rest.copy_from_slice(&self.lanes[words.len()][lane].to_le_bytes()[..rest.len()]);
-            }
+            squeeze_lane::<B>(&self.lanes, lane, dst);
         }
     }
 }
@@ -138,10 +146,12 @@ fn sample_in_ball_batch<B: Backend, P: MlDsaParams>(
     let zero_ctilde = Array::<u8, P::Lambda>::default();
 
     let mut xof = ParShake256::<B>::new();
-    xof.absorb_eq(lambda, |lane| {
-        sigs[lane]
-            .as_ref()
-            .map_or(zero_ctilde.as_slice(), |s| s.c_tilde.as_slice())
+    xof.absorb_with(lambda, |s, lane, range| {
+        let challenge = match &sigs[lane] {
+            Some(sig) => &sig.c_tilde,
+            None => &zero_ctilde,
+        };
+        s.absorb_lane(lane, &challenge[range]);
     });
     xof.finalize();
 
@@ -182,7 +192,7 @@ fn sample_in_ball_batch<B: Backend, P: MlDsaParams>(
         if idx.iter().all(|&i| i == 256) {
             break;
         }
-        (xof.permute)(&mut xof.lanes);
+        xof.permute();
         xof.read_block(&mut block);
         start_off = 0;
     }
@@ -203,12 +213,9 @@ fn message_hashes<B: Backend, P: MlDsaParams>(
     // Parallel tr = SHAKE256(pk_enc, 64).
     let pk_len = chunk[0].0.len();
     let mut tr_xof = ParShake256::<B>::new();
-    tr_xof.absorb_eq(pk_len, |lane| {
-        if lane < n {
-            chunk[lane].0.as_slice()
-        } else {
-            chunk[0].0.as_slice()
-        }
+    tr_xof.absorb_with(pk_len, |s, lane, range| {
+        let src = if lane < n { lane } else { 0 };
+        s.absorb_lane(lane, &chunk[src].0[range]);
     });
     tr_xof.finalize();
     let mut trs: Array<B64, B::ParLanesSize1600> = Array::from_fn(|_| B64::default());
@@ -239,12 +246,13 @@ fn message_hashes<B: Backend, P: MlDsaParams>(
     mu_xof.absorb_eq(64, |lane| trs[lane].as_slice());
     mu_xof.absorb_eq(2, |_| &domain);
     mu_xof.absorb_eq(ctx.len(), |_| ctx);
-    mu_xof.absorb_eq(mlen, |lane| {
-        if lane < n && sigs[lane].is_some() {
-            chunk[lane].1
+    mu_xof.absorb_with(mlen, |s, lane, range| {
+        let src = if lane < n && sigs[lane].is_some() {
+            lane
         } else {
-            chunk[fallback_lane].1
-        }
+            fallback_lane
+        };
+        s.absorb_lane(lane, &chunk[src].1[range]);
     });
     mu_xof.finalize();
     let mut mus = Array::default();
@@ -415,79 +423,87 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
 
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
     let use_avx512 = crate::ntt::has_avx512();
-    let mut t1_2d = Polynomial::default();
-    let mut t1_i_hat = NttPolynomial::default();
-    let mut w1p_i = Polynomial::default();
-
-    expand_a_multi_rho_rows::<B, P::L>(<P::K as Unsigned>::USIZE, &rhos[..n], |r, row_buf| {
-        #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-        if use_avx512 {
-            #[target_feature(
-                enable = "avx512f",
-                enable = "avx512bw",
-                enable = "avx512dq",
-                enable = "avx512vl"
-            )]
-            fn reduce_row_avx512<B: Backend, P: MlDsaParams>(
-                ctx: &BatchRowCtx<'_, B, P>,
-                r: usize,
-                row_buf: &Array<NttVector<P::L>, B::ParLanesSize1600>,
-                w1p_tildes: &mut Array<crate::param::EncodedW1<P>, B::ParLanesSize1600>,
-            ) {
-                let mut t1_2d = Polynomial::default();
-                let mut t1_i_hat = NttPolynomial::default();
-                for lane in 0..ctx.n {
-                    let (Some(sig), Some(z_hat)) = (&ctx.sigs[lane], &ctx.z_hats[lane]) else {
-                        continue;
-                    };
-                    let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
-                    super::decode_t1_ntt_avx512(
-                        &t1_enc[r * 320..(r + 1) * 320],
-                        &mut t1_2d,
-                        &mut t1_i_hat,
-                    );
-                    let w1_out =
-                        &mut w1p_tildes[lane][r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes];
-                    crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
-                        P::L,
-                        P::TwoGamma2,
-                    >(
-                        &row_buf[ctx.dedup_src[lane]].0,
-                        &z_hat.0,
-                        &ctx.c_hats[lane],
-                        &t1_i_hat,
-                        &sig.h.0[r],
-                        w1_out,
-                    );
+    expand_a_multi_rho_rows::<B, P::L, _>(
+        <P::K as Unsigned>::USIZE,
+        &rhos[..n],
+        &mut w1p_tildes,
+        |w1p_tildes, r, row_buf| {
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            if use_avx512 {
+                #[target_feature(
+                    enable = "avx512f",
+                    enable = "avx512bw",
+                    enable = "avx512dq",
+                    enable = "avx512vl"
+                )]
+                fn reduce_row_avx512<B: Backend, P: MlDsaParams>(
+                    ctx: &BatchRowCtx<'_, B, P>,
+                    r: usize,
+                    row_buf: &Array<NttVector<P::L>, B::ParLanesSize1600>,
+                    w1p_tildes: &mut Array<crate::param::EncodedW1<P>, B::ParLanesSize1600>,
+                ) {
+                    let mut t1_2d = Polynomial::default();
+                    let mut t1_i_hat = NttPolynomial::default();
+                    for lane in 0..ctx.n {
+                        let (Some(sig), Some(z_hat)) = (&ctx.sigs[lane], &ctx.z_hats[lane]) else {
+                            continue;
+                        };
+                        let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
+                        super::decode_t1_ntt_avx512(
+                            &t1_enc[r * 320..(r + 1) * 320],
+                            &mut t1_2d,
+                            &mut t1_i_hat,
+                        );
+                        let w1_out = &mut w1p_tildes[lane]
+                            [r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes];
+                        crate::ntt::avx512_ntt::dot_minus_ntt_inverse_use_hint_encode_w1::<
+                            P::L,
+                            P::TwoGamma2,
+                        >(
+                            &row_buf[ctx.dedup_src[lane]].0,
+                            &z_hat.0,
+                            &ctx.c_hats[lane],
+                            &t1_i_hat,
+                            &sig.h.0[r],
+                            w1_out,
+                        );
+                    }
                 }
+                #[allow(unsafe_code)]
+                // SAFETY: AVX-512F/BW/DQ/VL support was checked above.
+                unsafe {
+                    reduce_row_avx512::<B, P>(&ctx, r, row_buf, w1p_tildes);
+                }
+                return;
             }
-            #[allow(unsafe_code)]
-            // SAFETY: AVX-512F/BW/DQ/VL support was checked above.
-            unsafe {
-                reduce_row_avx512::<B, P>(&ctx, r, row_buf, &mut w1p_tildes);
+            let mut t1_2d = Polynomial::default();
+            let mut t1_i_hat = NttPolynomial::default();
+            let mut w1p_i = Polynomial::default();
+
+            for lane in 0..ctx.n {
+                let (Some(sig), Some(z_hat)) = (&ctx.sigs[lane], &ctx.z_hats[lane]) else {
+                    continue;
+                };
+                let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
+                crate::encode::decode_t1_poly::<13>(
+                    &t1_enc[r * 320..(r + 1) * 320],
+                    t1_2d.0.as_mut(),
+                );
+                <BaseField as module_lattice::ntt::NttField>::forward_into(&t1_2d, &mut t1_i_hat);
+                dot_minus_ntt_inverse(
+                    &row_buf[ctx.dedup_src[lane]].0,
+                    &z_hat.0,
+                    Some((&ctx.c_hats[lane], &t1_i_hat)),
+                    &mut w1p_i,
+                );
+                sig.h.use_hint_and_encode_w1(
+                    r,
+                    &w1p_i,
+                    &mut w1p_tildes[lane][r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes],
+                );
             }
-            return;
-        }
-        for lane in 0..ctx.n {
-            let (Some(sig), Some(z_hat)) = (&ctx.sigs[lane], &ctx.z_hats[lane]) else {
-                continue;
-            };
-            let (_, t1_enc) = P::split_vk(ctx.chunk[lane].0);
-            crate::encode::decode_t1_poly::<13>(&t1_enc[r * 320..(r + 1) * 320], t1_2d.0.as_mut());
-            <BaseField as module_lattice::ntt::NttField>::forward_into(&t1_2d, &mut t1_i_hat);
-            dot_minus_ntt_inverse(
-                &row_buf[ctx.dedup_src[lane]].0,
-                &z_hat.0,
-                Some((&ctx.c_hats[lane], &t1_i_hat)),
-                &mut w1p_i,
-            );
-            sig.h.use_hint_and_encode_w1(
-                r,
-                &w1p_i,
-                &mut w1p_tildes[lane][r * ctx.w1_poly_bytes..(r + 1) * ctx.w1_poly_bytes],
-            );
-        }
-    });
+        },
+    );
 
     // 6. Parallel commitment hash cp_tilde = SHAKE256(mu || w1p_tilde, Lambda).
     let w1_len = w1p_tildes[0].len();
@@ -593,7 +609,7 @@ mod tests {
                     let mut out: Array<B64, B::ParLanesSize1600> =
                         Array::from_fn(|_| B64::default());
                     xof.read_block(&mut out);
-                    (xof.permute)(&mut xof.lanes);
+                    xof.permute();
                     let mut next: Array<[u8; 13], B::ParLanesSize1600> = Array::default();
                     xof.read_block(&mut next);
 

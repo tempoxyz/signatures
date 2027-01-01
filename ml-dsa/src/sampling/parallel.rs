@@ -187,7 +187,7 @@ pub(crate) fn init_lanes<const RATE: usize, const SECRET: bool, Word: Default + 
 
 /// Serialize a prefix of a single permutation lane, including a possible partial word.
 #[inline]
-fn squeeze_lane<B: Backend>(lanes: &ParLanes1600<B>, lane: usize, out: &mut [u8]) {
+pub(crate) fn squeeze_lane<B: Backend>(lanes: &ParLanes1600<B>, lane: usize, out: &mut [u8]) {
     let (words, rest) = out.as_chunks_mut::<8>();
     for i in 0..words.len() {
         words[i] = lanes[i][lane].to_le_bytes();
@@ -801,10 +801,11 @@ unsafe fn transpose_8_blocks_avx512<B: Backend>(lanes: &ParLanes1600<B>) -> [[u8
 
 /// Stream rows of the public `ExpandA` matrices. A permutation batch can
 /// straddle two adjacent rows, so a short row need not leave lanes idle.
-pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
+pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize, T>(
     num_rows: usize,
     rhos: &[Option<&[u8]>],
-    mut on_row_done: impl FnMut(usize, &Array<NttVector<L>, B::ParLanesSize1600>),
+    output: &mut T,
+    on_row_done: impl Fn(&mut T, usize, &Array<NttVector<L>, B::ParLanesSize1600>),
 ) {
     let width = <B::ParLanesSize1600 as Unsigned>::USIZE;
     let l_len = L::USIZE;
@@ -824,23 +825,6 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
     // and in-progress polynomial slots are always valid under Stacked Borrows and Miri.
     let mut ring: [Array<NttVector<L>, B::ParLanesSize1600>; 2] =
         [Array::default(), Array::default()];
-
-    if width < 2 {
-        for r in 0..num_rows {
-            #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-            let r_u8 = r as u8;
-            for (lane, rho_opt) in rhos.iter().enumerate() {
-                let Some(rho) = rho_opt else { continue };
-                for s in 0..l_len {
-                    #[allow(clippy::as_conversions, clippy::cast_possible_truncation)]
-                    let p = rej_ntt_poly(rho, r_u8, s as u8);
-                    ring[0][lane].0[s] = p;
-                }
-            }
-            on_row_done(r, &ring[0]);
-        }
-        return;
-    }
 
     // Decode each active seed once. Every column reuses these four words.
     let seeds: Array<[u64; 4], B::ParLanesSize1600> = Array::from_fn(|key| {
@@ -934,7 +918,7 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
             }
         }
         for r in first..row {
-            on_row_done(r, &ring[r & 1]);
+            on_row_done(output, r, &ring[r & 1]);
         }
     }
 }
@@ -1286,7 +1270,7 @@ mod tests {
             let rhos_full: [Option<&[u8]>; 3] = [Some(&r0), None, Some(&r1)];
             let rhos = &rhos_full[..width.min(3)];
             let mut seen = [false; 3];
-            expand_a_multi_rho_rows::<B, U2>(3, rhos, |r, row| {
+            expand_a_multi_rho_rows::<B, U2, _>(3, rhos, &mut seen, |seen, r, row| {
                 seen[r] = true;
                 for (lane, rho_opt) in rhos.iter().enumerate() {
                     if let Some(rho) = rho_opt {
@@ -1350,34 +1334,39 @@ mod tests {
 
         for (case_idx, rhos) in patterns.iter().enumerate() {
             let mut seen = [false; 4];
-            expand_a_multi_rho_rows::<PortablePar4Backend, U2>(num_rows, rhos, |r, row| {
-                assert!(!seen[r], "case {case_idx}: duplicate callback for row {r}");
-                seen[r] = true;
-                for (lane, rho_opt) in rhos.iter().enumerate() {
-                    if let Some(rho) = rho_opt {
-                        for s in 0..2 {
-                            let expected = rej_ntt_poly(rho, r as u8, s as u8);
+            expand_a_multi_rho_rows::<PortablePar4Backend, U2, _>(
+                num_rows,
+                rhos,
+                &mut seen,
+                |seen, r, row| {
+                    assert!(!seen[r], "case {case_idx}: duplicate callback for row {r}");
+                    seen[r] = true;
+                    for (lane, rho_opt) in rhos.iter().enumerate() {
+                        if let Some(rho) = rho_opt {
+                            for s in 0..2 {
+                                let expected = rej_ntt_poly(rho, r as u8, s as u8);
+                                assert_eq!(
+                                    row[lane].0[s], expected,
+                                    "case {case_idx}, r = {r}, lane = {lane}, s = {s}"
+                                );
+                            }
+                        } else {
                             assert_eq!(
-                                row[lane].0[s], expected,
-                                "case {case_idx}, r = {r}, lane = {lane}, s = {s}"
+                                row[lane],
+                                NttVector::<U2>::default(),
+                                "case {case_idx}, r = {r}, inactive lane = {lane}"
                             );
                         }
-                    } else {
+                    }
+                    for lane in rhos.len()..4 {
                         assert_eq!(
                             row[lane],
                             NttVector::<U2>::default(),
-                            "case {case_idx}, r = {r}, inactive lane = {lane}"
+                            "case {case_idx}, r = {r}, trailing lane = {lane}"
                         );
                     }
-                }
-                for lane in rhos.len()..4 {
-                    assert_eq!(
-                        row[lane],
-                        NttVector::<U2>::default(),
-                        "case {case_idx}, r = {r}, trailing lane = {lane}"
-                    );
-                }
-            });
+                },
+            );
             assert!(
                 seen[..num_rows].iter().all(|&s| s),
                 "case {case_idx}: missing rows"
