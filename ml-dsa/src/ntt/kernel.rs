@@ -196,42 +196,54 @@ pub(crate) fn dot_minus_ntt_inverse(
 ) {
     assert_row_bound(a, b);
 
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    if has_avx512() {
-        #[allow(unsafe_code)]
-        // SAFETY: AVX-512F support was detected above.
-        unsafe {
-            avx512::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
-        }
-        return;
-    }
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    if has_avx2() {
-        #[allow(unsafe_code)]
-        // SAFETY: AVX2 support was detected above.
-        unsafe {
-            avx2::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
-        }
-        return;
+    // Choose between the plain row sum and the row with an extra product
+    // once, before dispatch. Each backend then receives a known option tag.
+    macro_rules! inverse_row {
+        ($term:expr) => {{
+            let minus = $term;
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            if has_avx512() {
+                #[allow(unsafe_code)]
+                // SAFETY: AVX-512F support was detected above.
+                unsafe {
+                    avx512::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+                }
+                return;
+            }
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            if has_avx2() {
+                #[allow(unsafe_code)]
+                // SAFETY: AVX2 support was detected above.
+                unsafe {
+                    avx2::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+                }
+                return;
+            }
+
+            #[cfg(all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "neon"
+            ))]
+            neon::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+
+            #[cfg(not(all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "neon"
+            )))]
+            {
+                *out = Polynomial::new(montgomery::ntt_inverse(
+                    &dot_minus_portable(a, b, minus).0,
+                    &ZETAS,
+                ));
+            }
+        }};
     }
 
-    #[cfg(all(
-        target_arch = "aarch64",
-        target_endian = "little",
-        target_feature = "neon"
-    ))]
-    neon::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
-
-    #[cfg(not(all(
-        target_arch = "aarch64",
-        target_endian = "little",
-        target_feature = "neon"
-    )))]
-    {
-        *out = Polynomial::new(montgomery::ntt_inverse(
-            &dot_minus_portable(a, b, minus).0,
-            &ZETAS,
-        ));
+    match minus {
+        None => inverse_row!(None),
+        Some((c, d)) => inverse_row!(Some((c, d))),
     }
 }
 

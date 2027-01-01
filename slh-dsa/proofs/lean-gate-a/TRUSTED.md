@@ -21,8 +21,13 @@ still use checked arithmetic.
 `Wire.Shake` and `Wire.Sha2` quantify directly over the four generated
 TryFrom functions. Every slice has an ordinary return, including wrong-length
 errors. Both key fields and all three signature regions agree with FIPS 205.
-Equal successful outputs imply equal inputs. These results do not cover the
-other ten parameter sets or verification.
+Equal successful outputs imply equal inputs. For SHAKE-128s,
+`Wire.Shake.decode_strict` combines the two production calls for arbitrary
+input slices: each accepted value has the specified fields, and applying
+`Spec.Fips205.encodePk` or `encodeSig` to those fields recovers the entire
+input. A rejection by either decoder does not hide the other result.
+This is not a theorem about the Rust byte writers, the other ten parameter
+sets or verification.
 
 The separate mathematical batch model calls `Spec.Fips205.decodePk` and
 `Spec.Fips205.decodeSig` directly. `BatchViews` schedules blocks of an already
@@ -38,32 +43,71 @@ hypothesis. It stops at the input to the hash loops.
 
 ## Release verifier probes
 
-The [diagnostic roots](../../../proofs/REFINEMENT_AUDIT.md#reproduce-the-release-extraction-probes)
-use SHAKE-128s with no extraction configuration or component exclusions.
-For `try_verify_with_context`, Aeneas stops at the `h_many` closure that
-borrows a sibling from the signature. For `verify_batch_each`, it stops
-at the nested loop that fills the per-chunk buffer. The first diagnostics
-respectively (with the checkout prefix shortened) are:
+From this directory, run each probe separately:
 
-```text
-[Error] Can't end abstraction 69 as it is set as non-endable
-Source: '<repo>/slh-dsa/src/fors.rs', lines 360:16-360:28
-Compiler source: interp/InterpBorrows.ml, line 1213
-
-[Error] Nested borrows are not supported yet
-Source: '<repo>/slh-dsa/src/verifying_key.rs', lines 161:12-163:13
-Compiler source: interp/InterpBorrows.ml, line 2023
+```sh
+../extract-gate-a/extract.sh --probe verify
+../extract-gate-a/extract.sh --probe batch
+../extract-gate-a/extract.sh --probe batch_with_context
 ```
 
-The separate `verify_batch_each_with_context` probe avoids that buffer.
-Translation still stops at the fallback loop's mutable zip before a complete
-batch entry point is available:
+These are diagnostic runs, not part of the decoder drift check. They use the
+locked SHAKE-128s harness, release MIR and runtime Keccak dispatch. They do
+not exclude components. [check_roots.py](../extract-gate-a/check_roots.py)
+reads the LLBC to check for structured production bodies under `slh-dsa/src`
+before Aeneas runs. It does not modify the LLBC. Translation errors fail the
+command; no probe output is installed in this suite.
+
+The verifier reaches `f_many`, `h_many` and `f_chains`. The `keygen` probe
+in [Gate B](../lean-gate-b/TRUSTED.md#release-extraction-without-component-exclusions)
+also reaches `t_many`; single verification uses `t`, not `t_many`.
+The FORS callback returns ordered child values instead of lending a sibling
+to its caller. The SHAKE batch owns its address rather than capturing a
+mutable reference. The public batch loops use explicit indices and a fresh
+fixed-size group for empty contexts, passing only its active prefix.
+
+The first error for `verify` is now in SHAKE message absorption:
 
 ```text
-[Error] Internal error, please file an issue
-Source: '<repo>/slh-dsa/src/verifying_key.rs', lines 184:12-186:13
-Compiler source: interp/InterpReduceCollapse.ml, line 1151
+[Error] Function pointers are not supported yet
+Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
+Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
-Neither `impls.Sound` nor `hScalarSpec` in the dispatch theorems is
-discharged by these probes or by the decoder proofs.
+Both batch roots reach the FORS index loop in `run_group`, with the
+permutation function pointers live across the loop:
+
+```text
+[Error] Not implemented yet
+Source: '<repo>/slh-dsa/src/batch_verify.rs', lines 203:8-205:9
+Compiler source: interp/InterpMatchCtxs.ml, line 359
+```
+
+Continuing diagnostics on the verifier LLBC without `-abort-on-error` also
+reports the following in the shared F/H lane loop and the chain scheduler:
+
+```text
+[Error] Could not compute a loop fixed point in 2 iterations
+Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 118:16-120:17
+Compiler source: interp/InterpLoopsFixedPoint.ml, line 158
+
+[Error] Could not compute a loop fixed point in 2 iterations
+Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 191:24-193:25
+Compiler source: interp/InterpLoopsFixedPoint.ml, line 158
+```
+
+In the Keccak dependency, the following failures are independent of the
+FORS callback:
+
+```text
+[Error] Function pointers are not supported yet
+Source: '<cargo-git>/keccak/src/backends.rs', lines 136:12-136:51
+Compiler source: interp/InterpStatements.ml, line 1324
+
+[Error] Could not match the contexts
+Source: '<cargo-git>/keccak/src/backends/x86/times8.rs', lines 273:4-276:5
+Compiler source: interp/InterpJoin.ml, line 1571
+```
+
+These runs do not establish lane, backend, verifier or batch refinement.
+The existing mathematical dispatch and batch theorems remain separate.

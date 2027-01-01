@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Rebuild the four decoder roots from production Rust.
+# Rebuild the four decoder roots or probe an uncut SHAKE-128s release path.
 set -euo pipefail
+usage() {
+  echo "Usage: $0 [--check | --probe verify|batch|batch_with_context|keygen|sign|parallel_sign]" >&2
+  exit 2
+}
 case "$#:${1-}" in
-  0:|1:--check) ;;
-  *) echo "Usage: $0 [--check]" >&2; exit 2 ;;
+  0:|1:--check|2:--probe) ;;
+  *) usage ;;
 esac
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -12,19 +16,50 @@ out="$proofs/lean-gate-a/SlhDsaGateA"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$SCRIPT_DIR/target}"
 CHARON="${CHARON:-$proofs/.tools/aeneas/charon/bin/charon}"
 AENEAS="${AENEAS:-$proofs/.tools/aeneas/bin/aeneas}"
+unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mir="$tmp/slh_dsa_gate_a.llbc"
-"$CHARON" cargo --monomorphize --no-dedup-serialized-ast --start-from-pub \
+roots=(--start-from-pub)
+include=()
+features=()
+if [[ ${1-} == --probe ]]; then
+  # The verifier reaches f_many, h_many and f_chains. WOTS+ key generation
+  # reaches t_many; use its existing public harness, not a copy of the kernel.
+  include=(--include shake --include digest --include keccak --include sponge_cursor --include ctutils)
+  case "$2" in
+    verify) features=(--features verify) ;;
+    batch|batch_with_context) features=(--features batch) ;;
+    keygen|sign|parallel_sign)
+      cd "$proofs/extract-gate-b"
+      mir="$tmp/slh_dsa_gate_b.llbc"
+      if [[ $2 == parallel_sign ]]; then
+        features=(--features parallel)
+        include+=(--include rayon)
+      fi
+      ;;
+    *) usage ;;
+  esac
+  roots=(--start-from "crate::$2")
+fi
+"$CHARON" cargo --sysroot default --monomorphize --no-dedup-serialized-ast "${roots[@]}" \
   --lift-associated-types '*' --treat-box-as-builtin \
   --reconstruct-fallible-operations --reconstruct-panic-calls \
   --reconstruct-asserts --reconstruct-matches --hide-marker-traits \
   --hide-allocator --remove-unused-self-clauses --remove-adt-clauses \
   --unbind-item-vars --deallocate-all-locals \
-  --include slh_dsa --include signature \
-  --dest-file "$mir" -- --lib --locked --release
+  --include slh_dsa --include signature "${include[@]}" \
+  --dest-file "$mir" -- --lib --locked --release "${features[@]}"
+if [[ ${1-} == --probe ]]; then
+  python3 -I -B "$SCRIPT_DIR/check_roots.py" "$mir" "$2"
+fi
 "$AENEAS" -backend lean -core-arch -feature-gates -split-files -no-progress-bar \
-  -print-error-emitters -sequential -dest "$tmp/out" "$mir"
+  -print-error-emitters -abort-on-error -sequential -dest "$tmp/out" "$mir"
+if [[ ${1-} == --probe ]]; then
+  # Diagnostic only: never install partial output in the decoder suite.
+  echo "SLH-DSA: translated release probe $2 (not a Lean proof)."
+  exit 0
+fi
 python3 -I -B normalize.py "$tmp/out"
 for f in Types.lean Funs.lean; do
   if [[ ${1-} == --check ]]; then

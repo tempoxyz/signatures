@@ -45,7 +45,7 @@ theorem z_coeff_eq (v mask : Std.U64) (b : Std.U32) (bits : Nat)
   have hd : d.val = (2^32 - u.val + b.val) % 2^32 := by
     change (b.bv - u.bv).toNat = _
     rw [BitVec.toNat_sub]; rfl
-  obtain ⟨s,hs,hsv⟩ := u32_shr_i32_ok d 31#i32 (by decide) (by decide)
+  obtain ⟨s,hs,hsv⟩ := u32_shr_ok d 31#u32 (by decide)
   change s.val = d.val / 2^31 at hsv
   refine ⟨d, core.num.U32.wrapping_sub 0#u32 s, ?_, ?_⟩
   · unfold z_coeff
@@ -144,51 +144,38 @@ theorem u64_from_le_bytes_val (a : Array Std.U8 8#usize) :
   simp only [UScalar.val, BitVec.toNat_cast, bitvec_fromLEBytes_toNat]
 
 theorem usize_sub_ok (a b : Usize) (h : b.val ≤ a.val) :
-    ∃ c : Usize, (a - b : Result Usize) = ok c ∧ c.val = a.val - b.val := by
-  change ∃ c, UScalar.sub a b = ok c ∧ c.val = a.val - b.val
-  unfold UScalar.sub
-  rw [ite_eq_right (by omega)]
-  refine ⟨_, rfl, ?_⟩
-  simp only [UScalar.val, BitVec.toNat_ofNat]
-  exact Nat.mod_eq_of_lt (by have := a.bv.isLt; omega)
+    ∃ c : Usize, Usize.wrapping_sub a b = c ∧ c.val = a.val - b.val :=
+  ⟨_, rfl, wrapping_sub_val a b h⟩
 
 theorem u64_sub_ok (a b : Std.U64) (h : b.val ≤ a.val) :
-    ∃ c : Std.U64, (a - b : Result Std.U64) = ok c ∧ c.val = a.val - b.val := by
-  change ∃ c, UScalar.sub a b = ok c ∧ c.val = a.val - b.val
-  unfold UScalar.sub
-  rw [ite_eq_right (by omega)]
-  refine ⟨_, rfl, ?_⟩
-  simp only [UScalar.val, BitVec.toNat_ofNat]
-  exact Nat.mod_eq_of_lt (by have := a.bv.isLt; omega)
+    ∃ c : Std.U64, Std.U64.wrapping_sub a b = c ∧ c.val = a.val - b.val :=
+  ⟨_, rfl, wrapping_sub_val a b h⟩
 
-theorem u64_shl_usize_ok (x : Std.U64) (sh : Usize) (hhi : sh.val < 64) :
-    ∃ y : Std.U64, (x <<< sh : Result Std.U64) = ok y ∧ y.val = (x.val * 2 ^ sh.val) % 2 ^ 64 := by
-  unfold HShiftLeft.hShiftLeft instHShiftLeftUScalarResult UScalar.shiftLeft_UScalar
-  have h1 : sh.val < UScalarTy.U64.numBits := hhi
-  simp only [UScalar.shiftLeft, h1, ↓reduceIte]
-  refine ⟨_, rfl, ?_⟩
-  change (x.bv <<< sh.val).toNat = _
-  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; rfl
+private theorem shift_cast (sh : Usize) (h : sh.val < 64) :
+    (UScalar.cast .U32 sh).val = sh.val := by
+  change (sh.bv.setWidth 32).toNat = _
+  rw [BitVec.toNat_setWidth]
+  change sh.val % 2^32 = sh.val
+  exact Nat.mod_eq_of_lt (by omega)
 
-theorem u64_shr_usize_ok (x : Std.U64) (sh : Usize) (hhi : sh.val < 64) :
-    ∃ y : Std.U64, (x >>> sh : Result Std.U64) = ok y ∧ y.val = x.val / 2 ^ sh.val := by
-  unfold HShiftRight.hShiftRight instHShiftRightUScalarResult UScalar.shiftRight_UScalar
-  have h1 : sh.val < UScalarTy.U64.numBits := hhi
-  simp only [UScalar.shiftRight, h1, ↓reduceIte]
-  refine ⟨_, rfl, ?_⟩
-  change (x.bv >>> sh.val).toNat = _
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
+theorem u64_shl_usize_ok (x : Std.U64) (sh : Usize) (h : sh.val < 64) :
+    ∃ y : Std.U64, Std.U64.wrapping_shl x (UScalar.cast .U32 sh) = y ∧
+      y.val = (x.val * 2 ^ sh.val) % 2 ^ 64 := by
+  have hc := shift_cast sh h
+  simpa only [hc] using u64_shl_ok x (UScalar.cast .U32 sh) (by omega)
 
-theorem usize_shr_i32_ok (x : Usize) (sh : Std.I32) (hlo : 0 ≤ sh.val) (hhi : sh.val < 32) :
-    ∃ y : Usize, (x >>> sh : Result Usize) = ok y ∧ y.val = x.val / 2 ^ sh.val.toNat := by
-  unfold HShiftRight.hShiftRight instHShiftRightUScalarIScalarResult UScalar.shiftRight_IScalar
-  have h0 : (0 : ℤ) ≤ sh.val := hlo
-  have hnb : 32 ≤ UScalarTy.Usize.numBits := by
+theorem u64_shr_usize_ok (x : Std.U64) (sh : Usize) (h : sh.val < 64) :
+    ∃ y : Std.U64, Std.U64.wrapping_shr x (UScalar.cast .U32 sh) = y ∧
+      y.val = x.val / 2 ^ sh.val := by
+  have hc := shift_cast sh h
+  simpa only [hc] using u64_shr_ok x (UScalar.cast .U32 sh) (by omega)
+
+theorem usize_shr_one (x : Usize) :
+    ∃ y : Usize, Usize.wrapping_shr x 1#u32 = y ∧ y.val = x.val / 2 := by
+  have h : 1 < UScalarTy.Usize.numBits := by
     rcases System.Platform.numBits_eq with h | h <;> simp [UScalarTy.numBits, h]
-  have h1 : sh.val.toNat < UScalarTy.Usize.numBits := by omega
-  simp only [h0, ↓reduceIte, UScalar.shiftRight, h1]
   refine ⟨_, rfl, ?_⟩
-  change (x.bv >>> sh.val.toNat).toNat = _
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
+  change (x.bv >>> (1 % UScalarTy.Usize.numBits)).toNat = _
+  rw [Nat.mod_eq_of_lt h, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
 
 end MlDsaGateA.DecodeStrict

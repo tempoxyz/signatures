@@ -23,13 +23,13 @@ pub(super) fn dot_minus(
     let q = u64::from(BaseField::Q);
     let mut sums = [if minus.is_some() { q * q } else { 0 }; 256];
     for (a, b) in a.iter().zip(b) {
-        for ((sum, a), b) in sums.iter_mut().zip(&a.0).zip(&b.0) {
-            *sum += u64::from(a.0) * u64::from(b.0);
+        for i in 0..256 {
+            sums[i] += u64::from(a.0[i].0) * u64::from(b.0[i].0);
         }
     }
     if let Some((c, d)) = minus {
-        for ((sum, c), d) in sums.iter_mut().zip(&c.0).zip(&d.0) {
-            *sum -= u64::from(c.0) * u64::from(d.0);
+        for i in 0..256 {
+            sums[i] -= u64::from(c.0[i].0) * u64::from(d.0[i].0);
         }
     }
     NttPolynomial::new(reduce(&sums).map(Elem::new).into())
@@ -44,10 +44,10 @@ fn reduce(x: &[u64; 256]) -> [u32; 256] {
 
     // The limbs of 23 bits are combined in 32 bits, where every target multiplies in vectors.
     let mut out = [0u32; 256];
-    for (out, x) in out.iter_mut().zip(x) {
-        let low: u32 = Truncate::truncate(*x);
-        let middle: u32 = Truncate::truncate(*x >> 23);
-        let high: u32 = Truncate::truncate(*x >> 46);
+    for i in 0..256 {
+        let low: u32 = Truncate::truncate(x[i]);
+        let middle: u32 = Truncate::truncate(x[i] >> 23);
+        let high: u32 = Truncate::truncate(x[i] >> 46);
         let (low, middle) = (low & MASK, middle & MASK);
 
         // `middle * 2^23 = middle * 2^13 - middle mod q`, and the bits of `middle * 2^13` from
@@ -58,7 +58,7 @@ fn reduce(x: &[u64; 256]) -> [u32; 256] {
             - middle;
         // Below `2^23 + 2^4 * 2^13 < 2q`.
         let sum = (sum >> 23) * R23 + (sum & MASK);
-        *out = sum.wrapping_sub(BaseField::Q);
+        out[i] = sum.wrapping_sub(BaseField::Q);
     }
     // The sign mask goes through a barrier so LLVM cannot branch on it.
     let mut negative: [u32; 256] =

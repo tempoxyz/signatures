@@ -147,8 +147,9 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
     ) {
         let lanes_w = B::ParLanesSize1600::USIZE;
         if group.len() <= 1 || lanes_w == 1 {
-            for (&(vk, msg, ctx, sig), slot) in group.iter().zip(out.iter_mut()) {
-                *slot = vk.try_verify_with_context(msg, ctx, sig).is_ok();
+            for i in 0..group.len() {
+                let (vk, msg, ctx, sig) = group[i];
+                out[i] = vk.try_verify_with_context(msg, ctx, sig).is_ok();
             }
             return;
         }
@@ -638,13 +639,18 @@ impl<P: ParameterSet + VerifyingKeyLen> ShakeBatchVerify<'_, P> {
 
 impl<P: ParameterSet + VerifyingKeyLen> BackendClosure for ShakeBatchVerify<'_, P> {
     fn call_once<B: Backend>(self) {
-        for (group, out) in self.items.chunks(GROUP).zip(self.ok.chunks_mut(GROUP)) {
+        let mut start = 0;
+        while start < self.items.len() {
+            let end = start + (self.items.len() - start).min(GROUP);
+            let group = &self.items[start..end];
+            let out = &mut self.ok[start..end];
             match P::N::USIZE {
                 16 => Self::run_group::<B, 2, 6, 5>(group, out),
                 24 => Self::run_group::<B, 3, 7, 6>(group, out),
                 32 => Self::run_group::<B, 4, 8, 7>(group, out),
                 _ => unreachable!("N is 16, 24, or 32"),
             }
+            start = end;
         }
     }
 }

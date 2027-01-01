@@ -96,25 +96,24 @@ theorem ha_index_mut_ok {α : Type} {N : Usize} (a : Array α N) (i : Usize) (hi
       ok (a.val[i.val]'(by rw [a.property]; exact hi), fun v => Std.Array.set a i v) :=
   array_index_mut_ok a i hi
 
-private theorem u64_shl_i32_ok (x : Std.U64) (sh : Std.I32) (hlo : 0 ≤ sh.val) (hhi : sh.val < 64) :
-    ∃ y : Std.U64, (x <<< sh : Result Std.U64) = ok y ∧ y.val = (x.val * 2 ^ sh.val.toNat) % 2 ^ 64 := by
-  unfold HShiftLeft.hShiftLeft instHShiftLeftUScalarIScalarResult UScalar.shiftLeft_IScalar
-  have h0 : (0 : ℤ) ≤ sh.val := hlo
-  have h1 : sh.val.toNat < UScalarTy.U64.numBits := by change sh.val.toNat < 64; omega
-  simp only [h0, ↓reduceIte, UScalar.shiftLeft, h1]
-  refine ⟨_, rfl, ?_⟩
-  change (x.bv <<< sh.val.toNat).toNat = _
-  rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; rfl
+theorem wrapping_sub_val {ty : UScalarTy} (a b : UScalar ty) (h : b.val ≤ a.val) :
+    (UScalar.wrapping_sub a b).val = a.val - b.val := by
+  have ha := a.hBounds
+  rw [UScalar.wrapping_sub_val_eq, UScalar.size_def,
+    show a.val + (2^ty.numBits - b.val) = 2^ty.numBits + (a.val - b.val) by omega,
+    Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
 
-theorem u64_shr_i32_ok (x : Std.U64) (sh : Std.I32) (hlo : 0 ≤ sh.val) (hhi : sh.val < 64) :
-    ∃ y : Std.U64, (x >>> sh : Result Std.U64) = ok y ∧ y.val = x.val / 2 ^ sh.val.toNat := by
-  unfold HShiftRight.hShiftRight instHShiftRightUScalarIScalarResult UScalar.shiftRight_IScalar
-  have h0 : (0 : ℤ) ≤ sh.val := hlo
-  have h1 : sh.val.toNat < UScalarTy.U64.numBits := by change sh.val.toNat < 64; omega
-  simp only [h0, ↓reduceIte, UScalar.shiftRight, h1]
+theorem u64_shl_ok (x : Std.U64) (sh : Std.U32) (h : sh.val < 64) :
+    ∃ y : Std.U64, Std.U64.wrapping_shl x sh = y ∧ y.val = (x.val * 2 ^ sh.val) % 2 ^ 64 := by
   refine ⟨_, rfl, ?_⟩
-  change (x.bv >>> sh.val.toNat).toNat = _
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
+  change (x.bv <<< (sh.val % 64)).toNat = _
+  rw [Nat.mod_eq_of_lt h, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; rfl
+
+theorem u64_shr_ok (x : Std.U64) (sh : Std.U32) (h : sh.val < 64) :
+    ∃ y : Std.U64, Std.U64.wrapping_shr x sh = y ∧ y.val = x.val / 2 ^ sh.val := by
+  refine ⟨_, rfl, ?_⟩
+  change (x.bv >>> (sh.val % 64)).toNat = _
+  rw [Nat.mod_eq_of_lt h, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
 
 theorem from_u64_u8_val (b : Std.U8) : (core.convert.num.FromU64U8.from b).val = b.val := by
   unfold core.convert.num.FromU64U8.from
@@ -124,13 +123,13 @@ theorem from_u64_u8_val (b : Std.U8) : (core.convert.num.FromU64U8.from b).val =
   exact Nat.mod_eq_of_lt (lt_trans hb (by decide))
 
 
-theorem shifted_byte (a : Std.U64) (b : Std.U8) (sh : Std.I32) (n : Nat)
+theorem shifted_byte (a : Std.U64) (b : Std.U8) (sh : Std.U32) (n : Nat)
     (hs : sh.val = n) (hn : n ≤ 56) (ha : a.val < 2^n) :
-    ∃ t : Std.U64, (core.convert.num.FromU64U8.from b <<< sh : Result Std.U64) = ok t ∧
+    ∃ t : Std.U64, Std.U64.wrapping_shl (core.convert.num.FromU64U8.from b) sh = t ∧
       (a ||| t : Std.U64).val = a.val + b.val * 2^n := by
-  obtain ⟨t,ht,hv⟩ := u64_shl_i32_ok (core.convert.num.FromU64U8.from b) sh (by omega) (by omega)
+  obtain ⟨t,ht,hv⟩ := u64_shl_ok (core.convert.num.FromU64U8.from b) sh (by omega)
   refine ⟨t,ht,?_⟩
-  rw [from_u64_u8_val, hs, Int.toNat_natCast] at hv
+  rw [from_u64_u8_val, hs] at hv
   have hlim : b.val * 2^n < 2^64 := by
     have hb : b.val < 256 := by scalar_tac
     calc b.val * 2^n < 256 * 2^n := Nat.mul_lt_mul_of_pos_right hb (Nat.two_pow_pos _)
@@ -163,8 +162,8 @@ theorem trunc10 (x : Std.U64) :
     change y.val % 2^32 = _
     rw [hy]; omega
 
-theorem zero_shift (c : Std.U32) : (c <<< 0#u32 : Result Std.U32) = ok c := by
-  change ok (⟨c.bv <<< 0⟩ : Std.U32) = ok c
+theorem zero_shift (c : Std.U32) : Std.U32.wrapping_shl c 0#u32 = c := by
+  change (⟨c.bv <<< 0⟩ : Std.U32) = c
   simp
 
 /-- One write extends the already decoded prefix; the untouched tail is irrelevant. -/

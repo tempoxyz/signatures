@@ -21,17 +21,28 @@ decoder!(MlDsa65, key65, sig65);
 decoder!(MlDsa87, key87, sig87);
 
 #[cfg(feature = "batch")]
-pub fn batch(
-    items: &[(
-        &EncodedVerifyingKey<MlDsa44>,
-        &[u8],
-        &EncodedSignature<MlDsa44>,
-    )],
-    ctx: &[u8],
-    ok: &mut [bool],
-) {
-    VerifyingKey::<MlDsa44>::verify_encoded_batch(items, ctx, ok);
+macro_rules! batch_verifier {
+    ($params:ty, $name:ident) => {
+        pub fn $name(
+            items: &[(
+                &EncodedVerifyingKey<$params>,
+                &[u8],
+                &EncodedSignature<$params>,
+            )],
+            ctx: &[u8],
+            ok: &mut [bool],
+        ) {
+            VerifyingKey::<$params>::verify_encoded_batch(items, ctx, ok);
+        }
+    };
 }
+
+#[cfg(feature = "batch")]
+batch_verifier!(MlDsa44, batch);
+#[cfg(feature = "batch")]
+batch_verifier!(MlDsa65, batch65);
+#[cfg(feature = "batch")]
+batch_verifier!(MlDsa87, batch87);
 
 #[cfg(feature = "verify")]
 macro_rules! verifier {

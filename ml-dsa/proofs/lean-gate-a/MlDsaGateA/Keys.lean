@@ -43,7 +43,7 @@ theorem t1_44 (enc : Array Std.U8 1280#usize) (ys : List UInt8)
     (fun i i' out hil a b s poly hn ha hb hs hpoly => by
       unfold ml_dsa.MlDsa44.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1_loop.body
       have hm := ha_index_mut_ok out i hil
-      simp [hn, ha, hb, hs, hm,
+      simp [hn, ha, hb, lift, hs, hm,
         ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut, hpoly])
     4 0#usize rfl out (by simp)
   refine ⟨v, ?_, hspec⟩
@@ -92,7 +92,7 @@ theorem t1_65 (enc : Array Std.U8 1920#usize) (ys : List UInt8)
     (fun i i' out hil a b s poly hn ha hb hs hpoly => by
       unfold ml_dsa.MlDsa65.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1_loop.body
       have hm := ha_index_mut_ok out i hil
-      simp [hn, ha, hb, hs, hm,
+      simp [hn, ha, hb, lift, hs, hm,
         ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut, hpoly])
     6 0#usize rfl out (by simp)
   refine ⟨v, ?_, hspec⟩
@@ -141,7 +141,7 @@ theorem t1_87 (enc : Array Std.U8 2560#usize) (ys : List UInt8)
     (fun i i' out hil a b s poly hn ha hb hs hpoly => by
       unfold ml_dsa.MlDsa87.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1_loop.body
       have hm := ha_index_mut_ok out i hil
-      simp [hn, ha, hb, hs, hm,
+      simp [hn, ha, hb, lift, hs, hm,
         ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut, hpoly])
     8 0#usize rfl out (by simp)
   refine ⟨v, ?_, hspec⟩

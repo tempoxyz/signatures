@@ -29,9 +29,9 @@ changes elsewhere in `ml-dsa/src` or the bodies of filtered dependencies.
 
 | Rust subject | Lean result | Boundary |
 | --- | --- | --- |
-| `sampling::coeff_from_half_byte` (`sampling.rs:32`) | `RefinesFips.coeff_from_half_byte` vs. `Spec.Fips204.coeffFromHalfByte` | All nibbles, both eta values. Success is required. The rejection flag is checked; a rejected coefficient is unspecified. This private function is called by the scalar tail of `rej_bounded_coeffs`. |
+| `sampling::coeff_from_half_byte` (`sampling.rs:21`) | `RefinesFips.coeff_from_half_byte` vs. `Spec.Fips204.coeffFromHalfByte` | All nibbles, both eta values. Success is required. The rejection flag is checked; a rejected coefficient is unspecified. This private function is called by the scalar tail of `rej_bounded_coeffs`. |
 | `Hint::bit_pack` (`hint.rs:334`) | `HintPack.pack44`, `pack65`, `pack87` vs. `Spec.Fips204.hintBitPack` | Every matrix whose weight is at most omega. The proof covers both nested loops, true positions, padding and cumulative row cuts. It does not cover full signature encoding. |
-| `proof_harness::elem_{power2round,infinity_norm,decompose_*,high_bits_*,low_bits_*}` (`lib.rs:284–333`) | `RefinesFips` and `SpecLink.coefficient_norm_check` vs. `Spec.Rounding` and `Spec.Fips204` | All canonical coefficients (`x < Spec.Ntt.q`), both gamma2 values. These are extracted scalar/reference implementations, not the optimized array paths. Signed low parts are compared in their residue representation. |
+| `proof_harness::elem_{power2round,infinity_norm,decompose_*,high_bits_*,low_bits_*}` (`lib.rs:286–324`) | `RefinesFips` and `SpecLink.coefficient_norm_check` vs. `Spec.Rounding` and `Spec.Fips204` | All canonical coefficients (`x < Spec.Ntt.q`), both gamma2 values. These are extracted scalar/reference implementations, not the optimized array paths. Signed low parts are compared in their residue representation. |
 | `module_lattice::Elem<BaseField>::sub` and the 8192 specialization of `algebra::div_rem` | `RefinesFips.field_sub`, `div8192` | Arithmetic helpers, not a transform or vector theorem. The other two reciprocal divisions are proved inside the decomposition proofs. |
 
 The production sampler and hint packers are distinct from the scalar reference
@@ -70,7 +70,7 @@ as a substitute for missing Rust code.
   `ml_dsa::ntt::avx512_ntt`, `ml_dsa::sampling::{avx2_cpuid,parallel}`,
   `ml_dsa::sampling::rejection::avx2`, and
   `keccak::backends::soft::{keccak_p_inline,Backend::get_par_f1600_lanes}`.
-  These filters also apply to diagnostic runs. Before patch 0037, an attempt
+  These filters apply only to the existing checked slices, not the release probes. Before patch 0037, an attempt
   to translate the unrolled permutation was stopped above 6 GiB resident
   memory. The patch reduces translation costs, but the permutation is still
   outside this proof. Standard-library operations and
@@ -130,10 +130,9 @@ same as type-checking the full translation. For example, under the pinned
 toolchain, the zip-next template for a pair of mutable iterators returns
 `Option Unit`, but callers in the Montgomery loops destructure that value as a
 pair. The monomorphized array-from-closure paths also request unavailable
-`MonoFromFn` instances. The Aeneas warning
-`update_intersecting_aproj_loans: no matching AProjLoans` is not a Lean build
-warning or evidence that those paths were validated. No missing body was
-implemented by a parallel Lean implementation.
+`MonoFromFn` instances. Removing patch 0035 restores the interpreter's
+loan-projector check. No missing body was implemented by a parallel Lean
+implementation.
 
 ### Open interface
 
@@ -149,9 +148,10 @@ below. The separate `Cursor` parameter is the SHAKE cursor type.
 | 14–29 | Vector addition, decomposition, norm comparisons and subtraction |
 | 30–35 | `Hint::from_low_bits` and `hamming_weight` |
 | 36–40 | Inverse-transformed polynomial products |
-| 41–54 | Parallel filling of masks, matrices, secret-vector pairs and mask-pool refills |
-| 55–57 | Public-key encoding |
-| 58–67 | Polynomial clone, polynomial and vector NTT, vector Power2Round |
+| 41–45 | Vector NTT (`ntt::ntt_vector`) |
+| 46–59 | Parallel filling of masks, matrices, secret-vector pairs and mask-pool refills |
+| 60–62 | Public-key encoding |
+| 63–67 | Polynomial clone and NTT, vector Power2Round |
 | 68–72 | SHAKE clone, initialization, finalization, absorption and reading |
 
 ### Entry-point theorems
@@ -202,38 +202,43 @@ below. The separate `Cursor` parameter is the SHAKE cursor type.
   contracts in `XofLaws`. They do not establish that a call succeeds or
   verify the Rust signature byte encoder.
 
-## Replay without patch 0035
+## Full release probes
 
-The ordinary `extract.sh --check` stops in the hints pass with patch 0035
-omitted, before the open top-level pass. The two specializations of
-`module_lattice::encoding::pack` fail on the inner enumeration and
-`add_q_if_negative_inline` fails on its mutable zip. The diagnostics below
-use `<repo>` for the checkout prefix:
+The checked hints and entry slices translate without patch 0035. The Rust
+vector transform writes directly into the corresponding output polynomial;
+packing uses the module-lattice encoding widths, with indexed writes at
+byte-aligned group boundaries. The inverse row dispatcher matches the
+optional product before passing the two cases to the kernels. These changes
+do not supply a proof for any of the 73 open operations.
 
-```text
-[Error] Unimplemented
-Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/encoding.rs', lines 115:8-117:9
-Compiler source: interp/InterpAbs.ml, line 1474
-[Error] Internal error, please file an issue
-Source: '<repo>/ml-dsa/src/algebra.rs', lines 392:4-394:5
-Compiler source: interp/InterpReduceCollapse.ml, line 1151
-```
+Use `extract.sh --probe keygen`, `--probe sign`, `--probe internal`, or
+`--probe top` to translate all three parameter sets for the indicated
+entry points with the release profile and automatic backend selection.
+These probes use `../extract-gate-a/release.sh`, with no Charon opacity
+filters, Rust configuration overrides, or LLBC edits. They do not write
+the checked files.
 
-This yields partial files (three errors, two unique). They are not used as
-proof inputs. The [release probes](../../../proofs/REFINEMENT_AUDIT.md#reproduce-the-release-extraction-probes)
-exercise key generation and both signing interfaces separately from this
-decoder/encoder check.
-
-With all nine release roots selected together (key generation,
-deterministic and internal signing, each at 44/65/87), the first Aeneas
-failure is instead the vector NTT loop:
+For key generation (and for all nine roots together), the first error
+is in `fill_matrix`, which constructs an iterator over borrowed destinations:
 
 ```text
 [Error] Internal error, please file an issue
-Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/ntt.rs', lines 96:8-98:9
-Compiler source: interp/InterpReduceCollapse.ml, line 1151
+Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 1137:0-1140:1
+Compiler source: interp/InterpBorrowsCore.ml, line 1492
 ```
 
-Selecting only the three deterministic signers produces the same error.
-This stops both translations; it does not identify the first
-failure of each root translated in isolation.
+The deterministic signers stop in the parallel sampler. The internal
+signers stop at a function-pointer call in the sponge cursor:
+
+```text
+[Error] Internal error, please file an issue
+Source: '<repo>/ml-dsa/src/sampling/parallel.rs', lines 42:0-42:91
+Compiler source: interp/InterpBorrowsCore.ml, line 1492
+
+[Error] Function pointers are not supported yet
+Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
+Compiler source: interp/InterpStatements.ml, line 1324
+```
+
+Each probe selects 44, 65 and 87 together; the first error is not
+necessarily the first error for each parameter set in isolation.

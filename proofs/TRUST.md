@@ -50,9 +50,9 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 614e56e006c06bae |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 59ca696618281e63 |
 | [spec](../proofs/Spec/statements.json) | — | — | 04cbd02ee3d9c9c5 |
-| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | cdd7aea3ece9365c |
-| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | 1190b35a64be5679 |
-| [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-b/extract.sh --check | 49eb702cafc0d7de |
+| [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | 20461ac86eb37324 |
+| [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | a49f3acf2d095d84 |
+| [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-b/extract.sh --check | 8982c1c95d6a0e22 |
 | [slh-dsa-gate-b](../slh-dsa/proofs/lean-gate-b/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-b/extract.sh --check | 057f484ad663193d |
 
 ## Open assumptions by claim

@@ -409,6 +409,43 @@ theorem sig_strict (x y : Slice Std.U8) (v : slh_dsa.signature_encoding.Signatur
   · cases ha
     simp only [← List.drop_drop, List.take_append_drop]
 
+/-- For arbitrary verifier inputs both production decoders return normally.
+Each ordinary error agrees with rejection; each success has the FIPS fields
+and re-encodes to the entire input, including the final byte. -/
+theorem decode_strict (pk sig : Slice Std.U8) :
+    ∃ k s,
+      slh_dsa.verifying_key.VerifyingKey.Insts.CoreConvertTryFromSharedSliceU8.try_from pk = ok k ∧
+      slh_dsa.signature_encoding.Signature.Insts.CoreConvertTryFromSharedSliceU8.try_from sig = ok s ∧
+      (match k with | .Ok x => some (keyView x, bytes pk) | .Err _ => none) =
+        (Spec.Fips205.decodePk Spec.Fips205.shake_128s (bytes pk)).map
+          (fun x => (x, Spec.Fips205.encodePk x)) ∧
+      (match s with | .Ok x => some (sigView x, bytes sig) | .Err _ => none) =
+        (Spec.Fips205.decodeSig Spec.Fips205.shake_128s (bytes sig)).map
+          (fun x => (x, Spec.Fips205.encodeSig x)) := by
+  obtain ⟨k, hk, hpk⟩ := key_refines pk
+  obtain ⟨s, hs, hsig⟩ := sig_refines sig
+  refine ⟨k, s, hk, hs, ?_, ?_⟩
+  · rw [← hpk]
+    cases k with
+    | Err _ => rfl
+    | Ok x =>
+      change some (keyView x) = _ at hpk
+      unfold Spec.Fips205.decodePk at hpk
+      split at hpk
+      · cases hpk
+      · simp only [Option.some.inj hpk, Option.map_some, Spec.Fips205.encodePk,
+          List.take_append_drop]
+  · rw [← hsig]
+    cases s with
+    | Err _ => rfl
+    | Ok x =>
+      change some (sigView x) = _ at hsig
+      unfold Spec.Fips205.decodeSig at hsig
+      split at hsig
+      · cases hsig
+      · simp only [Option.some.inj hsig, Option.map_some, Spec.Fips205.encodeSig,
+          List.append_assoc, ← List.drop_drop, List.take_append_drop]
+
 /-! SHAKE-128s verifier inputs. These indices are in the generated arrays,
 not in an independently parsed batch view. -/
 

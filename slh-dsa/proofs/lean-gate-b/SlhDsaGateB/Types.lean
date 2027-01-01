@@ -237,7 +237,7 @@ def keccak.Keccak.with_p1600.Closure_1 :=
   shake.XofReaderShakeReader136.read.closure
 
 /-- [slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake<N, M>}::batch_fors_subtrees::IsParallel::<'_>]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 500:8-500:29
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 505:8-505:29
     Name pattern: [mono_item] -/
 @[reducible, rust_type "mono_item" (mutRegions := #[0])]
 def slh_dsa.hashes.shake.batch_fors_subtrees.IsParallel := Bool
@@ -320,7 +320,7 @@ structure slh_dsa.cache.HypertreeCache where
 def slh_dsa.signing_key.SkSeed := Array Std.U8 16#usize
 
 /-- [slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
-    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 260:0-260:22
+    Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 265:0-265:22
     Name pattern: [slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>]
     Visibility: public -/
 @[rust_type
@@ -334,26 +334,13 @@ structure slh_dsa.hashes.shake.Shake where
   template_h : Array Std.U64 25#usize
 
 /-- [slh_dsa::cache::{slh_dsa::cache::HypertreeCache::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::precompute::{closure}::<slh_dsa::hashes::shake::Shake::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>]
-    Source: '<repo>/slh-dsa/src/cache.rs', lines 121:24-121:30
+    Source: '<repo>/slh-dsa/src/cache.rs', lines 121:24-121:33
     Name pattern: [slh_dsa::cache::{slh_dsa::cache::HypertreeCache<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::precompute::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>] -/
 @[reducible, rust_type
   "slh_dsa::cache::{slh_dsa::cache::HypertreeCache<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>}::precompute::closure<slh_dsa::hashes::shake::Shake<typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>>>"]
 def slh_dsa.cache.HypertreeCacheShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.precompute.closure
   :=
   Slice (Array Std.U8 16#usize)
-
-/-- [slh_dsa::hashes::HInput::<'_, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
-    Source: '<repo>/slh-dsa/src/hashes.rs', lines 22:0-22:40
-    Name pattern: [slh_dsa::hashes::HInput<'_, typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
-@[discriminant isize, rust_type
-  "slh_dsa::hashes::HInput<'_, typenum::uint::UInt<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
-inductive slh_dsa.hashes.HInput where
-| Pair :
-  Array Std.U8 16#usize →
-  Array Std.U8 16#usize →
-  slh_dsa.hashes.HInput
-| LeftSibling : Array Std.U8 16#usize → slh_dsa.hashes.HInput
-| RightSibling : Array Std.U8 16#usize → slh_dsa.hashes.HInput
 
 /-- [slh_dsa::signing_key::SkPrf::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]
     Source: '<repo>/slh-dsa/src/signing_key.rs', lines 53:0-53:37
@@ -414,7 +401,7 @@ structure digest.ExtendableOutput (Self : Type _) where
   UpdateInst : digest.Update Self
 
 /-- Trait declaration: [slh_dsa::hashes::HashSuite]
-    Source: '<repo>/slh-dsa/src/hashes.rs', lines 40:0-40:63
+    Source: '<repo>/slh-dsa/src/hashes.rs', lines 21:0-21:63
     Name pattern: [slh_dsa::hashes::HashSuite] -/
 @[rust_trait "slh_dsa::hashes::HashSuite"
   (parentClauses := ["corecloneCloneInst", "corefmtDebugInst"])]

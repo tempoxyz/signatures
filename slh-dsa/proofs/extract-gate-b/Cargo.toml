@@ -10,3 +10,6 @@ slh-dsa = { path = "../..", default-features = false, features = ["alloc"] }
 
 [patch.crates-io]
 keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "1804aac526cf12546dbce1fab662f0ca5a066fd8" }
+
+[features]
+parallel = ["slh-dsa/parallel"]

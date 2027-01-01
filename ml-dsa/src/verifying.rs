@@ -7,7 +7,7 @@ use crate::{
     algebra::{BaseField, NttMatrix, NttPolynomial, NttVector, Polynomial, Vector, shift_left_13},
     crypto::H,
     encode::decode_t1_poly,
-    ntt::{Ntt, dot_minus_ntt_inverse},
+    ntt::{Ntt, dot_minus_ntt_inverse, ntt_vector},
     param::{EncodedW1, ParameterSet, VerifyingKeySize},
     sampling::{
         expand_a_and_hash_tr, expand_a_and_hash_tr_into, sample_in_ball, sample_in_ball_into_zeroed,
@@ -217,7 +217,7 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         }
         let mut w1p_tilde = EncodedW1::<P>::default();
         {
-            let z_hat = sigma.z.ntt();
+            let z_hat = ntt_vector(&sigma.z);
             let c_hat = c.ntt();
             let mut w1p_i = Polynomial::default();
             for (i, w1_dst) in w1p_tilde.chunks_exact_mut(w1_poly_bytes).enumerate() {
@@ -376,7 +376,7 @@ impl<P: MlDsaParams> VerifyingKey<P> {
         // Fallback: streaming SHAKE256 without AVX-512 (non-AVX-512 x86_64 or non-x86_64).
         {
             use shake::digest::{ExtendableOutput, Update, XofReader};
-            let z_hat = sigma.z.ntt();
+            let z_hat = ntt_vector(&sigma.z);
             let c_hat = c.ntt();
             let mut t1_2d = Polynomial::default();
             let mut t1_i_hat = NttPolynomial::default();

@@ -93,18 +93,18 @@ theorem zPrefix_step (h : ZLayout p bits stride mask b)
 
 theorem split_high (h : ZLayout p bits stride mask b) (lo hi : Std.U64) (hhi : hi.val < 65536) :
     ∃ t a u : Usize, ∃ x y z w : Std.U64,
-      (3#usize * bits : Result Usize) = ok t ∧
-      (lo >>> t : Result Std.U64) = ok x ∧
-      (64#usize - t : Result Usize) = ok a ∧
-      (hi <<< a : Result Std.U64) = ok y ∧
-      (lo >>> bits : Result Std.U64) = ok z ∧
-      (2#usize * bits : Result Usize) = ok u ∧
-      (lo >>> u : Result Std.U64) = ok w ∧
+      Usize.wrapping_mul 3#usize bits = t ∧
+      Std.U64.wrapping_shr lo (UScalar.cast .U32 t) = x ∧
+      Usize.wrapping_sub 64#usize t = a ∧
+      Std.U64.wrapping_shl hi (UScalar.cast .U32 a) = y ∧
+      Std.U64.wrapping_shr lo (UScalar.cast .U32 bits) = z ∧
+      Usize.wrapping_mul 2#usize bits = u ∧
+      Std.U64.wrapping_shr lo (UScalar.cast .U32 u) = w ∧
       z.val = lo.val / 2^bits.val ∧ w.val = lo.val / 2^(2*bits.val) ∧
       (x ||| y : Std.U64).val = lo.val / 2^(3*bits.val) + hi.val * 2^(64-3*bits.val) := by
   obtain ⟨hw,_,hb,_⟩ := h.facts
-  obtain ⟨t, ht, htv⟩ := usize_mul_ok 3#usize bits (by scalar_tac)
-  obtain ⟨u, hu, huv⟩ := usize_mul_ok 2#usize bits (by scalar_tac)
+  obtain ⟨t, ht, htv⟩ := wrapping_mul_ok 3#usize bits (by scalar_tac)
+  obtain ⟨u, hu, huv⟩ := wrapping_mul_ok 2#usize bits (by scalar_tac)
   change t.val = 3 * bits.val at htv
   change u.val = 2 * bits.val at huv
   obtain ⟨a, ha, hav⟩ := usize_sub_ok 64#usize t (by change t.val ≤ 64; omega)

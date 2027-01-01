@@ -68,24 +68,14 @@ theorem poly_norm_loop (xs : List Elem) (s : Slice Elem) (i : Nat) (hs : s.val.d
       simp [Bool.or_assoc]
 
 private theorem u32_sub_ok (a b : Std.U32) (h : b.val ≤ a.val) :
-    ∃ c : Std.U32, (a - b : Result Std.U32) = ok c ∧ c.val = a.val - b.val := by
-  change ∃ c, UScalar.sub a b = ok c ∧ c.val = a.val - b.val
-  unfold UScalar.sub
-  rw [ite_eq_right (by omega)]
-  refine ⟨_, rfl, ?_⟩
-  simp only [UScalar.val, BitVec.toNat_ofNat]
-  exact Nat.mod_eq_of_lt (by have := a.bv.isLt; omega)
+    ∃ c : Std.U32, Std.U32.wrapping_sub a b = c ∧ c.val = a.val - b.val :=
+  ⟨_, rfl, wrapping_sub_val a b h⟩
 
-theorem u32_shr_i32_ok (x : Std.U32) (sh : Std.I32) (hlo : 0 ≤ sh.val) (hhi : sh.val < 32) :
-    ∃ y : Std.U32, (x >>> sh : Result Std.U32) = ok y ∧ y.val = x.val / 2 ^ sh.val.toNat := by
-  unfold HShiftRight.hShiftRight instHShiftRightUScalarIScalarResult UScalar.shiftRight_IScalar
-  have h0 : (0 : ℤ) ≤ sh.val := hlo
-  have h1 : sh.val.toNat < UScalarTy.U32.numBits := by change sh.val.toNat < 32; omega
-  simp only [h0, ↓reduceIte, UScalar.shiftRight, h1]
+theorem u32_shr_ok (x : Std.U32) (sh : Std.U32) (h : sh.val < 32) :
+    ∃ y : Std.U32, Std.U32.wrapping_shr x sh = y ∧ y.val = x.val / 2 ^ sh.val := by
   refine ⟨_, rfl, ?_⟩
-  change (x.bv >>> sh.val.toNat).toNat = _
-  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
-
+  change (x.bv >>> (sh.val % 32)).toNat = _
+  rw [Nat.mod_eq_of_lt h, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; rfl
 
 theorem u32_add_ok (a b : Std.U32) (h : a.val + b.val < 2 ^ 32) :
     ∃ c : Std.U32, (a + b : Result Std.U32) = ok c ∧ c.val = a.val + b.val := by
@@ -101,11 +91,14 @@ theorem poly_norm (p : Polynomial) (b : Std.U32) (hb : 0 < b.val) (hu : b.val �
   have hq : ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q = 8380417#u32 := by
     unfold ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q; rfl
   obtain ⟨q, hsub, hqv⟩ := u32_sub_ok 8380417#u32 b (by scalar_tac)
-  obtain ⟨hi, hhi, hhiv⟩ := u32_add_ok q 1#u32 (by scalar_tac)
+  obtain ⟨hi, _, hhiv⟩ := u32_add_ok q 1#u32 (by scalar_tac)
+  have hhi : Std.U32.wrapping_add q 1#u32 = hi := by
+    apply UScalar.eq_of_val_eq
+    rw [Std.U32.wrapping_add_val_eq, UScalar.size_def, ← hhiv, Nat.mod_eq_of_lt hi.hBounds]
   obtain ⟨lo, hlo, hlov⟩ := u32_sub_ok b 1#u32 (by scalar_tac)
   obtain ⟨r, he, hv⟩ := poly_norm_loop p.val p.to_slice 0 (by simp [Array.to_slice])
     hc 0#u32 lo hi b (by scalar_tac) (by scalar_tac) hu
-  obtain ⟨v, hshr, hval⟩ := u32_shr_i32_ok r 31#i32 (by decide) (by decide)
+  obtain ⟨v, hshr, hval⟩ := u32_shr_ok r 31#u32 (by decide)
   change v.val = r.val / 2^31 at hval
   have ht : (v != 0#u32) = r.val.testBit 31 := by
     have hr : r.val < 2^32 := by scalar_tac

@@ -86,7 +86,7 @@ theorem infinity_norm (x : U32) (hx : x.val < Spec.Ntt.q) :
     ml_dsa_elem_infinity_norm x = ok (word (centeredModQ x.val).natAbs) := by
   unfold Spec.Ntt.q at hx
   unfold ml_dsa_elem_infinity_norm ml_dsa.proof_harness.elem_infinity_norm
-    ElemBaseField.new Ml_dsaAlgebraAlgebraExt.infinity_norm Q
+    ElemBaseField.new Ml_dsaAlgebraDecompose.coefficient_norm Q
     U32.Insts.CtutilsTraitsCt_gtCtGt.ct_gt Mono.u32_ct_lt Mono.choice_not Mono.u32_ct_select
   simp only [lift, massert, bind_ok, show IScalar.hcast .U32 1#i32 = 1#u32 from rfl,
     show decide (1#u32 < 32#u32) = true from rfl, ↓reduceIte,
@@ -516,14 +516,18 @@ theorem decompose_44 (x : U32) (hx : x.val < Spec.Ntt.q) :
 
 theorem high_bits_44 (x : U32) (hx : x.val < Spec.Ntt.q) :
     ml_dsa_elem_high_bits_44 x = ok (word (Spec.Rounding.highBits x.val 95232)) := by
-  simp only [ml_dsa_elem_high_bits_44, ml_dsa.proof_harness.elem_high_bits_44,
-    ElemBaseField.new, Ml_dsaAlgebraAlgebraExt.high_bits, decompose_core_44 x hx, bind_ok]
+  have hd := decompose_44 x hx
+  unfold ml_dsa_elem_decompose_44 at hd
+  unfold ml_dsa_elem_high_bits_44 ml_dsa.proof_harness.elem_high_bits_44
+  rw [hd, bind_ok]
   rfl
 
 theorem low_bits_44 (x : U32) (hx : x.val < Spec.Ntt.q) :
     ml_dsa_elem_low_bits_44 x = ok (word (intToModQ (Spec.Rounding.lowBits x.val 95232))) := by
-  simp only [ml_dsa_elem_low_bits_44, ml_dsa.proof_harness.elem_low_bits_44,
-    ElemBaseField.new, Ml_dsaAlgebraAlgebraExt.low_bits, decompose_core_44 x hx, bind_ok]
+  have hd := decompose_44 x hx
+  unfold ml_dsa_elem_decompose_44 at hd
+  unfold ml_dsa_elem_low_bits_44 ml_dsa.proof_harness.elem_low_bits_44
+  rw [hd, bind_ok]
   rfl
 
 theorem decompose_65_87 (x : U32) (hx : x.val < Spec.Ntt.q) :
@@ -535,14 +539,18 @@ theorem decompose_65_87 (x : U32) (hx : x.val < Spec.Ntt.q) :
 
 theorem high_bits_65_87 (x : U32) (hx : x.val < Spec.Ntt.q) :
     ml_dsa_elem_high_bits_65_87 x = ok (word (Spec.Rounding.highBits x.val 261888)) := by
-  simp only [ml_dsa_elem_high_bits_65_87, ml_dsa.proof_harness.elem_high_bits_65_87,
-    ElemBaseField.new, Ml_dsaAlgebraAlgebraExt.high_bits_1, decompose_core_65 x hx, bind_ok]
+  have hd := decompose_65_87 x hx
+  unfold ml_dsa_elem_decompose_65_87 at hd
+  unfold ml_dsa_elem_high_bits_65_87 ml_dsa.proof_harness.elem_high_bits_65_87
+  rw [hd, bind_ok]
   rfl
 
 theorem low_bits_65_87 (x : U32) (hx : x.val < Spec.Ntt.q) :
     ml_dsa_elem_low_bits_65_87 x = ok (word (intToModQ (Spec.Rounding.lowBits x.val 261888))) := by
-  simp only [ml_dsa_elem_low_bits_65_87, ml_dsa.proof_harness.elem_low_bits_65_87,
-    ElemBaseField.new, Ml_dsaAlgebraAlgebraExt.low_bits_1, decompose_core_65 x hx, bind_ok]
+  have hd := decompose_65_87 x hx
+  unfold ml_dsa_elem_decompose_65_87 at hd
+  unfold ml_dsa_elem_low_bits_65_87 ml_dsa.proof_harness.elem_low_bits_65_87
+  rw [hd, bind_ok]
   rfl
 
 end MlDsaGateB.RefinesFips

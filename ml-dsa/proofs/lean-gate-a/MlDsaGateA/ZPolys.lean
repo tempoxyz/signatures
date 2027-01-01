@@ -37,15 +37,20 @@ theorem poly18_eq (p : Spec.Fips204.Params) (hg : p.gamma1 = 131072) :
     unfold Mono.u32_add
     rw [hx, bind_ok]
     simp only [Mono.u32_ct_lt, Mono.u32_ct_select, bind_ok, show (262143#u32).val < (8380417#u32).val by decide, decide_true, ↓reduceIte]
-    rw [show (262143#u32 - 0#u32 : Result Std.U32) = ok 262143#u32 from rfl, bind_ok]
-  have hsh : (1#u32 <<< 18#usize : Result Std.U32) = ok 262144#u32 := by
     rfl
-  have hsub : (262144#u32 - 1#u32 : Result Std.U32) = ok 262143#u32 := rfl
+  have hsh : Std.U32.wrapping_shl 1#u32 (UScalar.cast .U32 18#usize) = 262144#u32 := by
+    have hc : UScalar.cast .U32 18#usize = 18#u32 := by
+      apply UScalar.eq_of_val_eq
+      change (BitVec.setWidth 32 (18#usize).bv).toNat = 18
+      rw [BitVec.toNat_setWidth, show (18#usize).bv.toNat = 18 from rfl]
+    rw [hc]
+    rfl
+  have hsub : Std.U32.wrapping_sub 262144#u32 1#u32 = 262143#u32 := rfl
   unfold poly18 module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
     typenum.uint.UInt_106.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_119.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE
-  simp [ElemBaseField.new, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr,
+  simp [ElemBaseField.new, lift, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr,
     ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut]
 
 noncomputable abbrev poly20 := module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
@@ -68,15 +73,20 @@ theorem poly20_eq (p : Spec.Fips204.Params) (hg : p.gamma1 = 524288) :
     unfold Mono.u32_add
     rw [hx, bind_ok]
     simp only [Mono.u32_ct_lt, Mono.u32_ct_select, bind_ok, show (1048575#u32).val < (8380417#u32).val by decide, decide_true, ↓reduceIte]
-    rw [show (1048575#u32 - 0#u32 : Result Std.U32) = ok 1048575#u32 from rfl, bind_ok]
-  have hsh : (1#u32 <<< 20#usize : Result Std.U32) = ok 1048576#u32 := by
     rfl
-  have hsub : (1048576#u32 - 1#u32 : Result Std.U32) = ok 1048575#u32 := rfl
+  have hsh : Std.U32.wrapping_shl 1#u32 (UScalar.cast .U32 20#usize) = 1048576#u32 := by
+    have hc : UScalar.cast .U32 20#usize = 20#u32 := by
+      apply UScalar.eq_of_val_eq
+      change (BitVec.setWidth 32 (20#usize).bv).toNat = 20
+      rw [BitVec.toNat_setWidth, show (20#usize).bv.toNat = 20 from rfl]
+    rw [hc]
+    rfl
+  have hsub : Std.U32.wrapping_sub 1048576#u32 1#u32 = 1048575#u32 := rfl
   unfold poly20 module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
     typenum.uint.UInt_134.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_136.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE
-  simp [ElemBaseField.new, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr,
+  simp [ElemBaseField.new, lift, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr,
     ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut]
 
 end MlDsaGateA.DecodeStrict

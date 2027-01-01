@@ -54,8 +54,8 @@ impl<K: ArraySize, L: ArraySize> NttMatrix<K, L> {
     /// Compute `NTT^-1(self * v)`.
     pub(crate) fn mul_ntt_inverse(&self, v: &NttVector<L>) -> Vector<K> {
         let mut out = Vector::<K>::default();
-        for (out, row) in out.0.iter_mut().zip(self.0.iter()) {
-            dot_minus_ntt_inverse(&row.0, &v.0, None, out);
+        for i in 0..K::USIZE {
+            dot_minus_ntt_inverse(&self.0[i].0, &v.0, None, &mut out.0[i]);
         }
         out
     }
@@ -233,8 +233,8 @@ fn ct_max(a: u32, b: u32) -> u32 {
 fn norm_reaches_array_inline(x: &[Elem; 256], bound: u32) -> u32 {
     let upper = BaseField::Q - bound + 1;
     let mut reached = [0u32; 256];
-    for (reached, x) in reached.iter_mut().zip(x) {
-        *reached = (bound - 1).wrapping_sub(x.0) & x.0.wrapping_sub(upper);
+    for i in 0..256 {
+        reached[i] = (bound - 1).wrapping_sub(x[i].0) & x[i].0.wrapping_sub(upper);
     }
     core::hint::black_box(&mut reached);
     reached.iter().fold(0, |any, x| any | x)
@@ -340,9 +340,9 @@ fn power2round_array_inline(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
     const D: u32 = 13;
     let mut r1 = [0u32; 256];
     let mut r0 = [0u32; 256];
-    for ((r1, r0), x) in r1.iter_mut().zip(&mut r0).zip(x) {
-        *r1 = (x.0 + (1 << (D - 1)) - 1) >> D;
-        *r0 = x.0.wrapping_sub(*r1 << D);
+    for i in 0..256 {
+        r1[i] = (x[i].0 + (1 << (D - 1)) - 1) >> D;
+        r0[i] = x[i].0.wrapping_sub(r1[i] << D);
     }
     let mut negative = r0.map(|r| (r.cast_signed() >> 31).cast_unsigned());
     core::hint::black_box(&mut negative);
@@ -387,19 +387,19 @@ fn power2round_array(x: &[Elem; 256]) -> ([u32; 256], [u32; 256]) {
 #[inline(always)]
 fn add_q_if_negative_inline(x: &mut [Elem; 256]) {
     let mut negative = [0u32; 256];
-    for (negative, x) in negative.iter_mut().zip(x.iter()) {
-        *negative = (x.0.cast_signed() >> 31).cast_unsigned();
+    for i in 0..256 {
+        negative[i] = (x[i].0.cast_signed() >> 31).cast_unsigned();
     }
     core::hint::black_box(&mut negative);
-    for (x, negative) in x.iter_mut().zip(&negative) {
-        *x = Elem::new(x.0.wrapping_add(negative & BaseField::Q));
+    for i in 0..256 {
+        x[i] = Elem::new(x[i].0.wrapping_add(negative[i] & BaseField::Q));
     }
 }
 
 #[inline(always)]
 fn add_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
-    for (a, b) in a.iter_mut().zip(b) {
-        *a = Elem::new((a.0 + b.0).wrapping_sub(BaseField::Q));
+    for i in 0..256 {
+        a[i] = Elem::new((a[i].0 + b[i].0).wrapping_sub(BaseField::Q));
     }
     add_q_if_negative_inline(a);
 }
@@ -443,8 +443,8 @@ fn add_assign_coefficients(a: &mut [Elem; 256], b: &[Elem; 256]) {
 
 #[inline(always)]
 fn sub_assign_coefficients_inline(a: &mut [Elem; 256], b: &[Elem; 256]) {
-    for (a, b) in a.iter_mut().zip(b) {
-        *a = Elem::new(a.0.wrapping_sub(b.0));
+    for i in 0..256 {
+        a[i] = Elem::new(a[i].0.wrapping_sub(b[i].0));
     }
     add_q_if_negative_inline(a);
 }
@@ -533,15 +533,15 @@ fn sub_from_coefficients(c: u32, a: &mut [Elem; 256]) {
 
 /// Adds `b` to `a` per coefficient.
 pub(crate) fn add_assign<K: ArraySize>(a: &mut Vector<K>, b: &Vector<K>) {
-    for (a, b) in a.0.iter_mut().zip(b.0.iter()) {
-        add_assign_coefficients(a.0.as_mut(), b.0.as_ref());
+    for i in 0..K::USIZE {
+        add_assign_coefficients(a.0[i].0.as_mut(), b.0[i].0.as_ref());
     }
 }
 
 /// Subtracts `b` from `a` per coefficient.
 pub(crate) fn sub_assign<K: ArraySize>(a: &mut Vector<K>, b: &Vector<K>) {
-    for (a, b) in a.0.iter_mut().zip(b.0.iter()) {
-        sub_assign_coefficients(a.0.as_mut(), b.0.as_ref());
+    for i in 0..K::USIZE {
+        sub_assign_coefficients(a.0[i].0.as_mut(), b.0[i].0.as_ref());
     }
 }
 

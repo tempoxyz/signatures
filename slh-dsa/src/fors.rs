@@ -1,4 +1,4 @@
-use crate::{SkSeed, address, hashes::HInput, hypertree::HypertreeParams, util::base_2b};
+use crate::{SkSeed, address, hypertree::HypertreeParams, util::base_2b};
 use core::fmt::Debug;
 use hybrid_array::{Array, ArraySize};
 use typenum::Unsigned;
@@ -183,9 +183,9 @@ pub(crate) trait ForsParams: HypertreeParams {
             adrs.tree_height.set(level);
             self.h_many(
                 &adrs,
-                |adrs, node| {
+                |adrs, node, _| {
                     adrs.tree_index.set(first + index(node));
-                    HInput::Pair(&nodes[2 * node], &nodes[2 * node + 1])
+                    (nodes[2 * node].clone(), nodes[2 * node + 1].clone())
                 },
                 &mut next[..count],
             );
@@ -268,9 +268,9 @@ pub(crate) trait ForsParams: HypertreeParams {
             adrs.tree_height.set(level);
             self.h_many(
                 &adrs,
-                |adrs, j| {
+                |adrs, j, _| {
                     adrs.tree_index.set(first_idx + index(j));
-                    HInput::Pair(&nodes[2 * j], &nodes[2 * j + 1])
+                    (nodes[2 * j].clone(), nodes[2 * j + 1].clone())
                 },
                 &mut next[..count],
             );
@@ -350,19 +350,19 @@ pub(crate) trait ForsParams: HypertreeParams {
         );
 
         // FIPS 205 Algorithm 17. At height j, bit j of the leaf index tells
-        // which child we have. Borrow its sibling from the authentication path
-        // and replace each current node with its parent in the same slot.
+        // which child we have. Read both children before overwriting the node
+        // so no authentication-path borrow escapes the callback.
         for j in 0..Self::A::U32 {
             adrs.tree_height.set(j + 1);
             self.h_many(
                 &adrs,
-                |adrs, tree| {
+                |adrs, tree, node| {
                     adrs.tree_index.set(leaf(tree) >> (j + 1));
-                    let auth = &sig.0[tree].auth[j as usize];
+                    let auth = sig.0[tree].auth[j as usize].clone();
                     if (indices[tree] >> j) & 1 == 0 {
-                        HInput::RightSibling(auth)
+                        (node.clone(), auth)
                     } else {
-                        HInput::LeftSibling(auth)
+                        (auth, node.clone())
                     }
                 },
                 &mut roots,

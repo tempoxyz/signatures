@@ -93,6 +93,20 @@ theorem usize_mul_ok (a b : Usize) (h : a.val * b.val ≤ Usize.max) :
   | none => rw [hopt] at ht; exfalso; apply ht; unfold UScalar.inBounds; scalar_tac
   | some v => rw [hopt] at ht; exact ⟨v, rfl, ht.1⟩
 
+/-- Offset arithmetic wraps in release MIR. The same bounds that suffice
+for the iterator's checked increment rule out any wraparound here. -/
+theorem wrapping_add_ok (a b : Usize) (h : a.val + b.val ≤ Usize.max) :
+    ∃ c : Usize, Usize.wrapping_add a b = c ∧ c.val = a.val + b.val := by
+  obtain ⟨c, _, hv⟩ := usize_add_ok a b h
+  refine ⟨c, UScalar.eq_of_val_eq ?_, hv⟩
+  rw [Usize.wrapping_add_val_eq, UScalar.size_def, ← hv, Nat.mod_eq_of_lt c.hBounds]
+
+theorem wrapping_mul_ok (a b : Usize) (h : a.val * b.val ≤ Usize.max) :
+    ∃ c : Usize, Usize.wrapping_mul a b = c ∧ c.val = a.val * b.val := by
+  obtain ⟨c, _, hv⟩ := usize_mul_ok a b h
+  refine ⟨c, UScalar.eq_of_val_eq ?_, hv⟩
+  rw [Usize.wrapping_mul_val_eq, UScalar.size_def, ← hv, Nat.mod_eq_of_lt c.hBounds]
+
 theorem slice_index_range_ok (sl : Slice Std.U8) (lo hi : Usize)
     (hle : lo.val ≤ hi.val) (hhi : hi.val ≤ sl.val.length) :
     ∃ sub : Slice Std.U8,
@@ -195,7 +209,7 @@ theorem loop_spec (p : Spec.Fips204.Params) (y : List UInt8)
         ← show stop = core.convert.num.FromUsizeU8.from x from rfl, hb, ho, hseg, hmut]
       simp [hr]
     | true =>
-      obtain ⟨i', hadd, he⟩ := usize_add_ok i 1#usize (by have := cuts.length_ineq; scalar_tac)
+      obtain ⟨i', hadd, he⟩ := wrapping_add_ok i 1#usize (by have := cuts.length_ineq; scalar_tac)
       have heq : i'.val = i.val + 1 := he
       rw [← heq] at hs
       obtain ⟨b,out,hout,hl,hspec⟩ := ih i' stop (rs ++ [r]) (rows.set i r)

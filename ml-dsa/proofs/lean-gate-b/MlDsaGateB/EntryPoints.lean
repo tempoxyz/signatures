@@ -180,7 +180,7 @@ structure Keygen44Laws : Prop where
     expandS mlDsa44 (octets rhop) = some (vec x, vec y)
   product : ∀ (rho : Array U8 32#usize) x xhat m z,
     expandA mlDsa44 (octets rho) = some (matrix44 m) → Canon44 (vec x) →
-    Module_latticeNttNtt.ntt x = ok xhat →
+    ml_dsa.ntt.ntt_vector x = ok xhat →
     ml_dsa.algebra.NttMatrixUInt_3UInt_4UInt_5UTermB1B0B0UInt_3UInt_4UInt_5UTermB1B0B0.mul_ntt_inverse m xhat = ok z →
     matVecInv mlDsa44 (matrix44 m) ((vec x).map Spec.Ntt.ntt) = vec z
   add : ∀ x y z, Canon44 (vec x) → Canon44 (vec y) → ml_dsa.algebra.add_assign x y = ok z →
@@ -336,7 +336,7 @@ structure Attempt44Components (sk : ExpandedSigningKey) (ss : ShakeState)
   masks : ml_dsa.sampling.MaskPoolUInt_86UInt_87UInt_88UInt_89UInt_81UInt_82UInt_83UInt_84UInt_85UInt_6UInt_7UInt_8UIntUInt_1UInt_2UInt_3UInt_4UInt_5UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.next_vector pool rho.to_slice nonce = ok (y, pool')
   mask_eq : vec y = expandMask mlDsa44 (octets rho) nonce.val
   yHat : module_lattice.algebra.NttVector
-  transform : Module_latticeNttNtt.ntt y = ok yHat
+  transform : ml_dsa.ntt.ntt_vector y = ok yHat
   w : module_lattice.algebra.Vector
   product : ml_dsa.algebra.NttMatrixUInt_3UInt_4UInt_5UTermB1B0B0UInt_3UInt_4UInt_5UTermB1B0B0.mul_ntt_inverse sk.A_hat yHat = ok w
   product_eq : vec w = matVecInv mlDsa44 (matrix44 sk.A_hat) ((vec y).map Spec.Ntt.ntt)

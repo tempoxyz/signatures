@@ -2,7 +2,7 @@ use core::fmt::Debug;
 
 use crate::address::{Address, WotsHash};
 use crate::fors::ForsParams;
-use crate::hashes::{HInput, HashSuite};
+use crate::hashes::HashSuite;
 use crate::hypertree::HypertreeParams;
 use crate::wots::WotsParams;
 use crate::xmss::XmssParams;
@@ -25,8 +25,9 @@ const RATE: usize = 17;
 #[inline(always)]
 #[allow(clippy::inline_always)]
 fn load_lanes(bytes: &[u8], words: &mut [u64]) {
-    for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
-        *word = u64::from_le_bytes(*chunk);
+    let chunks = bytes.as_chunks::<8>().0;
+    for i in 0..words.len().min(chunks.len()) {
+        words[i] = u64::from_le_bytes(chunks[i]);
     }
 }
 
@@ -56,8 +57,9 @@ fn load(bytes: &[u8], words: &mut [u64]) {
 #[inline(always)]
 #[allow(clippy::inline_always)]
 fn store(words: &[u64], bytes: &mut [u8]) {
-    for (chunk, word) in bytes.as_chunks_mut::<8>().0.iter_mut().zip(words) {
-        chunk.copy_from_slice(&word.to_le_bytes());
+    let chunks = bytes.as_chunks_mut::<8>().0;
+    for i in 0..words.len().min(chunks.len()) {
+        chunks[i] = words[i].to_le_bytes();
     }
 }
 
@@ -88,14 +90,15 @@ fn splat<B: Backend>(template: &State1600) -> Block<B> {
 
 /// Independent single-block hashes, as many at a time as the backend supports.
 /// Each input is loaded before its output slot is overwritten.
-struct Many<'a, N: ArraySize, F> {
+struct Many<'a, N: ArraySize, A, F> {
+    adrs: A,
     pk_seed: &'a [u64; 4],
     pairs: bool,
     fill_one: F,
     out: &'a mut [Array<u8, N>],
 }
 
-impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> Many<'_, N, F> {
+impl<N: ArraySize, A, F: Fn(&mut A, usize, &Array<u8, N>, &mut [u64])> Many<'_, N, A, F> {
     /// The batch on backend `B`, for values of `W` words.
     #[inline(always)]
     #[allow(clippy::inline_always)]
@@ -111,9 +114,9 @@ impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> Many<'_, N, F> {
             for (l, slot) in group.iter().enumerate() {
                 // The address and the message: at most two values of four words.
                 let mut words = [0u64; ADRS + 8];
-                (self.fill_one)(first + l, slot, &mut words[..ADRS + msg]);
-                for (lane, word) in block[W..].iter_mut().zip(&words[..ADRS + msg]) {
-                    lane[l] = *word;
+                (self.fill_one)(&mut self.adrs, first + l, slot, &mut words[..ADRS + msg]);
+                for i in 0..ADRS + msg {
+                    block[W + i][l] = words[i];
                 }
             }
             first_block(&block, &mut digest);
@@ -126,7 +129,9 @@ impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> Many<'_, N, F> {
     }
 }
 
-impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> BackendClosure for Many<'_, N, F> {
+impl<N: ArraySize, A, F: Fn(&mut A, usize, &Array<u8, N>, &mut [u64])> BackendClosure
+    for Many<'_, N, A, F>
+{
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn call_once<B: Backend>(self) {
@@ -518,12 +523,12 @@ where
         out: &mut [Array<u8, Self::N>],
     ) {
         let n = N::USIZE / 8;
-        let mut adrs = adrs.clone();
         self.keccak.with_backend(Many {
+            adrs: adrs.clone(),
             pk_seed: &self.pk_seed,
             pairs: false,
-            fill_one: |i, _: &Array<u8, N>, words: &mut [u64]| {
-                at(&mut adrs, i);
+            fill_one: |adrs: &mut A, i, _: &Array<u8, N>, words: &mut [u64]| {
+                at(adrs, i);
                 load_lanes(adrs.as_ref(), &mut words[..ADRS]);
                 load_lanes(sk_seed.as_ref(), &mut words[ADRS..ADRS + n]);
             },
@@ -538,12 +543,12 @@ where
         vals: &mut [Array<u8, Self::N>],
     ) {
         let n = N::USIZE / 8;
-        let mut adrs = adrs.clone();
         self.keccak.with_backend(Many {
+            adrs: adrs.clone(),
             pk_seed: &self.pk_seed,
             pairs: false,
-            fill_one: |i, node: &Array<u8, N>, words: &mut [u64]| {
-                at(&mut adrs, i);
+            fill_one: |adrs: &mut A, i, node: &Array<u8, N>, words: &mut [u64]| {
+                at(adrs, i);
                 load_lanes(adrs.as_ref(), &mut words[..ADRS]);
                 load_lanes(node, &mut words[ADRS..ADRS + n]);
             },
@@ -551,22 +556,22 @@ where
         });
     }
 
-    fn h_many<'a, A: Address + Clone>(
+    fn h_many<A: Address + Clone>(
         &self,
         adrs: &A,
-        at: impl Fn(&mut A, usize) -> HInput<'a, Self::N>,
+        at: impl Fn(&mut A, usize, &Array<u8, Self::N>) -> (Array<u8, Self::N>, Array<u8, Self::N>),
         out: &mut [Array<u8, Self::N>],
     ) {
         let n = N::USIZE / 8;
-        let mut adrs = adrs.clone();
         self.keccak.with_backend(Many {
+            adrs: adrs.clone(),
             pk_seed: &self.pk_seed,
             pairs: true,
-            fill_one: |i, node: &Array<u8, N>, words: &mut [u64]| {
-                let (left, right) = at(&mut adrs, i).children(node);
+            fill_one: |adrs: &mut A, i, node: &Array<u8, N>, words: &mut [u64]| {
+                let (left, right) = at(adrs, i, node);
                 load_lanes(adrs.as_ref(), &mut words[..ADRS]);
-                load_lanes(left, &mut words[ADRS..ADRS + n]);
-                load_lanes(right, &mut words[ADRS + n..ADRS + 2 * n]);
+                load_lanes(&left, &mut words[ADRS..ADRS + n]);
+                load_lanes(&right, &mut words[ADRS + n..ADRS + 2 * n]);
             },
             out,
         });

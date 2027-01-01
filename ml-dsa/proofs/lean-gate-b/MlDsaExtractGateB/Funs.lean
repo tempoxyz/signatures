@@ -26,7 +26,7 @@ noncomputable section
 namespace ml_dsa_extract_gate_b
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::Q]
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 89:12-89:30; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 18:0-18:67
+    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 89:12-89:30; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::Q]
     Visibility: public -/
 @[global_simps, irreducible, rust_const
@@ -35,7 +35,7 @@ def ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q : Std.U32 :=
   8380417#u32
 
 /-- [ml_dsa::algebra::{impl module_lattice::algebra::Field for ml_dsa::algebra::BaseField}::small_reduce]:
-    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 100:12-100:54; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 18:0-18:67
+    Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 100:12-100:54; this code is generated from a macro invocation at: '<repo>/ml-dsa/src/algebra.rs', lines 16:0-16:67
     Name pattern: [ml_dsa::algebra::{module_lattice::algebra::Field<ml_dsa::algebra::BaseField>}::small_reduce]
     Visibility: public -/
 @[rust_fun
@@ -188,7 +188,7 @@ def I32.Insts.Module_latticeMontgomeryLane.widening_mul
   module_lattice.montgomery.mul_i32 a b
 
 /-- [ml_dsa::algebra::div_rem::SHIFT]
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 103:4-103:20
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 101:4-101:20
     Name pattern: [ml_dsa::algebra::div_rem::SHIFT] -/
 @[global_simps, irreducible, rust_const "ml_dsa::algebra::div_rem::SHIFT"]
 def ml_dsa.algebra.div_rem.SHIFT : Result Std.U32 := do
@@ -198,7 +198,7 @@ def ml_dsa.algebra.div_rem.SHIFT : Result Std.U32 := do
   i + 1#u32
 
 /-- [ml_dsa::algebra::div_rem::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 102:0-102:45
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 100:0-100:45
     Name pattern: [ml_dsa::algebra::div_rem<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::div_rem<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -251,7 +251,7 @@ def typenum.uint.UInt_19.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   523776#u32
 
 /-- [ml_dsa::algebra::div_rem#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 102:0-102:45
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 100:0-100:45
     Name pattern: [ml_dsa::algebra::div_rem#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::div_rem#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -304,7 +304,7 @@ def typenum.uint.UInt_37.Insts.TypenumMarker_traitsUnsigned.U32 : Std.U32 :=
   8192#u32
 
 /-- [ml_dsa::algebra::div_rem#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 102:0-102:45
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 100:0-100:45
     Name pattern: [ml_dsa::algebra::div_rem#2<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::div_rem#2<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -346,6 +346,23 @@ def ml_dsa.algebra.div_rem_2 (x : Std.U32) : Result (Std.U32 × Std.U32) := do
         typenum.uint.UInt_37.Insts.TypenumMarker_traitsUnsigned.U32)
     let i10 ← ctutils.choice.Choice.select_u32 correct remainder i9
     ok (i8, i10)
+
+/-- [ml_dsa::algebra::{impl ml_dsa::algebra::Decompose for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::coefficient_norm]:
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 626:4-626:37
+    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::coefficient_norm] -/
+@[rust_fun
+  "ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::coefficient_norm"]
+def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.coefficient_norm
+  (self : module_lattice.algebra.Elem) : Result Std.U32 := do
+  let i ← lift (IScalar.hcast .U32 1#i32)
+  massert (decide (i < 32#u32))
+  let i1 ←
+    lift (Std.U32.wrapping_shr
+      ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q (IScalar.hcast .U32 1#i32))
+  let c ← U32.Insts.CtutilsTraitsCt_gtCtGt.ct_gt self i1
+  let in_lower_half ← Aeneas.Std.Mono.choice_not c
+  let i2 ← ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q - self
+  Aeneas.Std.Mono.u32_ct_select i2 self in_lower_half
 
 /-- [module_lattice::algebra::{impl core::ops::arith::Sub<module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>> for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::sub::<ml_dsa::algebra::BaseField>]:
     Source: '<cargo-git>/module-lattice/src/algebra.rs', lines 184:4-184:41
@@ -389,7 +406,7 @@ def module_lattice.algebra.Elem.Insts.CoreCloneClone.clone
   ok i
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::mod_plus_minus#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 663:4-663:49
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 667:4-667:49
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#1<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#1<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -416,7 +433,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus_1
   module_lattice.algebra.ElemBaseField.new i3
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::Decompose for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::decompose::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 632:4-632:59
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 636:4-636:59
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -449,7 +466,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose
   ok (r1_out, r0_out)
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::mod_plus_minus#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 663:4-663:49
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 667:4-667:49
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#2<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus#2<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -476,7 +493,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus_2
   module_lattice.algebra.ElemBaseField.new i3
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::Decompose for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::decompose#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 632:4-632:59
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 636:4-636:59
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::Decompose<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::decompose#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -509,7 +526,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose_1
   ok (r1_out, r0_out)
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::mod_plus_minus::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 663:4-663:49
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 667:4-667:49
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::mod_plus_minus<typenum::uint::UInt#37<typenum::uint::UInt#38<typenum::uint::UInt#39<typenum::uint::UInt#40<typenum::uint::UInt#41<typenum::uint::UInt#42<typenum::uint::UInt#43<typenum::uint::UInt#44<typenum::uint::UInt#45<typenum::uint::UInt#46<typenum::uint::UInt#47<typenum::uint::UInt#48<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
@@ -535,23 +552,6 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.mod_plus_minus
   let i3 ← Aeneas.Std.Mono.u32_ct_select e1 raw_mod in_lower_half
   module_lattice.algebra.ElemBaseField.new i3
 
-/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::infinity_norm]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 682:4-682:34
-    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::infinity_norm] -/
-@[rust_fun
-  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::infinity_norm"]
-def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm
-  (self : module_lattice.algebra.Elem) : Result Std.U32 := do
-  let i ← lift (IScalar.hcast .U32 1#i32)
-  massert (decide (i < 32#u32))
-  let i1 ←
-    lift (Std.U32.wrapping_shr
-      ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q (IScalar.hcast .U32 1#i32))
-  let c ← U32.Insts.CtutilsTraitsCt_gtCtGt.ct_gt self i1
-  let in_lower_half ← Aeneas.Std.Mono.choice_not c
-  let i2 ← ml_dsa.algebra.BaseField.Insts.Module_latticeAlgebraField.Q - self
-  Aeneas.Std.Mono.u32_ct_select i2 self in_lower_half
-
 /-- [typenum::uint::{impl typenum::marker_traits::Unsigned for typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>}::USIZE::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
     Source: '<cargo-registry>/typenum-1.20.1/src/uint.rs', lines 170:4-170:22
     Name pattern: [typenum::uint::{typenum::marker_traits::Unsigned<typenum::uint::UInt<typenum::uint::UInt#49<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>>}::USIZE<typenum::uint::UInt#49<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>]
@@ -562,7 +562,7 @@ def typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE : Std.Usize :=
   13#usize
 
 /-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::power2round]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 693:4-693:41
+    Source: '<repo>/ml-dsa/src/algebra.rs', lines 696:4-696:41
     Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::power2round] -/
 @[rust_fun
   "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::power2round"]
@@ -581,144 +581,103 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.power2round
   let r1 ← module_lattice.algebra.ElemBaseField.new i
   ok (r1, r0)
 
-/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::high_bits::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 706:4-706:52
-    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
-@[rust_fun
-  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
-def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits
-  (self : module_lattice.algebra.Elem) :
-  Result module_lattice.algebra.Elem
+/-- [ml_dsa::proof_harness::unpack]:
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 282:4-282:54
+    Name pattern: [ml_dsa::proof_harness::unpack] -/
+@[rust_fun "ml_dsa::proof_harness::unpack"]
+def ml_dsa.proof_harness.unpack
+  (p : (module_lattice.algebra.Elem × module_lattice.algebra.Elem)) :
+  Result (Std.U32 × Std.U32)
   := do
-  let (e, _) ←
-    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose self
-  ok e
-
-/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::high_bits#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 706:4-706:52
-    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
-@[rust_fun
-  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::high_bits#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
-def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits_1
-  (self : module_lattice.algebra.Elem) :
-  Result module_lattice.algebra.Elem
-  := do
-  let (e, _) ←
-    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose_1 self
-  ok e
-
-/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::low_bits::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 712:4-712:51
-    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
-@[rust_fun
-  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits<typenum::uint::UInt#1<typenum::uint::UInt#2<typenum::uint::UInt#3<typenum::uint::UInt#4<typenum::uint::UInt#5<typenum::uint::UInt#6<typenum::uint::UInt#7<typenum::uint::UInt#8<typenum::uint::UInt#9<typenum::uint::UInt#10<typenum::uint::UInt#11<typenum::uint::UInt#12<typenum::uint::UInt#13<typenum::uint::UInt#14<typenum::uint::UInt#15<typenum::uint::UInt#16<typenum::uint::UInt#17<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
-def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits
-  (self : module_lattice.algebra.Elem) :
-  Result module_lattice.algebra.Elem
-  := do
-  let (_, e) ←
-    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose self
-  ok e
-
-/-- [ml_dsa::algebra::{impl ml_dsa::algebra::AlgebraExt for module_lattice::algebra::Elem::<ml_dsa::algebra::BaseField>}::low_bits#1::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
-    Source: '<repo>/ml-dsa/src/algebra.rs', lines 712:4-712:51
-    Name pattern: [ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>] -/
-@[rust_fun
-  "ml_dsa::algebra::{ml_dsa::algebra::AlgebraExt<module_lattice::algebra::Elem<ml_dsa::algebra::BaseField>>}::low_bits#1<typenum::uint::UInt#19<typenum::uint::UInt#20<typenum::uint::UInt#21<typenum::uint::UInt#22<typenum::uint::UInt#23<typenum::uint::UInt#24<typenum::uint::UInt#25<typenum::uint::UInt#26<typenum::uint::UInt#27<typenum::uint::UInt#28<typenum::uint::UInt#29<typenum::uint::UInt#30<typenum::uint::UInt#31<typenum::uint::UInt#32<typenum::uint::UInt#33<typenum::uint::UInt#34<typenum::uint::UInt#35<typenum::uint::UInt#36<typenum::uint::UInt#18<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>"]
-def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits_1
-  (self : module_lattice.algebra.Elem) :
-  Result module_lattice.algebra.Elem
-  := do
-  let (_, e) ←
-    module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose_1 self
-  ok e
+  let (high, low) := p
+  ok (high, low)
 
 /-- [ml_dsa::proof_harness::elem_infinity_norm]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 284:4-284:44
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 287:4-287:44
     Name pattern: [ml_dsa::proof_harness::elem_infinity_norm]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_infinity_norm"]
 def ml_dsa.proof_harness.elem_infinity_norm
   (x : Std.U32) : Result Std.U32 := do
   let e ← module_lattice.algebra.ElemBaseField.new x
-  module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.infinity_norm e
+  module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.coefficient_norm e
 
 /-- [ml_dsa::proof_harness::elem_power2round]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 289:4-289:49
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 292:4-292:49
     Name pattern: [ml_dsa::proof_harness::elem_power2round]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_power2round"]
 def ml_dsa.proof_harness.elem_power2round
   (x : Std.U32) : Result (Std.U32 × Std.U32) := do
   let e ← module_lattice.algebra.ElemBaseField.new x
-  let (r1, r0) ←
+  let p ←
     module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.power2round e
-  ok (r1, r0)
+  ml_dsa.proof_harness.unpack p
 
 /-- [ml_dsa::proof_harness::elem_decompose_44]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 295:4-295:50
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 297:4-297:50
     Name pattern: [ml_dsa::proof_harness::elem_decompose_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_decompose_44"]
 def ml_dsa.proof_harness.elem_decompose_44
   (x : Std.U32) : Result (Std.U32 × Std.U32) := do
   let e ← module_lattice.algebra.ElemBaseField.new x
-  let (r1, r0) ←
+  let p ←
     module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose e
-  ok (r1, r0)
+  ml_dsa.proof_harness.unpack p
+
+/-- [ml_dsa::proof_harness::elem_high_bits_44]:
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 302:4-302:43
+    Name pattern: [ml_dsa::proof_harness::elem_high_bits_44]
+    Visibility: public -/
+@[rust_fun "ml_dsa::proof_harness::elem_high_bits_44"]
+def ml_dsa.proof_harness.elem_high_bits_44 (x : Std.U32) : Result Std.U32 := do
+  let (i, _) ← ml_dsa.proof_harness.elem_decompose_44 x
+  ok i
+
+/-- [ml_dsa::proof_harness::elem_low_bits_44]:
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 307:4-307:42
+    Name pattern: [ml_dsa::proof_harness::elem_low_bits_44]
+    Visibility: public -/
+@[rust_fun "ml_dsa::proof_harness::elem_low_bits_44"]
+def ml_dsa.proof_harness.elem_low_bits_44 (x : Std.U32) : Result Std.U32 := do
+  let (_, i) ← ml_dsa.proof_harness.elem_decompose_44 x
+  ok i
 
 /-- [ml_dsa::proof_harness::elem_decompose_65_87]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 301:4-301:53
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 312:4-312:53
     Name pattern: [ml_dsa::proof_harness::elem_decompose_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_decompose_65_87"]
 def ml_dsa.proof_harness.elem_decompose_65_87
   (x : Std.U32) : Result (Std.U32 × Std.U32) := do
   let e ← module_lattice.algebra.ElemBaseField.new x
-  let (r1, r0) ←
+  let p ←
     module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.decompose_1 e
-  ok (r1, r0)
-
-/-- [ml_dsa::proof_harness::elem_high_bits_44]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 307:4-307:43
-    Name pattern: [ml_dsa::proof_harness::elem_high_bits_44]
-    Visibility: public -/
-@[rust_fun "ml_dsa::proof_harness::elem_high_bits_44"]
-def ml_dsa.proof_harness.elem_high_bits_44 (x : Std.U32) : Result Std.U32 := do
-  let e ← module_lattice.algebra.ElemBaseField.new x
-  module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits e
+  ml_dsa.proof_harness.unpack p
 
 /-- [ml_dsa::proof_harness::elem_high_bits_65_87]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 314:4-314:46
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 317:4-317:46
     Name pattern: [ml_dsa::proof_harness::elem_high_bits_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_high_bits_65_87"]
 def ml_dsa.proof_harness.elem_high_bits_65_87
   (x : Std.U32) : Result Std.U32 := do
-  let e ← module_lattice.algebra.ElemBaseField.new x
-  module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.high_bits_1 e
-
-/-- [ml_dsa::proof_harness::elem_low_bits_44]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 321:4-321:42
-    Name pattern: [ml_dsa::proof_harness::elem_low_bits_44]
-    Visibility: public -/
-@[rust_fun "ml_dsa::proof_harness::elem_low_bits_44"]
-def ml_dsa.proof_harness.elem_low_bits_44 (x : Std.U32) : Result Std.U32 := do
-  let e ← module_lattice.algebra.ElemBaseField.new x
-  module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits e
+  let (i, _) ← ml_dsa.proof_harness.elem_decompose_65_87 x
+  ok i
 
 /-- [ml_dsa::proof_harness::elem_low_bits_65_87]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 328:4-328:45
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 322:4-322:45
     Name pattern: [ml_dsa::proof_harness::elem_low_bits_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_low_bits_65_87"]
 def ml_dsa.proof_harness.elem_low_bits_65_87
   (x : Std.U32) : Result Std.U32 := do
-  let e ← module_lattice.algebra.ElemBaseField.new x
-  module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.low_bits_1 e
+  let (_, i) ← ml_dsa.proof_harness.elem_decompose_65_87 x
+  ok i
 
 /-- [ml_dsa::sampling::coeff_from_half_byte]:
-    Source: '<repo>/ml-dsa/src/sampling.rs', lines 32:0-32:56 -/
+    Source: '<repo>/ml-dsa/src/sampling.rs', lines 21:0-21:56 -/
 def ml_dsa.sampling.coeff_from_half_byte
   (b : Std.U8) (eta : ml_dsa.param.Eta) :
   Result (module_lattice.algebra.Elem × Bool)

@@ -171,9 +171,9 @@ fn run_job<P: ParameterSet>(
                 let lvl1_indices = [sib1_node, sib2_node << 1, (sib2_node << 1) + 1];
                 ht.h_many(
                     &tree_adrs,
-                    |a, i| {
+                    |a, i, _| {
                         a.tree_index.set(lvl1_indices[i]);
-                        crate::hashes::HInput::Pair(&leaves[1 + 2 * i], &leaves[2 + 2 * i])
+                        (leaves[1 + 2 * i].clone(), leaves[2 + 2 * i].clone())
                     },
                     &mut lvl1,
                 );
@@ -326,13 +326,10 @@ impl<P: ParameterSet> SigningKey<P> {
                     tree_adrs.tree_height.set(cur_height);
                     ht.h_many(
                         &tree_adrs,
-                        |a, i| {
+                        |a, i, _| {
                             a.tree_index
                                 .set(cur_first + u32::try_from(i).expect("i fits in u32"));
-                            crate::hashes::HInput::Pair(
-                                &level_nodes[2 * i],
-                                &level_nodes[2 * i + 1],
-                            )
+                            (level_nodes[2 * i].clone(), level_nodes[2 * i + 1].clone())
                         },
                         &mut parents,
                     );

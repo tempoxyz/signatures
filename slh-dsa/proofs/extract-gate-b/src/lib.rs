@@ -28,3 +28,13 @@ pub fn sign_cached(
 ) -> Result<Signature<Shake128s>, Error> {
     key.try_sign_with_cache_and_context(msg, ctx, random, cache)
 }
+
+#[cfg(feature = "parallel")]
+pub fn parallel_sign(
+    key: &SigningKey<Shake128s>,
+    msg: &[u8],
+    ctx: &[u8],
+    random: Option<&[u8]>,
+) -> Result<Signature<Shake128s>, Error> {
+    key.try_sign_parallel_with_context(msg, ctx, random)
+}

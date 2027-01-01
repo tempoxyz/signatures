@@ -105,12 +105,12 @@ theorem z_poly_eq (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
     exact Nat.pow_lt_pow_right (by decide) (by omega)
   obtain ⟨m,hm,hmv⟩ := u64_sub_ok one 1#u64 (by rw [hone]; exact Nat.two_pow_pos _)
   have hm' : m = mask := UScalar.eq_of_val_eq (by rw [hmv,hone,h.width,h.field]; rfl)
-  subst m
-  obtain ⟨s,hs,hsv⟩ := usize_shr_i32_ok bits 1#i32 (by decide) (by decide)
+  rw [hm'] at hm
+  obtain ⟨s,hs,hsv⟩ := usize_shr_one bits
   change s.val = bits.val / 2 at hsv
   have hs' : s = stride := UScalar.eq_of_val_eq (by rcases hw with h|h <;> omega)
-  subst s
-  obtain ⟨len,hmul,hlenv⟩ := usize_mul_ok 64#usize stride
+  rw [hs'] at hs
+  obtain ⟨len,hmul,hlenv⟩ := wrapping_mul_ok 64#usize stride
     (by change 64 * stride.val ≤ _; have := enc.length_ineq; omega)
   have hl' : enc.len = len := by
     apply UScalar.eq_of_val_eq
@@ -120,7 +120,7 @@ theorem z_poly_eq (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   obtain ⟨res,hr,hval⟩ := corrected_eq o n
   refine ⟨res,?_, prefix_full ys off o n res hp hval⟩
   simp [unpack_z_coeffs, ml_dsa.ntt.kernel.has_avx512, ml_dsa.ntt.kernel.has_avx2,
-    unpack_z_coeffs_inline, hshift, hm, hs, hmul, hl', massert, Mono.range_into_iter, hloop,
+    unpack_z_coeffs_inline, lift, hshift, hm, hs, hmul, hl', massert, Mono.range_into_iter, hloop,
     core.hint.black_box, hr]
 
 end MlDsaGateA.DecodeStrict

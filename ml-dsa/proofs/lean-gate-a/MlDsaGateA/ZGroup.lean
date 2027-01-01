@@ -29,7 +29,7 @@ theorem high_bytes (h : ZLayout p bits stride mask b) (s : Slice Std.U8)
       else do
         let x ← Slice.index_usize s 8#usize
         let y ← Slice.index_usize s 9#usize
-        let z ← core.convert.num.FromU64U8.from y <<< 8#i32
+        let z := Std.U64.wrapping_shl (core.convert.num.FromU64U8.from y) 8#u32
         ok (core.convert.num.FromU64U8.from x ||| z)) = ok hi ∧
       hi.val < 65536 ∧ hi.val = ys.toArray[off+i*stride.val+8]!.toNat +
         if bits.val = 18 then 0 else ys.toArray[off+i*stride.val+9]!.toNat * 256 := by
@@ -47,7 +47,7 @@ theorem high_bytes (h : ZLayout p bits stride mask b) (s : Slice Std.U8)
       (by change 9 < _; rcases hw with h | h <;> omega)
     change y.val = ys.toArray[off+i*stride.val+9]!.toNat at hyv
     have hyy : y.val < 256 := by scalar_tac
-    obtain ⟨z,hz,hzv⟩ := shifted_byte (core.convert.num.FromU64U8.from x) y 8#i32 8 rfl
+    obtain ⟨z,hz,hzv⟩ := shifted_byte (core.convert.num.FromU64U8.from x) y 8#u32 8 rfl
       (by decide) (by rw [from_u64_u8_val]; exact hxx)
     rw [from_u64_u8_val] at hzv
     refine ⟨core.convert.num.FromU64U8.from x ||| z, ?_, ?_, ?_⟩
@@ -76,9 +76,9 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   have hlim : i.val * stride.val + stride.val ≤ p.zPolyBytes := by
     rw [hsz, ← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hi
   obtain ⟨i',hnext,hi'⟩ := range_next_lt i 64#usize hi
-  obtain ⟨base,hbase,hbv⟩ := usize_mul_ok i stride (by
+  obtain ⟨base,hbase,hbv⟩ := wrapping_mul_ok i stride (by
     have := enc.length_ineq; omega)
-  obtain ⟨stop,hstop,hsv⟩ := usize_add_ok base stride (by have := enc.length_ineq; omega)
+  obtain ⟨stop,hstop,hsv⟩ := wrapping_add_ok base stride (by have := enc.length_ineq; omega)
   obtain ⟨s,hs,hval⟩ := slice_index_range_ok enc base stop (by omega) (by omega)
   have hslice : s.val.map byte = (ys.drop (off+i.val*stride.val)).take stride.val := by
     rw [hval, List.map_take, List.map_drop, he, List.drop_take, List.drop_drop, List.take_take,
@@ -117,7 +117,7 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   obtain ⟨t,a,u,x,y,v1,v2,ht,hx,ha,hy,hv1',hu,hv2',h1,h2,h3⟩ := split_high h lo high hhlim
   let v3 := x ||| y
   have hpush := zPrefix_step h ys.toArray off i.val lo v1 v2 v3 high hword h1 h2 h3
-  obtain ⟨j0,hj0,hjv0⟩ := usize_mul_ok 4#usize i (by scalar_tac)
+  obtain ⟨j0,hj0,hjv0⟩ := wrapping_mul_ok 4#usize i (by scalar_tac)
   change j0.val = 4 * i.val at hjv0
   obtain ⟨c0,n0,hc0,hvalid0,hcenter0⟩ := coeff_ok h lo
   have hm0 := array_index_mut_ok out j0 (by change j0.val < 256; omega)
@@ -127,7 +127,7 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   have hp0 : corrected out0 neg0 (4*i.val+0+1) =
       corrected out neg (4*i.val+0) ++ [adjust c0 n0] :=
     corrected_set _ _ _ _ _ _ (by omega) (by omega)
-  obtain ⟨j1,hj1,hjv1⟩ := usize_add_ok j0 1#usize (by scalar_tac)
+  obtain ⟨j1,hj1,hjv1⟩ := wrapping_add_ok j0 1#usize (by scalar_tac)
   change j1.val = j0.val + 1 at hjv1
   obtain ⟨c1,n1,hc1,hvalid1,hcenter1⟩ := coeff_ok h v1
   have hm1 := array_index_mut_ok out0 j1 (by change j1.val < 256; omega)
@@ -137,7 +137,7 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   have hp1 : corrected out1 neg1 (4*i.val+1+1) =
       corrected out0 neg0 (4*i.val+1) ++ [adjust c1 n1] :=
     corrected_set _ _ _ _ _ _ (by omega) (by omega)
-  obtain ⟨j2,hj2,hjv2⟩ := usize_add_ok j0 2#usize (by scalar_tac)
+  obtain ⟨j2,hj2,hjv2⟩ := wrapping_add_ok j0 2#usize (by scalar_tac)
   change j2.val = j0.val + 2 at hjv2
   obtain ⟨c2,n2,hc2,hvalid2,hcenter2⟩ := coeff_ok h v2
   have hm2 := array_index_mut_ok out1 j2 (by change j2.val < 256; omega)
@@ -147,7 +147,7 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
   have hp2 : corrected out2 neg2 (4*i.val+2+1) =
       corrected out1 neg1 (4*i.val+2) ++ [adjust c2 n2] :=
     corrected_set _ _ _ _ _ _ (by omega) (by omega)
-  obtain ⟨j3,hj3,hjv3⟩ := usize_add_ok j0 3#usize (by scalar_tac)
+  obtain ⟨j3,hj3,hjv3⟩ := wrapping_add_ok j0 3#usize (by scalar_tac)
   change j3.val = j0.val + 3 at hjv3
   obtain ⟨c3,n3,hc3,hvalid3,hcenter3⟩ := coeff_ok h v3
   have hm3 := array_index_mut_ok out2 j3 (by change j3.val < 256; omega)
@@ -159,9 +159,8 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
     corrected_set _ _ _ _ _ _ (by omega) (by omega)
   refine ⟨i',out3,neg3,?_,hi',?_⟩
   · unfold unpack_z_coeffs_inline_loop0.body
-    simp [hnext, lift] at hh ⊢
-    apply bind_step hbase
-    apply bind_step hstop
+    simp at hh
+    simp [hnext, lift, hbase, hstop, hj0, hj1, hj2, hj3, ht, ha, hu]
     apply bind_step hs
     apply bind_step hb0
     apply bind_step hb1
@@ -172,27 +171,20 @@ theorem z_step (h : ZLayout p bits stride mask b) (enc : Slice Std.U8)
     apply bind_step hb6
     apply bind_step hb7
     apply bind_step hh
-    apply bind_step ht
-    apply bind_step hx
-    apply bind_step ha
-    apply bind_step hy
-    apply bind_step hj0
+    rw [hx]
+    rw [hy]
     apply bind_step hc0
     apply bind_step hm0
     apply bind_step hn0
-    apply bind_step hv1'
+    rw [hv1']
     apply bind_step hc1
-    apply bind_step hj1
     apply bind_step hm1
     apply bind_step hn1
-    apply bind_step hu
-    apply bind_step hv2'
+    rw [hv2']
     apply bind_step hc2
-    apply bind_step hj2
     apply bind_step hm2
     apply bind_step hn2
     apply bind_step hc3
-    apply bind_step hj3
     apply bind_step hm3
     apply bind_step hn3
     rfl

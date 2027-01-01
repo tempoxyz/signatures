@@ -62,7 +62,7 @@ theorem vector_loop {n w : Usize} (enc : Array Std.U8 w) (ys : List UInt8)
       body {start := i, «end» := n} out = ok (done out))
     (step : ∀ (i i' : Usize) (out : Vec n) (hil : i.val < n.val) (a b : Usize) (s : Slice Std.U8) (poly : Polynomial),
       Mono.range_next_usize {start := i, «end» := n} = ok (some i, {start := i', «end» := n}) →
-      (320#usize * i : Result Usize) = ok a → (a + 320#usize : Result Usize) = ok b →
+      Usize.wrapping_mul 320#usize i = a → Usize.wrapping_add a 320#usize = b →
       Mono.array_index_range enc {start := a, «end» := b} = ok s →
       decode_t1_poly s (out.val[i.val]'(by rw [out.property]; exact hil)) = ok poly →
       body {start := i, «end» := n} out = ok (cont ({start := i', «end» := n}, out.set i poly)))
@@ -81,8 +81,8 @@ theorem vector_loop {n w : Usize} (enc : Array Std.U8 w) (ys : List UInt8)
   | succ rem ih =>
     have hil : i.val < n.val := by omega
     obtain ⟨i', hnext, hi'⟩ := range_next_lt i n hil
-    obtain ⟨a,ha,hva⟩ := usize_mul_ok 320#usize i (by scalar_tac)
-    obtain ⟨b,hb,hvb⟩ := usize_add_ok a 320#usize (by scalar_tac)
+    obtain ⟨a,ha,hva⟩ := wrapping_mul_ok 320#usize i (by scalar_tac)
+    obtain ⟨b,hb,hvb⟩ := wrapping_add_ok a 320#usize (by scalar_tac)
     change a.val = 320 * i.val at hva
     change b.val = a.val + 320 at hvb
     obtain ⟨s,hs,hsv⟩ := array_index_range_ok enc a b (by omega) (by omega)

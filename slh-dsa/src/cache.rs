@@ -118,10 +118,10 @@ impl<P: ParameterSet> HypertreeCache<P> {
                         .set(u32::try_from(level).expect("level fits in u32"));
                     ht.h_many(
                         &tree_adrs,
-                        |a, i| {
+                        |a, i, _| {
                             a.tree_index
                                 .set(u32::try_from(i).expect("node fits in u32"));
-                            crate::hashes::HInput::Pair(&children[2 * i], &children[2 * i + 1])
+                            (children[2 * i].clone(), children[2 * i + 1].clone())
                         },
                         parents,
                     );

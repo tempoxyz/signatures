@@ -858,21 +858,20 @@ pub(crate) fn expand_a_multi_rho_rows<B: Backend, L: ArraySize>(
                     slot_row[slot] = cur_r;
                     rem[slot] = polys_per_row;
                 }
-                while cur_sig < rhos.len() {
-                    if let Some(rho) = rhos[cur_sig] {
-                        let job = (cur_r, cur_sig, cur_s, rho);
-                        cur_s += 1;
-                        if cur_s == l_len {
-                            cur_s = 0;
-                            cur_sig += 1;
-                        }
-                        return Some(job);
+                if cur_sig == rhos.len() {
+                    cur_sig = 0;
+                    cur_r += 1;
+                } else if let Some(rho) = rhos[cur_sig] {
+                    let job = (cur_r, cur_sig, cur_s, rho);
+                    cur_s += 1;
+                    if cur_s == l_len {
+                        cur_s = 0;
+                        cur_sig += 1;
                     }
+                    return Some(job);
+                } else {
                     cur_sig += 1;
                 }
-                cur_sig = 0;
-                cur_s = 0;
-                cur_r += 1;
             }
             None
         };

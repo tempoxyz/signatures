@@ -1,4 +1,4 @@
-use crate::{SkSeed, address, hashes::HInput, wots::KEYS, wots::WotsParams, wots::WotsSig};
+use crate::{SkSeed, address, wots::KEYS, wots::WotsParams, wots::WotsSig};
 use core::fmt::Debug;
 use hybrid_array::{Array, ArraySize};
 use typenum::Unsigned;
@@ -97,17 +97,16 @@ pub(crate) trait XmssParams: WotsParams + Sized {
             adrs.tree_height.set(level);
             self.h_many(
                 &adrs,
-                |adrs, i| {
+                |adrs, i, _| {
                     adrs.tree_index
                         .set(first + u32::try_from(i).expect("i is less than 2^32"));
-                    crate::hashes::HInput::Pair(&nodes[2 * i], &nodes[2 * i + 1])
+                    (nodes[2 * i].clone(), nodes[2 * i + 1].clone())
                 },
                 &mut next[..count],
             );
             nodes[..count].clone_from_slice(&next[..count]);
         }
-        let [root, ..] = nodes;
-        root
+        nodes[0].clone()
     }
 
     /// Bottom-up computation of `xmss_node` for heights above [`BATCH_HEIGHT`].
@@ -147,10 +146,10 @@ pub(crate) trait XmssParams: WotsParams + Sized {
             tree_adrs.tree_height.set(level);
             self.h_many(
                 &tree_adrs,
-                |adrs, i| {
+                |adrs, i, _| {
                     adrs.tree_index
                         .set(first_idx + u32::try_from(i).expect("i < 32"));
-                    HInput::Pair(&nodes[2 * i], &nodes[2 * i + 1])
+                    (nodes[2 * i].clone(), nodes[2 * i + 1].clone())
                 },
                 &mut next[..count],
             );
@@ -212,9 +211,9 @@ pub(crate) trait XmssParams: WotsParams + Sized {
             let lvl1_indices = [sib1_node, sib2_node << 1, (sib2_node << 1) + 1];
             self.h_many(
                 &tree_adrs,
-                |a, i| {
+                |a, i, _| {
                     a.tree_index.set(lvl1_indices[i]);
-                    crate::hashes::HInput::Pair(&leaves[1 + 2 * i], &leaves[2 + 2 * i])
+                    (leaves[1 + 2 * i].clone(), leaves[2 + 2 * i].clone())
                 },
                 &mut lvl1,
             );

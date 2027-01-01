@@ -7,7 +7,7 @@
 use crate::{
     B64, EncodedSignature, EncodedVerifyingKey, MlDsaParams, MuBuilder, Signature, VerifyingKey,
     algebra::{BaseField, Elem, NttPolynomial, NttVector, Polynomial},
-    ntt::{Ntt, dot_minus_ntt_inverse},
+    ntt::{Ntt, dot_minus_ntt_inverse, ntt_vector},
     sampling::expand_a_multi_rho_rows,
 };
 use hybrid_array::{Array, typenum::Unsigned};
@@ -371,7 +371,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
             }
         } else {
             (
-                Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
+                Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| ntt_vector(&sig.z))),
                 Array::from_fn(|lane| {
                     if sigs[lane].is_some() {
                         cs[lane].ntt()
@@ -384,7 +384,7 @@ fn verify_chunk<B: Backend, P: MlDsaParams>(
         #[cfg(not(all(target_arch = "x86_64", target_feature = "sse2")))]
         {
             (
-                Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| sig.z.ntt())),
+                Array::from_fn(|lane| sigs[lane].as_ref().map(|sig| ntt_vector(&sig.z))),
                 Array::from_fn(|lane| {
                     if sigs[lane].is_some() {
                         cs[lane].ntt()

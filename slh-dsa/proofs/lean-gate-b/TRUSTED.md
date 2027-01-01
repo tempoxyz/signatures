@@ -3,14 +3,15 @@
 ## Inputs and replay
 
 [The harness](../extract-gate-b/src/lib.rs) depends on the workspace's
-`slh-dsa` by path, with only `alloc` enabled. It calls the three-part
-`slh_keygen_internal`, `try_sign_with_context`, `precompute_hypertree` and
+`slh-dsa` by path, with only `alloc` enabled by default. It calls the
+three-part `slh_keygen_internal`, `try_sign_with_context`, `precompute_hypertree` and
 `try_sign_with_cache_and_context`. It does not duplicate their algorithms.
 [The script](../extract-gate-b/extract.sh) selects the portable Keccak
 backend. It **does not set the Aeneas configuration flag**. In particular
 the original batched SLH code, not an alternative scalar implementation,
 is on the Rust call path. SHA2, Rayon, other backends and native machine
-code are outside this harness.
+code are outside the default drift check. The optional `parallel` feature
+adds a separate diagnostic root for the production Rayon signer.
 
 The CI check regenerates both Lean files and compares a second manifest
 covering every Rust source file in `slh-dsa/src`. A manifest match does
@@ -40,8 +41,8 @@ tools and these mechanical compatibility steps:
 ## Rust path
 
 The public seed is loaded by word index during initialization. The repeated
-address and message loads in the hash kernels retain the original chunked
-implementation (`load_lanes`). PRFmsg and Hmsg feed the same fragment
+address and message loads in the hash kernels index eight-byte chunks
+(`load_lanes`). PRFmsg and Hmsg feed the same fragment
 absorber. Both loops use indexed ranges over shared slices, with constant
 stack depth. Patch 0034 fixes two failures at the loop head: a shared
 reference reached the mutable-loan search in `InterpBorrows`, and
@@ -70,16 +71,16 @@ All results quantify over the components they use.
 - **SHAKE address-dependent hashes:** `prf_sk`, `f`, `h`, `h_1`, `h_many`.
   The two single-pair specializations use FORS and XMSS addresses. The
   batched cache operation takes the generated closure environment. Backend
-  dispatch uses function pointers and mutable captures.
+  dispatch uses function pointers. The batch owns the address it updates.
 - **WOTS+:** `wots_pk_gen_many`, `wots_sign`, `wots_pk_from_sig`. These
   depend on parallel chain and hash operations.
 - **XMSS:** `xmss_subtree`, `xmss_node_bottom_up`, `xmss_auth_path`.
   The node dispatcher, signature assembly and reconstruction loop are
-  translated. Their batch helpers use callbacks returning borrowed pairs.
+  translated. Their batch helpers return ordered pairs of child values.
 - **FORS:** `fors_subtree`, `fors_node_bottom_up`, `fors_pk_from_sig`.
   The secret index and address calculation, leaf, recursive dispatcher
-  and signing loops are translated. The independent tree batches include
-  callbacks borrowing authentication nodes.
+  and signing loops are translated. The independent tree batches read
+  each authentication node inside the callback.
 
 In particular, neither message hash nor either hypertree signer is a field
 of `Calls`. A generated caller is **not** a translation of the callees
@@ -146,28 +147,56 @@ and `Quot.sound`.
 
 ## Release extraction without component exclusions
 
-The [release probe](../../../proofs/REFINEMENT_AUDIT.md#reproduce-the-release-extraction-probes)
-selects the key generation, signing, precomputation and cached signing
-roots together. Charon emits LLBC for all four. Without hiding XMSS,
-FORS, WOTS+, the cursor or the permutation, the first Aeneas error occurs
-when moving the first node out of the subtree array after its batched
-updates (checkout prefix shortened):
+Run the independent release probes from this directory:
 
-```text
-[Error] Could not read a borrow
-Source: '<repo>/slh-dsa/src/xmss.rs', lines 109:13-109:17
-Compiler source: interp/InterpPaths.ml, line 461
+```sh
+../extract-gate-a/extract.sh --probe keygen
+../extract-gate-a/extract.sh --probe sign
+../extract-gate-a/extract.sh --probe parallel_sign
 ```
 
-This is a different experiment from replaying the default open module.
-A successful default drift check cannot supply `XmssRootCorrect`,
+These reuse the Gate B harness without the portable-backend override, component
+exclusions or compatibility edits. Charon emits the production bodies, but
+Aeneas does not complete their translation. The default Gate B check above
+remains a separate open module.
+
+XMSS now reads the first node by index like the larger bottom-up tree,
+rather than moving it out of the entire array after the batched updates.
+The key-generation probe reaches `wots_pk_gen_many`, `f_chains` and
+`t_many`. Its first error, also seen with all four default roots together,
+is in the chunked word load:
+
+```text
+[Error] Could not match the contexts
+Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 29:4-31:5
+Compiler source: interp/InterpJoin.ml, line 1571
+```
+
+Continuing diagnostics on the four-root release LLBC without
+`-abort-on-error` also reaches the seed loop in `TMany::run`:
+
+```text
+[Error] Could not compute a loop fixed point in 2 iterations
+Source: '<repo>/slh-dsa/src/hashes/shake.rs', lines 609:24-611:25
+Compiler source: interp/InterpLoopsFixedPoint.ml, line 158
+```
+
+The separate `sign` probe now gets past FORS recovery and stops at the
+same sponge callback as verification:
+
+```text
+[Error] Function pointers are not supported yet
+Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
+Compiler source: interp/InterpStatements.ml, line 1324
+```
+
+The parallel signer stops before symbolic evaluation:
+
+```text
+[Error] Returns inside of nested loops are not supported yet
+Source: '<repo>/slh-dsa/src/parallel_sign.rs', lines 242:4-247:36
+Compiler source: PrePasses.ml, line 648
+```
+
+Neither the probes nor the default drift check discharge `XmssRootCorrect`,
 `SignComponents` or `CacheLayersValid`.
-
-Selecting only `sign` rules out interference from the key generation or
-cache roots. It reaches the same FORS recovery closure as verification:
-
-```text
-[Error] Can't end abstraction 69 as it is set as non-endable
-Source: '<repo>/slh-dsa/src/fors.rs', lines 360:16-360:28
-Compiler source: interp/InterpBorrows.ml, line 1213
-```

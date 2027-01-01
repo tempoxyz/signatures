@@ -199,26 +199,22 @@ fn unpack_z_coeffs(enc: &[u8], bits: usize, b: u32, out: &mut [Elem; 256]) {
 
 #[inline(always)]
 fn encode_w1_4bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
-    for (dst, pair) in out.iter_mut().zip(w1.as_chunks::<2>().0) {
-        let lo = pair[0].0.to_le_bytes()[0];
-        let hi = pair[1].0.to_le_bytes()[0];
-        *dst = lo | (hi << 4);
+    for i in 0..128 {
+        let lo = w1[2 * i].0.to_le_bytes()[0];
+        let hi = w1[2 * i + 1].0.to_le_bytes()[0];
+        out[i] = lo | (hi << 4);
     }
 }
 
 #[inline(always)]
 fn encode_w1_6bit_inline(w1: &[Elem; 256], out: &mut [u8]) {
-    for (dst, quad) in out
-        .as_chunks_mut::<3>()
-        .0
-        .iter_mut()
-        .zip(w1.as_chunks::<4>().0)
-    {
-        let packed = quad[0].0 | (quad[1].0 << 6) | (quad[2].0 << 12) | (quad[3].0 << 18);
+    for i in 0..64 {
+        let j = 4 * i;
+        let packed = w1[j].0 | (w1[j + 1].0 << 6) | (w1[j + 2].0 << 12) | (w1[j + 3].0 << 18);
         let b = packed.to_le_bytes();
-        dst[0] = b[0];
-        dst[1] = b[1];
-        dst[2] = b[2];
+        out[3 * i] = b[0];
+        out[3 * i + 1] = b[1];
+        out[3 * i + 2] = b[2];
     }
 }
 
@@ -419,6 +415,28 @@ pub(crate) type RangeEncodedVectorSize<A, B, K> =
     <RangeEncodingBits<A, B> as VectorEncodingSize<K>>::EncodedVectorSize;
 pub(crate) type RangeEncodedVector<A, B, K> = Array<u8, RangeEncodedVectorSize<A, B, K>>;
 
+/// Algorithm 16 SimpleBitPack. Each group ends at a byte boundary, so
+/// consecutive groups can be written without carrying bits between them.
+#[inline]
+pub(crate) fn pack_poly<D: EncodingSize>(p: &Polynomial) -> module_lattice::EncodedPolynomial<D> {
+    let values = D::ValueStep::USIZE;
+    let bytes = D::ByteStep::USIZE;
+    const { assert!(D::ByteStep::USIZE <= size_of::<u128>()) };
+    let mut out = module_lattice::EncodedPolynomial::<D>::default();
+    let mut start = 0;
+    let mut offset = 0;
+    while start < 256 {
+        let mut word = 0u128;
+        for j in 0..values {
+            word |= u128::from(p.0[start + j].0) << (D::USIZE * j);
+        }
+        out[offset..offset + bytes].copy_from_slice(&word.to_le_bytes()[..bytes]);
+        start += values;
+        offset += bytes;
+    }
+    out
+}
+
 /// `BitPack` represents range-encoding logic
 pub(crate) trait BitPack<A, B>: Sized {
     type PackedSize: ArraySize;
@@ -463,7 +481,7 @@ where
         assert!(out_of_range >> 31 == 0);
         let mut to_encode = self.clone();
         sub_from(b.0, &mut to_encode);
-        Encode::<RangeEncodingBits<A, B>>::encode(&to_encode)
+        pack_poly::<RangeEncodingBits<A, B>>(&to_encode)
     }
 
     // Algorithm 17 BitUnPack
@@ -576,7 +594,7 @@ pub(crate) mod tests {
         D: EncodingSize,
     {
         // Test known answer
-        let actual_encoded = Encode::<D>::encode(decoded);
+        let actual_encoded = pack_poly::<D>(decoded);
         assert_eq!(actual_encoded, *encoded);
 
         let actual_decoded: Polynomial = Encode::<D>::decode(encoded);
@@ -589,11 +607,11 @@ pub(crate) mod tests {
             Elem::new(x % (b + 1))
         }));
 
-        let actual_encoded = Encode::<D>::encode(&decoded);
+        let actual_encoded = pack_poly::<D>(&decoded);
         let actual_decoded: Polynomial = Encode::<D>::decode(&actual_encoded);
         assert_eq!(actual_decoded, decoded);
 
-        let actual_reencoded = Encode::<D>::encode(&decoded);
+        let actual_reencoded = Encode::<D>::encode(&actual_decoded);
         assert_eq!(actual_reencoded, actual_encoded);
     }
 
@@ -663,6 +681,11 @@ pub(crate) mod tests {
         }));
 
         let actual_encoded = BitPack::<A, B>::pack(&decoded);
+        let shifted = Polynomial::new(Array::from_fn(|i| b - decoded.0[i]));
+        assert_eq!(
+            actual_encoded,
+            Encode::<RangeEncodingBits<A, B>>::encode(&shifted)
+        );
         let actual_decoded: Polynomial = BitPack::<A, B>::unpack(&actual_encoded);
         assert_eq!(actual_decoded, decoded);
 

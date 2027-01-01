@@ -78,12 +78,17 @@ PYTHON
 roots=(--start-from-pub)
 case "${1:-}" in
   --probe)
-    # Diagnostic only. A failed translation must not replace checked files.
     case "${2:-}" in
-      keygen|sign|internal) extract "$2" --features "$2"; exit ;;
-      top) extract top --features keygen,sign,internal; exit ;;
+      keygen) set -- auto keygen keygen keygen65 keygen87 ;;
+      sign) set -- auto sign sign sign65 sign87 ;;
+      internal) set -- auto internal sign_internal sign_internal65 sign_internal87 ;;
+      top) set -- auto keygen,sign,internal keygen sign sign_internal \
+        keygen65 sign65 sign_internal65 keygen87 sign87 sign_internal87 ;;
       *) echo "Expected --probe keygen|sign|internal|top" >&2; exit 2 ;;
-    esac ;;
+    esac
+    source "$proofs/extract-gate-a/release.sh"
+    release_probe "$@"
+    exit ;;
   --check|"") ;;
   *) echo "Usage: $0 [--check | --probe keygen|sign|internal|top]" >&2; exit 2 ;;
 esac

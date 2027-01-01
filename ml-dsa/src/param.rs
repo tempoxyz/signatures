@@ -321,7 +321,13 @@ where
     type VerifyingKeySize = Sum<U32, Self::T1Size>;
 
     fn encode_t1(t1: &Vector<P::K>) -> EncodedT1<Self> {
-        Encode::<BitlenQMinusD>::encode(t1)
+        let mut out = EncodedT1::<Self>::default();
+        for i in 0..Self::K::USIZE {
+            let bytes = crate::encode::pack_poly::<BitlenQMinusD>(&t1.0[i]);
+            let start = i * 320;
+            out[start..start + 320].copy_from_slice(&bytes);
+        }
+        out
     }
 
     fn decode_t1(enc: &EncodedT1<Self>) -> Vector<Self::K> {
@@ -432,8 +438,9 @@ where
     fn encode_w1(w1: &Vector<Self::K>) -> EncodedW1<Self> {
         let mut out = EncodedW1::<Self>::default();
         let poly_bytes = EncodedPolynomialSize::<Self::W1Bits>::USIZE;
-        for (poly, dst) in w1.0.iter().zip(out.chunks_exact_mut(poly_bytes)) {
-            crate::encode::encode_w1_poly(poly.0.as_ref(), dst);
+        for i in 0..Self::K::USIZE {
+            let start = i * poly_bytes;
+            crate::encode::encode_w1_poly(w1.0[i].0.as_ref(), &mut out[start..start + poly_bytes]);
         }
         out
     }

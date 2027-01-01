@@ -26,7 +26,7 @@ theorem z_vector_loop {n w N : Usize} (p : Spec.Fips204.Params) (enc : Array Std
     (step : ∀ (i i' : Usize) (out : Vec n) (_ : i.val < n.val)
       (a b : Usize) (s : Slice Std.U8) (hsize : s.val.length = w.val) (poly : Polynomial),
       Mono.range_next_usize {start := i, «end» := n} = ok (some i, {start := i', «end» := n}) →
-      (i * w : Result Usize) = ok a → (a + w : Result Usize) = ok b →
+      Usize.wrapping_mul i w = a → Usize.wrapping_add a w = b →
       Mono.array_index_range enc {start := a, «end» := b} = ok s →
       decode (Array.from s.val hsize) = ok poly →
       body {start := i, «end» := n} out = ok (cont ({start := i', «end» := n}, out.set i poly)))
@@ -47,8 +47,8 @@ theorem z_vector_loop {n w N : Usize} (p : Spec.Fips204.Params) (enc : Array Std
     have hlim : i.val * w.val + w.val ≤ N.val := by
       rw [hN, ← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hil
     have hmax : N.val ≤ Usize.max := by scalar_tac
-    obtain ⟨a,ha,hva⟩ := usize_mul_ok i w (by omega)
-    obtain ⟨b,hb,hvb⟩ := usize_add_ok a w (by omega)
+    obtain ⟨a,ha,hva⟩ := wrapping_mul_ok i w (by omega)
+    obtain ⟨b,hb,hvb⟩ := wrapping_add_ok a w (by omega)
     obtain ⟨s,hs,hsv⟩ := array_index_range_ok enc a b (by omega) (by omega)
     have hsize : s.val.length = w.val := by
       rw [hsv,List.length_take,List.length_drop,enc.property]; omega
@@ -83,7 +83,7 @@ theorem z44_agrees : ZAgreement (n := 4#usize) Spec.Fips204.mlDsa44
     (fun i i' out hil a b s hsize poly hn ha hb hs hpoly => by
       unfold module_lattice.algebra.Vector.Insts.Ml_dsaEncodeBitPackUInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
       unfold poly18 at hpoly
-      simp [hn, ha, hb, hs, hsize, ha_index_mut_ok out i hil,
+      simp [hn, ha, hb, lift, hs, hsize, ha_index_mut_ok out i hil,
         SharedArrayU8576.Insts.CoreConvertTryFromSharedSliceU8.try_from,
         arrayFromSlice, Mono.result_expect, hpoly])
     4 0#usize rfl out (by simp) (by simp [zFold,zView])
@@ -108,7 +108,7 @@ theorem z65_agrees : ZAgreement (n := 5#usize) Spec.Fips204.mlDsa65
     (fun i i' out hil a b s hsize poly hn ha hb hs hpoly => by
       unfold module_lattice.algebra.Vector_2.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
       unfold poly20 at hpoly
-      simp [hn, ha, hb, hs, hsize, ha_index_mut_ok out i hil,
+      simp [hn, ha, hb, lift, hs, hsize, ha_index_mut_ok out i hil,
         SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from,
         arrayFromSlice, Mono.result_expect, hpoly])
     5 0#usize rfl out (by simp) (by simp [zFold,zView])
@@ -133,7 +133,7 @@ theorem z87_agrees : ZAgreement (n := 7#usize) Spec.Fips204.mlDsa87
     (fun i i' out hil a b s hsize poly hn ha hb hs hpoly => by
       unfold module_lattice.algebra.Vector_4.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
       unfold poly20 at hpoly
-      simp [hn, ha, hb, hs, hsize, ha_index_mut_ok out i hil,
+      simp [hn, ha, hb, lift, hs, hsize, ha_index_mut_ok out i hil,
         SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from,
         arrayFromSlice, Mono.result_expect, hpoly])
     7 0#usize rfl out (by simp) (by simp [zFold,zView])
