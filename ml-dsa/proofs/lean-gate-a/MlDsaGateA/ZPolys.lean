@@ -50,8 +50,7 @@ theorem poly18_eq (p : Spec.Fips204.Params) (hg : p.gamma1 = 131072) :
     typenum.uint.UInt_106.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_119.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE
-  simp [ElemBaseField.new, lift, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr,
-    ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut]
+  simp [ElemBaseField.new, lift, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr, Mono.identity_mut]
 
 noncomputable abbrev poly20 := module_lattice.algebra.Polynomial.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack
 
@@ -86,7 +85,6 @@ theorem poly20_eq (p : Spec.Fips204.Params) (hg : p.gamma1 = 524288) :
     typenum.uint.UInt_134.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_136.Insts.TypenumMarker_traitsUnsigned.U32
     typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE
-  simp [ElemBaseField.new, lift, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr,
-    ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut]
+  simp [ElemBaseField.new, lift, hadd, hsh, hsub, hd, Mono.ha_as_slice, hr, Mono.identity_mut]
 
 end MlDsaGateA.DecodeStrict

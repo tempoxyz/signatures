@@ -15,18 +15,6 @@ def splitRef {N M K : Usize} (a : Array Std.U8 N) (hsum : M.val + K.val = N.val)
     rw [List.length_drop, hlen]; omega
   ok (Array.from (a.val.take M.val) hM, Array.from (a.val.drop M.val) hK)
 
-def arrayFromSlice {n : Usize} (s : Slice Std.U8) :
-    Result (core.result.Result (Array Std.U8 n) core.array.TryFromSliceError) :=
-  if h : s.val.length = n.val then ok (.Ok (Array.from s.val h)) else ok (.Err ())
-
-def optionBranch {T : Type} : Option T → Result (core.ops.control_flow.ControlFlow (Option Never) T)
-  | some x => ok (.Continue x)
-  | none => ok (.Break none)
-
-def optionResidual {T : Type} : Option Never → Result (Option T)
-  | none => ok none
-  | some n => nomatch n
-
 /-! The dependency signatures of the split Aeneas module. Functions without
 library semantics here are universally quantified by the generated Calls
 binder. They are not assigned a concrete default implementation. -/
@@ -46,32 +34,6 @@ class Calls where
   cache87 : module_lattice.algebra.Vector_3 → Array Std.U8 64#usize → ml_dsa.algebra.NttMatrix_2 → Result ml_dsa.verifying.PrecomputedValues_2
 
 variable [calls : Calls]
-abbrev core.hint.black_box : Array Std.U32 256#usize → Result ((Array Std.U32 256#usize) × (Array Std.U32 256#usize → Array Std.U32 256#usize)) :=
-  fun a => ok (a, id)
-abbrev core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter : core.slice.iter.Iter module_lattice.algebra.Polynomial → Result (core.slice.iter.Iter module_lattice.algebra.Polynomial) :=
-  ok
-abbrev core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter_1 : core.slice.iter.Iter module_lattice.algebra.Elem → Result (core.slice.iter.Iter module_lattice.algebra.Elem) :=
-  ok
-abbrev core.option.Option.Insts.CoreOpsTry_traitTry.branch : Option ml_dsa.hint.Hint → Result (core.ops.control_flow.ControlFlow (Option Never) ml_dsa.hint.Hint) :=
-  optionBranch
-abbrev core.option.Option.Insts.CoreOpsTry_traitTry.branch_1 : Option ml_dsa.hint.Hint_1 → Result (core.ops.control_flow.ControlFlow (Option Never) ml_dsa.hint.Hint_1) :=
-  optionBranch
-abbrev core.option.Option.Insts.CoreOpsTry_traitTry.branch_2 : Option ml_dsa.hint.Hint_2 → Result (core.ops.control_flow.ControlFlow (Option Never) ml_dsa.hint.Hint_2) :=
-  optionBranch
-abbrev core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual : Option Never → Result (Option ml_dsa.Signature) :=
-  optionResidual
-abbrev core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual_1 : Option Never → Result (Option ml_dsa.Signature_1) :=
-  optionResidual
-abbrev core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual_2 : Option Never → Result (Option ml_dsa.Signature_2) :=
-  optionResidual
-abbrev SharedSliceU8.Insts.CoreIterTraitsCollectIntoIterator.into_iter : Slice Std.U8 → Result (core.slice.iter.Iter Std.U8) :=
-  core.slice.Slice.iter
-abbrev core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1 : core.slice.iter.Iter Std.U8 → Result ((Option Std.U8) × (core.slice.iter.Iter Std.U8)) :=
-  core.slice.iter.IteratorSliceIter.next
-abbrev core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next : core.slice.iter.Iter module_lattice.algebra.Polynomial → Result ((Option module_lattice.algebra.Polynomial) × (core.slice.iter.Iter module_lattice.algebra.Polynomial)) :=
-  core.slice.iter.IteratorSliceIter.next
-abbrev core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_2 : core.slice.iter.Iter module_lattice.algebra.Elem → Result ((Option module_lattice.algebra.Elem) × (core.slice.iter.Iter module_lattice.algebra.Elem)) :=
-  core.slice.iter.IteratorSliceIter.next
 abbrev core.slice.SliceElemBaseField.as_mut_ptr := calls.asPtr
 abbrev hybrid_array.ArrayU8UIntUInt_1UInt_2UInt_3UInt_4UInt_5UInt_6UInt_7UInt_8UInt_9UInt_10UTermB1B0B1B0B0B1B0B0B0B0B0.split_ref : Array Std.U8 1312#usize → Result ((Array Std.U8 32#usize) × (Array Std.U8 1280#usize)) :=
   fun a => splitRef (M := 32#usize) (K := 1280#usize) a (by decide)
@@ -97,14 +59,6 @@ abbrev hybrid_array.Array_32U8UInt_128UInt_129UInt_130UInt_131UInt_132UInt_133UI
   fun a => splitRef (M := 48#usize) (K := 3200#usize) a (by decide)
 abbrev hybrid_array.Array_40U8UInt_141UInt_142UInt_143UInt_144UInt_145UInt_146UInt_147UInt_97UInt_98UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B1B1B1B0B0B0B0B0B0.split_ref : Array Std.U8 4544#usize → Result ((Array Std.U8 64#usize) × (Array Std.U8 4480#usize)) :=
   fun a => splitRef (M := 64#usize) (K := 4480#usize) a (by decide)
-abbrev ArrayElemBaseField256.Insts.CoreConvertAsRefArrayElemBaseField256.as_ref : Array module_lattice.algebra.Elem 256#usize → Result (Array module_lattice.algebra.Elem 256#usize) :=
-  ok
-abbrev ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut : Array module_lattice.algebra.Elem 256#usize → Result ((Array module_lattice.algebra.Elem 256#usize) × (Array module_lattice.algebra.Elem 256#usize → Array module_lattice.algebra.Elem 256#usize)) :=
-  fun a => ok (a, id)
-abbrev SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from : Slice Std.U8 → Result (core.result.Result (Array Std.U8 640#usize) core.array.TryFromSliceError) :=
-  arrayFromSlice
-abbrev SharedArrayU8576.Insts.CoreConvertTryFromSharedSliceU8.try_from : Slice Std.U8 → Result (core.result.Result (Array Std.U8 576#usize) core.array.TryFromSliceError) :=
-  arrayFromSlice
 abbrev ml_dsa.encode.unpack_z_coeffs_avx512 := calls.avx512Z
 abbrev ml_dsa.encode.decode_t1_poly_avx512 := calls.avx512
 abbrev ml_dsa.encode.unpack_bounded := calls.bounded18

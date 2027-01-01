@@ -64,8 +64,7 @@ def ml_dsa.algebra.norm_reaches_public_array_inline_loop.body
   Result (ControlFlow ((core.slice.iter.Iter module_lattice.algebra.Elem) ×
     Std.U32) Std.U32)
   := do
-  let (o, iter1) ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_2 iter
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
   | none => ok (done reached)
   | some x =>
@@ -105,8 +104,7 @@ def ml_dsa.algebra.norm_reaches_public_array_inline
   let bound_m1 ← lift (Std.U32.wrapping_sub bound 1#u32)
   let s ← lift (Array.to_slice x)
   let i1 ← core.slice.Slice.iter s
-  let iter ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter_1 i1
+  let iter ← Aeneas.Std.Mono.identity i1
   let reached ←
     ml_dsa.algebra.norm_reaches_public_array_inline_loop iter upper bound_m1
       0#u32
@@ -180,14 +178,11 @@ def ml_dsa.algebra.norm_reaches_public_1_loop.body
   Result (ControlFlow (core.slice.iter.Iter module_lattice.algebra.Polynomial)
     Bool)
   := do
-  let (o, iter1) ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next iter
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
   | none => ok (done false)
   | some p =>
-    let a ←
-      ArrayElemBaseField256.Insts.CoreConvertAsRefArrayElemBaseField256.as_ref
-        p
+    let a ← Aeneas.Std.Mono.identity p
     let b ← ml_dsa.algebra.norm_reaches_public_array a bound
     if b
     then ok (done true)
@@ -215,8 +210,7 @@ def ml_dsa.algebra.norm_reaches_public_1_loop
 def ml_dsa.algebra.norm_reaches_public_1
   (v : module_lattice.algebra.Vector_2) (bound : Std.U32) : Result Bool := do
   let i ← Aeneas.Std.Mono.ha_iter v
-  let iter ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter i
+  let iter ← Aeneas.Std.Mono.identity i
   ml_dsa.algebra.norm_reaches_public_1_loop iter bound
 
 /-- [ml_dsa::algebra::norm_reaches_public::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>>]: loop body 0:
@@ -230,14 +224,11 @@ def ml_dsa.algebra.norm_reaches_public_loop.body
   Result (ControlFlow (core.slice.iter.Iter module_lattice.algebra.Polynomial)
     Bool)
   := do
-  let (o, iter1) ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next iter
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
   | none => ok (done false)
   | some p =>
-    let a ←
-      ArrayElemBaseField256.Insts.CoreConvertAsRefArrayElemBaseField256.as_ref
-        p
+    let a ← Aeneas.Std.Mono.identity p
     let b ← ml_dsa.algebra.norm_reaches_public_array a bound
     if b
     then ok (done true)
@@ -265,8 +256,7 @@ def ml_dsa.algebra.norm_reaches_public_loop
 def ml_dsa.algebra.norm_reaches_public
   (v : module_lattice.algebra.Vector) (bound : Std.U32) : Result Bool := do
   let i ← Aeneas.Std.Mono.ha_iter v
-  let iter ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter i
+  let iter ← Aeneas.Std.Mono.identity i
   ml_dsa.algebra.norm_reaches_public_loop iter bound
 
 /-- [ml_dsa::algebra::norm_reaches_public#2::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>>]: loop body 0:
@@ -280,14 +270,11 @@ def ml_dsa.algebra.norm_reaches_public_2_loop.body
   Result (ControlFlow (core.slice.iter.Iter module_lattice.algebra.Polynomial)
     Bool)
   := do
-  let (o, iter1) ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next iter
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
   | none => ok (done false)
   | some p =>
-    let a ←
-      ArrayElemBaseField256.Insts.CoreConvertAsRefArrayElemBaseField256.as_ref
-        p
+    let a ← Aeneas.Std.Mono.identity p
     let b ← ml_dsa.algebra.norm_reaches_public_array a bound
     if b
     then ok (done true)
@@ -315,8 +302,7 @@ def ml_dsa.algebra.norm_reaches_public_2_loop
 def ml_dsa.algebra.norm_reaches_public_2
   (v : module_lattice.algebra.Vector_4) (bound : Std.U32) : Result Bool := do
   let i ← Aeneas.Std.Mono.ha_iter v
-  let iter ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter i
+  let iter ← Aeneas.Std.Mono.identity i
   ml_dsa.algebra.norm_reaches_public_2_loop iter bound
 
 /-- [module_lattice::truncate::{impl module_lattice::truncate::Truncate<u64> for u32}::truncate]:
@@ -520,10 +506,10 @@ def ml_dsa.encode.unpack_z_coeffs_inline
   let (out1, neg1) ←
     ml_dsa.encode.unpack_z_coeffs_inline_loop0 iter enc bits b out mask neg
       stride
-  let (a, black_box_back) ← core.hint.black_box neg1
+  let (a, identity_mut_back) ← Aeneas.Std.Mono.identity_mut neg1
   let iter1 ←
     Aeneas.Std.Mono.range_into_iter { start := 0#usize, «end» := 256#usize }
-  let neg2 := black_box_back a
+  let neg2 := identity_mut_back a
   ml_dsa.encode.unpack_z_coeffs_inline_loop1 iter1 out1 neg2
 
 /-- [ml_dsa::encode::unpack_z_coeffs::avx2]:
@@ -784,13 +770,11 @@ def
       let decoded ←
         module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
       let s ← Aeneas.Std.Mono.ha_as_slice enc
-      let (a1, as_mut_back) ←
-        ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-          decoded
+      let (a1, identity_mut_back) ← Aeneas.Std.Mono.identity_mut decoded
       let a2 ←
         ml_dsa.encode.unpack_z_coeffs s
           typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE b a1
-      let a3 := as_mut_back a2
+      let a3 := identity_mut_back a2
       ok a3
     else ml_dsa.encode.unpack_bounded enc e b
   else
@@ -807,13 +791,11 @@ def
         let decoded ←
           module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
         let s ← Aeneas.Std.Mono.ha_as_slice enc
-        let (a1, as_mut_back) ←
-          ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-            decoded
+        let (a1, identity_mut_back) ← Aeneas.Std.Mono.identity_mut decoded
         let a2 ←
           ml_dsa.encode.unpack_z_coeffs s
             typenum.uint.UInt_18.Insts.TypenumMarker_traitsUnsigned.USIZE b a1
-        let a3 := as_mut_back a2
+        let a3 := identity_mut_back a2
         ok a3
       else ml_dsa.encode.unpack_bounded enc e b
     else
@@ -877,13 +859,11 @@ def
       let decoded ←
         module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
       let s ← Aeneas.Std.Mono.ha_as_slice enc
-      let (a1, as_mut_back) ←
-        ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-          decoded
+      let (a1, identity_mut_back) ← Aeneas.Std.Mono.identity_mut decoded
       let a2 ←
         ml_dsa.encode.unpack_z_coeffs s
           typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE b a1
-      let a3 := as_mut_back a2
+      let a3 := identity_mut_back a2
       ok a3
     else ml_dsa.encode.unpack_bounded_1 enc e b
   else
@@ -900,13 +880,11 @@ def
         let decoded ←
           module_lattice.algebra.Polynomial.Insts.CoreDefaultDefault.default
         let s ← Aeneas.Std.Mono.ha_as_slice enc
-        let (a1, as_mut_back) ←
-          ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-            decoded
+        let (a1, identity_mut_back) ← Aeneas.Std.Mono.identity_mut decoded
         let a2 ←
           ml_dsa.encode.unpack_z_coeffs s
             typenum.uint.UInt_6.Insts.TypenumMarker_traitsUnsigned.USIZE b a1
-        let a3 := as_mut_back a2
+        let a3 := identity_mut_back a2
         ok a3
       else ml_dsa.encode.unpack_bounded_1 enc e b
     else
@@ -955,8 +933,7 @@ def
     let i1 ← lift (Std.Usize.wrapping_add start width)
     let bytes ←
       Aeneas.Std.Mono.array_index_range enc { start, «end» := i1 }
-    let r ←
-      SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from bytes
+    let r ← Aeneas.Std.Mono.try_shared_array 640#usize bytes
     let poly ←
       Aeneas.Std.Mono.result_expect r (toStr "fixed polynomial width")
     let p ←
@@ -1050,8 +1027,7 @@ def
     let i1 ← lift (Std.Usize.wrapping_add start width)
     let bytes ←
       Aeneas.Std.Mono.array_index_range enc { start, «end» := i1 }
-    let r ←
-      SharedArrayU8576.Insts.CoreConvertTryFromSharedSliceU8.try_from bytes
+    let r ← Aeneas.Std.Mono.try_shared_array 576#usize bytes
     let poly ←
       Aeneas.Std.Mono.result_expect r (toStr "fixed polynomial width")
     let p ←
@@ -1134,8 +1110,7 @@ def
     let i1 ← lift (Std.Usize.wrapping_add start width)
     let bytes ←
       Aeneas.Std.Mono.array_index_range enc { start, «end» := i1 }
-    let r ←
-      SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from bytes
+    let r ← Aeneas.Std.Mono.try_shared_array 640#usize bytes
     let poly ←
       Aeneas.Std.Mono.result_expect r (toStr "fixed polynomial width")
     let p ←
@@ -1297,8 +1272,7 @@ def ml_dsa.hint.unpack_row_loop.body
   Result (ControlFlow ((core.slice.iter.Iter Std.U8) × (Array Bool 256#usize)
     × (Option Std.U8)) (Bool × (Array Bool 256#usize)))
   := do
-  let (o, iter1) ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1 iter
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
   | none => ok (done (true, row))
   | some index =>
@@ -1341,8 +1315,7 @@ def ml_dsa.hint.unpack_row
   (segment : Slice Std.U8) (row : Array Bool 256#usize) :
   Result (Bool × (Array Bool 256#usize))
   := do
-  let iter ←
-    SharedSliceU8.Insts.CoreIterTraitsCollectIntoIterator.into_iter segment
+  let iter ← core.slice.Slice.iter segment
   ml_dsa.hint.unpack_row_loop iter row none
 
 /-- [ml_dsa::hint::zero_padding]: loop body 0:
@@ -1353,8 +1326,7 @@ def ml_dsa.hint.zero_padding_loop.body
   (iter : core.slice.iter.Iter Std.U8) :
   Result (ControlFlow (core.slice.iter.Iter Std.U8) Bool)
   := do
-  let (o, iter1) ←
-    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1 iter
+  let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
   | none => ok (done true)
   | some byte => if byte != 0#u8
@@ -1376,8 +1348,7 @@ def ml_dsa.hint.zero_padding_loop
     Name pattern: [ml_dsa::hint::zero_padding] -/
 @[rust_fun "ml_dsa::hint::zero_padding"]
 def ml_dsa.hint.zero_padding (padding : Slice Std.U8) : Result Bool := do
-  let iter ←
-    SharedSliceU8.Insts.CoreIterTraitsCollectIntoIterator.into_iter padding
+  let iter ← core.slice.Slice.iter padding
   ml_dsa.hint.zero_padding_loop iter
 
 /-- [ml_dsa::hint::unpack_rows]: loop body 0:
@@ -1687,7 +1658,7 @@ def ml_dsa.SignatureMlDsa44.decode
     module_lattice.maybe_box.MaybeBoxVectorBaseFieldUInt_20UInt_9UInt_10UTermB1B0B0UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.new
       v
   let o ← ml_dsa.hint.HintMlDsa44.bit_unpack h
-  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch o
+  let cf ← Aeneas.Std.Mono.option_branch o
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
     let v1 ←
@@ -1698,8 +1669,7 @@ def ml_dsa.SignatureMlDsa44.decode
     then ok none
     else ok (some { c_tilde := c_tilde1, z := z1, h := val })
   | core.ops.control_flow.ControlFlow.Break residual =>
-    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
-      residual
+    Aeneas.Std.Mono.option_residual residual
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::deref::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
     Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 47:4-47:36
@@ -1813,7 +1783,7 @@ def ml_dsa.Signature_1MlDsa65.decode
     module_lattice.maybe_box.MaybeBox_6Vector_2BaseFieldUInt_8UInt_9UInt_10UTermB1B0B1UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.new
       v
   let o ← ml_dsa.hint.Hint_1MlDsa65.bit_unpack h
-  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch_1 o
+  let cf ← Aeneas.Std.Mono.option_branch o
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
     let v1 ←
@@ -1824,8 +1794,7 @@ def ml_dsa.Signature_1MlDsa65.decode
     then ok none
     else ok (some { c_tilde := c_tilde1, z := z1, h := val })
   | core.ops.control_flow.ControlFlow.Break residual =>
-    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual_1
-      residual
+    Aeneas.Std.Mono.option_residual residual
 
 /-- [module_lattice::maybe_box::{impl core::ops::deref::Deref for module_lattice::maybe_box::MaybeBox::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>}::deref::<module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B1>, typenum::bit::B1>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>>]:
     Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/maybe_box.rs', lines 47:4-47:36
@@ -1930,7 +1899,7 @@ def ml_dsa.Signature_2MlDsa87.decode
     module_lattice.maybe_box.MaybeBox_10Vector_4BaseFieldUInt_29UInt_30UInt_10UTermB1B1B1UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.new
       v
   let o ← ml_dsa.hint.Hint_2MlDsa87.bit_unpack h
-  let cf ← core.option.Option.Insts.CoreOpsTry_traitTry.branch_2 o
+  let cf ← Aeneas.Std.Mono.option_branch o
   match cf with
   | core.ops.control_flow.ControlFlow.Continue val =>
     let v1 ←
@@ -1941,8 +1910,7 @@ def ml_dsa.Signature_2MlDsa87.decode
     then ok none
     else ok (some { c_tilde := c_tilde1, z := z1, h := val })
   | core.ops.control_flow.ControlFlow.Break residual =>
-    core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual_2
-      residual
+    Aeneas.Std.Mono.option_residual residual
 
 /-- [module_lattice::algebra::{impl core::default::Default for module_lattice::algebra::Vector::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>}::default::<ml_dsa::algebra::BaseField, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UInt::<typenum::uint::UTerm, typenum::bit::B1>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>, typenum::bit::B0>>]:
     Source: '/cargo/git/checkouts/kems-debe45a3c40a78d3/59982ef/module-lattice/src/algebra.rs', lines 288:16-288:23
@@ -1976,11 +1944,9 @@ def ml_dsa.MlDsa44.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1_loop.body
     let s ← Aeneas.Std.Mono.array_index_range enc { start, «end» := i1 }
     let (p, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize out i
-    let (a, as_mut_back) ←
-      ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-        p
+    let (a, identity_mut_back) ← Aeneas.Std.Mono.identity_mut p
     let a1 ← ml_dsa.encode.decode_t1_poly s a
-    let a2 := as_mut_back a1
+    let a2 := identity_mut_back a1
     let a3 := ha_index_mut_usize_back a2
     ok (cont (iter1, a3))
 
@@ -2062,11 +2028,9 @@ def ml_dsa.MlDsa65.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1_loop.body
     let s ← Aeneas.Std.Mono.array_index_range enc { start, «end» := i1 }
     let (p, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize out i
-    let (a, as_mut_back) ←
-      ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-        p
+    let (a, identity_mut_back) ← Aeneas.Std.Mono.identity_mut p
     let a1 ← ml_dsa.encode.decode_t1_poly s a
-    let a2 := as_mut_back a1
+    let a2 := identity_mut_back a1
     let a3 := ha_index_mut_usize_back a2
     ok (cont (iter1, a3))
 
@@ -2150,11 +2114,9 @@ def ml_dsa.MlDsa87.Insts.Ml_dsaParamVerifyingKeyParams.decode_t1_loop.body
     let s ← Aeneas.Std.Mono.array_index_range enc { start, «end» := i1 }
     let (p, ha_index_mut_usize_back) ←
       Aeneas.Std.Mono.ha_index_mut_usize out i
-    let (a, as_mut_back) ←
-      ArrayElemBaseField256.Insts.CoreConvertAsMutArrayElemBaseField256.as_mut
-        p
+    let (a, identity_mut_back) ← Aeneas.Std.Mono.identity_mut p
     let a1 ← ml_dsa.encode.decode_t1_poly s a
-    let a2 := as_mut_back a1
+    let a2 := identity_mut_back a1
     let a3 := ha_index_mut_usize_back a2
     ok (cont (iter1, a3))
 

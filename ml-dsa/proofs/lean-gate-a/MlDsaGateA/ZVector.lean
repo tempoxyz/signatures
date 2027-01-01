@@ -83,9 +83,9 @@ theorem z44_agrees : ZAgreement (n := 4#usize) Spec.Fips204.mlDsa44
     (fun i i' out hil a b s hsize poly hn ha hb hs hpoly => by
       unfold module_lattice.algebra.Vector.Insts.Ml_dsaEncodeBitPackUInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
       unfold poly18 at hpoly
-      simp [hn, ha, hb, lift, hs, hsize, ha_index_mut_ok out i hil,
-        SharedArrayU8576.Insts.CoreConvertTryFromSharedSliceU8.try_from,
-        arrayFromSlice, Mono.result_expect, hpoly])
+      have hlen : s.len = 576#usize := UScalar.eq_of_val_eq ((Slice.len_val s).trans hsize)
+      simp [hn, ha, hb, lift, hs, hlen, ha_index_mut_ok out i hil, Mono.try_shared_array,
+        core.array.TryFromSharedArraySlice.try_from, Mono.result_expect, hpoly])
     4 0#usize rfl out (by simp) (by simp [zFold,zView])
   refine ⟨v,?_,hspec⟩
   unfold ml_dsa.MlDsa44.Insts.Ml_dsaParamSignatureParams.decode_z
@@ -108,9 +108,9 @@ theorem z65_agrees : ZAgreement (n := 5#usize) Spec.Fips204.mlDsa65
     (fun i i' out hil a b s hsize poly hn ha hb hs hpoly => by
       unfold module_lattice.algebra.Vector_2.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
       unfold poly20 at hpoly
-      simp [hn, ha, hb, lift, hs, hsize, ha_index_mut_ok out i hil,
-        SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from,
-        arrayFromSlice, Mono.result_expect, hpoly])
+      have hlen : s.len = 640#usize := UScalar.eq_of_val_eq ((Slice.len_val s).trans hsize)
+      simp [hn, ha, hb, lift, hs, hlen, ha_index_mut_ok out i hil, Mono.try_shared_array,
+        core.array.TryFromSharedArraySlice.try_from, Mono.result_expect, hpoly])
     5 0#usize rfl out (by simp) (by simp [zFold,zView])
   refine ⟨v,?_,hspec⟩
   unfold ml_dsa.MlDsa65.Insts.Ml_dsaParamSignatureParams.decode_z
@@ -133,9 +133,9 @@ theorem z87_agrees : ZAgreement (n := 7#usize) Spec.Fips204.mlDsa87
     (fun i i' out hil a b s hsize poly hn ha hb hs hpoly => by
       unfold module_lattice.algebra.Vector_4.Insts.Ml_dsaEncodeBitPackUInt_134UInt_135UInt_106UInt_107UInt_108UInt_109UInt_110UInt_111UInt_112UInt_113UInt_114UInt_115UInt_116UInt_117UInt_118UInt_28UInt_29UInt_30UInt_10UTermB1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1B1UInt_136UInt_137UInt_119UInt_120UInt_121UInt_122UInt_123UInt_124UInt_125UInt_126UInt_127UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0.unpack_loop.body
       unfold poly20 at hpoly
-      simp [hn, ha, hb, lift, hs, hsize, ha_index_mut_ok out i hil,
-        SharedArrayU8640.Insts.CoreConvertTryFromSharedSliceU8.try_from,
-        arrayFromSlice, Mono.result_expect, hpoly])
+      have hlen : s.len = 640#usize := UScalar.eq_of_val_eq ((Slice.len_val s).trans hsize)
+      simp [hn, ha, hb, lift, hs, hlen, ha_index_mut_ok out i hil, Mono.try_shared_array,
+        core.array.TryFromSharedArraySlice.try_from, Mono.result_expect, hpoly])
     7 0#usize rfl out (by simp) (by simp [zFold,zView])
   refine ⟨v,?_,hspec⟩
   unfold ml_dsa.MlDsa87.Insts.Ml_dsaParamSignatureParams.decode_z

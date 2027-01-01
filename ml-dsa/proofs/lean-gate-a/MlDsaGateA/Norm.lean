@@ -51,15 +51,13 @@ theorem poly_norm_loop (xs : List Elem) (s : Slice Elem) (i : Nat) (hs : s.val.d
     refine ⟨acc, ?_, by simp⟩
     unfold norm_reaches_public_array_inline_loop
     rw [loop]
-    simp [norm_reaches_public_array_inline_loop.body,
-      core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_2, iter_nil s i hs]
+    simp [norm_reaches_public_array_inline_loop.body, iter_nil s i hs]
   | cons x xs ih =>
     obtain ⟨hn, hx⟩ := iter_cons s i x xs hs
     let acc' := acc ||| (core.num.U32.wrapping_sub low x &&& core.num.U32.wrapping_sub x high)
     have step : norm_reaches_public_array_inline_loop.body high low ⟨s,i⟩ acc =
         ok (cont (⟨s,i+1⟩,acc')) := by
-      simp [norm_reaches_public_array_inline_loop.body,
-        core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_2, hn, lift, acc']
+      simp [norm_reaches_public_array_inline_loop.body, hn, lift, acc']
     obtain ⟨r, he, hv⟩ := ih (i+1) hx (fun y hy => hc y (List.mem_cons_of_mem _ hy)) acc'
     refine ⟨r, ?_, ?_⟩
     · unfold norm_reaches_public_array_inline_loop at he ⊢
@@ -108,8 +106,7 @@ theorem poly_norm (p : Polynomial) (b : Std.U32) (hb : 0 < b.val) (hu : b.val �
   rw [hz, Bool.false_or] at hv
   unfold norm_reaches_public_array norm_reaches_public_array_inline
   simp [ml_dsa.ntt.kernel.has_avx512, ml_dsa.ntt.kernel.has_avx2, hq, hsub, hhi, hlo,
-    lift, core.slice.Slice.iter, core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter_1,
-    he, hshr, ht, hv, goodPoly]
+    lift, core.slice.Slice.iter, Mono.identity, he, hshr, ht, hv, goodPoly]
 
 theorem bound_eq (p : Spec.Fips204.Params) (b : Std.U32) (hb : b.val = p.gamma1 - p.beta)
     (zs : List Polynomial) (hlen : zs.length = p.l) :
@@ -126,17 +123,14 @@ theorem norm_loop (xs : List Polynomial) (s : Slice Polynomial) (i : Nat) (hs : 
   | nil =>
     unfold norm_reaches_public_loop
     rw [loop]
-    simp [norm_reaches_public_loop.body,
-      core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next, iter_nil s i hs]
+    simp [norm_reaches_public_loop.body, iter_nil s i hs]
   | cons x xs ih =>
     obtain ⟨hn, hx⟩ := iter_cons s i x xs hs
     have hp := poly_norm x b hb hu (hc x (by simp))
     have step : norm_reaches_public_loop.body b ⟨s,i⟩ =
         ok (if goodPoly b x then cont ⟨s,i+1⟩ else done true) := by
       cases he : goodPoly b x <;>
-        simp [norm_reaches_public_loop.body,
-          core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next, hn,
-          ArrayElemBaseField256.Insts.CoreConvertAsRefArrayElemBaseField256.as_ref, hp, he]
+        simp [norm_reaches_public_loop.body, hn, Mono.identity, hp, he]
     specialize ih (i+1) hx (fun y hy => hc y (List.mem_cons_of_mem _ hy))
     unfold norm_reaches_public_loop at ih ⊢
     rw [loop]; rw [step, bind_ok]
@@ -146,24 +140,21 @@ theorem norm44 (v : module_lattice.algebra.Vector) (b : Std.U32)
     (hc : ∀ x ∈ v.val, canonicalPoly x) (hb : 0 < b.val) (hu : b.val ≤ 524288) :
     norm_reaches_public v b = ok (!(v.val.all (goodPoly b))) := by
   unfold norm_reaches_public
-  simp [Mono.ha_iter, core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter,
-    core.slice.Slice.iter]
+  simp [Mono.ha_iter, Mono.identity, core.slice.Slice.iter]
   exact norm_loop v.val v.to_slice 0 (by simp [Array.to_slice]) hc b hb hu
 
 theorem norm65 (v : module_lattice.algebra.Vector_2) (b : Std.U32)
     (hc : ∀ x ∈ v.val, canonicalPoly x) (hb : 0 < b.val) (hu : b.val ≤ 524288) :
     norm_reaches_public_1 v b = ok (!(v.val.all (goodPoly b))) := by
   unfold norm_reaches_public_1
-  simp [Mono.ha_iter, core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter,
-    core.slice.Slice.iter]
+  simp [Mono.ha_iter, Mono.identity, core.slice.Slice.iter]
   exact norm_loop v.val v.to_slice 0 (by simp [Array.to_slice]) hc b hb hu
 
 theorem norm87 (v : module_lattice.algebra.Vector_4) (b : Std.U32)
     (hc : ∀ x ∈ v.val, canonicalPoly x) (hb : 0 < b.val) (hu : b.val ≤ 524288) :
     norm_reaches_public_2 v b = ok (!(v.val.all (goodPoly b))) := by
   unfold norm_reaches_public_2
-  simp [Mono.ha_iter, core.slice.iter.Iter.Insts.CoreIterTraitsCollectIntoIterator.into_iter,
-    core.slice.Slice.iter]
+  simp [Mono.ha_iter, Mono.identity, core.slice.Slice.iter]
   exact norm_loop v.val v.to_slice 0 (by simp [Array.to_slice]) hc b hb hu
 
 end MlDsaGateA.DecodeStrict

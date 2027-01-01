@@ -1,0 +1,637 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 1 Jan 2027 21:02:04 +0000
+Subject: [PATCH] feat(lean): specialize core operations and slice iterators
+
+Under -lean-mono, select core scalar operations using the target byte order and overflow configuration. Recover exact slice-to-array lengths and reuse the existing conversion and slice models.
+
+Select iterator dictionaries by receiver shape. Thread mutable element updates and closure state through the remaining suffix. Retain the original declarations for unsupported adapter shapes.
+
+Run the model checks with lake env lean MonoCoreTests.lean in backends/lean.
+---
+ backends/lean/Aeneas/Std/Mono.lean | 138 ++++++++++++++++
+ backends/lean/MonoCoreTests.lean   | 101 ++++++++++++
+ src/PrePasses.ml                   | 251 +++++++++++++++++++++++++----
+ src/extract/Extract.ml             |  21 +++
+ src/extract/ExtractBuiltinLean.ml  |  44 +++++
+ 5 files changed, 524 insertions(+), 31 deletions(-)
+ create mode 100644 backends/lean/MonoCoreTests.lean
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index fef387ec..0ff42292 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -555,4 +555,142 @@ def result_expect_mut_bytes {n : Usize}
+   | .Ok b => ok (b, fun b' => .Ok b')
+   | .Err _ => fail .panic
+
++/-! ## Erased core operations
++
++The frontend selects the arithmetic mode from the crate's runtime checks.
++In particular, do not infer overflow behaviour from the operand width. -/
++
++def i32_add (a b : I32) : Result I32 := a + b
++def i32_sub (a b : I32) : Result I32 := a - b
++def i32_add_wrapping (a b : I32) : Result I32 := ok (a.wrapping_add b)
++def i32_sub_wrapping (a b : I32) : Result I32 := ok (a.wrapping_sub b)
++def i32_bitand (a b : I32) : Result I32 := ok (a &&& b)
++def i32_bitxor (a b : I32) : Result I32 := ok (a ^^^ b)
++def i32_not (a : I32) : Result I32 := ok (~~~a)
++def u64_bitand (a b : U64) : Result U64 := ok (a &&& b)
++def u64_bitxor (a b : U64) : Result U64 := ok (a ^^^ b)
++def u64_not (a : U64) : Result U64 := ok (~~~a)
++def i64_from_u32 (a : U32) : Result I64 := ok (a.hcast .I64)
++
++def count_ones {ty : UScalarTy} (x : UScalar ty) : Result U32 :=
++  ok ⟨BitVec.ofNat 32 ((List.range ty.numBits).countP fun i => x.bv.getLsbD i)⟩
++
++def usize_trailing_zeros (x : Usize) : Result U32 :=
++  ok ⟨x.bv.ctz.setWidth 32⟩
++
++def u128_unbounded_shl (x : U128) (n : U32) : Result U128 :=
++  if n.val < 128 then ok ⟨x.bv <<< n.val⟩ else ok 0#u128
++
++/-- Shared reborrows and the blanket IntoIterator implementation keep the
++    whole value. A mutable reborrow additionally returns its writeback. -/
++def identity {T : Type u} (x : T) : Result T := ok x
++def identity_mut {T : Type u} (x : T) : Result (T × (T → T)) := ok (x, id)
++
++def option_branch {T : Type} : Option T → Result (core.ops.control_flow.ControlFlow (Option Never) T)
++  | some x => ok (.Continue x)
++  | none => ok (.Break none)
++
++def option_residual {T : Type} : Option Never → Result (Option T)
++  | none => ok none
++  | some x => nomatch x
++
++def try_u8 {ty} (x : UScalar ty) := core.num.tryFromUScalar .U8 x
++def try_u16 {ty} (x : UScalar ty) := core.num.tryFromUScalar .U16 x
++def try_u32 {ty} (x : UScalar ty) := core.num.tryFromUScalar .U32 x
++def try_usize {ty} (x : UScalar ty) := core.num.tryFromUScalar .Usize x
++
++def try_shared_array {T : Type u} (n : Usize) (s : Slice T) :
++    Result (core.result.Result (Array T n) core.array.TryFromSliceError) :=
++  core.array.TryFromSharedArraySlice.try_from n s
++
++/-! ## Concrete iterator dictionaries
++
++Use the existing next operations, including their returned borrow updates.
++Only the standard slice/adapter shapes selected by the frontend are used. -/
++open core.slice.iter core.iter.adapters core.iter.traits.iterator
++
++def enumerate_next {T : Type} (e : enumerate.Enumerate (Iter T)) :=
++  enumerate.IteratorEnumerate.next (IteratorSliceIter T) e
++
++def enumerate_next_mut {T : Type} (e : enumerate.Enumerate (IterMut T)) :=
++  enumerate.IteratorEnumerate.next_mut (IteratorMutSliceIterMut T) e
++
++def take_next_mut {T : Type} (t : take.Take (IterMut T)) :=
++  take.IteratorTake.next_mut (IteratorMutSliceIterMut T) t
++
++def take_chunks_next_mut {T : Type} (t : take.Take (ChunksExactMut T)) :=
++  take.IteratorTake.next_mut (IteratorMutChunksExactMut T) t
++
++def chain_next {T : Type} (c : chain.Chain (Iter T) (Iter T)) :=
++  chain.Chain.Insts.CoreIterTraitsIteratorIterator.next (IteratorSliceIter T) (IteratorSliceIter T) c
++
++def map_next {T U : Type} (m : map.Map (Iter T) (T → Result U)) :=
++  map.Map.Insts.CoreIterTraitsIteratorIterator.next (IteratorSliceIter T) (BuiltinFnMut T U) m
++
++def zip_next {A B : Type} (z : zip.Zip (Iter A) (Iter B)) :=
++  zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next (IteratorSliceIter A) (IteratorSliceIter B) z
++
++def zip_next_mut {A B : Type} (z : zip.Zip (IterMut A) (Iter B)) :=
++  zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next_mut
++    (IteratorMutSliceIterMut A) (IteratorSliceIter B) z
++
++def zip_chunks_next_mut {A B : Type} (z : zip.Zip (IterMut A) (ChunksExact B)) :=
++  zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next_mut
++    (IteratorMutSliceIterMut A) (IteratorChunksExact B) z
++
++def zip_left_mut {A B : Type} (i : IterMut A) (j : B) :
++    Result (zip.Zip (IterMut A) B × (zip.Zip (IterMut A) B → IterMut A)) :=
++  ok (⟨i, j⟩, fun z => z.fst)
++
++/-- A function pointer on a mutable element returns the updated element.
++    Process exactly the unconsumed suffix, in order, stopping on failure. -/
++def iter_mut_for_each {T : Type} (it : IterMut T) (f : T → Result T) : Result (IterMut T) := do
++  let s ← (it.slice.val.drop it.i).foldlM (fun (state : IterMut T) x => do
++    let y ← f x
++    ok ({ slice := state.slice.setAtNat state.i y, i := state.i + 1 } : IterMut T)) it
++  ok s
++
++def max_copied {ty : UScalarTy} (i : copied.Copied (Iter (UScalar ty))) :
++    Result (Option (UScalar ty)) :=
++  ok ((i.it.slice.val.drop i.it.i).foldl (fun best x =>
++    match best with
++    | none => some x
++    | some y => some (if x.val < y.val then y else x)) none)
++
++/-- Stop at the first match, leaving the iterator just after that element. -/
++def slice_any {T F : Type} (call : F → T → Result (Bool × F)) (i : Iter T) (f : F) :
++    Result (Bool × Iter T) :=
++  let rec loop (n : Nat) (env : F) : List T → Result (Bool × Iter T)
++    | [] => ok (false, ⟨i.slice, n⟩)
++    | x :: xs => do
++      let (hit, env') ← call env x
++      if hit then ok (true, ⟨i.slice, n + 1⟩) else loop (n + 1) env' xs
++  loop i.i f (i.slice.val.drop i.i)
++
++def sum_map_u16_with {T F : Type} (add : U16 → U16 → Result U16)
++    (call : F → T → Result (U16 × F)) (m : map.Map (Iter T) F) : Result U16 := do
++  let (sum, _) ← (m.iter.slice.val.drop m.iter.i).foldlM (fun (state : U16 × F) x => do
++    let (y, env) ← call state.2 x
++    let total ← add state.1 y
++    ok (total, env)) (0#u16, m.f)
++  ok sum
++
++def sum_map_u16 {T F : Type} (call : F → T → Result (U16 × F)) (m : map.Map (Iter T) F) :=
++  sum_map_u16_with (fun x y => x + y) call m
++
++def sum_map_u16_wrapping {T F : Type} (call : F → T → Result (U16 × F)) (m : map.Map (Iter T) F) :=
++  sum_map_u16_with (fun x y => ok (x.wrapping_add y)) call m
++
++/-- The callback both updates the mutable element and returns a key. -/
++def max_map_mut {T F : Type} (call : F → T → Result (Usize × F × T))
++    (m : map.Map (IterMut T) F) : Result (Option Usize × map.Map (IterMut T) F) :=
++  (m.iter.slice.val.drop m.iter.i).foldlM
++    (fun (state : Option Usize × map.Map (IterMut T) F) x => do
++      let i := state.2.iter
++      let (y, env, x') ← call state.2.f x
++      let best := match state.1 with
++        | none => y
++        | some z => if y.val < z.val then z else y
++      ok (some best, ⟨⟨i.slice.setAtNat i.i x', i.i + 1⟩, env⟩)) (none, m)
++
+ end Aeneas.Std.Mono
+diff --git a/backends/lean/MonoCoreTests.lean b/backends/lean/MonoCoreTests.lean
+new file mode 100644
+index 00000000..dad614fe
+--- /dev/null
++++ b/backends/lean/MonoCoreTests.lean
+@@ -0,0 +1,101 @@
++import Aeneas.Std.Mono
++
++open Aeneas Aeneas.Std Aeneas.Std.Mono Result
++open core.slice.iter core.iter.adapters
++
++private def failedWith {T} (x : Result T) (e : Error) : Bool :=
++  match x.match with
++  | .vis (.fail e') _ => e == e'
++  | _ => false
++
++#guard (i32_add 1#i32 2#i32).reducesTo 3#i32
++#guard (i32_sub 3#i32 2#i32).reducesTo 1#i32
++#guard failedWith (i32_add 2147483647#i32 1#i32) .integerOverflow
++#guard (i32_add_wrapping 2147483647#i32 1#i32).reducesTo (-2147483648)#i32
++#guard (i32_sub_wrapping (-2147483648)#i32 1#i32).reducesTo 2147483647#i32
++#guard (i32_bitand (-1)#i32 5#i32).reducesTo 5#i32
++#guard (i32_bitxor 5#i32 6#i32).reducesTo 3#i32
++#guard (i32_not 0#i32).reducesTo (-1)#i32
++#guard (u64_bitand 5#u64 6#u64).reducesTo 4#u64
++#guard (u64_bitxor 5#u64 6#u64).reducesTo 3#u64
++#guard (u64_not 0#u64).reducesTo 18446744073709551615#u64
++#guard (i64_from_u32 4294967295#u32).reducesTo 4294967295#i64
++#guard (count_ones 255#u8).reducesTo 8#u32
++#guard (count_ones 32769#u16).reducesTo 2#u32
++#guard (count_ones 0#usize).reducesTo 0#u32
++#guard (usize_trailing_zeros 0#usize).reducesTo core.num.Usize.BITS
++#guard (usize_trailing_zeros 40#usize).reducesTo 3#u32
++#guard (u128_unbounded_shl 7#u128 128#u32).reducesTo 0#u128
++#guard (u128_unbounded_shl 7#u128 1#u32).reducesTo 14#u128
++#guard (identity 42#u32).reducesTo 42#u32
++#guard (do let (x, back) ← identity_mut 1; ok (x, back 2)).reducesTo (1, 2)
++#guard (do let .Continue x ← option_branch (some (3 : Nat)) | fail .panic
++           ok x).reducesTo 3
++#guard (do let .Break r ← option_branch (none : Option Nat) | fail .panic
++           option_residual (T := Nat) r).reducesTo none
++#guard (do let .Err () ← try_u8 256#usize | fail .panic
++           ok true).reducesTo true
++#guard (do let .Ok x ← try_u16 65535#usize | fail .panic
++           ok x).reducesTo 65535#u16
++#guard (do let .Err () ← try_u32 4294967296#u64 | fail .panic
++           ok true).reducesTo true
++#guard (do let .Ok x ← try_usize 77#u32 | fail .panic
++           ok x).reducesTo 77#usize
++
++private def xs : Slice Nat := .from [4, 7, 9] (by scalar_tac)
++private def it : Iter Nat := ⟨xs, 1⟩
++private def mutIt : IterMut Nat := ⟨xs, 1⟩
++#guard (do let .Ok a ← try_shared_array (n := 3#usize) xs | fail .panic
++           ok a.val).reducesTo [4, 7, 9]
++#guard (do let r ← try_shared_array 2#usize xs; ok r.ok?).reducesTo false
++#guard (do let s ← slice_copy_from_slice xs xs; ok s.val).reducesTo [4, 7, 9]
++#guard failedWith (slice_copy_from_slice xs (Slice.new Nat)) .panic
++#guard (do let (x, e) ← enumerate_next ⟨it, 5#usize⟩
++           ok (x, e.count, e.iter.i)).reducesTo (some (5#usize, 7), 6#usize, 2)
++#guard (do let (_, e, back) ← enumerate_next_mut ⟨mutIt, 0#usize⟩
++           ok (back e (some (0#usize, 1))).iter.slice.val).reducesTo [4, 1, 9]
++#guard (do let (x, t, _) ← take_next_mut ⟨mutIt, 0#usize⟩
++           ok (x, t.iter.i)).reducesTo (none, 1)
++#guard (do let (x, c) ← chain_next ⟨some ⟨xs, 3⟩, some it⟩
++           ok (x, c.a.isNone)).reducesTo (some 7, true)
++#guard (do let (x, m) ← map_next ⟨it, fun x => ok (x + 1)⟩
++           ok (x, m.iter.i)).reducesTo (some 8, 2)
++#guard failedWith (map_next (U := Nat) ⟨it, fun _ => fail .panic⟩) .panic
++#guard (do let (x, z) ← zip_next ⟨it, (⟨xs, 3⟩ : Iter Nat)⟩
++           ok (x, z.fst.i)).reducesTo (none, 2)
++#guard (do let (z, put) ← zip_left_mut mutIt it
++           let (_, z', back) ← zip_next_mut z
++           ok (put (back z' (some (2, 3)))).slice.val).reducesTo [4, 2, 9]
++#guard (do let (x, z, back) ← zip_chunks_next_mut ⟨mutIt, ⟨[xs], Slice.new Nat⟩⟩
++           ok (x.map Prod.fst, (back z (some (8, xs))).fst.slice.val,
++               z.snd.chunks.length)).reducesTo (some 7, [4, 8, 9], 0)
++#guard (do let r ← iter_mut_for_each mutIt (fun x => ok (x + 1))
++           ok (r.i, r.slice.val)).reducesTo (3, [4, 8, 10])
++#guard failedWith (iter_mut_for_each mutIt (fun _ => fail .panic)) .panic
++#guard (max_copied ⟨⟨.from [9#u32, 5#u32, 6#u32] (by scalar_tac), 1⟩⟩).reducesTo (some 6#u32)
++#guard (max_copied ⟨⟨Slice.new U32, 0⟩⟩).reducesTo none
++#guard (do let (chunk, t, _) ← take_chunks_next_mut ⟨⟨xs, 2, 0⟩, 1#usize⟩
++           ok (chunk.map (fun s : Slice Nat => s.val), t.n)).reducesTo (some [4, 7], 0#usize)
++#guard (do let (hit, i) ← slice_any (fun n x => ok (n == 1 && x == 9, n + 1)) it 0
++           ok (hit, i.i)).reducesTo (true, 3)
++#guard (do let (hit, i) ← slice_any (fun _ x => if x == 7 then ok (true, ()) else fail .panic) it ()
++           ok (hit, i.i)).reducesTo (true, 2)
++#guard (sum_map_u16 (fun n _ => ok (n, n.wrapping_add 1#u16)) ⟨it, 1#u16⟩).reducesTo 3#u16
++#guard failedWith (sum_map_u16 (fun _ _ => ok (32768#u16, ())) ⟨it, ()⟩) .integerOverflow
++#guard (sum_map_u16_wrapping (fun _ _ => ok (32768#u16, ())) ⟨it, ()⟩).reducesTo 0#u16
++#guard (do let (best, m) ← max_map_mut
++             (fun n x => ok (n, n.wrapping_add 1#usize, x + 2)) ⟨mutIt, 1#usize⟩
++           ok (best, m.iter.slice.val, m.f)).reducesTo (some 2#usize, [4, 9, 11], 3#usize)
++#guard (do let i ← core.slice.Slice.iter xs
++           let (x, i') ← IteratorSliceIter.next i
++           ok (x, i'.i)).reducesTo (some 4, 1)
++#guard (do let (x, i, back) ← IteratorIterMut.next mutIt
++           ok (x, (back i (some 5)).slice.val)).reducesTo (some 7, [4, 5, 9])
++#guard (do let (x, i) ← IteratorChunksExact.next ⟨[], xs⟩
++           ok (x.isNone, i.remainder.val)).reducesTo (true, [4, 7, 9])
++private def a3 : Std.Array Nat 3#usize := .from [1, 2, 3] (by scalar_tac)
++#guard (do let s ← ha_as_slice a3; ok s.val).reducesTo [1, 2, 3]
++#guard (do let (_, back) ← ha_as_mut_slice a3; ok (back xs).val).reducesTo [4, 7, 9]
++#guard (do let i ← ha_iter a3; ok (i.slice.val, i.i)).reducesTo ([1, 2, 3], 0)
++#guard (do let (_, back) ← MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter a3
++           ok (back mutIt).val).reducesTo [4, 7, 9]
+diff --git a/src/PrePasses.ml b/src/PrePasses.ml
+index 5d06cbaf..18f1684d 100644
+--- a/src/PrePasses.ml
++++ b/src/PrePasses.ml
+@@ -1774,37 +1774,51 @@ let rename_type_vars (crate : crate) : crate =
+   in
+   visitor#visit_crate () crate
+
+-(* A monomorphic from_fn carries no FnMut dictionary. Its sole argument
+-   identifies the closure before lowering tuple structs to their fields. *)
++(* Resolve by closure identity, before lowering tuple structs to their fields.
++   Equal captured-environment types need not have equal call methods. *)
++let mono_fn_mut (crate : crate) id =
++  let is_fn_mut tid =
++    match TraitImplId.Map.find_opt tid crate.trait_impls with
++    | None -> false
++    | Some impl ->
++        (match TraitDeclId.Map.find_opt impl.impl_trait.id crate.trait_decls with
++        | Some { item_meta = { name = [ PeIdent ("core", _); PeIdent ("ops", _);
++                    PeIdent ("function", _); PeIdent ("FnMut", _) ]; _ }; _ } ->
++            true
++        | _ -> false)
++  in
++  let matches (m : fun_decl) =
++    let path = match List.rev m.item_meta.name with
++      | PeInstantiated _ :: rest -> rest
++      | path -> path
++    in
++    match (path, m.signature.inputs) with
++    | PeIdent ("call_mut", _) :: PeImpl (ImplElemTrait tid) :: _,
++      [ TRef (_, TAdt { id = cid; _ }, RMut); _ ] -> cid = id && is_fn_mut tid
++    | _ -> false
++  in
++  match List.filter matches (FunDeclId.Map.values crate.fun_decls) with
++  | [ m ] -> Some m
++  | _ -> None
++
+ let mono_callback (crate : crate) (f : fun_decl) =
+-  match (f.item_meta.name, f.signature.inputs) with
+-  | ( [ PeIdent ("aeneas_mono", _); PeIdent ("array_from_fn", _) ],
+-      [ TAdt { id; _ } ]
+-    | PeIdent ("core", _) :: PeIdent ("array", _) :: PeImpl _ :: PeIdent ("map", _) :: _,
+-      [ _; TAdt { id; _ } ] ) when !Config.lean_mono ->
+-      let is_fn_mut tid =
+-        match TraitImplId.Map.find_opt tid crate.trait_impls with
+-        | None -> false
+-        | Some impl ->
+-            (match TraitDeclId.Map.find_opt impl.impl_trait.id crate.trait_decls with
+-            | Some { item_meta = { name = [ PeIdent ("core", _); PeIdent ("ops", _);
+-                        PeIdent ("function", _); PeIdent ("FnMut", _) ]; _ }; _ } ->
+-                true
+-            | _ -> false)
+-      in
+-      let matches (m : fun_decl) =
+-        let path = match List.rev m.item_meta.name with
+-          | PeInstantiated _ :: rest -> rest
+-          | path -> path
+-        in
+-        match (path, m.signature.inputs) with
+-        | PeIdent ("call_mut", _) :: PeImpl (ImplElemTrait tid) :: _,
+-          [ TRef (_, TAdt { id = cid; _ }, RMut); _ ] -> cid = id && is_fn_mut tid
+-        | _ -> false
+-      in
+-      (match List.filter matches (FunDeclId.Map.values crate.fun_decls) with
+-      | [ m ] -> Some m.def_id
+-      | _ -> [%craise] f.item_meta.span "Expected a unique monomorphic FnMut method")
++  let require id =
++    match mono_fn_mut crate id with
++    | Some m -> Some m.def_id
++    | None -> [%craise] f.item_meta.span "Expected a unique monomorphic FnMut method"
++  in
++  if not !Config.lean_mono then None
++  else match f.item_meta.name, f.signature.inputs with
++  | [PeIdent ("aeneas_mono", _); PeIdent ("array_from_fn", _)], [TAdt { id; _ }]
++  | [PeIdent ("aeneas_mono", _); PeIdent ("slice_any", _)], [_; TAdt { id; _ }]
++  | PeIdent ("core", _) :: PeIdent ("array", _) :: PeImpl _ :: PeIdent ("map", _) :: _,
++    [_; TAdt { id; _ }] -> require id
++  | [PeIdent ("aeneas_mono", _); PeIdent (("sum_map_u16" | "sum_map_u16_wrapping"
++      | "max_map_mut"), _)], [TAdt r] ->
++      (match List.rev (TypeDeclId.Map.find r.id crate.type_decls).item_meta.name with
++      | PeInstantiated { binder_value = { types = [_; TAdt { id; _ }]; _ }; _ } :: _ ->
++          require id
++      | _ -> [%craise] f.item_meta.span "Expected a monomorphic Map callback")
+   | _ -> None
+
+ (* Charon orders the FnMut implementation independently of the opaque
+@@ -5050,6 +5064,176 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+         | None -> None)
+     | _ -> None
+   in
++  (* Monomorphization puts type arguments on the declaration, not on
++     references to it. Match both the core path and the concrete receiver:
++     a method name alone does not determine the borrow or callback ABI. *)
++  let args = function
++    | TAdt { id; builtin = None; _ } ->
++        (match TypeDeclId.Map.find_opt id crate.type_decls with
++        | Some d ->
++            (match List.rev d.item_meta.name with
++            | PeInstantiated b :: _ -> b.binder_value.types
++            | _ -> [])
++        | None -> [])
++    | _ -> []
++  in
++  let is_iter t = type_decl_path t = Some [ "core"; "slice"; "iter"; "Iter" ] in
++  let is_mut t = type_decl_path t = Some [ "core"; "slice"; "iter"; "IterMut" ] in
++  let is_chunks t = type_decl_path t = Some [ "core"; "slice"; "iter"; "ChunksExact" ] in
++  let is_chunks_mut t =
++    type_decl_path t = Some [ "core"; "slice"; "iter"; "ChunksExactMut" ]
++  in
++  let is_array_iter t =
++    type_decl_path t = Some [ "core"; "array"; "iter"; "IntoIter" ]
++  in
++  let rec copy_scalar = function
++    | TScalar (TInteger _) -> true
++    | TArray (t, _, _) -> copy_scalar t
++    | _ -> false
++  in
++  let unsigned ty = TScalar (TInteger (Unsigned ty)) in
++  let i32 = TScalar (TInteger (Signed I32)) in
++  let le_target = match crate.target_information with
++    | [ (_, t) ] -> t.is_little_endian
++    | _ -> false
++  in
++  (* Noncapturing FnMut methods have no borrowed environment to return.
++     Keep other consumers as declarations unless their full ABI is known. *)
++  let callback = function
++    | TAdt {id; builtin = None; _} ->
++        (match TypeDeclId.Map.find_opt id crate.type_decls, mono_fn_mut crate id with
++        | Some {kind = Struct []; _}, Some {body = StructuredBody _; _} -> true
++        | _ -> false)
++    | _ -> false
++  in
++  let lean_core (f : fun_decl) =
++    let path = List.filter_map (function PeIdent (s, _) -> Some s | _ -> None)
++        f.item_meta.name in
++    let out = f.signature.output in
++    let trait p = List.exists (function
++      | PeImpl (ImplElemTrait tid) -> trait_decl_path tid = Some p
++      | _ -> false) f.item_meta.name in
++    match path, f.signature.inputs with
++    | ["core"; "ops"; "bit"; ("bitand" | "bitxor" as op)], [a; b]
++      when a = b && a = out && (a = unsigned U64 || a = i32) ->
++        Some ((if a = i32 then "i32_" else "u64_") ^ op)
++    | ["core"; "ops"; "bit"; "not"], [a] when a = out && a = unsigned U64 -> Some "u64_not"
++    | ["core"; "ops"; "bit"; "not"], [a] when a = out && a = i32 -> Some "i32_not"
++    | ["core"; "ops"; "arith"; ("add" | "sub" as op)], [a; b]
++      when a = i32 && b = i32 && out = i32 ->
++        Some ("i32_" ^ op ^ (if crate.runtime_checks.overflow_checks then "" else "_wrapping"))
++    | ["core"; "num"; "count_ones"], [TScalar (TInteger (Unsigned _))] ->
++        Some "count_ones"
++    | ["core"; "num"; "trailing_zeros"], [a] when a = unsigned Usize ->
++        Some "usize_trailing_zeros"
++    | ["core"; "num"; "unbounded_shl"], [a; b]
++      when a = unsigned U128 && b = unsigned U32 -> Some "u128_unbounded_shl"
++    | ["core"; "num"; "to_le"], [a] when le_target && a = unsigned U32 -> Some "identity"
++    | ["core"; "hint"; "black_box"], [TRef (_, TArray _, RMut)] -> Some "identity_mut"
++    | ["core"; "hint"; "black_box"], [TScalar _ | TRef (_, _, RShared)] -> Some "identity"
++    | ["core"; "hint"; "black_box"], [TAdt {builtin = Some TTuple; generics; _}]
++      when List.for_all (function
++        | TScalar _ | TAdt { generics = { regions = []; _ }; _ } -> true
++        | _ -> false) generics.types -> Some "identity"
++    | ["core"; "option"; "branch"], [_] when trait ["core";"ops";"try_trait";"Try"] ->
++        Some "option_branch"
++    | ["core"; "option"; "from_residual"], [_]
++      when trait ["core";"ops";"try_trait";"FromResidual"] -> Some "option_residual"
++    | ["core"; "slice"; "clone_from_slice"],
++      [TRef (_, TSlice (a, _), RMut); TRef (_, TSlice (b, _), RShared)]
++      when a = b && copy_scalar a -> Some "slice_copy_from_slice"
++    | ["core"; "convert"; "num"; "from"], [a]
++      when a = unsigned U32 && out = TScalar (TInteger (Signed I64)) -> Some "i64_from_u32"
++    | (["core"; "convert"; "try_into"] | ["core"; "convert"; "num"; "try_from"]
++      | ["core"; "convert"; "num"; "ptr_try_from_impls"; "try_from"]
++      | ["core"; "array"; "try_from"] | ["hybrid_array"; "try_from"]), [src] ->
++        (match src, args out with
++        | TScalar (TInteger (Unsigned _)), [TScalar (TInteger (Unsigned dest)); err]
++          when type_decl_path err = Some ["core"; "num"; "error"; "TryFromIntError"] ->
++            (match dest with
++            | U8 -> Some "try_u8" | U16 -> Some "try_u16" | U32 -> Some "try_u32"
++            | Usize -> Some "try_usize" | _ -> None)
++        | TRef (_, TSlice (a, _), RShared), [TRef (_, TArray (b, _, _), RShared); err]
++          when a = b && type_decl_path err = Some ["core"; "array"; "TryFromSliceError"] ->
++            Some "try_shared_array"
++        | _ -> None)
++    | (["core"; ("array" | "slice" | "convert"); ("as_ref" | "as_mut" as op)]
++      | ["hybrid_array"; ("as_ref" | "as_mut" as op)]),
++      [TRef (_, a, k)] when trait ["core"; "convert"; if op = "as_ref" then "AsRef" else "AsMut"] ->
++        (match a, out with
++        | TArray _, TRef (_, TSlice _, RShared) -> Some "ha_as_slice"
++        | TArray _, TRef (_, TSlice _, RMut) -> Some "ha_as_mut_slice"
++        | (TArray _ | TSlice _), TRef (_, b, l) when a = b && k = l ->
++            Some (if k = RMut then "identity_mut" else "identity")
++        | TRef (_, TSlice (x, _), RShared), TRef (_, TSlice (y, _), RShared)
++          when x = y -> Some "identity"
++        | _ -> None)
++    | ["core"; "slice"; "iter"; "into_iter"], [TRef (_, TSlice _, RShared)] ->
++        Some "slice_iter"
++    | ["core"; "array"; "into_iter"], [TRef (_, TArray _, RShared)] -> Some "ha_iter"
++    | (["core"; "array"; "into_iter"] | ["hybrid_array"; "iter_mut"]),
++      [TRef (_, TArray _, RMut)] -> Some "array_iter_mut"
++    | ["core"; "iter"; "traits"; "collect"; "into_iter"], [t]
++      when trait ["core"; "iter"; "traits"; "collect"; "IntoIterator"] ->
++        (match type_decl_path t, args t with
++        | Some ["core"; "slice"; "iter"; ("Iter" | "ChunksExact")], _
++        | Some ["core"; "ops"; "range"; "RangeInclusive"], _ -> Some "identity"
++        | Some ["core"; "slice"; "iter"; "IterMut"], _ -> Some "identity_mut"
++        | Some ["core"; "iter"; "adapters"; "enumerate"; "Enumerate"], [i]
++          when is_iter i || is_array_iter i -> Some "identity"
++        | Some ["core"; "iter"; "adapters"; "map"; "Map"], [i; (TFnDef _ | TFnPtr _)]
++          when is_iter i -> Some "identity"
++        | Some ["core"; "iter"; "adapters"; "chain"; "Chain"], [a; b]
++          when is_iter a && is_iter b -> Some "identity"
++        | Some ["core"; "iter"; "adapters"; ("enumerate" | "take"); _], [i]
++          when is_mut i || is_chunks_mut i -> Some "identity_mut"
++        | Some ["core"; "iter"; "adapters"; "zip"; "Zip"], [a; b]
++          when is_iter a && is_iter b -> Some "identity"
++        | Some ["core"; "iter"; "adapters"; "zip"; "Zip"], [a; b]
++          when is_mut a && (is_iter b || is_chunks b || is_array_iter b) -> Some "identity_mut"
++        | _ -> None)
++    | ["core"; "slice"; "iter"; "next"], [TRef (_, t, RMut)] ->
++        if is_iter t then Some "slice_next"
++        else if is_mut t then Some "slice_next_mut"
++        else if is_chunks t then Some "chunks_exact_next"
++        else None
++    | ["core"; "slice"; "iter"; "any"], [TRef (_, t, RMut); cb]
++      when is_iter t && callback cb -> Some "slice_any"
++    | ["core"; "slice"; "iter"; "for_each"], [t; TFnPtr _]
++      when is_mut t -> Some "iter_mut_for_each"
++    | ["core"; "iter"; "adapters"; adapter; "next"], [TRef (_, t, RMut)] ->
++        (match adapter, args t with
++        | "enumerate", [i] when is_iter i -> Some "enumerate_next"
++        | "enumerate", [i] when is_mut i -> Some "enumerate_next_mut"
++        | "take", [i] when is_mut i -> Some "take_next_mut"
++        | "take", [i] when is_chunks_mut i -> Some "take_chunks_next_mut"
++        | "chain", [a; b] when is_iter a && is_iter b -> Some "chain_next"
++        | "map", [i; (TFnDef _ | TFnPtr _)] when is_iter i -> Some "map_next"
++        | "zip", [a; b] when is_iter a && is_iter b -> Some "zip_next"
++        | "zip", [a; b] when is_mut a && is_chunks b -> Some "zip_chunks_next_mut"
++        | "zip", [a; b] when is_mut a && is_iter b -> Some "zip_next_mut"
++        | _ -> None)
++    | ["core"; "iter"; "traits"; "iterator"; "Iterator"; "zip"], [a; b]
++      when is_mut a && (is_iter b || is_chunks b) -> Some "zip_left_mut"
++    | ["core"; "iter"; "traits"; "iterator"; "Iterator"; ("max" | "sum" as op)], [t]
++      when type_decl_path t = Some ["core"; "iter"; "adapters"; "map"; "Map"] ->
++        (match op, args t with
++        | "sum", [i; cb] when is_iter i && callback cb && out = unsigned U16 ->
++            Some (if crate.runtime_checks.overflow_checks then "sum_map_u16"
++                  else "sum_map_u16_wrapping")
++        | "max", [i; cb] when is_mut i && callback cb && args out = [unsigned Usize] ->
++            Some "max_map_mut"
++        | _ -> None)
++    | ["core"; "iter"; "traits"; "iterator"; "Iterator"; "max"], [t]
++      when type_decl_path t = Some ["core";"iter";"adapters";"copied";"Copied"] ->
++        (match args t with
++        | [i] when is_iter i ->
++            (match args i with
++            | [TScalar (TInteger (Unsigned _))] -> Some "max_copied"
++            | _ -> None)
++        | _ -> None)
++    | _ -> None
++  in
+   let classify (f : fun_decl) : string option =
+     if f.body <> OpaqueBody then None
+     else
+@@ -5442,7 +5626,12 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+   let fun_decls =
+     FunDeclId.Map.map
+       (fun (f : fun_decl) ->
+-        match classify f with
++        let builtin =
++          if !Config.lean_mono && f.body = OpaqueBody then
++            match lean_core f with Some _ as key -> key | None -> classify f
++          else classify f
++        in
++        match builtin with
+         | Some (("zip_into_iter" | "collect_from_iter" | "sum_from_iter" | "into_byteorder") as key) ->
+             let name = List.map (function
+               | PeIdent (("zip" | "collect" | "sum" | "into"), d) -> PeIdent (key, d)
+diff --git a/src/extract/Extract.ml b/src/extract/Extract.ml
+index 5fd2ab68..cb7878b1 100644
+--- a/src/extract/Extract.ml
++++ b/src/extract/Extract.ml
+@@ -1066,6 +1066,27 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
+           | FromLlbc (FunId id, None) when !lean_mono ->
+               let f = FunDeclId.Map.find id ctx.crate.fun_decls in
+               (match (fun_name, f.signature.output) with
++              | ("Aeneas.Std.Mono.slice_any" | "Aeneas.Std.Mono.sum_map_u16"
++                | "Aeneas.Std.Mono.sum_map_u16_wrapping" | "Aeneas.Std.Mono.max_map_mut"), _ ->
++                  let cb = [%unwrap_with_span] span (PrePasses.mono_callback ctx.crate f)
++                    "Missing monomorphic iterator callback" in
++                  F.pp_print_string fmt fun_name;
++                  F.pp_print_space fmt ();
++                  F.pp_print_string fmt (ctx_get_function span (FromLlbc (FunId cb, None)) ctx)
++              | ("Aeneas.Std.Mono.try_shared_array" | "Aeneas.Std.Mono.slice_last_chunk"),
++                Types.TAdt r ->
++                  (* The shared slice does not determine the array length. *)
++                  let result = Types.TypeDeclId.Map.find r.id ctx.crate.type_decls in
++                  (match List.rev result.item_meta.name with
++                  | Types.PeInstantiated { binder_value = { types =
++                      Types.TRef (_, Types.TArray (_, n, _), Types.RShared) :: _; _ }; _ } :: _ ->
++                      F.pp_print_string fmt fun_name;
++                      if fun_name = "Aeneas.Std.Mono.slice_last_chunk" then (
++                        F.pp_print_string fmt " (N :=";
++                        emit_const n;
++                        F.pp_print_string fmt ")")
++                      else emit_const n
++                  | _ -> [%craise] span "Expected a shared array result")
+               | "Aeneas.Std.Mono.array_from_fn", Types.TArray (_, n, _) ->
+                   let cb = [%unwrap_with_span] span (PrePasses.mono_callback ctx.crate f)
+                     "Missing monomorphic array callback" in
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index abde9d3f..40e9c500 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -393,6 +393,50 @@ let lean_builtin_funs =
+     (* file: "Aeneas/Std/Array/FromFn.lean", line: 20 *)
+     mk_fun "core::array::from_fn" "core.array.from_fn";
+     (* Synthetic builtins generated by PrePasses for Charon --monomorphize *)
++    mk_fun "aeneas_mono::i32_add" "Aeneas.Std.Mono.i32_add";
++    mk_fun "aeneas_mono::i32_sub" "Aeneas.Std.Mono.i32_sub";
++    mk_fun "aeneas_mono::i32_add_wrapping" "Aeneas.Std.Mono.i32_add_wrapping";
++    mk_fun "aeneas_mono::i32_sub_wrapping" "Aeneas.Std.Mono.i32_sub_wrapping";
++    mk_fun "aeneas_mono::i32_bitand" "Aeneas.Std.Mono.i32_bitand";
++    mk_fun "aeneas_mono::i32_bitxor" "Aeneas.Std.Mono.i32_bitxor";
++    mk_fun "aeneas_mono::i32_not" "Aeneas.Std.Mono.i32_not";
++    mk_fun "aeneas_mono::u64_bitand" "Aeneas.Std.Mono.u64_bitand";
++    mk_fun "aeneas_mono::u64_bitxor" "Aeneas.Std.Mono.u64_bitxor";
++    mk_fun "aeneas_mono::u64_not" "Aeneas.Std.Mono.u64_not";
++    mk_fun "aeneas_mono::i64_from_u32" "Aeneas.Std.Mono.i64_from_u32";
++    mk_fun "aeneas_mono::count_ones" "Aeneas.Std.Mono.count_ones";
++    mk_fun "aeneas_mono::usize_trailing_zeros" "Aeneas.Std.Mono.usize_trailing_zeros";
++    mk_fun "aeneas_mono::u128_unbounded_shl" "Aeneas.Std.Mono.u128_unbounded_shl";
++    mk_fun "aeneas_mono::identity" "Aeneas.Std.Mono.identity";
++    mk_fun "aeneas_mono::identity_mut" "Aeneas.Std.Mono.identity_mut";
++    mk_fun "aeneas_mono::option_branch" "Aeneas.Std.Mono.option_branch";
++    mk_fun "aeneas_mono::option_residual" "Aeneas.Std.Mono.option_residual";
++    mk_fun "aeneas_mono::try_u8" "Aeneas.Std.Mono.try_u8";
++    mk_fun "aeneas_mono::try_u16" "Aeneas.Std.Mono.try_u16";
++    mk_fun "aeneas_mono::try_u32" "Aeneas.Std.Mono.try_u32";
++    mk_fun "aeneas_mono::try_usize" "Aeneas.Std.Mono.try_usize";
++    mk_fun "aeneas_mono::try_shared_array" "Aeneas.Std.Mono.try_shared_array";
++    mk_fun "aeneas_mono::iter_mut_for_each" "Aeneas.Std.Mono.iter_mut_for_each";
++    mk_fun "aeneas_mono::enumerate_next" "Aeneas.Std.Mono.enumerate_next";
++    mk_fun "aeneas_mono::enumerate_next_mut" "Aeneas.Std.Mono.enumerate_next_mut";
++    mk_fun "aeneas_mono::take_next_mut" "Aeneas.Std.Mono.take_next_mut";
++    mk_fun "aeneas_mono::take_chunks_next_mut" "Aeneas.Std.Mono.take_chunks_next_mut";
++    mk_fun "aeneas_mono::chain_next" "Aeneas.Std.Mono.chain_next";
++    mk_fun "aeneas_mono::map_next" "Aeneas.Std.Mono.map_next";
++    mk_fun "aeneas_mono::zip_next" "Aeneas.Std.Mono.zip_next";
++    mk_fun "aeneas_mono::zip_chunks_next_mut" "Aeneas.Std.Mono.zip_chunks_next_mut";
++    mk_fun "aeneas_mono::zip_next_mut" "Aeneas.Std.Mono.zip_next_mut";
++    mk_fun "aeneas_mono::zip_left_mut" "Aeneas.Std.Mono.zip_left_mut";
++    mk_fun "aeneas_mono::max_copied" "Aeneas.Std.Mono.max_copied";
++    mk_fun "aeneas_mono::slice_any" "Aeneas.Std.Mono.slice_any";
++    mk_fun "aeneas_mono::sum_map_u16" "Aeneas.Std.Mono.sum_map_u16";
++    mk_fun "aeneas_mono::sum_map_u16_wrapping" "Aeneas.Std.Mono.sum_map_u16_wrapping";
++    mk_fun "aeneas_mono::max_map_mut" "Aeneas.Std.Mono.max_map_mut";
++    mk_fun "aeneas_mono::slice_iter" "core.slice.Slice.iter";
++    mk_fun "aeneas_mono::array_iter_mut" "MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter";
++    mk_fun "aeneas_mono::slice_next" "core.slice.iter.IteratorSliceIter.next";
++    mk_fun "aeneas_mono::slice_next_mut" "core.slice.iter.IteratorIterMut.next";
++    mk_fun "aeneas_mono::chunks_exact_next" "core.slice.iter.IteratorChunksExact.next";
+     mk_fun "aeneas_mono::le_word_bytes" "Aeneas.Std.Mono.le_word_bytes";
+     mk_fun "aeneas_mono::le_word_bytes_mut" "Aeneas.Std.Mono.le_word_bytes_mut";
+     mk_fun "aeneas_mono::byte_chunk8" "Aeneas.Std.Mono.byte_chunk8";

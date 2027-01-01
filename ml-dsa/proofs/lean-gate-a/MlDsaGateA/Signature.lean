@@ -90,8 +90,9 @@ theorem sig44_from_z (hz : ZAgreement (n := 4#usize) Spec.Fips204.mlDsa44
     hybrid_array.Array_24U8UInt_100UInt_101UInt_102UInt_103UInt_104UInt_105UInt_55UInt_18UInt_19UInt_20UInt_9UInt_10UTermB1B0B0B1B0B0B1B0B0B0B0B0.split_ref
     module_lattice.maybe_box.MaybeBoxVectorBaseFieldUInt_20UInt_9UInt_10UTermB1B0B0UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.new
     module_lattice.maybe_box.MaybeBox.Insts.CoreOpsDerefDeref.deref
-  cases o <;> cases hn : v.val.all (goodPoly 130994#u32) <;> simp [h1, h2, ha_clone_u8_ok, hdec, he, core.option.Option.Insts.CoreOpsTry_traitTry.branch, core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual, optionBranch,
-    optionResidual, bound44, hnorm, hb, hn, sigView44, Option.filter]
+  cases o <;> cases hn : v.val.all (goodPoly 130994#u32) <;>
+    simp [h1, h2, ha_clone_u8_ok, hdec, he, Mono.option_branch, Mono.option_residual,
+      bound44, hnorm, hb, hn, sigView44, Option.filter]
 
 def sigView65 (sig : ml_dsa.Signature_1) : Spec.Fips204.Signature :=
   ⟨wire sig.c_tilde, zView sig.z.inner.val, rowsView sig.h.inner.val⟩
@@ -136,8 +137,9 @@ theorem sig65_from_z (hz : ZAgreement (n := 5#usize) Spec.Fips204.mlDsa65
     hybrid_array.Array_32U8UInt_128UInt_129UInt_130UInt_131UInt_132UInt_133UInt_88UInt_38UInt_39UInt_40UInt_30UInt_10UTermB1B1B0B0B1B0B1B1B0B0B0B0.split_ref
     module_lattice.maybe_box.MaybeBox_6Vector_2BaseFieldUInt_8UInt_9UInt_10UTermB1B0B1UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.new
     module_lattice.maybe_box.MaybeBox_6.Insts.CoreOpsDerefDeref.deref
-  cases o <;> cases hn : v.val.all (goodPoly 524092#u32) <;> simp [h1, h2, ha_clone_u8_ok, hdec, he, core.option.Option.Insts.CoreOpsTry_traitTry.branch_1, core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual_1, optionBranch,
-    optionResidual, bound65, hnorm, hb, hn, sigView65, Option.filter]
+  cases o <;> cases hn : v.val.all (goodPoly 524092#u32) <;>
+    simp [h1, h2, ha_clone_u8_ok, hdec, he, Mono.option_branch, Mono.option_residual,
+      bound65, hnorm, hb, hn, sigView65, Option.filter]
 
 def sigView87 (sig : ml_dsa.Signature_2) : Spec.Fips204.Signature :=
   ⟨wire sig.c_tilde, zView sig.z.inner.val, rowsView sig.h.inner.val⟩
@@ -182,7 +184,8 @@ theorem sig87_from_z (hz : ZAgreement (n := 7#usize) Spec.Fips204.mlDsa87
     hybrid_array.Array_40U8UInt_141UInt_142UInt_143UInt_144UInt_145UInt_146UInt_147UInt_97UInt_98UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B1B1B1B0B0B0B0B0B0.split_ref
     module_lattice.maybe_box.MaybeBox_10Vector_4BaseFieldUInt_29UInt_30UInt_10UTermB1B1B1UInt_59UInt_60UInt_61UInt_56UInt_57UInt_58UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.new
     module_lattice.maybe_box.MaybeBox_10.Insts.CoreOpsDerefDeref.deref
-  cases o <;> cases hn : v.val.all (goodPoly 524168#u32) <;> simp [h1, h2, ha_clone_u8_ok, hdec, he, core.option.Option.Insts.CoreOpsTry_traitTry.branch_2, core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual_2, optionBranch,
-    optionResidual, bound87, hnorm, hb, hn, sigView87, Option.filter]
+  cases o <;> cases hn : v.val.all (goodPoly 524168#u32) <;>
+    simp [h1, h2, ha_clone_u8_ok, hdec, he, Mono.option_branch, Mono.option_residual,
+      bound87, hnorm, hb, hn, sigView87, Option.filter]
 
 end MlDsaGateA.DecodeStrict

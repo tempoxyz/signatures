@@ -57,8 +57,7 @@ theorem row_loop (xs : List Std.U8) (s : Slice Std.U8) (i : Nat) (hs : s.val.dro
     refine ⟨true, row, ?_, rfl⟩
     unfold unpack_row_loop
     rw [loop]
-    simp [unpack_row_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1,
-      iter_nil s i hs]
+    simp [unpack_row_loop.body, iter_nil s i hs]
   | cons x xs ih =>
     obtain ⟨hn, hx⟩ := iter_cons s i x xs hs
     let j := core.convert.num.FromUsizeU8.from x
@@ -76,22 +75,22 @@ theorem row_loop (xs : List Std.U8) (s : Slice Std.U8) (i : Nat) (hs : s.val.dro
     | none =>
       refine ⟨b, r, ?_, hv⟩
       have step : unpack_row_loop.body ⟨s,i⟩ row none = ok (cont (⟨s,i+1⟩, row.set j true, some x)) := by
-        simp [unpack_row_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1,
-          hn, lift, ← show j = core.convert.num.FromUsizeU8.from x from rfl, hm]
+        simp [unpack_row_loop.body, hn, lift,
+          ← show j = core.convert.num.FromUsizeU8.from x from rfl, hm]
       rw [loop]; dsimp only; rw [step, bind_ok]; exact he
     | some p =>
       by_cases bad : x.val ≤ p.val
       · refine ⟨false, row, ?_, ?_⟩
         · rw [loop]
-          simp [unpack_row_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1, hn, bad]
+          simp [unpack_row_loop.body, hn, bad]
         · have hbad : x.val ≤ p.val := bad
           simp only [List.map_cons, List.foldl_cons, Option.map_some, specHintInnerStep,
             hbad, ↓reduceIte, specHintInner_foldl_none]
           rfl
       · refine ⟨b, r, ?_, ?_⟩
         · have step : unpack_row_loop.body ⟨s,i⟩ row (some p) = ok (cont (⟨s,i+1⟩, row.set j true, some x)) := by
-            simp [unpack_row_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1,
-              hn, bad, lift, ← show j = core.convert.num.FromUsizeU8.from x from rfl, hm]
+            simp [unpack_row_loop.body, hn, bad, lift,
+              ← show j = core.convert.num.FromUsizeU8.from x from rfl, hm]
           rw [loop]; dsimp only; rw [step, bind_ok]; exact he
         · have hgood : ¬ x.val ≤ p.val := bad
           simp only [List.map_cons, List.foldl_cons, Option.map_some, specHintInnerStep, hgood, ↓reduceIte]
@@ -103,8 +102,7 @@ theorem row_eq (s : Slice Std.U8) (row : Row) :
         if b then some r.val.toArray else none := by
   obtain ⟨b,r,he,hv⟩ := row_loop s.val s 0 (List.drop_zero) row none
   refine ⟨b,r,?_,hv⟩
-  simp [unpack_row, SharedSliceU8.Insts.CoreIterTraitsCollectIntoIterator.into_iter,
-    core.slice.Slice.iter, he]
+  simp [unpack_row, core.slice.Slice.iter, he]
 
 theorem padding_loop (xs : List Std.U8) (s : Slice Std.U8) (i : Nat) (hs : s.val.drop i = xs) :
     zero_padding_loop ⟨s,i⟩ = ok (xs.all (fun x => byte x == 0)) := by
@@ -112,8 +110,7 @@ theorem padding_loop (xs : List Std.U8) (s : Slice Std.U8) (i : Nat) (hs : s.val
   | nil =>
     unfold zero_padding_loop
     rw [loop]
-    simp [zero_padding_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1,
-      iter_nil s i hs]
+    simp [zero_padding_loop.body, iter_nil s i hs]
   | cons x xs ih =>
     obtain ⟨hn, hx⟩ := iter_cons s i x xs hs
     have he : (byte x == 0) = (x == 0#u8) := by
@@ -129,16 +126,15 @@ theorem padding_loop (xs : List Std.U8) (s : Slice Std.U8) (i : Nat) (hs : s.val
     · have hx0 : x = 0#u8 := UScalar.eq_of_val_eq hz
       subst x
       have step : zero_padding_loop.body ⟨s,i⟩ = ok (cont ⟨s,i+1⟩) := by
-        simp [zero_padding_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1, hn]
+        simp [zero_padding_loop.body, hn]
       simp only [step, bind_ok, beq_self_eq_true, Bool.true_and]
       exact ih
     · have heq : (x == 0#u8) = false := beq_eq_false_iff_ne.mpr (fun h => hz (congrArg UScalar.val h))
       rw [heq]
-      simp [zero_padding_loop.body, core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIterator.next_1, hn, hz]
+      simp [zero_padding_loop.body, hn, hz]
 
 theorem padding_eq (s : Slice Std.U8) :
     zero_padding s = ok (s.val.all (fun x => byte x == 0)) := by
-  simp [zero_padding, SharedSliceU8.Insts.CoreIterTraitsCollectIntoIterator.into_iter,
-    core.slice.Slice.iter, padding_loop _ s 0 List.drop_zero]
+  simp [zero_padding, core.slice.Slice.iter, padding_loop _ s 0 List.drop_zero]
 
 end MlDsaGateA.DecodeStrict
