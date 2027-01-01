@@ -41,6 +41,41 @@ plus nine siblings) at the corresponding `Spec.Fips205.block` offsets.
 It does not use the batch model, an oracle or a verifier agreement
 hypothesis. It stops at the input to the hash loops.
 
+## SHAKE-128s release lane operations
+
+The same check also runs Charon directly on the locked `slh-dsa` library,
+starting at `hashes::shake::{load, template, store}` with `alloc` and the
+release profile. [Lanes/Funs.lean](SlhDsaGateA/Lanes/Funs.lean) and its
+types are compared byte-for-byte with Aeneas output. These roots need no
+extra bindings, backend override or edits to the emitted code. Their
+[statement and cone pins](SlhDsaGateA/Lanes/statements.json) are checked
+separately from the decoder inventory by `extract.sh --check`.
+
+- `load_refines_fips205` covers 16- and 32-byte inputs. Every loaded
+  little-endian word is FIPS 205 `toInt` of the corresponding eight bytes
+  in reverse order. Unused words in a four-word destination are unchanged.
+- `template_refines_fips205` establishes the placement of the two SHAKE
+  padding bytes for F and H. It proves that filling the address and message
+  after padding gives the same state as padding after absorption.
+- `template_chain_refines_fips205` reuses one extracted template for every
+  step of the specification's Algorithm 5 fold.
+- `template_store_refines_fips205` proves that the extracted writer returns
+  the correct 16 digest bytes.
+- `load_absorb_refines_fips205` proves word-wise XOR with the extracted
+  loader equals byte-wise SHAKE absorption at any word position, including
+  nonzero initial states and crossings of the 136-byte rate boundary.
+- `keccak_lanes_refines_fips205` combines three loads (seed, address and
+  message), the template and the writer to establish the F or H result.
+- `store_t_refines_fips205` covers the final 16-byte write for T.
+  `t_lane_refines_fips205` additionally connects every extracted load
+  to T, for a seed, address and any list of 16-byte message chunks.
+
+These results quantify over arbitrary seeds, addresses, messages of the
+specified sizes and (for the writer) initial destination bytes. The
+combined results use a word-wise XOR fold and the **Spec.Keccak** permutation.
+They do not establish the Rust backend, lane scheduler, `f_many`, `h_many`,
+`t_many`, `f_chains`, key generation, signing or verification.
+
 ## Release verifier probes
 
 From this directory, run each probe separately:

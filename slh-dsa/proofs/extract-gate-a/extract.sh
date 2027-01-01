@@ -69,3 +69,41 @@ for f in Types.lean Funs.lean; do
   fi
 done
 echo "SLH-DSA Gate A: checked SHAKE-128s and SHA2-128s key and signature decoders."
+
+# Extract the SHAKE lane operations from the library itself. Rustc records
+# workspace-relative source spans for local items, so both files are used
+# byte-for-byte, including the source comments.
+cd "$proofs/.."
+lanes="$tmp/slh_dsa_lanes.llbc"
+"$CHARON" cargo --sysroot default --monomorphize --no-dedup-serialized-ast \
+  --start-from crate::hashes::shake::template \
+  --start-from crate::hashes::shake::load --start-from crate::hashes::shake::store \
+  --lift-associated-types '*' --treat-box-as-builtin \
+  --reconstruct-fallible-operations --reconstruct-panic-calls \
+  --reconstruct-asserts --reconstruct-matches --hide-marker-traits \
+  --hide-allocator --remove-unused-self-clauses --remove-adt-clauses \
+  --unbind-item-vars --deallocate-all-locals \
+  --include slh_dsa --include signature --include shake --include digest \
+  --include keccak --include sponge_cursor --include ctutils \
+  --dest-file "$lanes" -- --lib --locked --release --no-default-features --features alloc
+"$AENEAS" -backend lean -subdir SlhDsaGateA/Lanes -namespace slh_dsa_lanes \
+  -core-arch -feature-gates -split-files -no-progress-bar -print-error-emitters \
+  -abort-on-error -sequential -dest "$tmp/lanes" "$lanes"
+for f in Types.lean Funs.lean; do
+  fresh="$tmp/lanes/SlhDsaGateA/Lanes/$f"
+  if [[ ${1-} == --check ]]; then
+    diff -u "$out/Lanes/$f" "$fresh"
+  else
+    mkdir -p "$out/Lanes"
+    cp "$fresh" "$out/Lanes/$f"
+  fi
+done
+echo "SLH-DSA Gate A: checked release SHAKE lane operations."
+
+# These additional release roots have a separate pin set from the decoder
+# inventory. Check their statements and dependency cones in the same gate.
+if [[ ${1-} == --check ]]; then
+  (cd "$proofs/lean-gate-a" && lake build SlhDsaGateA.Lanes)
+  python3 -I -B "$proofs/../../ml-dsa/proofs/scripts/verify_statements.py" \
+    --project "$proofs/lean-gate-a" --spec "$out/Lanes/statements.json" --require-cone-hashes
+fi

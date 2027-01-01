@@ -6,3 +6,4 @@ import SlhDsaGateA.VerifyAgrees
 import SlhDsaGateA.SpecLink
 import SlhDsaGateA.Shake
 import SlhDsaGateA.Sha2
+import SlhDsaGateA.Lanes

@@ -63,7 +63,7 @@ fn template(pk_seed: &[u64; 4], n: usize, msg: usize) -> State1600 {
     let mut state = State1600::default();
     state[..n].copy_from_slice(&pk_seed[..n]);
     state[n + ADRS + msg] = 0x1f;
-    state[RATE - 1] ^= 0x80 << 56;
+    state[RATE - 1] ^= 0x80 << 56u32;
     state
 }
 

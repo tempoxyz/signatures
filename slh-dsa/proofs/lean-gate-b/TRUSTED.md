@@ -155,10 +155,14 @@ Run the independent release probes from this directory:
 ../extract-gate-a/extract.sh --probe parallel_sign
 ```
 
-These reuse the Gate B harness without the portable-backend override, component
-exclusions or compatibility edits. Charon emits the production bodies, but
-Aeneas does not complete their translation. The default Gate B check above
-remains a separate open module.
+These probes use the Gate B harness without the portable-backend override,
+component exclusions or compatibility edits. The diagnostics below refer to
+the locked Keccak revision (`1804aac5`) and the suite's Aeneas toolchain.
+Charon emits the production bodies, but that configuration does not complete
+their translation. The default Gate B check above remains a separate open module.
+
+[Gate A's release lane proofs](../lean-gate-a/TRUSTED.md#shake-128s-release-lane-operations)
+use the locked library directly and need no alternative Keccak revision.
 
 The key-generation probe reaches `wots_pk_gen_many`, `f_chains` and
 `t_many`. The indexed word loader and the seed loop in `TMany::run`
@@ -194,10 +198,11 @@ Source: '<cargo-registry>/sponge-cursor-0.1.0/src/lib.rs', lines 119:12-119:25
 Compiler source: interp/InterpStatements.ml, line 1324
 ```
 
-The parallel signer collects FORS jobs, sibling subtrees and complete
-hypertree layers in submission order. Each fallible collection loop is
-separate; the layer loop no longer contains another loop with an early
-return. Charon finds `try_sign_parallel_with_context`, `run_job` and
+The parallel signer collects indexed jobs in submission order with
+`collect_into_vec`. It borrows the result slots, copying only the FORS
+signatures, nodes and public keys needed for assembly. WOTS+ tables stay
+in their original slots. The fallible layer collector and the root walk
+are separate functions. Charon finds `try_sign_parallel_with_context`, `run_job` and
 `fors_pk_from_sig`. The probe now passes loop preprocessing and stops at
 the Keccak dispatch type:
 
