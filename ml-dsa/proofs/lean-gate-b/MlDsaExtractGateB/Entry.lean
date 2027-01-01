@@ -23,10 +23,10 @@ set_option maxRecDepth 2048
 noncomputable section
 
 -- Full normalized Types.lean SHA-256: 6afbe0500fa7eed3ce9720b148d8ead3d0543cf55ff60a9753b98e12e63fdd4e
--- Full normalized Funs.lean SHA-256: 89f9726cf3e36694d5813b74b0d3b2cdb1425d3f8d8b34e50f7b8891a9b891fe
+-- Full normalized Funs.lean SHA-256: 34e1a317b79bf40c699f29e2d21486a4d023e907279908b3aeb31055faae4f8c
 -- Full normalized TypesExternal_Template.lean SHA-256: ac2d645bcb02583b401b93cc956383644827f9b7503953fa5e00c4dae9709fbd
--- Full normalized FunsExternal_Template.lean SHA-256: 5f5ac919511ed8c01e3eb2a1f06223808f7a8717997c05a4cfd22560d6f23202
--- ml-dsa/src/sampling/parallel.rs SHA-256: e80f3173e6c8110945b7540fbe65e9474e5412e82814288c70e9e103b9f34dc6
+-- Full normalized FunsExternal_Template.lean SHA-256: 8f5b489608d31bcc3f17c052299fa6ad3bf181c9809b32484c5530934a6362c3
+-- ml-dsa/src/sampling/parallel.rs SHA-256: 0aeea48c0d4d69ba3d1c5a0c415b6779934bd618e2d6d0a5931063816baa4e31
 
 namespace ml_dsa_gate_b_entry
 

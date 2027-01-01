@@ -197,18 +197,6 @@ private theorem getLane64_mul_epi32_odd (a b : BitVec 512) {k : Nat} (hk : k < 8
       (getLane a 32 (2 * k + 1)).signExtend 64 * (getLane b 32 (2 * k + 1)).signExtend 64 := by
   rw [getLane64_mul_epi32_even _ _ hk, getLane32_srli64_even a hk, getLane32_srli64_even b hk]
 
-/-- Montgomery-reduce spec at the proof_harness level (without outer massert). -/
-private theorem proof_harness_montgomery_reduce_spec (even odd : __m512i)
-    (hfeat : target_feature_enabled "avx512f" = true) :
-    ml_dsa.proof_harness.avx512_montgomery_reduce even odd ⦃ r =>
-      ∀ i < 16, getLane r.bits 32 i =
-        if i % 2 = 0 then montgomeryReduceLane (getLane even.bits 64 (i / 2))
-        else montgomeryReduceLane (getLane odd.bits 64 (i / 2)) ⦄ := by
-  have h := montgomery_reduce_lane_spec even odd hfeat
-  unfold ml_dsa_avx512_montgomery_reduce at h
-  simpa [massert, hfeat] using h
-
-
 /-! ## 32-bit lane helper lemmas for UseHint -/
 
 private theorem vp_getLane32_packLanes (f : Nat → BitVec 32) {k : Nat} (hk : k < 16) :
@@ -400,8 +388,8 @@ private theorem offset_col_spec
                            (X86.mm512_srli_epi64 32 vd.bits)) := by
     simp only [odd1_post, mi3_post, mi1_post, mi2_post,
                show (U32.bv 32#u32).toNat = 32 from rfl]
-  have hm := proof_harness_montgomery_reduce_spec even2 odd1 hfeat
-  simp [ml_dsa.proof_harness.avx512_montgomery_reduce, massert, hfeat] at hm
+  have hm := montgomery_reduce_lane_spec even2 odd1 hfeat
+  simp [ml_dsa_avx512_montgomery_reduce, massert, hfeat] at hm
   apply WP.spec_mono hm
   intro res hres i hi
   rw [hres i hi]
@@ -612,7 +600,7 @@ private theorem inv_short_at (k : Nat) (z zb f : Nat → BitVec 32)
     (fun b => z (127 - (8 * k + b))) (fun b => zb (127 - (8 * k + b)))
     (fun b => z (255 - (16 * k + b))) (fun b => zb (255 - (16 * k + b)))
     hz4 hz4q hz5 hz5q hz6 hz6q hz7 hz7q hfeat
-  simp [ml_dsa_avx512_inv_short_pair, ml_dsa.proof_harness.avx512_inv_short_pair_with, massert, hfeat] at hs
+  simp [ml_dsa_avx512_inv_short_pair, massert, hfeat] at hs
   apply WP.spec_mono hs
   intro p hp
   have h0 : ∀ j < 32, (if j < 16 then getLane x.bits 32 j else getLane y.bits 32 (j - 16)) =
@@ -638,7 +626,7 @@ private theorem inv_splat_spec (x y : __m512i) (u v : I32)
     ml_dsa.ntt.kernel.avx512.inv_butterfly_splat x y u v ⦃ p =>
       ∀ l < 16, getLane p.1.bits 32 l = getLane x.bits 32 l + getLane y.bits 32 l ∧
         getLane p.2.bits 32 l = shoupMulLane (getLane x.bits 32 l - getLane y.bits 32 l) u.bv v.bv ⦄ := by
-  simpa [ml_dsa_avx512_inv_butterfly_splat, ml_dsa.proof_harness.avx512_inv_butterfly_splat, massert, hfeat] using
+  simpa [ml_dsa_avx512_inv_butterfly_splat, massert, hfeat] using
     inv_butterfly_splat_lane_spec x y u v hfeat
 
 /-- The same register-pair rule applies to the length 16, 32 and 64 layers. -/
@@ -827,13 +815,13 @@ private theorem finish_mul_spec (x : __m512i) (scale scale_b : I32)
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa.ntt.kernel.avx512.mul_splat x scale scale_b ⦃ y =>
       ∀ l < 16, getLane y.bits 32 l = shoupMulLane (getLane x.bits 32 l) scale.bv scale_b.bv ⦄ := by
-  simpa [ml_dsa_avx512_mul_splat, ml_dsa.proof_harness.avx512_mul_splat, massert, hfeat] using mul_splat_lane_spec x scale scale_b hfeat
+  simpa [ml_dsa_avx512_mul_splat, massert, hfeat] using mul_splat_lane_spec x scale scale_b hfeat
 
 private theorem finish_canonical_spec (x : __m512i)
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa.ntt.kernel.avx512.canonical x ⦃ y =>
       ∀ l < 16, getLane y.bits 32 l = canonicalLane (getLane x.bits 32 l) ⦄ := by
-  simpa [ml_dsa_avx512_canonical, ml_dsa.proof_harness.avx512_canonical, massert, hfeat, canonicalLane] using canonical_lane_spec x hfeat
+  simpa [ml_dsa_avx512_canonical, massert, hfeat, canonicalLane] using canonical_lane_spec x hfeat
 
 private theorem finish_pair_at (last last_b scale scale_b : I32) (f : Nat → BitVec 32)
     (r t : Nat) (hr : r < 8) (ht : t = r + 8)

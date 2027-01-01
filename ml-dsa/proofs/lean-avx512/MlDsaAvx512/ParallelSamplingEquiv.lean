@@ -3,7 +3,7 @@ Live Aeneas-extracted MIR equivalence proofs for ML-DSA parallel sampling
 (`ml-dsa/src/sampling/parallel.rs`):
   1. `transpose_8x8_regs_equiv_serial`: AVX-512F 8×8 `u64` lane-slice transpose
      extracts the exact same 64-bit Keccak words as serial per-lane extraction.
-  2. `shake128_init_8_lanes_equiv_serial`: 8-way lane-sliced SHAKE128 absorb of
+  2. `shake128_init_8_lanes_spec` and `shake128_init_1_serial_spec`: the 8-way absorb of
      `rho || nonces[l]` matches 8 independent serial SHAKE128 absorbs word-for-word.
   3. `parallel_expand_a_8_equiv_serial`: full composition of live extracted
      8-way absorb + lane-independent 8-way Keccak permutation + live extracted
@@ -129,7 +129,7 @@ theorem transpose_8x8_regs_equiv_serial
       ∀ (lane w : Fin 8),
         getLane (out.val[lane.val]'(by rw [out.property]; exact lane.isLt)).bits 64 w.val =
         getLane (rows.val[w.val]'(by rw [rows.property]; exact w.isLt)).bits 64 lane.val ⦄ := by
-  unfold ml_dsa_avx512_transpose_8x8 ml_dsa.proof_harness.avx512_transpose_8x8_regs
+  unfold ml_dsa_avx512_transpose_8x8 ml_dsa.proof_harness.x86.avx512_transpose_8x8_regs
     ml_dsa.sampling.parallel.transpose_8x8_regs
   simp only [avx512f._mm512_unpacklo_epi64, avx512f._mm512_unpackhi_epi64,
     avx512f._mm512_shuffle_i64x2, avx512f.need512f, TargetFeature.require,
@@ -172,9 +172,6 @@ private theorem getLane64_packLanes (f : Nat → BitVec 64) {k : Nat} (hk : k < 
   getLane_packLanes f k hk (by omega)
 
 private theorem u64_ext {a b : U64} (h : a.bv = b.bv) : a = b := by
-  cases a; cases b; congr
-
-private theorem u8_ext {a b : U8} (h : a.bv = b.bv) : a = b := by
   cases a; cases b; congr
 
 private theorem array_repeat_getElem {α : Type _} {n : Usize} (x : α) (k : Nat) (hk : k < n.val) :
@@ -251,363 +248,291 @@ private theorem u64_from_le_bytes_word4_xor (n0 n1 : U8) :
           BitVec.getLsbD_setWidth, hi, h1, h2, show ¬(i < 8) by omega, show ¬(i - 8 < 8) by omega,
           hn0_ge i (by omega), hn1_ge (i - 8) (by omega)]
 
-private theorem loop0_copy_rho_spec (rho : Aeneas.Std.Array U8 32#usize) :
-    ∀ (rem : Nat) (i : Usize) (blk : Aeneas.Std.Array U8 168#usize),
-      (hi : i.val + rem = 32) →
-      (∀ k (hk : k < 168), blk.val[k]'(by rw [blk.property]; exact hk) =
-        if hk' : k < i.val then rho.val[k]'(by rw [rho.property]; scalar_tac) else 0#u8) →
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0 rho blk i ⦃ out =>
-        ∀ k (hk : k < 168), out.val[k]'(by rw [out.property]; exact hk) =
-          if hk' : k < 32 then rho.val[k]'(by rw [rho.property]; exact hk') else 0#u8 ⦄ := by
-  intro rem
-  induction rem with
-  | zero =>
-    intro i blk hi hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0 loop
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0.body
-    have hge : ¬(i < 32#usize) := by scalar_tac
-    simp only [hge, ↓reduceIte]
-    step*
-    intro k hk; simpa [show i.val = 32 by omega] using hinv k hk
-  | succ rem ih =>
-    intro i blk hi hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0 loop
-    have hbody : ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0.body rho blk i ⦃ r =>
-        ∃ blk1 i1, r = .cont (blk1, i1) ∧ ∃ (hi1 : i1.val = i.val + 1),
-          ∀ k (hk : k < 168), blk1.val[k]'(by rw [blk1.property]; exact hk) =
-            if hk' : k < i1.val then rho.val[k]'(by rw [rho.property]; scalar_tac) else 0#u8 ⦄ := by
-      unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop0.body
-      have hlt : i < 32#usize := by scalar_tac
-      simp only [hlt, ↓reduceIte]
-      step*
-      refine ⟨a, i2, rfl, by scalar_tac, fun k hk => ?_⟩
-      by_cases hki : k = i.val
-      · subst hki
-        have hlt1 : i.val < i2.val := by scalar_tac
-        simp [a_post, Array.set_val_eq, i1_post, hlt1]
-      · have h1 := hinv k hk
-        have hiff : k < i2.val ↔ k < i.val := by scalar_tac
-        simp [a_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hki), h1, hiff]
-    apply WP.spec_bind hbody
-    intro r ⟨blk1, i1, hr, hi1, hinv1⟩
-    rw [hr]
-    exact ih i1 blk1 (by omega) hinv1
+open ml_dsa.sampling.parallel
 
-private theorem loop0_serial_copy_rho_spec (rho : Aeneas.Std.Array U8 32#usize) :
-    ∀ (rem : Nat) (i : Usize) (blk : Aeneas.Std.Array U8 168#usize),
-      (hi : i.val + rem = 32) →
-      (∀ k (hk : k < 168), blk.val[k]'(by rw [blk.property]; exact hk) =
-        if hk' : k < i.val then rho.val[k]'(by rw [rho.property]; scalar_tac) else 0#u8) →
-      ml_dsa.sampling.parallel.shake128_init_1_serial_loop0 rho blk i ⦃ out =>
-        ∀ k (hk : k < 168), out.val[k]'(by rw [out.property]; exact hk) =
-          if hk' : k < 32 then rho.val[k]'(by rw [rho.property]; exact hk') else 0#u8 ⦄ := by
-  intro rem
-  induction rem with
-  | zero =>
-    intro i blk hi hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_1_serial_loop0 loop
-      ml_dsa.sampling.parallel.shake128_init_1_serial_loop0.body
-    have hge : ¬(i < 32#usize) := by scalar_tac
-    simp only [hge, ↓reduceIte]
-    step*
-    intro k hk; simpa [show i.val = 32 by omega] using hinv k hk
-  | succ rem ih =>
-    intro i blk hi hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_1_serial_loop0 loop
-    have hbody : ml_dsa.sampling.parallel.shake128_init_1_serial_loop0.body rho blk i ⦃ r =>
-        ∃ blk1 i1, r = .cont (blk1, i1) ∧ ∃ (hi1 : i1.val = i.val + 1),
-          ∀ k (hk : k < 168), blk1.val[k]'(by rw [blk1.property]; exact hk) =
-            if hk' : k < i1.val then rho.val[k]'(by rw [rho.property]; scalar_tac) else 0#u8 ⦄ := by
-      unfold ml_dsa.sampling.parallel.shake128_init_1_serial_loop0.body
-      have hlt : i < 32#usize := by scalar_tac
-      simp only [hlt, ↓reduceIte]
-      step*
-      refine ⟨a, i2, rfl, by scalar_tac, fun k hk => ?_⟩
-      by_cases hki : k = i.val
-      · subst hki
-        have hlt1 : i.val < i2.val := by scalar_tac
-        simp [a_post, Array.set_val_eq, i1_post, hlt1]
-      · have h1 := hinv k hk
-        have hiff : k < i2.val ↔ k < i.val := by scalar_tac
-        simp [a_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hki), h1, hiff]
-    apply WP.spec_bind hbody
-    intro r ⟨blk1, i1, hr, hi1, hinv1⟩
-    rw [hr]
-    exact ih i1 blk1 (by omega) hinv1
+private abbrev State (N : Usize) := Aeneas.Std.Array (Aeneas.Std.Array U64 N) 25#usize
+private abbrev Nonce := Aeneas.Std.Array U8 2#usize
+private abbrev Block := Aeneas.Std.Array U8 168#usize
+private abbrev Words := Slice (Aeneas.Std.Array U8 8#usize)
 
-private theorem loop1_fill_lanes_spec (word : U64) (w : Usize) (hw : w.val < 25) :
-    ∀ (rem : Nat) (lane : Usize) (lanes : Aeneas.Std.Array (Aeneas.Std.Array U64 8#usize) 25#usize),
-      lane.val + rem = 8 →
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0 lanes w word lane ⦃ out =>
-        (∀ w' (hw' : w' < 25), w' ≠ w.val →
-          out.val[w']'(by rw [out.property]; exact hw') = lanes.val[w']'(by rw [lanes.property]; exact hw')) ∧
-        (∀ l (hl : l < 8),
-          (out.val[w.val]'(by rw [out.property]; exact hw)).val[l]'(by rw [(out.val[w.val]'(by rw [out.property]; exact hw)).property]; exact hl) =
-            if lane.val ≤ l then word
-            else (lanes.val[w.val]'(by rw [lanes.property]; exact hw)).val[l]'(by rw [(lanes.val[w.val]'(by rw [lanes.property]; exact hw)).property]; exact hl)) ⦄ := by
-  intro rem
-  induction rem with
-  | zero =>
-    intro lane lanes hlane
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0 loop
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0.body
-    have hge : ¬(lane < 8#usize) := by scalar_tac
-    simp only [hge, ↓reduceIte]
-    step*
-  | succ rem ih =>
-    intro lane lanes hlane
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0 loop
-    have hbody : ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0.body w word lanes lane ⦃ r =>
-        ∃ lanes1 lane1, r = .cont (lanes1, lane1) ∧ lane1.val = lane.val + 1 ∧
-          (∀ w' (hw' : w' < 25), w' ≠ w.val →
-            lanes1.val[w']'(by rw [lanes1.property]; exact hw') = lanes.val[w']'(by rw [lanes.property]; exact hw')) ∧
-          (∀ l (hl : l < 8),
-            (lanes1.val[w.val]'(by rw [lanes1.property]; exact hw)).val[l]'(by rw [(lanes1.val[w.val]'(by rw [lanes1.property]; exact hw)).property]; exact hl) =
-              if l = lane.val then word
-              else (lanes.val[w.val]'(by rw [lanes.property]; exact hw)).val[l]'(by rw [(lanes.val[w.val]'(by rw [lanes.property]; exact hw)).property]; exact hl)) ⦄ := by
-      unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0.body
-      have hlt : lane < 8#usize := by scalar_tac
-      simp only [hlt, ↓reduceIte]
-      step*
-      refine ⟨_, lane1, rfl, by scalar_tac, fun w' hw' hww' => ?_, fun l hl => ?_⟩
-      · simp_all [Array.set_val_eq, List.getElem_set_ne (Ne.symm hww')]
-      · by_cases hll : l = lane.val
-        · subst hll; simp_all [Array.set_val_eq]
-        · simp_all [Array.set_val_eq, List.getElem_set_ne (Ne.symm hll)]
-    apply WP.spec_bind hbody
-    intro r ⟨lanes1, lane1, hr, hlane1, hne1, heq1⟩
-    rw [hr]
-    change ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1_loop0 lanes1 w word lane1 ⦃ _ ⦄
-    step with ih lane1 lanes1 (by omega) as ⟨out, hne, heq⟩
-    refine ⟨fun w' hw' hww' => (hne w' hw' hww').trans (hne1 w' hw' hww'), fun l hl => ?_⟩
-    rw [heq l hl]
-    by_cases hll : l = lane.val
-    · subst hll; simp only [show ¬(lane1.val ≤ lane.val) by omega, show lane.val ≤ lane.val by omega, ↓reduceIte]; simpa using heq1 lane.val hl
-    · by_cases hltl : lane.val < l
-      · simp [show lane1.val ≤ l by omega, show lane.val ≤ l by omega]
-      · simp [show ¬(lane1.val ≤ l) by omega, show ¬(lane.val ≤ l) by omega, heq1 l hl, hll]
+private def atLane {N : Usize} (s : State N) (w : Fin 25) (l : Fin N.val) : U64 :=
+  let row := s.val[w.val]'(by rw [s.property]; exact w.isLt)
+  row.val[l.val]'(by rw [row.property]; exact l.isLt)
 
-private theorem loop1_words_spec (rho : Aeneas.Std.Array U8 32#usize)
-    (blk : Aeneas.Std.Array U8 168#usize)
-    (hblk : ∀ k (hk : k < 168), blk.val[k]'(by rw [blk.property]; exact hk) = shake128BlockByte rho 0#u8 0#u8 k) :
-    ∀ (rem : Nat) (w : Usize) (lanes : Aeneas.Std.Array (Aeneas.Std.Array U64 8#usize) 25#usize),
-      w.val + rem = 21 →
-      (∀ w' (hw' : w' < 25) (l : Nat) (hl : l < 8),
-        (lanes.val[w']'(by rw [lanes.property]; exact hw')).val[l]'(by rw [(lanes.val[w']'(by rw [lanes.property]; exact hw')).property]; exact hl) =
-          if w' < w.val then shake128StateWord rho 0#u8 0#u8 w' else 0#u64) →
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1 blk lanes w ⦃ out =>
-        ∀ w' (hw' : w' < 25) (l : Nat) (hl : l < 8),
-          (out.val[w']'(by rw [out.property]; exact hw')).val[l]'(by rw [(out.val[w']'(by rw [out.property]; exact hw')).property]; exact hl) =
-            shake128StateWord rho 0#u8 0#u8 w' ⦄ := by
+private def withNonce (rho : Aeneas.Std.Array U8 32#usize) (nc : Nonce) (w : Nat) :=
+  shake128StateWord rho (nc.val[0]'(by rw [nc.property]; decide))
+    (nc.val[1]'(by rw [nc.property]; decide)) w
+
+-- Both concrete widths use the same extracted loop over the shared seed words.
+private theorem broadcast_spec (rho : Aeneas.Std.Array U8 32#usize) (N : Usize)
+    (words : Words) (hlen : words.val.length = 21)
+    (hword : ∀ j (hj : j < 21), core.num.U64.from_le_bytes (words.val[j]'(by omega)) =
+        shake128StateWord rho 0#u8 0#u8 j) :
+    ∀ (rem : Nat) (w : Usize) (lanes : State N), w.val + rem = 5 →
+      (∀ (j : Fin 25) (l : Fin N.val), atLane lanes j l =
+        if j.val < w.val then shake128StateWord rho 0#u8 0#u8 j.val else 0#u64) →
+      broadcast_words_loop (Array.Insts.CoreConvertAsMutSlice U64 N) words 4#usize lanes w ⦃ out =>
+        ∀ (j : Fin 25) (l : Fin N.val), atLane out j l =
+          if j.val < 5 then shake128StateWord rho 0#u8 0#u8 j.val else 0#u64 ⦄ := by
+  have hwlen : (Slice.len words).val = 21 := hlen
   intro rem
   induction rem with
   | zero =>
     intro w lanes hw hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1 loop
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1.body
-    have hge : ¬(w < 21#usize) := by scalar_tac
+    unfold broadcast_words_loop loop broadcast_words_loop.body
+    have hge : ¬(w ≤ 4#usize) := by scalar_tac
     simp only [hge, ↓reduceIte]
     step*
-    intro w' hw' l hl
-    rw [hinv w' hw' l hl]; unfold shake128StateWord
-    by_cases hlt : w' < 21 <;> simp [hlt, show w.val = 21 by omega]
+    intro j l
+    simpa [show w.val = 5 by omega] using hinv j l
   | succ rem ih =>
     intro w lanes hw hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1 loop
-    have hbody : ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1.body blk lanes w ⦃ r =>
+    unfold broadcast_words_loop loop
+    have hbody : broadcast_words_loop.body (Array.Insts.CoreConvertAsMutSlice U64 N) words 4#usize lanes w ⦃ r =>
         ∃ lanes1 w1, r = .cont (lanes1, w1) ∧ w1.val = w.val + 1 ∧
-          ∀ w' (hw' : w' < 25) (l : Nat) (hl : l < 8),
-            (lanes1.val[w']'(by rw [lanes1.property]; exact hw')).val[l]'(by rw [(lanes1.val[w']'(by rw [lanes1.property]; exact hw')).property]; exact hl) =
-              if w' < w1.val then shake128StateWord rho 0#u8 0#u8 w' else 0#u64 ⦄ := by
-      unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop1.body
-      have hlt : w < 21#usize := by scalar_tac
-      simp only [hlt, ↓reduceIte]
+          ∀ (j : Fin 25) (l : Fin N.val), atLane lanes1 j l =
+            if j.val < w1.val then shake128StateWord rho 0#u8 0#u8 j.val else 0#u64 ⦄ := by
+      unfold broadcast_words_loop.body
+      have hlt : w ≤ 4#usize := by scalar_tac
+      simp only [hlt, ↓reduceIte, Array.Insts.CoreConvertAsMutSlice, lift, bind_tc_ok]
       step*
-      have hfill := loop1_fill_lanes_spec word w (by scalar_tac) 8 0#usize lanes (by decide)
-      step with hfill as ⟨lanes1, hne1, heq1⟩
-      step*
-      refine ⟨lanes1, w1, rfl, by scalar_tac, fun w' hw' l hl => ?_⟩
-      by_cases hww' : w' = w.val
-      · subst hww'
-        rw [heq1 l hl]
-        simp only [Nat.zero_le, ↓reduceIte, show w.val < w1.val by scalar_tac]
-        unfold shake128StateWord
-        simp only [show w.val < 21 by omega, ↓reduceIte]
-        have hb0 := hblk (8 * w.val) (by omega)
-        have hb1 := hblk (8 * w.val + 1) (by omega)
-        have hb2 := hblk (8 * w.val + 2) (by omega)
-        have hb3 := hblk (8 * w.val + 3) (by omega)
-        have hb4 := hblk (8 * w.val + 4) (by omega)
-        have hb5 := hblk (8 * w.val + 5) (by omega)
-        have hb6 := hblk (8 * w.val + 6) (by omega)
-        have hb7 := hblk (8 * w.val + 7) (by omega)
-        apply u64_ext
-        rw [word_post]
-        simp only [core.num.U64.from_le_bytes]
-        congr 1; congr 1; congr 1
-        simp [Array.make, i1_post, i3_post, i5_post, i7_post, i9_post, i11_post, i13_post, i15_post,
-              i_post, i2_post, i4_post, i6_post, i8_post, i10_post, i12_post, i14_post,
-              hb0, hb1, hb2, hb3, hb4, hb5, hb6, hb7]
-      · rw [hne1 w' hw' hww', hinv w' hw' l hl]
-        by_cases h1 : w' < w.val <;> simp [h1, show w' < w1.val ↔ w' < w.val by scalar_tac]
+      refine ⟨_, w1, rfl, w1_post, fun j l => ?_⟩
+      by_cases hj : j.val = w.val
+      · have hback := s_post2 s1 (by omega)
+        simp only [atLane, index_mut_back_post, Array.set_val_eq, hj, List.getElem_set_self,
+          hback, s1_post1, List.getElem_replicate, a_post, hword w.val (by omega),
+          show w.val < w1.val by omega, ↓reduceIte]
+      · have hprev := hinv j l
+        simp only [atLane, index_mut_back_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hj),
+          show j.val < w1.val ↔ j.val < w.val by omega] at *
+        exact hprev
     apply WP.spec_bind hbody
     intro r ⟨lanes1, w1, hr, hw1, hinv1⟩
     rw [hr]
     exact ih w1 lanes1 (by omega) hinv1
 
-private theorem loop1_serial_words_spec (rho : Aeneas.Std.Array U8 32#usize) (n0 n1 : U8)
-    (blk : Aeneas.Std.Array U8 168#usize)
-    (hblk : ∀ k (hk : k < 168), blk.val[k]'(by rw [blk.property]; exact hk) = shake128BlockByte rho n0 n1 k) :
-    ∀ (rem : Nat) (w : Usize) (st : Aeneas.Std.Array U64 25#usize),
-      w.val + rem = 21 →
-      (∀ w' (hw' : w' < 25),
-        st.val[w']'(by rw [st.property]; exact hw') =
-          if w' < w.val then shake128StateWord rho n0 n1 w' else 0#u64) →
-      ml_dsa.sampling.parallel.shake128_init_1_serial_loop1 blk st w ⦃ out =>
-        ∀ w' (hw' : w' < 25),
-          out.val[w']'(by rw [out.property]; exact hw') = shake128StateWord rho n0 n1 w' ⦄ := by
-  intro rem
-  induction rem with
-  | zero =>
-    intro w st hw hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_1_serial_loop1 loop
-      ml_dsa.sampling.parallel.shake128_init_1_serial_loop1.body
-    have hge : ¬(w < 21#usize) := by scalar_tac
-    simp only [hge, ↓reduceIte]
-    step*
-    intro w' hw'
-    rw [hinv w' hw']; unfold shake128StateWord
-    by_cases hlt : w' < 21 <;> simp [hlt, show w.val = 21 by omega]
-  | succ rem ih =>
-    intro w st hw hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_1_serial_loop1 loop
-    have hbody : ml_dsa.sampling.parallel.shake128_init_1_serial_loop1.body blk st w ⦃ r =>
-        ∃ st1 w1, r = .cont (st1, w1) ∧ w1.val = w.val + 1 ∧
-          ∀ w' (hw' : w' < 25),
-            st1.val[w']'(by rw [st1.property]; exact hw') =
-              if w' < w1.val then shake128StateWord rho n0 n1 w' else 0#u64 ⦄ := by
-      unfold ml_dsa.sampling.parallel.shake128_init_1_serial_loop1.body
-      have hlt : w < 21#usize := by scalar_tac
-      simp only [hlt, ↓reduceIte]
-      step*
-      refine ⟨a, w1, rfl, by scalar_tac, fun w' hw' => ?_⟩
-      by_cases hww' : w' = w.val
-      · subst hww'
-        simp only [show w.val < w1.val by scalar_tac, ↓reduceIte, a_post, Array.set_val_eq, List.getElem_set_self]
-        unfold shake128StateWord
-        simp only [show w.val < 21 by omega, ↓reduceIte]
-        have hb0 := hblk (8 * w.val) (by omega)
-        have hb1 := hblk (8 * w.val + 1) (by omega)
-        have hb2 := hblk (8 * w.val + 2) (by omega)
-        have hb3 := hblk (8 * w.val + 3) (by omega)
-        have hb4 := hblk (8 * w.val + 4) (by omega)
-        have hb5 := hblk (8 * w.val + 5) (by omega)
-        have hb6 := hblk (8 * w.val + 6) (by omega)
-        have hb7 := hblk (8 * w.val + 7) (by omega)
-        apply u64_ext
-        rw [i16_post]
-        simp only [core.num.U64.from_le_bytes]
-        congr 1; congr 1; congr 1
-        simp [Array.make, i1_post, i3_post, i5_post, i7_post, i9_post, i11_post, i13_post, i15_post,
-              i_post, i2_post, i4_post, i6_post, i8_post, i10_post, i12_post, i14_post,
-              hb0, hb1, hb2, hb3, hb4, hb5, hb6, hb7]
-      · have hprev := hinv w' hw'
-        have hiff : w' < w1.val ↔ w' < w.val := by scalar_tac
-        simp [a_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hww'), hprev, hiff]
-    apply WP.spec_bind hbody
-    intro r ⟨st1, w1, hr, hw1, hinv1⟩
-    rw [hr]
-    exact ih w1 st1 (by omega) hinv1
+private theorem broadcast_words_spec (rho : Aeneas.Std.Array U8 32#usize) (N : Usize)
+    (words : Words) (hlen : words.val.length = 21)
+    (hword : ∀ j (hj : j < 21), core.num.U64.from_le_bytes (words.val[j]'(by omega)) =
+        shake128StateWord rho 0#u8 0#u8 j) :
+    broadcast_words (core.default.DefaultArray N core.default.DefaultU64)
+      (Array.Insts.CoreConvertAsMutSlice U64 N) words 4#usize ⦃ out =>
+        ∀ (j : Fin 25) (l : Fin N.val), atLane out j l = shake128StateWord rho 0#u8 0#u8 j.val ⦄ := by
+  have hloop := broadcast_spec rho N words hlen hword 5 0#usize
+      (Array.repeat 25#usize (Array.repeat N 0#u64)) (by decide) (by
+        intro j l
+        simp only [atLane, show ¬(j.val < (0#usize).val) by scalar_tac, ↓reduceIte,
+          array_repeat_getElem (n := 25#usize) _ j.val j.isLt,
+          array_repeat_getElem (n := N) _ l.val l.isLt])
+  unfold broadcast_words
+  simp only [core.default.DefaultArray.default, core.default.DefaultArray, core.default.DefaultU64,
+    show core.default.DefaultU64.default = 0#u64 by rfl, lift, bind_tc_ok]
+  step with hloop as ⟨lanes1, hinv⟩
+  step*
+  intro j l
+  have hlast : last.val = 20 := by scalar_tac
+  by_cases hj : j.val = last.val
+  · have hback := s_post2 s1 (by omega)
+    simp only [atLane, index_mut_back_post, Array.set_val_eq, hj, List.getElem_set_self,
+      hback, s1_post1, List.getElem_replicate, a_post, hword last.val (by omega)]
+  · have hp := hinv j l
+    simp only [atLane, index_mut_back_post, Array.set_val_eq, List.getElem_set_ne (Ne.symm hj)] at hp ⊢
+    rw [hp]
+    by_cases h : j.val < 5
+    · simp [h]
+    · simp only [h, ↓reduceIte]
+      have hn : j.val ≠ 20 := by omega
+      by_cases hw : j.val < 21
+      · have hb : ∀ d, d < 8 → shake128BlockByte rho 0#u8 0#u8 (8 * j.val + d) = 0#u8 := by
+          intro d hd; unfold shake128BlockByte; split_ifs <;> first | rfl | omega
+        have h0 := hb 0 (by decide); simp only [Nat.add_zero] at h0
+        simp only [shake128StateWord, hw, ↓reduceIte, h0, hb 1 (by decide), hb 2 (by decide),
+          hb 3 (by decide), hb 4 (by decide), hb 5 (by decide), hb 6 (by decide), hb 7 (by decide)]
+        rfl
+      · simp [shake128StateWord, hw]
 
-private theorem loop2_xor_nonces_spec
-    (rho : Aeneas.Std.Array U8 32#usize)
-    (nonces : Aeneas.Std.Array (Aeneas.Std.Array U8 2#usize) 8#usize) :
-    ∀ (rem : Nat) (lane : Usize) (lanes : Aeneas.Std.Array (Aeneas.Std.Array U64 8#usize) 25#usize),
-      lane.val + rem = 8 →
-      (∀ w' (hw' : w' < 25) (l : Nat) (hl : l < 8),
-        let nc := nonces.val[l]'(by rw [nonces.property]; exact hl)
-        let n0 := nc.val[0]'(by rw [nc.property]; decide)
-        let n1 := nc.val[1]'(by rw [nc.property]; decide)
-        (lanes.val[w']'(by rw [lanes.property]; exact hw')).val[l]'(by rw [(lanes.val[w']'(by rw [lanes.property]; exact hw')).property]; exact hl) =
-        if l < lane.val then shake128StateWord rho n0 n1 w'
-        else shake128StateWord rho 0#u8 0#u8 w') →
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2 nonces lanes lane ⦃ out =>
-        ∀ w' (hw' : w' < 25) (l : Nat) (hl : l < 8),
-        let nc := nonces.val[l]'(by rw [nonces.property]; exact hl)
-        let n0 := nc.val[0]'(by rw [nc.property]; decide)
-        let n1 := nc.val[1]'(by rw [nc.property]; decide)
-        (out.val[w']'(by rw [out.property]; exact hw')).val[l]'(by rw [(out.val[w']'(by rw [out.property]; exact hw')).property]; exact hl) =
-          shake128StateWord rho n0 n1 w' ⦄ := by
+private theorem chunk_byte (words : List (Aeneas.Std.Array U8 8#usize)) (tail : List U8)
+    (w d : Nat) (hw : w < words.length) (hd : d < 8) :
+    ((words.flatMap fun a => a.val) ++ tail)[8 * w + d]? = words[w].val[d]? := by
+  induction words generalizing w with
+  | nil => simp at hw
+  | cons a words ih =>
+    have ha : a.val.length = 8 := a.property
+    simp only [List.flatMap_cons, List.append_assoc]
+    cases w with
+    | zero => simp [List.getElem?_append_left (show d < a.val.length by omega)]
+    | succ w =>
+      rw [List.getElem?_append_right (by omega), show 8 * (w + 1) + d - a.val.length = 8 * w + d by omega]
+      exact ih w (by simpa using hw)
+
+private theorem chunks_spec (rho : Aeneas.Std.Array U8 32#usize) (block : Block)
+    (hb : ∀ k (hk : k < 168), block.val[k]'(by rw [block.property]; exact hk) =
+      shake128BlockByte rho 0#u8 0#u8 k)
+    (words : Words) (tail : Slice U8) (hlen : words.val.length = 21)
+    (hflat : (words.val.flatMap fun a => a.val) ++ tail.val = block.val) :
+    ∀ j (hj : j < 21), core.num.U64.from_le_bytes (words.val[j]'(by omega)) =
+        shake128StateWord rho 0#u8 0#u8 j := by
+  intro j hj
+  have hbyte : ∀ d, d < 8 → (words.val[j]'(by omega)).val[d]? =
+      some (shake128BlockByte rho 0#u8 0#u8 (8 * j + d)) := by
+    intro d hd
+    rw [← chunk_byte words.val tail.val j d (by omega) hd, hflat,
+      List.getElem?_eq_getElem (by rw [block.property]; scalar_tac), hb _ (by omega)]
+  simp only [shake128StateWord, hj, ↓reduceIte]
+  congr 1
+  apply (Array.eq_iff _ _).mpr
+  apply List.ext_getElem?
+  intro d
+  by_cases hd : d < 8
+  · rw [hbyte d hd]
+    have h : d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ d = 6 ∨ d = 7 := by omega
+    rcases h with h|h|h|h|h|h|h|h <;> subst d <;> rfl
+  · rw [List.getElem?_eq_none (by rw [Array.property]; exact Nat.le_of_not_lt hd),
+        List.getElem?_eq_none (by rw [Array.property]; exact Nat.le_of_not_lt hd)]
+
+private theorem shift_bound : (3#i32).val < (System.Platform.numBits : Int) := by
+  rcases System.Platform.numBits_eq with h | h <;> rw [h] <;> decide
+
+-- Instantiate the nonce callback once per lane, preserving every other lane and word.
+private theorem nonce_loop_spec {N : Usize} {F : Type} (rho : Aeneas.Std.Array U8 32#usize)
+    (f : core.ops.function.Fn F Usize Nonce) (env : F) (nonce : Fin N.val → Nonce)
+    (hf : ∀ i : Usize, ∀ hi : i.val < N.val, f.call env i ⦃ a => a = nonce ⟨i.val, hi⟩ ⦄) :
+    ∀ (rem : Nat) (lane : Usize) (lanes : State N), lane.val + rem = N.val →
+      (∀ (j : Fin 25) (l : Fin N.val), atLane lanes j l =
+        if l.val < lane.val then withNonce rho (nonce l) j.val else shake128StateWord rho 0#u8 0#u8 j.val) →
+      init_lanes_loop (Array.Insts.CoreConvertAsMutSlice U64 N) f env lanes 32#usize 33#usize N lane ⦃ out =>
+        ∀ (j : Fin 25) (l : Fin N.val), atLane out j l = withNonce rho (nonce l) j.val ⦄ := by
   intro rem
   induction rem with
   | zero =>
-    intro lane lanes hlane hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2 loop
-      ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2.body
-    have hge : ¬(lane < 8#usize) := by scalar_tac
+    intro lane lanes h hinv
+    unfold init_lanes_loop loop init_lanes_loop.body
+    have hge : ¬(lane < N) := by scalar_tac
     simp only [hge, ↓reduceIte]
     step*
   | succ rem ih =>
-    intro lane lanes hlane hinv
-    unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2 loop
-    have hbody : ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2.body nonces lanes lane ⦃ r =>
+    intro lane lanes h hinv
+    unfold init_lanes_loop loop
+    have hbody : init_lanes_loop.body (Array.Insts.CoreConvertAsMutSlice U64 N) f env 32#usize 33#usize N lanes lane ⦃ r =>
         ∃ lanes1 lane1, r = .cont (lanes1, lane1) ∧ lane1.val = lane.val + 1 ∧
-        ∀ w' (hw' : w' < 25) (l : Nat) (hl : l < 8),
-          let nc := nonces.val[l]'(by rw [nonces.property]; exact hl)
-          let n0 := nc.val[0]'(by rw [nc.property]; decide)
-          let n1 := nc.val[1]'(by rw [nc.property]; decide)
-          (lanes1.val[w']'(by rw [lanes1.property]; exact hw')).val[l]'(by rw [(lanes1.val[w']'(by rw [lanes1.property]; exact hw')).property]; exact hl) =
-            if l < lane1.val then shake128StateWord rho n0 n1 w'
-            else shake128StateWord rho 0#u8 0#u8 w' ⦄ := by
-      unfold ml_dsa.sampling.parallel.shake128_init_8_lanes_loop2.body
-      have hlt : lane < 8#usize := by scalar_tac
-      simp only [hlt, ↓reduceIte]
-      simp only [lift, bind_tc_ok]
+          ∀ (j : Fin 25) (l : Fin N.val), atLane lanes1 j l =
+            if l.val < lane1.val then withNonce rho (nonce l) j.val else shake128StateWord rho 0#u8 0#u8 j.val ⦄ := by
+      unfold init_lanes_loop.body
+      have hlt : lane < N := by scalar_tac
+      simp only [hlt, ↓reduceIte, Array.Insts.CoreConvertAsMutSlice, lift, bind_tc_ok]
+      have hbits := shift_bound
+      step with hf lane (by omega) as ⟨a, ha⟩
       step*
-      refine ⟨_, lane1, rfl, by scalar_tac, fun w' hw' l hl => ?_⟩
-      by_cases hw4 : w' = 4
-      · subst hw4
-        by_cases hll : l = lane.val
-        · subst hll
-          simp only [show lane.val < lane1.val by scalar_tac, ↓reduceIte]
-          have hbase := hinv 4 (by decide) lane.val (by omega)
-          simp only [show ¬(lane.val < lane.val) by omega, ↓reduceIte] at hbase
-          have hbase4 : shake128StateWord rho 0#u8 0#u8 4 =
-              core.num.U64.from_le_bytes (Array.make 8#usize [0#u8, 0#u8, 31#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8]) := by
-            unfold shake128StateWord shake128BlockByte; simp
-          have htarget4 :
-              let nc := nonces.val[lane.val]'(by rw [nonces.property]; omega)
-              shake128StateWord rho (nc.val[0]'(by rw [nc.property]; decide)) (nc.val[1]'(by rw [nc.property]; decide)) 4 =
-              core.num.U64.from_le_bytes (Array.make 8#usize [nc.val[0]'(by rw [nc.property]; decide), nc.val[1]'(by rw [nc.property]; decide), 31#u8, 0#u8, 0#u8, 0#u8, 0#u8, 0#u8]) := by
-            dsimp only; unfold shake128StateWord shake128BlockByte; simp
-          rw [htarget4, ← u64_from_le_bytes_word4_xor]
-          apply u64_ext
-          simp_all [Array.set_val_eq]
-        · have hprev := hinv 4 (by decide) l hl
-          have hiff : l < lane1.val ↔ l < lane.val := by scalar_tac
-          simp_all [Array.set_val_eq, List.getElem_set_ne (Ne.symm hll)]
-      · have hprev := hinv w' hw' l hl
-        have hsame : shake128StateWord rho
-            ((nonces.val[l]'(by rw [nonces.property]; exact hl)).val[0]'(by rw [(nonces.val[l]'(by rw [nonces.property]; exact hl)).property]; decide))
-            ((nonces.val[l]'(by rw [nonces.property]; exact hl)).val[1]'(by rw [(nonces.val[l]'(by rw [nonces.property]; exact hl)).property]; decide))
-            w' = shake128StateWord rho 0#u8 0#u8 w' := by
-          by_cases hw21 : w' < 21
-          · simp only [shake128StateWord, hw21, ↓reduceIte]
-            have hb : ∀ d, d < 8 → shake128BlockByte rho
-                ((nonces.val[l]'(by rw [nonces.property]; exact hl)).val[0]'(by rw [(nonces.val[l]'(by rw [nonces.property]; exact hl)).property]; decide))
-                ((nonces.val[l]'(by rw [nonces.property]; exact hl)).val[1]'(by rw [(nonces.val[l]'(by rw [nonces.property]; exact hl)).property]; decide))
-                (8 * w' + d) = shake128BlockByte rho 0#u8 0#u8 (8 * w' + d) := by
-              intro d hd; unfold shake128BlockByte
-              split_ifs <;> first | rfl | omega
-            have h0 := hb 0 (by decide); simp only [Nat.add_zero] at h0
-            rw [h0, hb 1 (by decide), hb 2 (by decide), hb 3 (by decide),
-                hb 4 (by decide), hb 5 (by decide), hb 6 (by decide), hb 7 (by decide)]
-          · simp [shake128StateWord, hw21]
-        simp_all [Array.set_val_eq, List.getElem_set_ne (Ne.symm hw4)]
+      have hi5 : i5 = 4#usize := by scalar_tac
+      have hi12 : i12 = 4#usize := by scalar_tac
+      subst i5; subst i12
+      have hback := s_post2 s1 (by simp [s1_post, s_post1])
+      have hback' := s2_post2 s3 (by simp [s3_post, s2_post1])
+      have hs2 : s2.val = s.val.set lane.val (i6 ^^^ i4) := by
+        simp only [s2_post, t2_post, index_mut_back_post, Array.set_val_eq,
+          List.getElem_set_self, hback]
+        simp only [s1_post, Slice.set_val_eq]
+      have hi13 : i13 = i6 ^^^ i4 := by simp only [i13_post, hs2, List.getElem_set_self]
+      have hs3 : s3.val = s.val.set lane.val ((i6 ^^^ i4) ^^^ i11) := by
+        simp only [s3_post, Slice.set_val_eq, hs2, hi13, List.set_set]
+      refine ⟨_, lane1, rfl, lane1_post, fun j l => ?_⟩
+      have hprev := hinv j l
+      by_cases hj : j.val = 4
+      · have hj' : j.val = (4#usize).val := hj
+        simp only [atLane, index_mut_back1_post, index_mut_back_post, Array.set_val_eq, hj',
+          List.getElem_set_self, hback', hs3] at hprev ⊢
+        by_cases hl : l.val = lane.val
+        · have hnc : nonce ⟨lane.val, by omega⟩ = nonce l := by congr 1; exact Fin.ext hl.symm
+          have hi6 : i6 = shake128StateWord rho 0#u8 0#u8 4 := by
+            simp only [hl, lt_self_iff_false, ↓reduceIte] at hprev
+            simp only [i6_post, s_post, t_post, hprev]; rfl
+          have hi4 : i4 = core.convert.num.FromU64U8.from lo := by
+            apply u64_ext; simpa [show i3.val = 0 by simp [i3_post, UScalar.val_and]] using i4_post1
+          have hi11 : i11 = (⟨(core.convert.num.FromU64U8.from hi).bv <<< 8⟩ : U64) := by
+            apply u64_ext; simpa [show i10.val = 8 by simp [i10_post, UScalar.val_and]] using i11_post1
+          simp only [hl, List.getElem_set_self, show lane.val < lane1.val by omega, ↓reduceIte,
+            hi6, hi4, hi11, lo_post, hi_post, ha, hnc, withNonce]
+          simpa [shake128StateWord, shake128BlockByte] using
+            u64_from_le_bytes_word4_xor ((nonce l).val[0]'(by rw [(nonce l).property]; decide))
+              ((nonce l).val[1]'(by rw [(nonce l).property]; decide))
+        · simp only [List.getElem_set_ne (Ne.symm hl), s_post, t_post,
+            show l.val < lane1.val ↔ l.val < lane.val by omega]
+          exact hprev
+      · have hne : (4#usize).val ≠ j.val := Ne.symm hj
+        have hn : withNonce rho (nonce l) j.val = shake128StateWord rho 0#u8 0#u8 j.val := by
+          unfold withNonce
+          generalize (nonce l).val[0]'_ = n0
+          generalize (nonce l).val[1]'_ = n1
+          have hb : ∀ d, d < 8 → shake128BlockByte rho n0 n1 (8 * j.val + d) =
+              shake128BlockByte rho 0#u8 0#u8 (8 * j.val + d) := by
+            intro d hd; unfold shake128BlockByte; split_ifs <;> first | rfl | omega
+          have h0 := hb 0 (by decide); simp only [Nat.add_zero] at h0
+          simp only [shake128StateWord, h0, hb 1 (by decide), hb 2 (by decide), hb 3 (by decide),
+            hb 4 (by decide), hb 5 (by decide), hb 6 (by decide), hb 7 (by decide)]
+        simp only [atLane, index_mut_back1_post, index_mut_back_post, Array.set_val_eq,
+          List.getElem_set_ne hne, hn, ite_self] at hprev ⊢
+        exact hprev
     apply WP.spec_bind hbody
     intro r ⟨lanes1, lane1, hr, hlane1, hinv1⟩
     rw [hr]
     exact ih lane1 lanes1 (by omega) hinv1
+
+private theorem init_spec {N : Usize} {F : Type} (rho : Aeneas.Std.Array U8 32#usize)
+    (f : core.ops.function.Fn F Usize Nonce) (env : F) (nonce : Fin N.val → Nonce)
+    (hf : ∀ i : Usize, ∀ hi : i.val < N.val, f.call env i ⦃ a => a = nonce ⟨i.val, hi⟩ ⦄) :
+    init_lanes 168#usize false (core.default.DefaultArray N core.default.DefaultU64)
+      (Array.Insts.CoreConvertAsMutSlice U64 N) f rho.to_slice env ⦃ out =>
+        ∀ (j : Fin 25) (l : Fin N.val), atLane out j l = withNonce rho (nonce l) j.val ⦄ := by
+  unfold init_lanes
+  have hbits := shift_bound
+  have hrho : Slice.len rho.to_slice = 32#usize := by apply UScalar.eq_of_val_eq; simp
+  simp only [lift, bind_tc_ok, hrho]
+  step*
+  have hi4 : i4 = 34#usize := by scalar_tac
+  have hi5 : i5 = 167#usize := by scalar_tac
+  have hi10 : i10 = 4#usize := by scalar_tac
+  subst i4; subst i5; subst i10
+  have hcopy : ∀ k (hk : k < 168), (index_mut_back s1).val[k]'(by rw [Array.property]; exact hk) =
+      if h : k < 32 then rho.val[k]'(by rw [rho.property]; exact h) else 0#u8 := by
+    intro k hk
+    simp only [s_post2, s1_post, Array.val_to_slice]
+    by_cases h : k < 32
+    · rw [List.getElem_setSlice!_middle _ _ _ _ (by simp only [Array.property]; scalar_tac)]
+      simp [h, Array.to_slice]
+    · rw [List.getElem_setSlice!_suffix _ _ _ _ (by simp only [Array.property]; scalar_tac)]
+      simp only [h, ↓reduceDIte]
+      exact array_repeat_getElem (n := 168#usize) 0#u8 k hk
+  have hi6 : i6 = 0#u8 := by
+    simp [i6_post, block2_post, Array.set_val_eq, hcopy 167 (by decide)]
+  have hb : ∀ k (hk : k < 168), block3.val[k]'(by rw [block3.property]; exact hk) =
+      shake128BlockByte rho 0#u8 0#u8 k := by
+    intro k hk
+    by_cases h167 : k = 167
+    · subst k; simp [block3_post, hi6, shake128BlockByte, Array.set_val_eq]; decide
+    by_cases h34 : k = 34
+    · subst k; simp [block3_post, block2_post, shake128BlockByte, Array.set_val_eq]
+    simp only [block3_post, block2_post, Array.set_val_eq,
+      List.getElem_set_ne (show (167#usize).val ≠ k by simp; omega),
+      List.getElem_set_ne (show (34#usize).val ≠ k by simp; omega), hcopy k hk]
+    simp [shake128BlockByte, h34, h167]
+  have hlen : s3.val.length = 21 := by
+    have h : block3.to_slice.length = 168 := by simp
+    change s3.length = 21
+    omega
+  simp only [Array.val_to_slice] at s3_post2
+  have hw := chunks_spec rho block3 hb s3 _ hlen s3_post2
+  step with broadcast_words_spec rho N s3 hlen hw as ⟨lanes, hlanes⟩
+  step*
+  have hback : as_mut_back s4 = t := by
+    rw [Array.eq_iff, s4_post2 _ s4_post1, s4_post]
+  have hsame : index_mut_back1 (as_mut_back s4) = lanes := by
+    simp only [hback, index_mut_back1_post, t_post, Array.eq_iff, Array.set_val_eq,
+      show (0#usize).val = 0 by rfl, List.set_getElem_self]
+  have hwidth : Slice.len s4 = N := by apply UScalar.eq_of_val_eq; simpa using s4_post1
+  have hj : j = 33#usize := by scalar_tac
+  rw [hwidth, hsame, hj]
+  exact nonce_loop_spec rho f env nonce hf N.val 0#usize lanes (by simp)
+    (fun j l => by simpa using hlanes j l)
 
 /-- **Live MIR spec of 8-way parallel SHAKE128 absorb:**
     for any 32-byte seed `rho` and 8 nonces `nonces`, `ml_dsa_parallel_shake128_init_8`
@@ -623,47 +548,19 @@ theorem shake128_init_8_lanes_spec
         (lanes.val[w.val]'(by rw [lanes.property]; exact w.isLt)).val[l.val]'(by rw [(lanes.val[w.val]'(by rw [lanes.property]; exact w.isLt)).property]; exact l.isLt) =
           shake128StateWord rho n0 n1 w.val ⦄ := by
   unfold ml_dsa_parallel_shake128_init_8 ml_dsa.proof_harness.parallel_shake128_init_8_lanes
-    ml_dsa.sampling.parallel.shake128_init_8_lanes
-  have hl0 := loop0_copy_rho_spec rho 32 0#usize (Array.repeat 168#usize 0#u8) (by decide)
-    (fun k hk => by simp only [show ¬(k < (0#usize).val) by scalar_tac, ↓reduceIte]; exact array_repeat_getElem (n := 168#usize) 0#u8 k (by scalar_tac))
-  step with hl0 as ⟨sb1, hsb1⟩
-  step*
-  have ha_spec : ∀ k (hk : k < 168), a.val[k]'(by rw [a.property]; exact hk) = shake128BlockByte rho 0#u8 0#u8 k := by
-    intro k hk
-    unfold shake128BlockByte
-    by_cases h167 : k = 167
-    · subst h167
-      have h0 := hsb1 167 (by decide); simp at h0
-      have hi_val : i = 0#u8 := by
-        simp [i_post, seed_block2_post, Array.set_val_eq, h0]
-      have hi1_val : i1 = 128#u8 := by
-        apply u8_ext; simp only [i1_post1, hi_val]; decide
-      simp [a_post, Array.set_val_eq, hi1_val]
-    · by_cases h34 : k = 34
-      · subst h34; simp [a_post, seed_block2_post, Array.set_val_eq]
-      · have h0 := hsb1 k hk
-        simp only [a_post, seed_block2_post, Array.set_val_eq,
-                   List.getElem_set_ne (show (167#usize).val ≠ k by simp; omega),
-                   List.getElem_set_ne (show (34#usize).val ≠ k by simp; omega), h0]
-        by_cases h32 : k < 32
-        · simp [h32]
-        · by_cases h32e : k = 32
-          · subst h32e; simp
-          · by_cases h33e : k = 33
-            · subst h33e; simp
-            · simp [h32, h32e, h33e, h34, h167]
-  have hl1 := loop1_words_spec rho a ha_spec 21 0#usize (Array.repeat 25#usize (Array.repeat 8#usize 0#u64)) (by decide)
-    (fun w' hw' l hl => by
-      simp only [show ¬(w' < (0#usize).val) by scalar_tac, ↓reduceIte]
-      have h1 : (Array.repeat 25#usize (Array.repeat 8#usize 0#u64)).val[w']'(by rw [(Array.repeat 25#usize (Array.repeat 8#usize 0#u64)).property]; exact hw') = Array.repeat 8#usize 0#u64 :=
-        array_repeat_getElem (n := 25#usize) (Array.repeat 8#usize 0#u64) w' (by scalar_tac)
-      simp only [h1]
-      exact array_repeat_getElem (n := 8#usize) 0#u64 l (by scalar_tac))
-  step with hl1 as ⟨lanes1, hlanes1⟩
-  have hl2 := loop2_xor_nonces_spec rho nonces 8 0#usize lanes1 (by decide)
-    (fun w' hw' l hl => by simpa using hlanes1 w' hw' l hl)
-  step with hl2 as ⟨out, hout⟩
-  exact hout _ (Fin.isLt _) _ (Fin.isLt _)
+  simp only [lift, bind_tc_ok]
+  have h := init_spec (N := 8#usize) rho
+    ml_dsa.proof_harness.parallel_shake128_init_8_lanes.closure.Insts.CoreOpsFunctionFnTupleUsizeArrayU82
+    nonces
+    (fun l => nonces.val[l.val]'(by rw [nonces.property]; exact l.isLt))
+    (by
+      intro i hi
+      simp only [
+        ml_dsa.proof_harness.parallel_shake128_init_8_lanes.closure.Insts.CoreOpsFunctionFnTupleUsizeArrayU82,
+        ml_dsa.proof_harness.parallel_shake128_init_8_lanes.closure.Insts.CoreOpsFunctionFnTupleUsizeArrayU82.call]
+      exact Array.index_usize_spec nonces i (by scalar_tac))
+  step with h as ⟨out, hout⟩
+  exact hout _ _
 
 /-- **Live MIR spec of serial SHAKE128 absorb:**
     for any 32-byte seed `rho` and 2-byte nonce `nc`, `ml_dsa_parallel_shake128_init_1`
@@ -678,41 +575,23 @@ theorem shake128_init_1_serial_spec
             (nc.val[0]'(by rw [nc.property]; decide))
             (nc.val[1]'(by rw [nc.property]; decide)) w.val ⦄ := by
   unfold ml_dsa_parallel_shake128_init_1 ml_dsa.proof_harness.parallel_shake128_init_1_serial
-    ml_dsa.sampling.parallel.shake128_init_1_serial
-  have hl0 := loop0_serial_copy_rho_spec rho 32 0#usize (Array.repeat 168#usize 0#u8) (by decide)
-    (fun k hk => by simp only [show ¬(k < (0#usize).val) by scalar_tac, ↓reduceIte]; exact array_repeat_getElem (n := 168#usize) 0#u8 k (by scalar_tac))
-  step with hl0 as ⟨b1, hb1⟩
-  step*
-  set n0 := nc.val[0]'(by rw [nc.property]; decide)
-  set n1 := nc.val[1]'(by rw [nc.property]; decide)
-  have ha_spec : ∀ k (hk : k < 168), a.val[k]'(by rw [a.property]; exact hk) = shake128BlockByte rho n0 n1 k := by
-    intro k hk
-    unfold shake128BlockByte
-    by_cases h167 : k = 167
-    · subst h167
-      have h0 := hb1 167 (by decide); simp at h0
-      have hi2_val : i2 = 0#u8 := by
-        simp [i2_post, block4_post, block3_post, block2_post, Array.set_val_eq, h0]
-      have hi3_val : i3 = 128#u8 := by
-        apply u8_ext; simp only [i3_post1, hi2_val]; decide
-      simp [a_post, Array.set_val_eq, hi3_val]
-    · by_cases h34 : k = 34
-      · subst h34; simp [a_post, block4_post, Array.set_val_eq]
-      · by_cases h33 : k = 33
-        · subst h33; simp [a_post, block4_post, block3_post, i1_post, n1, Array.set_val_eq]
-        · by_cases h32 : k = 32
-          · subst h32; simp [a_post, block4_post, block3_post, block2_post, i_post, n0, Array.set_val_eq]
-          · have h0 := hb1 k hk
-            simp only [a_post, block4_post, block3_post, block2_post, Array.set_val_eq,
-                       List.getElem_set_ne (show (167#usize).val ≠ k by simp; omega),
-                       List.getElem_set_ne (show (34#usize).val ≠ k by simp; omega),
-                       List.getElem_set_ne (show (33#usize).val ≠ k by simp; omega),
-                       List.getElem_set_ne (show (32#usize).val ≠ k by simp; omega), h0]
-            by_cases hlt32 : k < 32 <;> simp [hlt32, h32, h33, h34, h167]
-  have hl1 := loop1_serial_words_spec rho n0 n1 a ha_spec 21 0#usize (Array.repeat 25#usize 0#u64) (by decide)
-    (fun w' hw' => by simp only [show ¬(w' < (0#usize).val) by scalar_tac, ↓reduceIte]; exact array_repeat_getElem (n := 25#usize) 0#u64 w' (by scalar_tac))
-  step with hl1 as ⟨out, hout⟩
-  exact hout _ (Fin.isLt _)
+  simp only [lift, bind_tc_ok]
+  have h := init_spec (N := 1#usize) rho
+    ml_dsa.proof_harness.parallel_shake128_init_1_serial.closure.Insts.CoreOpsFunctionFnTupleUsizeArrayU82
+    nc (fun _ => nc) (by intro i hi; exact (WP.spec_ok _).mpr rfl)
+  step with h as ⟨lanes, hlanes⟩
+  have hmap := core.array.Array.map.spec
+    ml_dsa.proof_harness.parallel_shake128_init_1_serial.closure_1.Insts.CoreOpsFunctionFnMutTupleArrayU641U64
+    lanes () (fun _ _ => True) (fun i v => v = withNonce rho nc i) trivial (by
+      intro j hj g _
+      simp only [
+        ml_dsa.proof_harness.parallel_shake128_init_1_serial.closure_1.Insts.CoreOpsFunctionFnMutTupleArrayU641U64,
+        ml_dsa.proof_harness.parallel_shake128_init_1_serial.closure_1.Insts.CoreOpsFunctionFnMutTupleArrayU641U64.call_mut]
+      step*
+      simpa only [i_post, atLane] using hlanes ⟨j, hj⟩ ⟨0, by decide⟩)
+  step with hmap as ⟨out, hout⟩
+  rename_i w
+  exact hout w.val (by rw [out.property]; exact w.isLt)
 
 /-- One 8-lane row of a lane-independent 8-way Keccak permutation `f1600` at word `wordBase + w`. -/
 def parShakeRow

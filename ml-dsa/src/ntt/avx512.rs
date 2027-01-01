@@ -590,7 +590,7 @@ pub(crate) fn ntt_256_regs<const REDUCE: bool, T>(
     mut v: T,
     source: impl Fn(&T, usize) -> __m512i,
     scratch: impl Fn(&T, usize) -> __m512i,
-    store: impl Fn(&mut T, usize, __m512i),
+    store: impl Fn(T, usize, __m512i) -> T,
     z_long: &[i32; 16],
     zb_long: &[i32; 16],
     short_pair: impl Fn(__m512i, __m512i, usize) -> (__m512i, __m512i),
@@ -610,10 +610,10 @@ pub(crate) fn ntt_256_regs<const REDUCE: bool, T>(
         let (v1, v3) = butterfly_splat(s1, s3, z0, z0b);
         let (v0, v1) = butterfly_splat(v0, v1, z1_0, z1_0b);
         let (v2, v3) = butterfly_splat(v2, v3, z1_1, z1_1b);
-        store(&mut v, i, v0);
-        store(&mut v, i + 4, v1);
-        store(&mut v, i + 8, v2);
-        store(&mut v, i + 12, v3);
+        v = store(v, i, v0);
+        v = store(v, i + 4, v1);
+        v = store(v, i + 8, v2);
+        v = store(v, i + 12, v3);
     }
     // Pass 2 (radix-4): Layers 2..7 + canonical(reduce(_))
     for q in 0..4 {
@@ -646,10 +646,10 @@ pub(crate) fn ntt_256_regs<const REDUCE: bool, T>(
             (a2, a3)
         };
 
-        store(&mut v, base, a0);
-        store(&mut v, base + 1, a1);
-        store(&mut v, base + 2, a2);
-        store(&mut v, base + 3, a3);
+        v = store(v, base, a0);
+        v = store(v, base + 1, a1);
+        v = store(v, base + 2, a2);
+        v = store(v, base + 3, a3);
     }
     v
 }

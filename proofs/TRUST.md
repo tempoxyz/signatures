@@ -39,7 +39,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | --- | --- | --- | --- |
 | [ml-dsa-lean](../ml-dsa/proofs/lean/statements.json) | vcvio-mldsa | — | ba163381a9b5b180 |
 | [ml-dsa-extracted-snapshot](../ml-dsa/proofs/lean-extracted/statements.json) | vcvio-mldsa, aeneas-mldsa | — | b01781078e527781 |
-| [ml-dsa-avx512](../ml-dsa/proofs/lean-avx512/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-avx512/extract.sh --check | e99d4da48cac90a7 |
+| [ml-dsa-avx512](../ml-dsa/proofs/lean-avx512/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-avx512/extract.sh --check | 022a3e5926ec024d |
 | [ml-dsa-avx512-x86](../ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/statements.json) | aeneas-mldsa-lean, janus, fixture-avx512 | — | 9afa536e71f49826 |
 | [ml-dsa-ntt-x86](../ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/statements.json) | janus, fixture-ntt | — | f71f52d518e7bf21 |
 | [ml-dsa-sail-x86](../ml-dsa/proofs/sail-x86-crosscheck/statements.json) | janus, sail-x86 | — | 0be45dd06eaaee96 |

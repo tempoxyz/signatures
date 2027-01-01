@@ -582,7 +582,7 @@ def module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraAlgebraExt.power2round
   ok (r1, r0)
 
 /-- [ml_dsa::proof_harness::unpack]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 282:4-282:54
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 281:4-281:54
     Name pattern: [ml_dsa::proof_harness::unpack] -/
 @[rust_fun "ml_dsa::proof_harness::unpack"]
 def ml_dsa.proof_harness.unpack
@@ -593,7 +593,7 @@ def ml_dsa.proof_harness.unpack
   ok (high, low)
 
 /-- [ml_dsa::proof_harness::elem_infinity_norm]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 287:4-287:44
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 286:4-286:44
     Name pattern: [ml_dsa::proof_harness::elem_infinity_norm]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_infinity_norm"]
@@ -603,7 +603,7 @@ def ml_dsa.proof_harness.elem_infinity_norm
   module_lattice.algebra.Elem.Insts.Ml_dsaAlgebraDecompose.coefficient_norm e
 
 /-- [ml_dsa::proof_harness::elem_power2round]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 292:4-292:49
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 291:4-291:49
     Name pattern: [ml_dsa::proof_harness::elem_power2round]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_power2round"]
@@ -615,7 +615,7 @@ def ml_dsa.proof_harness.elem_power2round
   ml_dsa.proof_harness.unpack p
 
 /-- [ml_dsa::proof_harness::elem_decompose_44]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 297:4-297:50
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 296:4-296:50
     Name pattern: [ml_dsa::proof_harness::elem_decompose_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_decompose_44"]
@@ -627,7 +627,7 @@ def ml_dsa.proof_harness.elem_decompose_44
   ml_dsa.proof_harness.unpack p
 
 /-- [ml_dsa::proof_harness::elem_high_bits_44]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 302:4-302:43
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 301:4-301:43
     Name pattern: [ml_dsa::proof_harness::elem_high_bits_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_high_bits_44"]
@@ -636,7 +636,7 @@ def ml_dsa.proof_harness.elem_high_bits_44 (x : Std.U32) : Result Std.U32 := do
   ok i
 
 /-- [ml_dsa::proof_harness::elem_low_bits_44]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 307:4-307:42
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 306:4-306:42
     Name pattern: [ml_dsa::proof_harness::elem_low_bits_44]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_low_bits_44"]
@@ -645,7 +645,7 @@ def ml_dsa.proof_harness.elem_low_bits_44 (x : Std.U32) : Result Std.U32 := do
   ok i
 
 /-- [ml_dsa::proof_harness::elem_decompose_65_87]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 312:4-312:53
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 311:4-311:53
     Name pattern: [ml_dsa::proof_harness::elem_decompose_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_decompose_65_87"]
@@ -657,7 +657,7 @@ def ml_dsa.proof_harness.elem_decompose_65_87
   ml_dsa.proof_harness.unpack p
 
 /-- [ml_dsa::proof_harness::elem_high_bits_65_87]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 317:4-317:46
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 316:4-316:46
     Name pattern: [ml_dsa::proof_harness::elem_high_bits_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_high_bits_65_87"]
@@ -667,7 +667,7 @@ def ml_dsa.proof_harness.elem_high_bits_65_87
   ok i
 
 /-- [ml_dsa::proof_harness::elem_low_bits_65_87]:
-    Source: '<repo>/ml-dsa/src/lib.rs', lines 322:4-322:45
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 321:4-321:45
     Name pattern: [ml_dsa::proof_harness::elem_low_bits_65_87]
     Visibility: public -/
 @[rust_fun "ml_dsa::proof_harness::elem_low_bits_65_87"]

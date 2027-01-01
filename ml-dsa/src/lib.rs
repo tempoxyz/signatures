@@ -277,7 +277,6 @@ pub mod proof_harness {
     use crate::algebra::{AlgebraExt, Decompose, Elem};
     use crate::sampling::parallel;
     use crate::{MlDsa44, MlDsa65, ParameterSet};
-    use hybrid_array::sizes::{U1, U8};
 
     fn unpack((high, low): (Elem, Elem)) -> (u32, u32) {
         (high.0, low.0)
@@ -325,12 +324,12 @@ pub mod proof_harness {
 
     #[must_use]
     pub fn parallel_shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
-        parallel::init_lanes::<U8, 168, false>(rho, |i| nonces[i]).map(Into::into)
+        parallel::init_lanes::<168, false, [u64; 8]>(rho, |i| nonces[i])
     }
 
     #[must_use]
     pub fn parallel_shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
-        parallel::init_lanes::<U1, 168, false>(rho, |_| nonce).map(|word| word[0])
+        parallel::init_lanes::<168, false, [u64; 1]>(rho, |_| nonce).map(|word| word[0])
     }
 
     #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
@@ -373,7 +372,10 @@ pub mod proof_harness {
                 v,
                 |v, i| v[i],
                 |v, i| v[i],
-                |v, i, x| v[i] = x,
+                |mut v, i, x| {
+                    v[i] = x;
+                    v
+                },
                 z_long,
                 zb_long,
                 |a, b, k| {

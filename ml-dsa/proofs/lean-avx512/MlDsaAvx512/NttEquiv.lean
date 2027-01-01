@@ -225,7 +225,7 @@ private theorem reduce_inner_spec (a : __m512i)
     ml_dsa.ntt.kernel.avx512.reduce a ⦃ r =>
       ∀ i < 16, getLane r.bits 32 i = reduceLane (getLane a.bits 32 i) ⦄ := by
   have h := reduce_lane_spec a hfeat
-  unfold ml_dsa_avx512_reduce ml_dsa.proof_harness.avx512_reduce at h
+  unfold ml_dsa_avx512_reduce at h
   simpa [massert, hfeat, reduceLane] using h
 
 private theorem canonical_inner_spec (a : __m512i)
@@ -233,7 +233,7 @@ private theorem canonical_inner_spec (a : __m512i)
     ml_dsa.ntt.kernel.avx512.canonical a ⦃ r =>
       ∀ i < 16, getLane r.bits 32 i = canonicalLane (getLane a.bits 32 i) ⦄ := by
   have h := canonical_lane_spec a hfeat
-  unfold ml_dsa_avx512_canonical ml_dsa.proof_harness.avx512_canonical at h
+  unfold ml_dsa_avx512_canonical at h
   simpa [massert, hfeat, canonicalLane] using h
 
 private theorem mul_splat_inner_spec' (x : __m512i) (z zb : I32)
@@ -241,7 +241,7 @@ private theorem mul_splat_inner_spec' (x : __m512i) (z zb : I32)
     ml_dsa.ntt.kernel.avx512.mul_splat x z zb ⦃ r =>
       ∀ i < 16, getLane r.bits 32 i = shoupMulLane (getLane x.bits 32 i) z.bv zb.bv ⦄ := by
   have h := mul_splat_lane_spec x z zb hfeat
-  unfold ml_dsa_avx512_mul_splat ml_dsa.proof_harness.avx512_mul_splat at h
+  unfold ml_dsa_avx512_mul_splat at h
   simpa [massert, hfeat] using h
 
 theorem butterfly_splat_inner_spec (a b : __m512i) (z zb : I32)
@@ -252,7 +252,7 @@ theorem butterfly_splat_inner_spec (a b : __m512i) (z zb : I32)
         getLane res.1.bits 32 i = getLane a.bits 32 i + t ∧
         getLane res.2.bits 32 i = getLane a.bits 32 i - t ⦄ := by
   have h := butterfly_splat_lane_spec a b z zb hfeat
-  unfold ml_dsa_avx512_butterfly_splat ml_dsa.proof_harness.avx512_butterfly_splat at h
+  unfold ml_dsa_avx512_butterfly_splat at h
   simpa [massert, hfeat] using h
 
 private theorem inv_butterfly_splat_inner_spec (a b : __m512i) (z zb : I32)
@@ -262,7 +262,7 @@ private theorem inv_butterfly_splat_inner_spec (a b : __m512i) (z zb : I32)
         getLane res.1.bits 32 i = getLane a.bits 32 i + getLane b.bits 32 i ∧
         getLane res.2.bits 32 i = shoupMulLane (getLane a.bits 32 i - getLane b.bits 32 i) z.bv zb.bv ⦄ := by
   have h := inv_butterfly_splat_lane_spec a b z zb hfeat
-  unfold ml_dsa_avx512_inv_butterfly_splat ml_dsa.proof_harness.avx512_inv_butterfly_splat at h
+  unfold ml_dsa_avx512_inv_butterfly_splat at h
   simpa [massert, hfeat] using h
 
 private theorem pack_montgomery_halves_inner_spec (ev od : __m512i)
@@ -272,7 +272,7 @@ private theorem pack_montgomery_halves_inner_spec (ev od : __m512i)
         if i % 2 = 0 then ((getLane ev.bits 64 (i / 2)) >>> 32).truncate 32
         else ((getLane od.bits 64 (i / 2)) >>> 32).truncate 32 ⦄ := by
   have h := pack_montgomery_halves_lane_spec ev od hfeat
-  unfold ml_dsa_avx512_pack_montgomery_halves ml_dsa.proof_harness.avx512_pack_montgomery_halves at h
+  unfold ml_dsa_avx512_pack_montgomery_halves at h
   simpa [massert, hfeat] using h
 
 private theorem mul_vec_inner_spec (x zv zb : __m512i)
@@ -442,7 +442,7 @@ theorem fwd_short_pair_equiv_scalar
     intro l hl; rw [hz5q _ (by omega), hz5q _ hl]; congr 1; unfold fwdZ5Blk; rw [show 2 * (l / 2) / 4 = l / 4 by omega]
   have hp6 : ∀ l < 16, getLane z6q.bits 32 (2 * (l / 2)) = getLane z6q.bits 32 l := by
     intro l hl; rw [hz6q _ (by omega), hz6q _ hl]; congr 1; unfold fwdZ6Blk; rw [show 2 * (l / 2) / 2 = l / 2 by omega]
-  unfold ml_dsa_avx512_fwd_short_pair ml_dsa.proof_harness.avx512_fwd_short_pair_with
+  unfold ml_dsa_avx512_fwd_short_pair
     ml_dsa.ntt.kernel.avx512.fwd_short_pair_with
   simp only [avx512f._mm512_shuffle_i64x2, avx512f._mm512_shuffle_i32x4,
     avx512f._mm512_unpacklo_epi64, avx512f._mm512_unpackhi_epi64,
@@ -550,7 +550,7 @@ theorem inv_short_pair_equiv_scalar
     intro l hl; rw [hz5q _ (by omega), hz5q _ hl]; congr 1; unfold invZ5Blk; omega
   have hp6 : ∀ l < 16, getLane z6q.bits 32 (2 * (l / 2)) = getLane z6q.bits 32 l := by
     intro l hl; rw [hz6q _ (by omega), hz6q _ hl]; congr 1; unfold invZ6Blk; rw [show 2 * (l / 2) / 2 = l / 2 by omega]
-  unfold ml_dsa_avx512_inv_short_pair ml_dsa.proof_harness.avx512_inv_short_pair_with
+  unfold ml_dsa_avx512_inv_short_pair
     ml_dsa.ntt.kernel.avx512.inv_short_pair_with
   simp only [avx512f._mm512_shuffle_i64x2, avx512f._mm512_shuffle_i32x4,
     avx512f._mm512_unpacklo_epi64, avx512f._mm512_unpackhi_epi64,
@@ -801,7 +801,7 @@ theorem fwd_short_pair_inner_spec
       (∀ i < 16, getLane res.2.bits 32 i = f4 (16 + i)) ⦄ := by
   have h := fwd_short_pair_equiv_scalar a b z4 z4q z5 z5q z6 z6q z7 z7q
     z4f z4bf z5f z5bf z6f z6bf z7f z7bf hz4 hz4q hz5 hz5q hz6 hz6q hz7 hz7q hfeat
-  unfold ml_dsa_avx512_fwd_short_pair ml_dsa.proof_harness.avx512_fwd_short_pair_with at h
+  unfold ml_dsa_avx512_fwd_short_pair at h
   simp [massert, hfeat] at h
   step with h as ⟨r, h1, h2⟩
   exact ⟨fun i hi => h1 ⟨i, hi⟩, fun i hi => h2 ⟨i, hi⟩⟩
@@ -825,10 +825,22 @@ private theorem inv_short_pair_inner_spec
       (∀ i < 16, getLane res.2.bits 32 i = g4 (16 + i)) ⦄ := by
   have h := inv_short_pair_equiv_scalar a b z4 z4q z5 z5q z6 z6q z7 z7q
     z4f z4bf z5f z5bf z6f z6bf z7f z7bf hz4 hz4q hz5 hz5q hz6 hz6q hz7 hz7q hfeat
-  unfold ml_dsa_avx512_inv_short_pair ml_dsa.proof_harness.avx512_inv_short_pair_with at h
+  unfold ml_dsa_avx512_inv_short_pair at h
   simp [massert, hfeat] at h
   step with h as ⟨r, h1, h2⟩
   exact ⟨fun i hi => h1 ⟨i, hi⟩, fun i hi => h2 ⟨i, hi⟩⟩
+
+-- Specialize the shared register loops to the four extracted array adapters.
+open ml_dsa.proof_harness.x86.avx512_ntt_256_regs
+
+private abbrev fwdSource :=
+  closure.Insts.CoreOpsFunctionFnPairShared0Array__m512i16Usize__m512i
+private abbrev fwdScratch :=
+  closure_1.Insts.CoreOpsFunctionFnPairShared0Array__m512i16Usize__m512i
+private abbrev fwdStore :=
+  closure_2.Insts.CoreOpsFunctionFnTupleArray__m512i16Usize__m512iArray__m512i16
+private noncomputable abbrev fwdPair :=
+  closure_3.Insts.CoreOpsFunctionFnTuple__m512i__m512iUsizePair__m512i__m512i
 
 private theorem fwd_loop0_spec
     (z zb f0 : Nat → BitVec 32)
@@ -844,8 +856,8 @@ private theorem fwd_loop0_spec
       (∀ r (hr : r < 16) l (hl : l < 16),
         getLane (v.val[r]'(by rw [v.property]; scalar_tac)).bits 32 l =
           if r % 4 < s.val then f2 (16 * r + l) else f0 (16 * r + l)) →
-      ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0
-        { start := s, «end» := 4#usize } v z0 z0b z1_0 z1_0b z1_1 z1_1b ⦃ out =>
+      ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0 fwdSource fwdStore
+        { start := s, «end» := 4#usize } v () () z0 z0b z1_0 z1_0b z1_1 z1_1b ⦃ out =>
           ∀ r (hr : r < 16) l (hl : l < 16),
             getLane (out.val[r]'(by rw [out.property]; scalar_tac)).bits 32 l = f2 (16 * r + l) ⦄ := by
   intro f1 f2 rem
@@ -860,37 +872,41 @@ private theorem fwd_loop0_spec
   | succ rem ih =>
     intro s v hs hinv
     unfold ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0 loop
-    have hbody : ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0.body z0 z0b z1_0 z1_0b z1_1 z1_1b
+    have hbody : ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0.body fwdSource fwdStore () () z0 z0b z1_0 z1_0b z1_1 z1_1b
         { start := s, «end» := 4#usize } v ⦃ res =>
           ∃ s1 v1, res = .cont ({ start := s1, «end» := 4#usize }, v1) ∧ s1.val = s.val + 1 ∧
             ∀ r (hr : r < 16) l (hl : l < 16),
               getLane (v1.val[r]'(by rw [v1.property]; scalar_tac)).bits 32 l =
                 if r % 4 < s1.val then f2 (16 * r + l) else f0 (16 * r + l) ⦄ := by
       unfold ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop0.body
-      step with range_next_usize_lt { start := s, «end» := 4#usize } (by scalar_tac) as ⟨o, iter1, s1, ho, hiter1, hs1⟩
+      simp only [fwdSource, fwdStore,
+        closure.Insts.CoreOpsFunctionFnPairShared0Array__m512i16Usize__m512i,
+        closure.Insts.CoreOpsFunctionFnPairShared0Array__m512i16Usize__m512i.call,
+        closure_2.Insts.CoreOpsFunctionFnTupleArray__m512i16Usize__m512iArray__m512i16,
+        closure_2.Insts.CoreOpsFunctionFnTupleArray__m512i16Usize__m512iArray__m512i16.call]
+      step with range_next_usize_lt { start := s, «end» := 4#usize } (by scalar_tac) as ⟨o, iter1, next, ho, hiter1, hs1⟩
       subst ho; subst hiter1
       step*
-      step with butterfly_splat_inner_spec mi mi1 z0 z0b hfeat as ⟨v0, v2, hv02⟩
-      step*
-      step with butterfly_splat_inner_spec mi2 mi3 z0 z0b hfeat as ⟨v1, v3, hv13⟩
+      step with butterfly_splat_inner_spec s0 s2 z0 z0b hfeat as ⟨v0, v2, hv02⟩
+      step with butterfly_splat_inner_spec s1 s3 z0 z0b hfeat as ⟨v1, v3, hv13⟩
       step with butterfly_splat_inner_spec v0 v1 z1_0 z1_0b hfeat as ⟨v01, v11, hv01⟩
       step with butterfly_splat_inner_spec v2 v3 z1_1 z1_1b hfeat as ⟨v21, v31, hv21⟩
       step*
-      refine ⟨s1, a, rfl, hs1, fun r hr l hl => ?_⟩
-      have hi0 : ∀ l < 16, getLane mi.bits 32 l = f0 (16 * s.val + l) := fun l hl => by
-        rw [mi_post]; simpa [show ¬(s.val % 4 < s.val) by omega] using hinv s.val (by omega) l hl
-      have hi1 : ∀ l < 16, getLane mi1.bits 32 l = f0 (16 * (s.val + 8) + l) := fun l hl => by
+      refine ⟨next, v7, rfl, hs1, fun r hr l hl => ?_⟩
+      have hi0 : ∀ l < 16, getLane s0.bits 32 l = f0 (16 * s.val + l) := fun l hl => by
+        rw [s0_post]; simpa [show ¬(s.val % 4 < s.val) by omega] using hinv s.val (by omega) l hl
+      have hi1 : ∀ l < 16, getLane s2.bits 32 l = f0 (16 * (s.val + 8) + l) := fun l hl => by
         have h := hinv (s.val + 8) (by omega) l hl
         simp only [show ¬((s.val + 8) % 4 < s.val) by omega, ↓reduceIte] at h
-        simp [mi1_post, i1_post, h]
-      have hi2 : ∀ l < 16, getLane mi2.bits 32 l = f0 (16 * (s.val + 4) + l) := fun l hl => by
+        simp [s2_post, i2_post, h]
+      have hi2 : ∀ l < 16, getLane s1.bits 32 l = f0 (16 * (s.val + 4) + l) := fun l hl => by
         have h := hinv (s.val + 4) (by omega) l hl
         simp only [show ¬((s.val + 4) % 4 < s.val) by omega, ↓reduceIte] at h
-        simp [mi2_post, i2_post, h]
-      have hi3 : ∀ l < 16, getLane mi3.bits 32 l = f0 (16 * (s.val + 12) + l) := fun l hl => by
+        simp [s1_post, i1_post, h]
+      have hi3 : ∀ l < 16, getLane s3.bits 32 l = f0 (16 * (s.val + 12) + l) := fun l hl => by
         have h := hinv (s.val + 12) (by omega) l hl
         simp only [show ¬((s.val + 12) % 4 < s.val) by omega, ↓reduceIte] at h
-        simp [mi3_post, i3_post, h]
+        simp [s3_post, i3_post, h]
       have hv0_eq : getLane v0.bits 32 l = f1 (16 * s.val + l) := by
         rw [(hv02 l hl).1, hi0 l hl, hi1 l hl, hz0, hz0b]
         simp [f1, scalarFwdLayer, show (16 * s.val + l) / 256 = 0 by omega,
@@ -913,53 +929,53 @@ private theorem fwd_loop0_spec
               show 16 * (s.val + 12) + l - 128 = 16 * (s.val + 4) + l by omega]
       by_cases hr3 : r = s.val + 12
       · subst hr3
-        simp only [a_post, Array.set_val_eq, i3_post, List.getElem_set_self,
-                   show (s.val + 12) % 4 < s1.val by omega, ↓reduceIte]
+        simp only [v7_post, Array.set_val_eq, i3_post, List.getElem_set_self,
+                   show (s.val + 12) % 4 < next.val by omega, ↓reduceIte]
         rw [(hv21 l hl).2, hv2_eq, hv3_eq, hz11, hz11b]
         simp [f2, scalarFwdLayer, show (16 * (s.val + 12) + l) / 128 = 1 by omega,
               show ¬((16 * (s.val + 12) + l) % 128 < 64) by omega,
               show 16 * (s.val + 12) + l - 64 = 16 * (s.val + 8) + l by omega]
       · by_cases hr1 : r = s.val + 8
         · subst hr1
-          simp only [a_post, v6_post, Array.set_val_eq, List.getElem_set_ne (show i3.val ≠ s.val + 8 by omega),
-                     i1_post, List.getElem_set_self, show (s.val + 8) % 4 < s1.val by omega, ↓reduceIte]
+          simp only [v7_post, v6_post, Array.set_val_eq, List.getElem_set_ne (show i3.val ≠ s.val + 8 by omega),
+                     i2_post, List.getElem_set_self, show (s.val + 8) % 4 < next.val by omega, ↓reduceIte]
           rw [(hv21 l hl).1, hv2_eq, hv3_eq, hz11, hz11b]
           simp [f2, scalarFwdLayer, show (16 * (s.val + 8) + l) / 128 = 1 by omega,
                 show (16 * (s.val + 8) + l) % 128 < 64 by omega,
                 show 16 * (s.val + 8) + l + 64 = 16 * (s.val + 12) + l by omega]
         · by_cases hr2 : r = s.val + 4
           · subst hr2
-            simp only [a_post, v6_post, v5_post, Array.set_val_eq,
+            simp only [v7_post, v6_post, v5_post, Array.set_val_eq,
                        List.getElem_set_ne (show i3.val ≠ s.val + 4 by omega),
-                       List.getElem_set_ne (show i1.val ≠ s.val + 4 by omega),
-                       i2_post, List.getElem_set_self, show (s.val + 4) % 4 < s1.val by omega, ↓reduceIte]
+                       List.getElem_set_ne (show i2.val ≠ s.val + 4 by omega),
+                       i1_post, List.getElem_set_self, show (s.val + 4) % 4 < next.val by omega, ↓reduceIte]
             rw [(hv01 l hl).2, hv0_eq, hv1_eq, hz10, hz10b]
             simp [f2, scalarFwdLayer, show (16 * (s.val + 4) + l) / 128 = 0 by omega,
                   show ¬((16 * (s.val + 4) + l) % 128 < 64) by omega,
                   show 16 * (s.val + 4) + l - 64 = 16 * s.val + l by omega]
           · by_cases hr0 : r = s.val
             · subst hr0
-              simp only [a_post, v6_post, v5_post, v4_post, Array.set_val_eq,
+              simp only [v7_post, v6_post, v5_post, v4_post, Array.set_val_eq,
                          List.getElem_set_ne (show i3.val ≠ s.val by omega),
-                         List.getElem_set_ne (show i1.val ≠ s.val by omega),
                          List.getElem_set_ne (show i2.val ≠ s.val by omega),
-                         List.getElem_set_self, show s.val % 4 < s1.val by omega, ↓reduceIte]
+                         List.getElem_set_ne (show i1.val ≠ s.val by omega),
+                         List.getElem_set_self, show s.val % 4 < next.val by omega, ↓reduceIte]
               rw [(hv01 l hl).1, hv0_eq, hv1_eq, hz10, hz10b]
               simp [f2, scalarFwdLayer, show (16 * s.val + l) / 128 = 0 by omega,
                     show (16 * s.val + l) % 128 < 64 by omega,
                     show 16 * s.val + l + 64 = 16 * (s.val + 4) + l by omega]
-            · simp only [a_post, v6_post, v5_post, v4_post, Array.set_val_eq,
+            · simp only [v7_post, v6_post, v5_post, v4_post, Array.set_val_eq,
                          List.getElem_set_ne (show i3.val ≠ r by omega),
-                         List.getElem_set_ne (show i1.val ≠ r by omega),
                          List.getElem_set_ne (show i2.val ≠ r by omega),
+                         List.getElem_set_ne (show i1.val ≠ r by omega),
                          List.getElem_set_ne (show s.val ≠ r by omega)]
               rw [hinv r hr l hl]
-              have hiff : r % 4 < s1.val ↔ r % 4 < s.val := by omega
+              have hiff : r % 4 < next.val ↔ r % 4 < s.val := by omega
               simp only [hiff]
     apply WP.spec_bind hbody
-    intro res ⟨s1, v1, hres, hs1, hinv1⟩
+    intro res ⟨next, v1, hres, hs1, hinv1⟩
     rw [hres]
-    exact ih s1 v1 (by omega) hinv1
+    exact ih next v1 (by omega) hinv1
 
 set_option maxHeartbeats 400000 in
 private theorem fwd_loop1_spec
@@ -984,8 +1000,8 @@ private theorem fwd_loop1_spec
       (∀ r (hr : r < 16) l (hl : l < 16),
         getLane (v.val[r]'(by rw [v.property]; scalar_tac)).bits 32 l =
           if r / 4 < s.val then scalarFwdNtt256 z zb f0 (16 * r + l) else f2 (16 * r + l)) →
-      ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1
-        { start := s, «end» := 4#usize } v z_long zb_long z4 z4q z5 z5q z6 z6q z7 z7q ⦃ out =>
+      ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1 true fwdScratch fwdStore fwdPair
+        { start := s, «end» := 4#usize } v () () z_long zb_long (z4, z4q, z5, z5q, z6, z6q, z7, z7q) ⦃ out =>
           ∀ r (hr : r < 16) l (hl : l < 16),
             getLane (out.val[r]'(by rw [out.property]; scalar_tac)).bits 32 l =
               scalarFwdNtt256 z zb f0 (16 * r + l) ⦄ := by
@@ -1053,13 +1069,21 @@ private theorem fwd_loop1_spec
       rw [scalarFwdLayer_congr hL6 hj (by decide) (by decide)]
       simpa [f8, Nat.add_assoc, show 32 * k / 2 = 16 * k by omega] using
         scalarFwdLayer_shift 1 (32 * k) (by decide) (fun b => z (128 + b)) (fun b => zb (128 + b)) f7 ⟨16 * k, by omega⟩ j
-    have hbody : ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1.body z_long zb_long z4 z4q z5 z5q z6 z6q z7 z7q
+    have hbody : ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1.body true fwdScratch fwdStore fwdPair
+        () () z_long zb_long (z4, z4q, z5, z5q, z6, z6q, z7, z7q)
         { start := s, «end» := 4#usize } v ⦃ res =>
           ∃ s1 v1, res = .cont ({ start := s1, «end» := 4#usize }, v1) ∧ s1.val = s.val + 1 ∧
             ∀ r (hr : r < 16) l (hl : l < 16),
               getLane (v1.val[r]'(by rw [v1.property]; scalar_tac)).bits 32 l =
                 if r / 4 < s1.val then scalarFwdNtt256 z zb f0 (16 * r + l) else f2 (16 * r + l) ⦄ := by
       unfold ml_dsa.ntt.kernel.avx512.ntt_256_regs_loop1.body
+      simp only [fwdScratch, fwdStore, fwdPair, ↓reduceIte, bind_assoc_eq, bind_tc_ok,
+        closure_1.Insts.CoreOpsFunctionFnPairShared0Array__m512i16Usize__m512i,
+        closure_1.Insts.CoreOpsFunctionFnPairShared0Array__m512i16Usize__m512i.call,
+        closure_2.Insts.CoreOpsFunctionFnTupleArray__m512i16Usize__m512iArray__m512i16,
+        closure_2.Insts.CoreOpsFunctionFnTupleArray__m512i16Usize__m512iArray__m512i16.call,
+        closure_3.Insts.CoreOpsFunctionFnTuple__m512i__m512iUsizePair__m512i__m512i,
+        closure_3.Insts.CoreOpsFunctionFnTuple__m512i__m512iUsizePair__m512i__m512i.call]
       step with range_next_usize_lt { start := s, «end» := 4#usize } (by scalar_tac) as ⟨o, iter1, s1, ho, hiter1, hs1⟩
       subst ho; subst hiter1
       step*
@@ -1067,7 +1091,14 @@ private theorem fwd_loop1_spec
       step with butterfly_splat_inner_spec a1 a3 z2 z2b hfeat as ⟨a11, a31, ha13⟩
       step*
       step with butterfly_splat_inner_spec a01 a11 i5 i6 hfeat as ⟨a02, a12, ha01⟩
-      step*
+      step as ⟨mi, mi_post⟩
+      step as ⟨mi1, mi1_post⟩
+      step as ⟨mi2, mi2_post⟩
+      step as ⟨mi3, mi3_post⟩
+      step as ⟨mi4, mi4_post⟩
+      step as ⟨mi5, mi5_post⟩
+      step as ⟨mi6, mi6_post⟩
+      step as ⟨mi7, mi7_post⟩
       step with fwd_short_pair_inner_spec a02 a12 mi mi1 mi2 mi3 mi4 mi5 mi6 mi7
         (fun b => z (16 + 2 * k0.val + b)) (fun b => zb (16 + 2 * k0.val + b))
         (fun b => z (32 + 4 * k0.val + b)) (fun b => zb (32 + 4 * k0.val + b))
@@ -1088,7 +1119,14 @@ private theorem fwd_loop1_spec
       step with canonical_inner_spec mi9 hfeat as ⟨a14, ha14⟩
       step*
       step with butterfly_splat_inner_spec a21 a31 i8 i9 hfeat as ⟨a22, a32, ha23⟩
-      step*
+      step as ⟨mi10, mi10_post⟩
+      step as ⟨mi11, mi11_post⟩
+      step as ⟨mi12, mi12_post⟩
+      step as ⟨mi13, mi13_post⟩
+      step as ⟨mi14, mi14_post⟩
+      step as ⟨mi15, mi15_post⟩
+      step as ⟨mi16, mi16_post⟩
+      step as ⟨mi17, mi17_post⟩
       step with fwd_short_pair_inner_spec a22 a32 mi10 mi11 mi12 mi13 mi14 mi15 mi16 mi17
         (fun b => z (16 + 2 * k1.val + b)) (fun b => zb (16 + 2 * k1.val + b))
         (fun b => z (32 + 4 * k1.val + b)) (fun b => zb (32 + 4 * k1.val + b))
@@ -1167,16 +1205,16 @@ private theorem fwd_loop1_spec
               show ¬((16 * (4 * s.val + 3) + l) % 32 < 16) by omega,
               show 16 * (4 * s.val + 3) + l - 16 = 16 * (4 * s.val + 2) + l by omega]
       have hf8_eq : ∀ j, canonicalLane (reduceLane (f8 j)) = scalarFwdNtt256 z zb f0 j := fun _ => rfl
-      refine ⟨s1, a, rfl, hs1, fun r hr l hl => ?_⟩
+      refine ⟨s1, v4, rfl, hs1, fun r hr l hl => ?_⟩
       by_cases hr3 : r = 4 * s.val + 3
       · subst hr3
-        simp only [a_post, Array.set_val_eq, i2_post, base_post, List.getElem_set_self,
+        simp only [v4_post, Array.set_val_eq, i2_post, base_post, List.getElem_set_self,
                    show (4 * s.val + 3) / 4 < s1.val by omega, ↓reduceIte]
         rw [ha34 l hl, hmi19 l hl, ha33_s l hl, hshort_eq k1.val (by omega) a22 a32 ha22_f4 ha32_f4 (16 + l) (by omega),
             show 32 * k1.val + (16 + l) = 16 * (4 * s.val + 3) + l by omega, hf8_eq]
       · by_cases hr2 : r = 4 * s.val + 2
         · subst hr2
-          simp only [a_post, v3_post, Array.set_val_eq,
+          simp only [v4_post, v3_post, Array.set_val_eq,
                      List.getElem_set_ne (show i2.val ≠ 4 * s.val + 2 by omega),
                      i1_post, base_post, List.getElem_set_self,
                      show (4 * s.val + 2) / 4 < s1.val by omega, ↓reduceIte]
@@ -1184,7 +1222,7 @@ private theorem fwd_loop1_spec
               show 32 * k1.val + l = 16 * (4 * s.val + 2) + l by omega, hf8_eq]
         · by_cases hr1 : r = 4 * s.val + 1
           · subst hr1
-            simp only [a_post, v3_post, v2_post, Array.set_val_eq,
+            simp only [v4_post, v3_post, v2_post, Array.set_val_eq,
                        List.getElem_set_ne (show i2.val ≠ 4 * s.val + 1 by omega),
                        List.getElem_set_ne (show i1.val ≠ 4 * s.val + 1 by omega),
                        i_post, base_post, List.getElem_set_self,
@@ -1193,7 +1231,7 @@ private theorem fwd_loop1_spec
                 show 32 * k0.val + (16 + l) = 16 * (4 * s.val + 1) + l by omega, hf8_eq]
           · by_cases hr0 : r = 4 * s.val
             · subst hr0
-              simp only [a_post, v3_post, v2_post, v1_post, Array.set_val_eq,
+              simp only [v4_post, v3_post, v2_post, v1_post, Array.set_val_eq,
                          List.getElem_set_ne (show i2.val ≠ 4 * s.val by omega),
                          List.getElem_set_ne (show i1.val ≠ 4 * s.val by omega),
                          List.getElem_set_ne (show i.val ≠ 4 * s.val by omega),
@@ -1201,7 +1239,7 @@ private theorem fwd_loop1_spec
                          show (4 * s.val) / 4 < s1.val by omega, ↓reduceIte]
               rw [ha04 l hl, hmi8 l hl, ha03 l hl, hshort_eq k0.val (by omega) a02 a12 ha02_f4 ha12_f4 l (by omega),
                   show 32 * k0.val + l = 16 * (4 * s.val) + l by omega, hf8_eq]
-            · simp only [a_post, v3_post, v2_post, v1_post, Array.set_val_eq,
+            · simp only [v4_post, v3_post, v2_post, v1_post, Array.set_val_eq,
                          List.getElem_set_ne (show i2.val ≠ r by omega),
                          List.getElem_set_ne (show i1.val ≠ r by omega),
                          List.getElem_set_ne (show i.val ≠ r by omega),
@@ -1236,7 +1274,7 @@ theorem avx512_ntt_256_equiv_scalar
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa_avx512_ntt_256 v z_long zb_long z4 z4q z5 z5q z6 z6q z7 z7q ⦃ out =>
       ∀ i < 256, polyOfRegs out i = scalarFwdNtt256 z zb (polyOfRegs v) i ⦄ := by
-  unfold ml_dsa_avx512_ntt_256 ml_dsa.proof_harness.avx512_ntt_256_regs
+  unfold ml_dsa_avx512_ntt_256 ml_dsa.proof_harness.x86.avx512_ntt_256_regs
     ml_dsa.ntt.kernel.avx512.ntt_256_regs
   simp only [massert, hfeat, ↓reduceIte, bind_tc_ok]
   step*
@@ -1869,7 +1907,7 @@ theorem avx512_ntt_inverse_256_equiv_scalar
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa_avx512_ntt_inverse_256 v z_long zb_long z4 z4q z5 z5q z6 z6q z7 z7q last last_b scale scale_b ⦃ out =>
       ∀ i < 256, polyOfRegs out i = scalarInvNtt256 z zb last.bv last_b.bv scale.bv scale_b.bv (polyOfRegs v) i ⦄ := by
-  unfold ml_dsa_avx512_ntt_inverse_256 ml_dsa.proof_harness.avx512_ntt_inverse_256_regs
+  unfold ml_dsa_avx512_ntt_inverse_256
     ml_dsa.ntt.kernel.avx512.ntt_inverse_256_regs
   simp only [massert, hfeat, ↓reduceIte, bind_tc_ok]
   have hl0 := inv_loop0_spec z zb (polyOfRegs v) z4 z4q z5 z5q z6 z6q z7 z7q

@@ -74,37 +74,53 @@ pub(super) fn sample<'a, S: Sampler>(seed: &[u8], entries: impl Iterator<Item = 
     });
 }
 
-/// Absorb the common seed, domain padding and two-byte nonce for each SHAKE lane.
+/// Broadcast the seed and domain separator, then the final padding word.
+/// The intervening words and the capacity are already zero. For a long seed
+/// the final word can also contain the separator; both fills then agree.
 #[inline]
-pub(crate) fn init_lanes<L: ArraySize, const RATE: usize, const SECRET: bool>(
+fn broadcast_words<Word: Default + AsMut<[u64]>>(words: &[[u8; 8]], domain: usize) -> [Word; 25] {
+    let mut lanes: [Word; 25] = Default::default();
+    let mut w = 0;
+    while w <= domain {
+        lanes[w].as_mut().fill(u64::from_le_bytes(words[w]));
+        w += 1;
+    }
+    let last = words.len() - 1;
+    lanes[last].as_mut().fill(u64::from_le_bytes(words[last]));
+    lanes
+}
+
+/// Absorb the common seed, domain padding and two-byte nonce into zeroed SHAKE lanes.
+/// Each word holds one slot per lane, in the layout used by the permutation backend.
+#[inline]
+pub(crate) fn init_lanes<const RATE: usize, const SECRET: bool, Word: Default + AsMut<[u64]>>(
     seed: &[u8],
     nonce_at: impl Fn(usize) -> [u8; 2],
-) -> [Array<u64, L>; 25] {
+) -> [Word; 25] {
     const { assert!(RATE <= 200 && RATE.is_multiple_of(8)) };
     assert!(seed.len() + 2 < RATE);
 
     // The instances differ only in the nonce, which follows the seed.
-    let mut block = [0u8; 200];
+    let mut block = [0u8; RATE];
     block[..seed.len()].copy_from_slice(seed);
     block[seed.len() + 2] = 0x1f;
     block[RATE - 1] ^= 0x80;
-    let mut lanes: [Array<u64, L>; 25] = core::array::from_fn(|_| Array::default());
-    for (word_slot, chunk) in lanes.iter_mut().zip(block[..RATE].as_chunks::<8>().0) {
-        let w = u64::from_le_bytes(*chunk);
-        for slot in word_slot.iter_mut() {
-            *slot = w;
-        }
-    }
+    let mut lanes = broadcast_words::<Word>(block.as_chunks::<8>().0, (seed.len() + 2) >> 3);
     #[cfg(feature = "zeroize")]
     if SECRET {
         block[..].zeroize();
     }
 
-    for lane in 0..L::USIZE {
-        let nonce = nonce_at(lane);
-        for (i, byte) in (seed.len()..).zip(nonce) {
-            lanes[i >> 3][lane] ^= u64::from(byte) << ((i & 7) << 3);
-        }
+    // A nonce may straddle a word boundary.
+    let i = seed.len();
+    let j = i + 1;
+    let width = lanes[0].as_mut().len();
+    let mut lane = 0;
+    while lane < width {
+        let [lo, hi] = nonce_at(lane);
+        lanes[i >> 3].as_mut()[lane] ^= u64::from(lo) << ((i & 7) * 8);
+        lanes[j >> 3].as_mut()[lane] ^= u64::from(hi) << ((j & 7) * 8);
+        lane += 1;
     }
 
     lanes
@@ -123,7 +139,7 @@ impl<B: Backend, const RATE: usize, const SECRET: bool> Shake<B, RATE, SECRET> {
     /// # Panics
     /// If `seed` is not shorter than `RATE - 2` bytes.
     fn new(seed: &[u8], batch: &Batch<'_, B>) -> Self {
-        let lanes = init_lanes::<B::ParLanesSize1600, RATE, SECRET>(seed, |lane| {
+        let lanes = init_lanes::<RATE, SECRET, _>(seed, |lane| {
             batch[lane].as_ref().map_or([0; 2], |(_, nonce)| *nonce)
         });
         Self {
@@ -1241,6 +1257,9 @@ mod tests {
     impl BackendClosure for Batches {
         fn call_once<B: Backend>(self) {
             check_batch::<B, 32>(RejNtt::sample_batch::<B>, RejNtt::sample);
+            // A split nonce, and a separator sharing the final padding byte.
+            check_batch::<B, 7>(RejNtt::sample_batch::<B>, RejNtt::sample);
+            check_batch::<B, { SHAKE128_RATE - 3 }>(RejNtt::sample_batch::<B>, RejNtt::sample);
             check_batch::<B, 64>(RejBoundedTwo::sample_batch::<B>, RejBoundedTwo::sample);
             check_batch::<B, 64>(RejBoundedFour::sample_batch::<B>, RejBoundedFour::sample);
 

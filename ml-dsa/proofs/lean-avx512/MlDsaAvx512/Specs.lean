@@ -221,7 +221,7 @@ theorem canonical_centered_lane_spec (a : __m512i)
         if BitVec.slt (getLane a.bits 32 i) 0#32
         then getLane a.bits 32 i + Q32
         else getLane a.bits 32 i ⦄ := by
-  unfold ml_dsa_avx512_canonical_centered ml_dsa.proof_harness.avx512_canonical_centered
+  unfold ml_dsa_avx512_canonical_centered
     ml_dsa.ntt.kernel.avx512.canonical_centered
   simp only [avx512f._mm512_setzero_si512, avx512f._mm512_cmplt_epi32_mask,
     avx512f._mm512_set1_epi32, avx512f._mm512_mask_add_epi32,
@@ -250,9 +250,9 @@ theorem canonical_lane_spec (a : __m512i)
         then getLane a.bits 32 i + Q32
         else getLane a.bits 32 i ⦄ := by
     have h := canonical_centered_lane_spec a hfeat
-    unfold ml_dsa_avx512_canonical_centered ml_dsa.proof_harness.avx512_canonical_centered at h
+    unfold ml_dsa_avx512_canonical_centered at h
     simpa [massert, hfeat] using h
-  unfold ml_dsa_avx512_canonical ml_dsa.proof_harness.avx512_canonical ml_dsa.ntt.kernel.avx512.canonical
+  unfold ml_dsa_avx512_canonical ml_dsa.ntt.kernel.avx512.canonical
   simp only [avx512f._mm512_set1_epi32, avx512f._mm512_cmplt_epu32_mask, avx512f._mm512_mask_sub_epi32,
     avx512f.need512f, TargetFeature.require, TargetFeature.hasAllNames, List.all_cons, List.all_nil,
     Bool.and_true, hfeat, ↓reduceIte]
@@ -272,7 +272,7 @@ theorem reduce_lane_spec (a : __m512i)
     ml_dsa_avx512_reduce a ⦃ r =>
       ∀ i < 16, getLane r.bits 32 i =
         getLane a.bits 32 i - BitVec.sshiftRight (getLane a.bits 32 i + 4194304#32) 23 * Q32 ⦄ := by
-  unfold ml_dsa_avx512_reduce ml_dsa.proof_harness.avx512_reduce ml_dsa.ntt.kernel.avx512.reduce
+  unfold ml_dsa_avx512_reduce ml_dsa.ntt.kernel.avx512.reduce
   simp only [avx512f._mm512_set1_epi32, avx512f._mm512_add_epi32, avx512f._mm512_srai_epi32,
     avx512f._mm512_mullo_epi32, avx512f._mm512_sub_epi32,
     avx512f.need512f, TargetFeature.require, TargetFeature.hasAllNames, List.all_cons, List.all_nil,
@@ -293,7 +293,7 @@ theorem pack_montgomery_halves_lane_spec (even_diff odd_diff : __m512i)
       ∀ i < 16, getLane r.bits 32 i =
         if i % 2 = 0 then ((getLane even_diff.bits 64 (i / 2)) >>> 32).truncate 32
         else ((getLane odd_diff.bits 64 (i / 2)) >>> 32).truncate 32 ⦄ := by
-  unfold ml_dsa_avx512_pack_montgomery_halves ml_dsa.proof_harness.avx512_pack_montgomery_halves
+  unfold ml_dsa_avx512_pack_montgomery_halves
     ml_dsa.ntt.kernel.avx512.pack_montgomery_halves
   simp only [avx512f._mm512_srli_epi64, avx512f._mm512_set1_epi64, avx512f._mm512_ternarylogic_epi32,
     avx512f.need512f, TargetFeature.require, TargetFeature.hasAllNames, List.all_cons, List.all_nil,
@@ -313,7 +313,7 @@ theorem montgomery_reduce_lane_spec (even odd : __m512i)
       ∀ i < 16, getLane r.bits 32 i =
         if i % 2 = 0 then montgomeryReduceLane (getLane even.bits 64 (i / 2))
         else montgomeryReduceLane (getLane odd.bits 64 (i / 2)) ⦄ := by
-  unfold ml_dsa_avx512_montgomery_reduce ml_dsa.proof_harness.avx512_montgomery_reduce
+  unfold ml_dsa_avx512_montgomery_reduce
     ml_dsa.ntt.kernel.avx512.montgomery_reduce ml_dsa.ntt.kernel.avx512.pack_montgomery_halves
   simp only [ml_dsa.ntt.kernel.avx512.QINV,
     avx512f._mm512_set1_epi32, avx512f._mm512_mullo_epi32, avx512f._mm512_mul_epi32,
@@ -348,7 +348,7 @@ theorem mul_splat_lane_spec (x : __m512i) (z z_bar : I32)
     (hfeat : target_feature_enabled "avx512f" = true) :
     ml_dsa_avx512_mul_splat x z z_bar ⦃ r =>
       ∀ i < 16, getLane r.bits 32 i = shoupMulLane (getLane x.bits 32 i) z.bv z_bar.bv ⦄ := by
-  unfold ml_dsa_avx512_mul_splat ml_dsa.proof_harness.avx512_mul_splat
+  unfold ml_dsa_avx512_mul_splat
     ml_dsa.ntt.kernel.avx512.mul_splat ml_dsa.ntt.kernel.avx512.pack_montgomery_halves
   simp only [avx512f._mm512_set1_epi32, avx512f._mm512_srli_epi64, avx512f._mm512_mul_epi32,
     avx512f._mm512_set1_epi64, avx512f._mm512_ternarylogic_epi32, avx512f._mm512_mullo_epi32,
@@ -382,7 +382,7 @@ private theorem mul_splat_inner_spec (x : __m512i) (z z_bar : I32)
     ml_dsa.ntt.kernel.avx512.mul_splat x z z_bar ⦃ r =>
       ∀ i < 16, getLane r.bits 32 i = shoupMulLane (getLane x.bits 32 i) z.bv z_bar.bv ⦄ := by
   have h := mul_splat_lane_spec x z z_bar hfeat
-  unfold ml_dsa_avx512_mul_splat ml_dsa.proof_harness.avx512_mul_splat at h
+  unfold ml_dsa_avx512_mul_splat at h
   simpa [massert, hfeat] using h
 
 /-- 7. `butterfly_splat`: exact 16-lane Cooley-Tukey Shoup butterfly `(a + t, a - t)`. -/
@@ -394,7 +394,7 @@ theorem butterfly_splat_lane_spec (a b : __m512i) (z z_bar : I32)
         getLane res.1.bits 32 i = getLane a.bits 32 i + t ∧
         getLane res.2.bits 32 i = getLane a.bits 32 i - t ⦄ := by
   have hmul := mul_splat_inner_spec b z z_bar hfeat
-  unfold ml_dsa_avx512_butterfly_splat ml_dsa.proof_harness.avx512_butterfly_splat
+  unfold ml_dsa_avx512_butterfly_splat
     ml_dsa.ntt.kernel.avx512.butterfly_splat
   simp only [avx512f._mm512_add_epi32, avx512f._mm512_sub_epi32,
     avx512f.need512f, TargetFeature.require, TargetFeature.hasAllNames, List.all_cons, List.all_nil,
@@ -412,7 +412,7 @@ theorem inv_butterfly_splat_lane_spec (a b : __m512i) (z z_bar : I32)
       ∀ i < 16,
         getLane res.1.bits 32 i = getLane a.bits 32 i + getLane b.bits 32 i ∧
         getLane res.2.bits 32 i = shoupMulLane (getLane a.bits 32 i - getLane b.bits 32 i) z.bv z_bar.bv ⦄ := by
-  unfold ml_dsa_avx512_inv_butterfly_splat ml_dsa.proof_harness.avx512_inv_butterfly_splat
+  unfold ml_dsa_avx512_inv_butterfly_splat
     ml_dsa.ntt.kernel.avx512.inv_butterfly_splat
   simp only [avx512f._mm512_add_epi32, avx512f._mm512_sub_epi32,
     avx512f.need512f, TargetFeature.require, TargetFeature.hasAllNames, List.all_cons, List.all_nil,

@@ -5,6 +5,7 @@ public import Aeneas
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
+set_option linter.style.nameCheck false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
 set_option linter.style.whitespace false
@@ -20,6 +21,29 @@ set_option maxRecDepth 2048
 
 namespace ml_dsa_extract_avx512
 
+/-- [ml_dsa::proof_harness::parallel_shake128_init_8_lanes::{closure}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 327:58-327:61
+    Name pattern: [ml_dsa::proof_harness::parallel_shake128_init_8_lanes::closure] -/
+@[reducible, rust_type
+  "ml_dsa::proof_harness::parallel_shake128_init_8_lanes::closure"]
+def ml_dsa.proof_harness.parallel_shake128_init_8_lanes.closure :=
+  Array (Array Std.U8 2#usize) 8#usize
+
+/-- [ml_dsa::proof_harness::parallel_shake128_init_1_serial::{closure#1}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 332:73-332:79
+    Name pattern: [ml_dsa::proof_harness::parallel_shake128_init_1_serial::closure#1] -/
+@[reducible, rust_type
+  "ml_dsa::proof_harness::parallel_shake128_init_1_serial::closure#1"]
+def ml_dsa.proof_harness.parallel_shake128_init_1_serial.closure_1 := Unit
+
+/-- [ml_dsa::proof_harness::parallel_shake128_init_1_serial::{closure}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 332:58-332:61
+    Name pattern: [ml_dsa::proof_harness::parallel_shake128_init_1_serial::closure] -/
+@[reducible, rust_type
+  "ml_dsa::proof_harness::parallel_shake128_init_1_serial::closure"]
+def ml_dsa.proof_harness.parallel_shake128_init_1_serial.closure :=
+  Array Std.U8 2#usize
+
 /-- [module_lattice::montgomery::Params]
     Source: '<cargo-git>/module-lattice/src/montgomery.rs', lines 225:0-225:26
     Name pattern: [module_lattice::montgomery::Params]
@@ -33,5 +57,40 @@ structure module_lattice.montgomery.Params (L : Type _) (Clause0_Unsigned :
   r2 : L
   r2_qinv : L
   q_i64 : Std.I64
+
+/-- [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::{closure#3}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 381:16-381:25
+    Name pattern: [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure#3] -/
+@[rust_type "ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure#3"]
+def ml_dsa.proof_harness.x86.avx512_ntt_256_regs.closure_3 :=
+  Array CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize × Array
+  CoreArch.core.core_arch.x86.__m512i 8#usize
+
+/-- [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::{closure#2}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 375:16-375:29
+    Name pattern: [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure#2] -/
+@[reducible, rust_type
+  "ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure#2"]
+def ml_dsa.proof_harness.x86.avx512_ntt_256_regs.closure_2 := Unit
+
+/-- [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::{closure#1}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 374:16-374:22
+    Name pattern: [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure#1] -/
+@[reducible, rust_type
+  "ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure#1"]
+def ml_dsa.proof_harness.x86.avx512_ntt_256_regs.closure_1 := Unit
+
+/-- [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::{closure}]
+    Source: '<repo>/ml-dsa/src/lib.rs', lines 373:16-373:22
+    Name pattern: [ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure] -/
+@[reducible, rust_type
+  "ml_dsa::proof_harness::x86::avx512_ntt_256_regs::closure"]
+def ml_dsa.proof_harness.x86.avx512_ntt_256_regs.closure := Unit
 
 end ml_dsa_extract_avx512
