@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `7b2485526e2dd87e676cbc305faa37bddd3be0b266bc912af54da15f29d24d75`.
+[suites.json](suites.json) SHA-256: `5873089894875b0fd83ae20bfb4c876d65934c15d344d49fcdb6105cd0f403f9`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Both signing harnesses select software Keccak; ML also selects scalar NTT. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -65,6 +65,9 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-keygen/extract.sh --check | 549cfe23546adacb |
 | [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify/extract.sh --check | b8e3977f7707d700 |
 | [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify65/extract.sh --check | 27a92be0eb649f6f |
+| [ml-dsa-release-verify87](../ml-dsa/proofs/lean-release-verify87/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify87/extract.sh --check | c8d1e718eb085599 |
+| [ml-dsa-release-keygen](../ml-dsa/proofs/lean-release-keygen/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-keygen/extract.sh --check | a064e88a67684c59 |
+| [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-parallel-sign/extract.sh --check | 5146558d63e04de1 |
 
 ## Open assumptions by claim
 
@@ -339,3 +342,31 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 ### C68
 
 `MlRelease65.verify65_accepts` ([ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json)) — Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs.
+
+### C69
+
+`MlRelease87.verify87_of_samples` ([ml-dsa-release-verify87](../ml-dsa/proofs/lean-release-verify87/statements.json)) — Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling.
+
+### C70
+
+`MlRelease87.verify87_accepts` ([ml-dsa-release-verify87](../ml-dsa/proofs/lean-release-verify87/statements.json)) — Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs.
+
+### C71
+
+`MlRelease.keygen_of_samples` ([ml-dsa-release-keygen](../ml-dsa/proofs/lean-release-keygen/statements.json)) — Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling.
+
+### C72
+
+`MlRelease.keygen_refines_fips204` ([ml-dsa-release-keygen](../ml-dsa/proofs/lean-release-keygen/statements.json)) — Unfiltered release MIR (scalar backend); full keyGenInternal refinement on all FIPS 204 valid inputs.
+
+### C73
+
+`SlhSignRelease.sign_refines_fips205` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); typed key and message/context slices.
+
+### C74
+
+`SlhParallel.parallel_sign_refines_fips205` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); Rayon job execution modeled sequentially.
+
+### C75
+
+`SlhParallel.parallel_sign_eq_sign` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); bit-for-bit equality to scalar sign.

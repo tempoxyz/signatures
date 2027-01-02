@@ -1,0 +1,92 @@
+import Release.Squeeze
+
+open Aeneas Aeneas.Std Result slh_dsa_gate_b Spec.Keccak
+open slh_dsa_gate_b.sponge_cursor slh_dsa_gate_b.sponge_cursor.SpongeCursor136
+open slh_dsa_gate_b.keccak.backends.soft
+namespace SlhSignRelease.Sponge
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 5000
+
+theorem reader_refines (a : Buffer) (k : keccak.Keccak) (buf : Slice U8) :
+    ∃ (last : shake.ShakeReader) (out : Slice U8),
+      shake.ShakeReader.Insts.DigestXofReader.read ⟨a, ⟨0#u8⟩, k⟩ buf = ok (last, out) ∧
+      Wire.bytes out = squeeze 136 (keccakF1600 (state a)) 0 buf.val.length := by
+  obtain ⟨d, last, out, he, ho⟩ := squeeze_refines a buf
+  refine ⟨⟨last, d, k⟩, out, ?_, ho⟩
+  let c : SpongeCursor := ⟨0#u8⟩
+  let f := (a, c, buf)
+  let ans := ((last, c, buf), (a, d, buf), (a, c, out))
+  have call : shake.XofReaderShakeReader136.read.closure.Insts.CoreOpsFunctionFnOnceTupleArrowMut0ArrayU6425.call_once
+      f keccak_p = ok ans := by
+    unfold shake.XofReaderShakeReader136.read.closure.Insts.CoreOpsFunctionFnOnceTupleArrowMut0ArrayU6425.call_once
+    change Std.bind (squeeze_read_u64_le c a keccak_p buf) _ = _
+    rw [he, bind_ok]; rfl
+  have soft : keccak.Keccak.with_p1600.Closure_1.Insts.KeccakBackendsBackendClosure.call_once_2 f =
+      ok ans := by
+    unfold keccak.Keccak.with_p1600.Closure_1.Insts.KeccakBackendsBackendClosure.call_once_2
+    change Std.bind Backend.Insts.KeccakBackendsBackend.get_p1600 _ = _
+    erw [Backend.Insts.KeccakBackendsBackend.get_p1600, bind_ok, call, bind_ok]; rfl
+  have backend : keccak.Keccak.with_backend_11 k f = ok ans := by
+    erw [squeeze_portable, soft]
+    change Std.bind (ok ans) _ = _
+    erw [bind_ok]; rfl
+  have perm : keccak.Keccak.with_p1600_1 k f = ok ans := by
+    unfold keccak.Keccak.with_p1600_1
+    erw [backend]
+    change Std.bind (ok ans) _ = _
+    erw [bind_ok]; rfl
+  have use : keccak.Keccak.with_f1600_1 k f = ok ans := by
+    unfold keccak.Keccak.with_f1600_1
+    erw [perm]
+    change Std.bind (ok ans) _ = _
+    erw [bind_ok]; rfl
+  erw [shake.ShakeReader.Insts.DigestXofReader.read, use, bind_ok]; rfl
+
+theorem finalize_refines (s : shake.Shake) (buf : Slice U8) (h : s.cursor.pos.val < 136) :
+    ∃ out, digest.ExtendableOutput.finalize_xof_into.default s buf = ok out ∧
+      Wire.bytes out = squeeze 136 (finalize 136 31 (cursorState s)) 0 buf.val.length := by
+  obtain ⟨mid, hp, he⟩ := pad_permute s h
+  rw [keccak_soft_refines] at he
+  have hs := congrArg state (Result.ok_injective he)
+  rw [state_words, state_words] at hs
+  obtain ⟨last, out, hr, ho⟩ := reader_refines mid.state mid.keccak buf
+  refine ⟨out, ?_, ?_⟩
+  · rw [digest.ExtendableOutput.finalize_xof_into.default,
+      shake.Shake.Insts.DigestExtendableOutput.finalize_xof, hp, bind_ok,
+      SpongeCursor.Insts.CoreDefaultDefault.default, bind_ok, bind_ok, hr, bind_ok]
+    rfl
+  · rw [ho, hs]; rfl
+
+theorem initial :
+    ∃ s : shake.Shake, shake.Shake.Insts.CoreDefaultDefault.default = ok s ∧
+      cursorState s = (State.zero, 0) := by
+  have ha : (slh_dsa_gate_b.Aeneas.Std.Mono.ha_default : Result Buffer) = ok (Array.repeat 25#usize 0#u64) := by
+    change Std.bind (ok 0#u64) (fun x => ok (Array.repeat 25#usize x)) = _
+    rw [bind_ok]
+  rw [shake.Shake.Insts.CoreDefaultDefault.default, ha, bind_ok,
+    SpongeCursor.Insts.CoreDefaultDefault.default, bind_ok, new_portable, bind_ok]
+  refine ⟨_, rfl, ?_⟩
+  have hz : Array.repeat 25#usize 0#u64 = words State.zero := by
+    apply Std.Array.ext
+    simp only [Array.repeat_val, words, Array.make]; rfl
+  rw [hz]; rfl
+
+end SlhSignRelease.Sponge
+
+namespace SlhSignRelease
+open Sponge
+
+/-- One arbitrary input slice followed by an arbitrary-length SHAKE256 read. -/
+theorem shake256_refines (data buf : Slice U8) :
+    ∃ s t out, shake.Shake.Insts.CoreDefaultDefault.default = ok s ∧
+      shake.Shake.Insts.DigestUpdate.update s data = ok t ∧
+      digest.ExtendableOutput.finalize_xof_into.default t buf = ok out ∧
+      Wire.bytes out = Spec.Keccak.shake256 (Wire.bytes data) buf.val.length := by
+  obtain ⟨s, hs, es⟩ := initial
+  have h : s.cursor.pos.val = 0 := congrArg Prod.snd es
+  obtain ⟨t, ht, hl, et⟩ := update_refines s data (by omega)
+  obtain ⟨out, ho, eo⟩ := finalize_refines t buf hl
+  refine ⟨s, t, out, hs, ht, ho, ?_⟩
+  rw [eo, et, es]; rfl
+
+end SlhSignRelease

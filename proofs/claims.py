@@ -220,6 +220,26 @@ CLAIMS = {
         ("MlRelease65.verify65_accepts", "ML-DSA-65 release: verify65 accepts",
          "verify mlDsa65", "Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs."),
     ],
+    "ml-dsa-release-verify87": [
+        ("MlRelease87.verify87_of_samples", "ML-DSA-87 release: verify87 (scalar)",
+         "verify mlDsa87", "Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling."),
+        ("MlRelease87.verify87_accepts", "ML-DSA-87 release: verify87 accepts",
+         "verify mlDsa87", "Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs."),
+    ],
+    "ml-dsa-release-keygen": [
+        ("MlRelease.keygen_of_samples", "ML-DSA-44 release: keygen44 (scalar)",
+         "keyGenInternal mlDsa44", "Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling."),
+        ("MlRelease.keygen_refines_fips204", "ML-DSA-44 release: keygen44 refines FIPS 204",
+         "keyGenInternal mlDsa44", "Unfiltered release MIR (scalar backend); full keyGenInternal refinement on all FIPS 204 valid inputs."),
+    ],
+    "slh-dsa-release-parallel-sign": [
+        ("SlhSignRelease.sign_refines_fips205", "SHAKE-128s release: sign",
+         "Spec.Fips205.sign", "Unfiltered release MIR (portable dispatch); typed key and message/context slices."),
+        ("SlhParallel.parallel_sign_refines_fips205", "SHAKE-128s release: parallel_sign",
+         "Spec.Fips205.sign", "Unfiltered release MIR (portable dispatch); Rayon job execution modeled sequentially."),
+        ("SlhParallel.parallel_sign_eq_sign", "SHAKE-128s release: parallel_sign = sign",
+         "slh_dsa_gate_b.sign", "Unfiltered release MIR (portable dispatch); bit-for-bit equality to scalar sign."),
+    ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
@@ -243,6 +263,8 @@ def subject(suite, name, statement):
     if suite == "slh-dsa-release-batch" and "slh_dsa_gate_a." in statement:
         return SHIPPING
     if suite == "slh-dsa-release-keygen" and ("slh_dsa_gate_b." in statement or "t_many" in name):
+        return SHIPPING
+    if suite == "slh-dsa-release-parallel-sign" and "slh_dsa_gate_b." in statement:
         return SHIPPING
     if suite.startswith("ml-dsa-release-") and not suite.startswith("ml-dsa-release-avx2-"):
         return SHIPPING

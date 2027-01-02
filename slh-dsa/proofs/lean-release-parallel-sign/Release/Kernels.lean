@@ -1,0 +1,56 @@
+import Release.Portable
+open Aeneas Aeneas.Std Result slh_dsa_gate_b SlhSignRelease
+open slh_dsa_gate_b.slh_dsa.hashes.shake
+open slh_dsa_gate_b.slh_dsa.hashes.shake.Shake.Insts.Slh_dsaHashesHashSuite
+namespace SlhParallel
+set_option maxHeartbeats 3000000
+set_option maxRecDepth 6000
+
+theorem h_many_1_loop_eq :
+    Many_2UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0HashTreeclosure_1UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0HashTreeclosure_2ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6_loop0 =
+    Many_11UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0HashTreeclosure_5UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0HashTreeclosure_2ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_15_loop0 := by rfl
+
+theorem h_many_1_eq : h_many_1 = h_many_5 := by
+  funext a b c d
+  simp only [h_many_1, h_many_5, keccak.Keccak.with_backend_2, keccak.Keccak.with_backend_20,
+    avx512_get, avx2_get, bind_ok, Bool.false_eq_true, ↓reduceIte, Aeneas.Std.uncurry, Std.bind_assoc, show (16#usize).val = 16 by rfl,
+    Many_2.Insts.KeccakBackendsBackendClosure.call_once_2,
+    Many_11.Insts.KeccakBackendsBackendClosure.call_once_2,
+    typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE,
+    Many_2UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0HashTreeclosure_1UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0HashTreeclosure_2ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6,
+    Many_11UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0HashTreeclosure_5UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0HashTreeclosure_2ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_15,
+    h_many_1_loop_eq]
+  rfl
+
+theorem prf_sk_many_loop_eq :
+    Many_4UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0WotsPrfclosureUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0WotsPrfclosureShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6_loop0 =
+    Many_10UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0WotsPrfclosure_3UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0WotsPrfclosure_1ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6_loop0 := by rfl
+
+theorem prf_sk_many_eq : prf_sk_many = prf_sk_many_3 := by
+  funext a b c d e
+  simp only [prf_sk_many, prf_sk_many_3, keccak.Keccak.with_backend_6, keccak.Keccak.with_backend_18,
+    avx512_get, avx2_get, bind_ok, Bool.false_eq_true, ↓reduceIte, Aeneas.Std.uncurry, Std.bind_assoc, show (16#usize).val = 16 by rfl,
+    Many_4.Insts.KeccakBackendsBackendClosure.call_once_2,
+    Many_10.Insts.KeccakBackendsBackendClosure.call_once_2,
+    typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE,
+    Many_4UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0WotsPrfclosureUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0WotsPrfclosureShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6,
+    Many_10UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0WotsPrfclosure_3UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0WotsPrfclosure_1ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6,
+    prf_sk_many_loop_eq]
+  rfl
+
+theorem f_chains_loop_eq :
+    ChainsUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0closure_4ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6_loop0 =
+    Chains_2UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0closure_3ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6_loop0 := by rfl
+
+theorem f_chains_eq : f_chains = f_chains_2 := by
+  funext a b c d e f
+  simp only [f_chains, f_chains_2, keccak.Keccak.with_backend_7, keccak.Keccak.with_backend_19,
+    avx512_get, avx2_get, bind_ok, Bool.false_eq_true, ↓reduceIte, Std.bind_assoc, show (16#usize).val = 16 by rfl,
+    Chains.Insts.KeccakBackendsBackendClosure.call_once_2,
+    Chains_2.Insts.KeccakBackendsBackendClosure.call_once_2,
+    typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE,
+    ChainsUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0closure_4ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6,
+    Chains_2UIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0closure_3ShakeUIntUInt_1UInt_2UInt_3UInt_4UTermB1B0B0B0B0UInt_5UInt_6UInt_7UInt_8UInt_4UTermB1B1B1B1B0.run_6,
+    f_chains_loop_eq]
+
+end SlhParallel
