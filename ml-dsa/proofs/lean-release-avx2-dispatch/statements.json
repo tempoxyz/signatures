@@ -1,0 +1,28 @@
+{
+  "module": "Avx2Dispatch",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "ml_dsa.ntt.kernel",
+    "module_lattice.algebra",
+    "ml_dsa.algebra.BaseField.Insts.Module_latticeNttNttFieldUInt_24UInt_25UInt_26UInt_21UInt_22UInt_23UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0",
+    "keccak.backends.x86.times4",
+    "MlReleaseAvx2",
+    "MlReleaseAvx2.Keccak",
+    "Avx2Dispatch"
+  ],
+  "theorems": {
+    "Avx2Dispatch.ml_features": "has_avx2 = ok true \u2227 has_avx512 = ok false",
+    "Avx2Dispatch.forward_selects": "\u2200 (f : Polynomial) (out : NttPolynomial), forward_into f out = avx2.ntt f out",
+    "Avx2Dispatch.p1600_avx2_lanes_refines": "\u2200 (h : Features) (sse : target_feature_enabled \"sse2\" = true) (a : Input), p1600_avx2_lanes a = ok (rows (registers fun k => Spec.Keccak.keccakF1600 (decode a k)))",
+    "Avx2Dispatch.p1600_avx2_lanes_agrees": "\u2200 (h : Features) (sse : target_feature_enabled \"sse2\" = true) (a : Input), \u2203 out, p1600_avx2_lanes a = ok out \u2227 \u2200 k : Fin 4, keccak.backends.soft.keccak_p (column a k) = ok (column out k)"
+  },
+  "cone_hashes": {
+    "Avx2Dispatch.ml_features": "72adc15273a10c914be7d388e26e0702470f7848bbb2d7c50057b32414ec1978",
+    "Avx2Dispatch.forward_selects": "0eaa826da50230768232ae9b50cdf397e9796a0ec9de1d207b9e132c8505304d",
+    "Avx2Dispatch.p1600_avx2_lanes_refines": "7036c2a24c8941577e812dc4a3e7c287172ec5bcff08e405aadaa2ba67d6cca5",
+    "Avx2Dispatch.p1600_avx2_lanes_agrees": "38c9a328dcfce35a6cee486a1c376700f36097a4dc4e504018a3f0ca0c803878"
+  }
+}

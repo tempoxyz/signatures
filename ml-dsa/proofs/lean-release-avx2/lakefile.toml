@@ -1,0 +1,53 @@
+name = "mldsa_release_avx2"
+version = "0.1.0"
+defaultTargets = ["MlReleaseAvx2"]
+packagesDir = ".lake/aeneas/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = ".lake/aeneas"
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "../../../proofs/Spec"
+globs = ["Spec.Fips204", "Spec.Ntt", "Spec.Keccak", "Spec.Rounding"]
+
+[[lean_lib]]
+name = "Release"
+roots = ["Release.TypesExternal", "Release.Types", "Release.FunsExternal", "Release.Funs"]
+leanOptions = { linter.concreteInstances = false, linter.style.nameCheck = false }
+
+[[lean_lib]]
+name = "MlReleaseAvx2"
+
+# Recheck the existing scalar proofs against the same local generated modules.
+[[lean_lib]]
+name = "ScalarProofs"
+srcDir = "../lean-release-verify"
+leanOptions = { linter.concreteInstances = false, linter.style.nameCheck = false }
+roots = [
+  "Release.Arithmetic",
+  "Release.Butterfly",
+  "Release.ByteView",
+  "Release.Canonical",
+  "Release.FinishNTT",
+  "Release.HintFacts",
+  "Release.HintRow",
+  "Release.HintRows",
+  "Release.Keccak",
+  "Release.Montgomery",
+  "Release.Norm",
+  "Release.Parallel",
+  "Release.Partial",
+  "Release.Pointwise",
+  "Release.Portable",
+  "Release.Powers",
+  "Release.Transform",
+  "Release.Twiddle",
+  "Release.WideDot",
+  "Release.WideLane",
+  "Release.WideReduce",
+  "Release.Wire",
+  "Release.ZArithmetic",
+  "Release.ZBits",
+]

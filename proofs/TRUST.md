@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `aa0c7fcca629174cc4ac2f6ef22a00bbda665eb4f97f3cc2af2d0b4e3f7be142`.
+[suites.json](suites.json) SHA-256: `84337ded784c0a7e8709bf4ca329844e905e652e621c19923d37c8b8d805fa45`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Both signing harnesses select software Keccak; ML also selects scalar NTT. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -60,6 +60,8 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | afdce275554f3055 |
 | [acvp-kat](../proofs/acvp-kat/statements.json) | — | — | e568c380f66687d2 |
 | [x86-oracle](../ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json) | janus, x86-64 Linux with AVX-512F/BW/VL/DQ, pinned fixture compiler and gcc | bash ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/build_fixture.sh | 1f8ad3053cbaa050 |
+| [ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2/extract.sh --check | 2b6c1780ec10e766 |
+| [ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2-dispatch/extract.sh --check | 5b5178312b3db7ad |
 
 ## Open assumptions by claim
 
@@ -298,3 +300,15 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 ### C59
 
 `SlhRelease.batch_refines_fips205` ([slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json)) — Matching input/output slice lengths; portable dispatch.
+
+### C60
+
+`MlReleaseAvx2.interleave_64_refines` ([ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json)) — Eight words in each output; direct call in scalar-dispatch extraction, not a full transform.
+
+### C61
+
+`Avx2Dispatch.forward_selects` ([ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json)) — AVX2 release target; equality of calls, not transform correctness.
+
+### C62
+
+`Avx2Dispatch.p1600_avx2_lanes_refines` ([ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json)) — Four independent inputs, modeled AVX/AVX2/SSE2 availability, intrinsic semantics and exclusive slice stores.

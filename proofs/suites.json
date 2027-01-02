@@ -470,6 +470,55 @@
         "-B",
         "ml-dsa/proofs/lean-bin-x86/x86-oracle/check.py"
       ]
+    },
+    {
+      "id": "ml-dsa-release-avx2-kernels",
+      "project": "ml-dsa/proofs/lean-release-avx2",
+      "statements": "ml-dsa/proofs/lean-release-avx2/statements.json",
+      "module": "MlReleaseAvx2",
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-avx2",
+        "ml-dsa/proofs/lean-release-verify/Release"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-avx2/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/check-verify44.sh",
+        "lean-release-avx2"
+      ],
+      "scope": "Direct AVX2 calls from scalar-dispatch verify44 release MIR; not a verifier theorem."
+    },
+    {
+      "id": "ml-dsa-release-avx2-dispatch",
+      "project": "ml-dsa/proofs/lean-release-avx2-dispatch",
+      "statements": "ml-dsa/proofs/lean-release-avx2-dispatch/statements.json",
+      "module": "Avx2Dispatch",
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-avx2-dispatch",
+        "ml-dsa/proofs/lean-release-verify/Release",
+        "ml-dsa/proofs/lean-release-avx2/MlReleaseAvx2"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-avx2-dispatch/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/check-verify44.sh",
+        "lean-release-avx2-dispatch"
+      ],
+      "scope": "AVX2-target verify44: dispatch, selected operations and the four-state permutation; no general verification equivalence."
     }
   ]
 }

@@ -1,0 +1,185 @@
+From 8b6e9443e07122208a844cb53fcb83fa2b63c727 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Sat, 2 Jan 2027 03:47:30 +0000
+Subject: [PATCH] lean: retain the destination of nonescaping AVX word stores
+
+---
+ backends/lean/Aeneas/Std/Mono.lean | 13 ++++++
+ src/Config.ml                      |  1 +
+ src/Main.ml                        |  5 ++
+ src/PrePasses.ml                   | 75 +++++++++++++++++++++++++++++-
+ src/extract/ExtractBuiltinLean.ml  |  1 +
+ 5 files changed, 93 insertions(+), 2 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index 0ff42292..d9c23435 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -17,6 +17,19 @@ namespace Aeneas.Std.Mono
+
+ open Aeneas.Std Result Error
+
++/-- Little-endian unaligned AVX store at offset zero of an exclusive word
++slice. Preserve the tail and fail before writing if 32 bytes do not fit. -/
++noncomputable def storeu256_u64 (s : Slice U64) (v : CoreArch.core.core_arch.x86.__m256i) :
++    Result (Slice U64) := do
++  TargetFeature.require ["avx"]
++  if h : 4 ≤ s.val.length then
++    let w := fun j => (⟨CoreArch.Raw.getLane v.bits 64 j⟩ : U64)
++    ok (Slice.from ([w 0, w 1, w 2, w 3] ++ s.val.drop 4) (by
++      have lim := s.property
++      simp only [List.length_append, List.length_cons, List.length_nil, List.length_drop]
++      omega))
++  else fail .undef
++
+ /-! ## Typeclasses for trait-erased monomorphized dispatch -/
+
+ class MonoDefault (T : Type u) where
+diff --git a/src/Config.ml b/src/Config.ml
+index ef6bbdbb..aac74da2 100644
+--- a/src/Config.ml
++++ b/src/Config.ml
+@@ -216,6 +216,7 @@ let always_deconstruct_adts_with_matches = ref false
+ (** Reconstruct erased parameters for monomorphized Lean output. Kept opt-in
+     because existing split-file consumers reconstruct these in their adapters. *)
+ let lean_mono = ref false
++let lean_borrowed_stores = ref false
+
+ (** Controls whether we use fuel to control termination. *)
+ let use_fuel = ref false
+diff --git a/src/Main.ml b/src/Main.ml
+index 67dfae90..9d766b0b 100644
+--- a/src/Main.ml
++++ b/src/Main.ml
+@@ -118,6 +118,9 @@ let () =
+         Arg.Set extract_decreases_clauses,
+         " Use decreases clauses/termination measures for the recursive \
+          definitions" );
++      ( "-lean-borrowed-stores",
++        Arg.Set lean_borrowed_stores,
++        " Recover nonescaping AVX stores into a borrowed slice (requires -lean-mono -core-arch)." );
+       ( "-lean-mono",
+         Arg.Set lean_mono,
+         " Recover monomorphized Lean signatures and closure arguments." );
+@@ -490,6 +493,8 @@ let () =
+   if !set_max_heartbeats && not (backend () = Lean) then
+     fail_with_error
+       "The -max-heartbeats option is valid only for the Lean backend";
++  if !lean_borrowed_stores && not (!lean_mono && !core_arch) then
++    fail_with_error "-lean-borrowed-stores requires -lean-mono and -core-arch";
+   if !lean_mono && backend () <> Lean then
+     fail_with_error "-lean-mono requires the Lean backend";
+   if !set_max_recdepth && not (backend () = Lean) then
+diff --git a/src/PrePasses.ml b/src/PrePasses.ml
+index 18f1684d..50f17fba 100644
+--- a/src/PrePasses.ml
++++ b/src/PrePasses.ml
+@@ -2842,8 +2842,24 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+   in
+   let chunk_mut = chunk "byte_chunk8_mut" RMut in
+   let chunk_shared = chunk "byte_chunk8" RShared in
++  (* A store to the start of an exclusively borrowed slice needs a
++     backward result, not a (pure) raw pointer followed by a unit call. *)
++  let store_path = ["core"; "core_arch"; "x86"; "avx"; "_mm256_storeu_si256"] in
++  let u64_store =
++    if not !Config.lean_borrowed_stores then None
++    else List.find_map (fun (f : fun_decl) ->
++      match f.signature.inputs with
++      | [TRawPtr (v, RMut); v'] when v = v' && not f.item_meta.is_local
++          && f.body = OpaqueBody
++          && List.filter_map (function PeIdent (s, _) -> Some s | _ -> None)
++               f.item_meta.name = store_path ->
++          let gp = { empty_generic_params with regions = [mk_region_param 0] } in
++          Some (f.def_id, mk_synth_fun "storeu256_u64" gp
++              [TRef (r0, TSlice (word, None), RMut); v] f.signature.output)
++      | _ -> None) (FunDeclId.Map.values crate.fun_decls)
++  in
+   let synth_funs =
+-    [
++    Option.to_list (Option.map snd u64_store) @ [
+       view_shared; view_mut; chunk_shared; chunk_mut;
+       f_array_repeat;
+       f_array_to_slice;
+@@ -2919,6 +2935,59 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+   in
+   let lower_views (body : block) nargs =
+     let uses = lazy (occurrences body) in
++    (* Only cross storage bookkeeping or copies of owned local values. No
++       dereference, call, pointer arithmetic, alias or control-flow join. *)
++    let independent_copy excluded (st : statement) =
++      match st.kind with
++      | StorageLive i | StorageDead i -> not (List.mem i excluded)
++      | Borrowck (FakeRead {kind = PlaceLocal i; _}) -> not (List.mem i excluded)
++      | Assign ({ kind = PlaceLocal _; _ }, Use (Copy _, _)) ->
++          let safe = ref true in
++          let check = object
++            inherit [_] iter_statement as super
++            method! visit_place env p =
++              (match p.kind with
++               | PlaceLocal i when List.mem i excluded -> safe := false
++               | PlaceProjection (_, Deref) | PlaceGlobal _ -> safe := false
++               | _ -> ());
++              super#visit_place env p
++          end in
++          check#visit_statement () st;
++          !safe
++      | _ -> false
++    in
++    let fold_store xs =
++      match u64_store, xs with
++      | Some (store_id, fn),
++        {kind = Call ({func = FnOpRegular {kind = Fun ptr; _};
++                        args = [Move ({kind = PlaceLocal s;
++                                  ty = TRef (_, TSlice (w, _), RMut)} as slice)]; _},
++                       {kind = PlaceLocal p; ty = TRawPtr (w', RMut)}, _); _}
++        :: ({kind = StorageDead s'; _} as end_slice)
++        :: {kind = Call ({func = FnOpRegular {kind = Fun cast; _};
++                        args = [Move {kind = PlaceLocal p'; _}]; _},
++                       {kind = PlaceLocal q; _}, _); _}
++        :: {kind = StorageDead pdead; _} :: tail
++        when le_target && w = word && w' = word && s = s' && p = p' && p = pdead
++             && core_path ptr = ["core"; "slice"; "as_mut_ptr"]
++             && core_path cast = ["core"; "ptr"; "mut_ptr"; "cast"]
++             && (FunDeclId.Map.find cast crate.fun_decls).item_meta.diagnostic_item
++                  = Some "ptr_cast"
++             && List.for_all (fun id -> Lazy.force uses id = 2) [p;q] ->
++          let rec finish rev = function
++            | ({kind = Call ({func = FnOpRegular {kind = Fun id; _};
++                    args = [Move {kind = PlaceLocal q'; _}; value]; _}, dst, unwind); _} as st) :: tl
++                when id = store_id && q = q' ->
++                mark_used fn.def_id;
++                let generics = {empty_generic_args with regions = [RErased]} in
++                let func = FnOpRegular {kind = Fun fn.def_id; generics} in
++                let call = {func; args = [Move slice; value]; safety = Inherit} in
++                Some (List.rev_append rev [{st with kind = Call (call,dst,unwind)}; end_slice], tl)
++            | st :: tl when independent_copy [s;p;q] st -> finish (st :: rev) tl
++            | _ -> None
++          in finish [] tail
++      | _ -> None
++    in
+     let rec scan (xs : statement list) =
+       match xs with
+       | ({kind = Assign
+@@ -2961,7 +3030,9 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+           let fn = if k = RMut then view_mut else view_shared in
+           let kind = builtin unsize.span fn [RErased] [n;r] [Move arr] dest in
+           reborrow :: {unsize with kind} :: scan tl
+-      | s :: tl -> s :: scan tl
++      | s :: tl -> (match fold_store xs with
++          | Some (head, rest) -> head @ scan rest
++          | None -> s :: scan tl)
+       | [] -> []
+     in
+     let v = object
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 40e9c500..f155f8de 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -437,6 +437,7 @@ let lean_builtin_funs =
+     mk_fun "aeneas_mono::slice_next" "core.slice.iter.IteratorSliceIter.next";
+     mk_fun "aeneas_mono::slice_next_mut" "core.slice.iter.IteratorIterMut.next";
+     mk_fun "aeneas_mono::chunks_exact_next" "core.slice.iter.IteratorChunksExact.next";
++    mk_fun "aeneas_mono::storeu256_u64" "Aeneas.Std.Mono.storeu256_u64";
+     mk_fun "aeneas_mono::le_word_bytes" "Aeneas.Std.Mono.le_word_bytes";
+     mk_fun "aeneas_mono::le_word_bytes_mut" "Aeneas.Std.Mono.le_word_bytes_mut";
+     mk_fun "aeneas_mono::byte_chunk8" "Aeneas.Std.Mono.byte_chunk8";

@@ -27,6 +27,16 @@ CLAIMS = {
     # Executable checks have support pins, not algorithm-level headline claims.
     "acvp-kat": [],
     "x86-oracle": [],
+    "ml-dsa-release-avx2-kernels": [
+        ("MlReleaseAvx2.interleave_64_refines", "interleave_64", "Interleaves 2",
+         "Eight words in each output; direct call in scalar-dispatch extraction, not a full transform."),
+    ],
+    "ml-dsa-release-avx2-dispatch": [
+        ("Avx2Dispatch.forward_selects", "forward_into", "avx2.ntt",
+         "AVX2 release target; equality of calls, not transform correctness."),
+        ("Avx2Dispatch.p1600_avx2_lanes_refines", "p1600_avx2_lanes", "Spec.Keccak.keccakF1600",
+         "Four independent inputs, modeled AVX/AVX2/SSE2 availability, intrinsic semantics and exclusive slice stores."),
+    ],
     "ml-dsa-avx512": [
         ("MlDsaAvx512.avx512_fused_verify_row_fips204", "fused_verify_row",
          "MlDsaAvx512.fipsUseHint", ROW),
@@ -198,6 +208,16 @@ CLAIMS = {
 # Count direct decoder and row functions, selected single-function harness exports,
 # and symbol-specific ELF results (including trace and non-vacuity statements).
 def subject(suite, name, statement):
+    if suite == "ml-dsa-release-avx2-kernels" and name in {
+        "MlReleaseAvx2.interleave_64_refines", "MlReleaseAvx2.swap_halves_refines",
+        "MlReleaseAvx2.row_scaling_refines",
+    }:
+        return SHIPPING
+    if suite == "ml-dsa-release-avx2-dispatch" and name in {
+        "Avx2Dispatch.ml_features", "Avx2Dispatch.forward_selects",
+        "Avx2Dispatch.p1600_avx2_lanes_refines", "Avx2Dispatch.p1600_avx2_lanes_agrees",
+    }:
+        return SHIPPING
     if suite == "ml-dsa-gate-a" and "ml_dsa_gate_a.ml_dsa." in statement:
         return SHIPPING
     if suite == "slh-dsa-gate-a" and "slh_dsa_gate_a.slh_dsa." in statement:
