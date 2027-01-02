@@ -761,6 +761,26 @@
       ]
     },
     {
+      "id": "ml-dsa-release-batch87",
+      "project": "ml-dsa/proofs/lean-release-batch87",
+      "statements": "ml-dsa/proofs/lean-release-batch87/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-batch87"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-batch87/extract.sh",
+        "--check"
+      ]
+    },
+    {
       "id": "slh-dsa-release-parallel-sign",
       "project": "slh-dsa/proofs/lean-release-parallel-sign",
       "statements": "slh-dsa/proofs/lean-release-parallel-sign/statements.json",

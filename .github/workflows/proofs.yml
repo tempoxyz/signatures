@@ -77,6 +77,7 @@ jobs:
           - ml-dsa-release-sign87
           - ml-dsa-release-batch
           - ml-dsa-release-batch65
+          - ml-dsa-release-batch87
           - ml-dsa-release-avx2-kernels
           - ml-dsa-release-avx2-dispatch
           - ml-dsa-avx512-x86
