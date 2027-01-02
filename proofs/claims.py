@@ -181,6 +181,14 @@ CLAIMS = {
         ("PQ.QROM.Hidden.search_le", "Model: weighted search bound",
          "PQ.QROM.Hidden", "Finite weighted worlds of total mass at most one, a hidden marked set and two oracles agreeing outside that set. No concrete hash instantiation."),
     ],
+    "slh-dsa-release-batch": [
+        ("SlhRelease.verify_refines_fips205", "SHAKE-128s release: verify",
+         "Spec.Fips205.verify", "Unfiltered release MIR (portable dispatch); typed keys and signatures, not wire parsing or SIMD."),
+        ("SlhRelease.batch_eq_single", "SHAKE-128s release: batch_with_context",
+         "SlhRelease.Batch.single", "Matching input/output slice lengths; portable dispatch; mismatched lengths provably panic."),
+        ("SlhRelease.batch_refines_fips205", "SHAKE-128s release: batch_with_context",
+         "SlhRelease.Batch.fips", "Matching input/output slice lengths; portable dispatch."),
+    ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
@@ -190,6 +198,8 @@ def subject(suite, name, statement):
     if suite == "ml-dsa-gate-a" and "ml_dsa_gate_a.ml_dsa." in statement:
         return SHIPPING
     if suite == "slh-dsa-gate-a" and "slh_dsa_gate_a.slh_dsa." in statement:
+        return SHIPPING
+    if suite == "slh-dsa-release-batch" and "slh_dsa_gate_a." in statement:
         return SHIPPING
     if suite == "ml-dsa-extracted-snapshot":
         return SNAPSHOT

@@ -403,6 +403,26 @@
         "vcvio-slhdsa"
       ],
       "scope": "PQ.QROM.Average: probability and weighted search bounds in the abstract hybrid model only."
+    },
+    {
+      "id": "slh-dsa-release-batch",
+      "project": "slh-dsa/proofs/lean-release-batch",
+      "statements": "slh-dsa/proofs/lean-release-batch/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-release-batch"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/lean-release-batch/extract.sh",
+        "--check"
+      ]
     }
   ]
 }

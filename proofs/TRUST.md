@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `d604987e5234ec8e617ee8ccc8b02ff06fb806a1075ae0ded1ba0bf3da98b653`.
+[suites.json](suites.json) SHA-256: `c427e162612e7d8c2749387a81621f7c4fe8c9db98731a5acaa169b733057043`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -57,6 +57,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | janus | Embedded ELF replay only; no source rebuild | d500f60f7f28196a |
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | vcvio-slhdsa | — | 58e09764ba9c6318 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | vcvio-slhdsa | — | d0b865a7b0372e1a |
+| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | afdce275554f3055 |
 
 ## Open assumptions by claim
 
@@ -283,3 +284,15 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 ### C56
 
 `PQ.QROM.Hidden.search_le` ([slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json)) — Finite weighted worlds of total mass at most one, a hidden marked set and two oracles agreeing outside that set. No concrete hash instantiation.
+
+### C57
+
+`SlhRelease.verify_refines_fips205` ([slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json)) — Unfiltered release MIR (portable dispatch); typed keys and signatures, not wire parsing or SIMD.
+
+### C58
+
+`SlhRelease.batch_eq_single` ([slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json)) — Matching input/output slice lengths; portable dispatch; mismatched lengths provably panic.
+
+### C59
+
+`SlhRelease.batch_refines_fips205` ([slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json)) — Matching input/output slice lengths; portable dispatch.

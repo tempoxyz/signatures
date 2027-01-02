@@ -1,0 +1,19 @@
+{
+  "module": "Release",
+  "theorems": {
+    "SlhRelease.verify_refines_fips205": "\u2200 (vk : slh_dsa_gate_a.slh_dsa.verifying_key.VerifyingKey) (msg ctx : Aeneas.Std.Slice Aeneas.Std.U8) (sig : slh_dsa_gate_a.slh_dsa.signature_encoding.Signature), slh_dsa_gate_a.verify vk msg ctx sig = Aeneas.Std.Result.ok (if Spec.Fips205.verify Spec.Fips205.shake_128s (SlhRelease.keyBytes vk) (SlhRelease.bytes msg) (SlhRelease.bytes ctx) (SlhRelease.signatureBytes sig) = true then Aeneas.Std.core.result.Result.Ok () else Aeneas.Std.core.result.Result.Err ())",
+    "SlhRelease.batch_eq_single": "\u2200 (xs : Aeneas.Std.Slice SlhRelease.Batch.Item) (init : Aeneas.Std.Slice Bool), init.val.length = xs.val.length \u2192 (do let ys \u2190 slh_dsa_gate_a.batch_with_context xs init; Aeneas.Std.Result.ok ys.val) = xs.val.mapM SlhRelease.Batch.single",
+    "SlhRelease.batch_refines_fips205": "\u2200 (xs : Aeneas.Std.Slice SlhRelease.Batch.Item) (init : Aeneas.Std.Slice Bool), init.val.length = xs.val.length \u2192 slh_dsa_gate_a.batch_with_context xs init = Aeneas.Std.Result.ok (Aeneas.Std.Slice.from (xs.val.map SlhRelease.Batch.fips) (by simp))",
+    "SlhRelease.batch_item_refines_fips205": "\u2200 (xs : Aeneas.Std.Slice SlhRelease.Batch.Item) (init : Aeneas.Std.Slice Bool), init.val.length = xs.val.length \u2192 \u2200 (i : Nat) (hi : i < xs.val.length), (do let ys \u2190 slh_dsa_gate_a.batch_with_context xs init; Aeneas.Std.Result.ok ys.val[i]?) = Aeneas.Std.Result.ok (some (SlhRelease.Batch.fips xs.val[i]))",
+    "SlhRelease.batch_length_mismatch": "\u2200 (xs : Aeneas.Std.Slice SlhRelease.Batch.Item) (init : Aeneas.Std.Slice Bool), init.val.length \u2260 xs.val.length \u2192 slh_dsa_gate_a.batch_with_context xs init = Aeneas.Std.Result.fail Aeneas.Std.Error.panic",
+    "SlhRelease.Batch.single_refines_fips205": "\u2200 (x : SlhRelease.Batch.Item), SlhRelease.Batch.single x = Aeneas.Std.Result.ok (SlhRelease.Batch.fips x)"
+  },
+  "cone_hashes": {
+    "SlhRelease.verify_refines_fips205": "aaefbbe5cbdb86d693b14294d8450c7462c3f6665b95df56a7c0cf854d0a9e24",
+    "SlhRelease.batch_eq_single": "86e797c4c8a38488e173f3b8f834d09c3ea77de1c3b0574a956fc1b970cea5b3",
+    "SlhRelease.batch_refines_fips205": "1faee3e8e7e85939d6f105b4e61f985154eb72fd6eacbbaf7b5624378efa5e6c",
+    "SlhRelease.batch_item_refines_fips205": "deae0c35484d7c9ff999432e6d712a3900a5328b1ee67135deb1a8f922cea344",
+    "SlhRelease.batch_length_mismatch": "71090eb1ed6f25f22f3608147c2f69085f835fc4aa86b70f8feacc29711206d5",
+    "SlhRelease.Batch.single_refines_fips205": "519cf9f0c466808ab930fa0c1780358df0447380a066cbb5da6200f7ee27fe56"
+  }
+}
