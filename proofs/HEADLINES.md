@@ -2,7 +2,7 @@
 
 Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**696 pinned theorems across 20 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**704 pinned theorems across 20 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 | [ml-dsa-quantum](../ml-dsa/proofs/quantum/statements.json) | 24 | 0 | 0 | 24 |
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | 6 | 0 | 0 | 6 |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | 9 | 5 | 0 | 4 |
-| [spec](../proofs/Spec/statements.json) | 29 | 0 | 0 | 29 |
+| [spec](../proofs/Spec/statements.json) | 37 | 0 | 0 | 37 |
 | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | 46 | 22 | 0 | 24 |
 | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | 40 | 10 | 0 | 30 |
 | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | 77 | 4 | 0 | 73 |
@@ -26,7 +26,7 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 | [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | 3 | 0 | 0 | 3 |
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | 3 | 0 | 0 | 3 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | 2 | 0 | 0 | 2 |
-| **Total** | 696 | 99 | 183 | 414 |
+| **Total** | 704 | 99 | 183 | 422 |
 
 Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 

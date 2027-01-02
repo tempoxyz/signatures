@@ -49,7 +49,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-quantum](../ml-dsa/proofs/quantum/statements.json) | vcvio-mldsa | — | 2c016a183581f7e4 |
 | [slh-dsa-awslc-equiv](../slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 614e56e006c06bae |
 | [slh-dsa-rustcrypto](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json) | janus-slhdsa | Embedded ELF replay only; no source rebuild | 59ca696618281e63 |
-| [spec](../proofs/Spec/statements.json) | — | — | 04cbd02ee3d9c9c5 |
+| [spec](../proofs/Spec/statements.json) | — | — | 9b61979d1cffcd11 |
 | [ml-dsa-gate-a](../ml-dsa/proofs/lean-gate-a/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-a/extract.sh --check | 24a93ff619ae34a0 |
 | [slh-dsa-gate-a](../slh-dsa/proofs/lean-gate-a/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/extract-gate-a/extract.sh --check | d1cb5bac39d3d216 |
 | [ml-dsa-gate-b](../ml-dsa/proofs/lean-gate-b/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/extract-gate-b/extract.sh --check | 8982c1c95d6a0e22 |
