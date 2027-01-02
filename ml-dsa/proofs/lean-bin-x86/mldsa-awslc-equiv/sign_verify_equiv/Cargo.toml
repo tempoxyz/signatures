@@ -9,4 +9,4 @@ edition = "2024"
 ml-dsa = { path = "../../../..", default-features = false, features = ["alloc"] }
 
 [patch.crates-io]
-keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "1804aac526cf12546dbce1fab662f0ca5a066fd8" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "ff08932283cecfb1a9639ac307ca1691acea15e1" }

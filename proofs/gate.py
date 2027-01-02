@@ -32,15 +32,61 @@ FORBIDDEN_RE = re.compile(
 
 
 def strip_lean_comments(src: str) -> str:
+    """Strip Lean 4 line (-- ...) and nested block (/- ... -/) comments
+    while respecting string literals ("..."), char literals ('...'), and
+    guillemet-escaped identifiers («...») so a literal "/-" or "--" cannot
+    mask subsequent tokens.
+    """
     out: list[str] = []
     i = 0
     n = len(src)
     depth = 0
     while i < n:
-        if depth == 0 and src[i : i + 2] == "--":
-            while i < n and src[i] != "\n":
+        if depth == 0:
+            ch = src[i]
+            # Double-quoted string literal
+            if ch == '"':
+                out.append(ch)
                 i += 1
-            continue
+                while i < n:
+                    c = src[i]
+                    out.append(c)
+                    i += 1
+                    if c == "\\" and i < n:
+                        out.append(src[i])
+                        i += 1
+                    elif c == '"':
+                        break
+                continue
+            # Guillemet-escaped identifier «...»
+            if ch == "«":
+                out.append(ch)
+                i += 1
+                while i < n:
+                    c = src[i]
+                    out.append(c)
+                    i += 1
+                    if c == "»":
+                        break
+                continue
+            # Char literal (only when not trailing an identifier like x')
+            if ch == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")):
+                if i + 1 < n and src[i + 1] == "\\":
+                    end = i + 2
+                    while end < n and src[end] != "'" and src[end] != "\n" and end - i <= 12:
+                        end += 1
+                    if end < n and src[end] == "'":
+                        out.append(src[i : end + 1])
+                        i = end + 1
+                        continue
+                elif i + 2 < n and src[i + 1] != "'" and src[i + 1] != "\n" and src[i + 2] == "'":
+                    out.append(src[i : i + 3])
+                    i += 3
+                    continue
+            if src[i : i + 2] == "--":
+                while i < n and src[i] != "\n":
+                    i += 1
+                continue
         if src[i : i + 2] == "/-":
             depth += 1
             i += 2
