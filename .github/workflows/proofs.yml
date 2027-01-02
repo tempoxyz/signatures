@@ -72,6 +72,8 @@ jobs:
           - ml-dsa-release-keygen
           - ml-dsa-release-keygen65
           - ml-dsa-release-keygen87
+          - ml-dsa-release-sign
+          - ml-dsa-release-sign65
           - ml-dsa-release-avx2-kernels
           - ml-dsa-release-avx2-dispatch
           - ml-dsa-avx512-x86
