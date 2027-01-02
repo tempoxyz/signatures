@@ -1,0 +1,35 @@
+name = "mldsa_release_verify65"
+version = "0.1.0"
+defaultTargets = ["Release"]
+packagesDir = "../.tools/aeneas/backends/lean/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[require]]
+name = "Spec"
+path = "../../../proofs/Spec"
+
+[[lean_lib]]
+name = "Release"
+leanOptions = { linter.concreteInstances = false, linter.style.nameCheck = false }
+
+# Reuse only the pure specification proofs for the deterministic test vector.
+[[lean_lib]]
+name = "MlDsaGateB"
+srcDir = "../lean-gate-b"
+globs = [
+  "MlDsaGateB.PolyAlg",
+  "MlDsaGateB.Sampling",
+  "MlDsaGateB.NttAlgebra",
+  "MlDsaGateB.RoundingLemmas",
+  "MlDsaGateB.Codec",
+  "MlDsaGateB.SignCorrect",
+  "MlDsaGateB.WitnessFastKeccak",
+  "MlDsaGateB.WitnessFastDefs",
+  "MlDsaGateB.WitnessFastSponge",
+  "MlDsaGateB.WitnessFastSample",
+  "MlDsaGateB.WitnessFastPoly",
+  "MlDsaGateB.WitnessFastScheme",
+]

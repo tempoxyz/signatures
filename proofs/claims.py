@@ -208,6 +208,18 @@ CLAIMS = {
         ("SlhKeygenRelease.t_many_refines", "SHAKE-128s release: t_many",
          "SlhKeygenRelease.Wots.Compression", "Unfiltered release MIR (portable dispatch); 8-leaf WOTS+ compression."),
     ],
+    "ml-dsa-release-verify": [
+        ("MlRelease.verify_of_samples", "ML-DSA-44 release: verify44 (scalar)",
+         "verify mlDsa44", "Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling."),
+        ("MlRelease.verify_accepts", "ML-DSA-44 release: verify44 accepts",
+         "verify mlDsa44", "Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs."),
+    ],
+    "ml-dsa-release-verify65": [
+        ("MlRelease65.verify65_of_samples", "ML-DSA-65 release: verify65 (scalar)",
+         "verify mlDsa65", "Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling."),
+        ("MlRelease65.verify65_accepts", "ML-DSA-65 release: verify65 accepts",
+         "verify mlDsa65", "Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs."),
+    ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
@@ -231,6 +243,8 @@ def subject(suite, name, statement):
     if suite == "slh-dsa-release-batch" and "slh_dsa_gate_a." in statement:
         return SHIPPING
     if suite == "slh-dsa-release-keygen" and ("slh_dsa_gate_b." in statement or "t_many" in name):
+        return SHIPPING
+    if suite.startswith("ml-dsa-release-") and not suite.startswith("ml-dsa-release-avx2-"):
         return SHIPPING
     if suite == "ml-dsa-extracted-snapshot":
         return SNAPSHOT

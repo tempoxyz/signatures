@@ -1,0 +1,20 @@
+{
+  "module": "Release",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "Spec.Fips204",
+    "MlRelease",
+    "MlRelease.Wire"
+  ],
+  "theorems": {
+    "MlRelease.verify_of_samples": "\u2200 (key : Array U8 1312#usize) (msg ctx : Slice U8) (sig : Array U8 2420#usize)\n    (samples : SamplesComplete (wire key) (wire sig)),\n    verify44 key msg ctx sig = ok (verify mlDsa44 (wire key) (bytes msg) (bytes ctx) (wire sig))",
+    "MlRelease.verify_accepts": "\u2200 (key : Array U8 1312#usize) (msg ctx : Slice U8) (sig : Array U8 2420#usize)\n    (h : verify mlDsa44 (wire key) (bytes msg) (bytes ctx) (wire sig) = true),\n    verify44 key msg ctx sig = ok true"
+  },
+  "cone_hashes": {
+    "MlRelease.verify_of_samples": "0ac921f2e5a9213f86312dc2c093fd1b2bd63b96aeb35ad281e39f47e5f6ea8e",
+    "MlRelease.verify_accepts": "9581f90ae7499ede2bb052771f0dc8f7758e0fe68bc81d811a0e03ad92032546"
+  }
+}

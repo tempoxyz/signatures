@@ -2,7 +2,7 @@
 
 Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**721 pinned theorems across 26 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**725 pinned theorems across 28 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,9 @@ Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. E
 | [ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json) | 3 | 3 | 0 | 0 |
 | [ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json) | 4 | 4 | 0 | 0 |
 | [slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json) | 2 | 2 | 0 | 0 |
-| **Total** | 721 | 113 | 183 | 425 |
+| [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | 2 | 2 | 0 | 0 |
+| [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | 2 | 2 | 0 | 0 |
+| **Total** | 725 | 117 | 183 | 425 |
 
 Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 
@@ -106,3 +108,7 @@ Follow each ID for open assumptions. Targets use the actual Lean names, not inve
 | [C62](TRUST.md#c62) | Shipping-linked | `p1600_avx2_lanes` | `Spec.Keccak.keccakF1600` | `Avx2Dispatch.p1600_avx2_lanes_refines` | [ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json) | not yet run |
 | [C63](TRUST.md#c63) | Shipping-linked | `SHAKE-128s release: keygen` | `Spec.Fips205.keyGenInternal` | `SlhKeygenRelease.keygen_refines_fips205` | [slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json) | not yet run |
 | [C64](TRUST.md#c64) | Shipping-linked | `SHAKE-128s release: t_many` | `SlhKeygenRelease.Wots.Compression` | `SlhKeygenRelease.t_many_refines` | [slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json) | not yet run |
+| [C65](TRUST.md#c65) | Shipping-linked | `ML-DSA-44 release: verify44 (scalar)` | `verify mlDsa44` | `MlRelease.verify_of_samples` | [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | not yet run |
+| [C66](TRUST.md#c66) | Shipping-linked | `ML-DSA-44 release: verify44 accepts` | `verify mlDsa44` | `MlRelease.verify_accepts` | [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | not yet run |
+| [C67](TRUST.md#c67) | Shipping-linked | `ML-DSA-65 release: verify65 (scalar)` | `verify mlDsa65` | `MlRelease65.verify65_of_samples` | [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | not yet run |
+| [C68](TRUST.md#c68) | Shipping-linked | `ML-DSA-65 release: verify65 accepts` | `verify mlDsa65` | `MlRelease65.verify65_accepts` | [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | not yet run |

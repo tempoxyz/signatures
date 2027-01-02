@@ -539,6 +539,46 @@
         "slh-dsa/proofs/lean-release-keygen/extract.sh",
         "--check"
       ]
+    },
+    {
+      "id": "ml-dsa-release-verify",
+      "project": "ml-dsa/proofs/lean-release-verify",
+      "statements": "ml-dsa/proofs/lean-release-verify/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-verify"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-verify/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-verify65",
+      "project": "ml-dsa/proofs/lean-release-verify65",
+      "statements": "ml-dsa/proofs/lean-release-verify65/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-verify65"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-verify65/extract.sh",
+        "--check"
+      ]
     }
   ]
 }

@@ -15,7 +15,15 @@ diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.
 index 0ff42292..d9c23435 100644
 --- a/backends/lean/Aeneas/Std/Mono.lean
 +++ b/backends/lean/Aeneas/Std/Mono.lean
-@@ -17,6 +17,19 @@ namespace Aeneas.Std.Mono
+@@ -8,6 +8,7 @@ public import Aeneas.Std.Ctutils
+ public import Aeneas.Std.Scalar
+ public import Aeneas.Std.Core
+ public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.TargetFeature
+ 
+ set_option linter.internalConstructors false
+ @[expose] public section
+@@ -16,6 +17,19 @@ namespace Aeneas.Std.Mono
 
  open Aeneas.Std Result Error
 

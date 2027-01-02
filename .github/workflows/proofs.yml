@@ -66,6 +66,8 @@ jobs:
           - ml-dsa-lean
           - ml-dsa-extracted-snapshot
           - ml-dsa-avx512
+          - ml-dsa-release-verify
+          - ml-dsa-release-verify65
           - ml-dsa-release-avx2-kernels
           - ml-dsa-release-avx2-dispatch
           - ml-dsa-avx512-x86
@@ -101,7 +103,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/lean" --version
       - name: Cache Charon + patched Aeneas binaries (ML-DSA)
-        if: startsWith(matrix.suite, 'ml-dsa-release-avx2-') || matrix.suite == 'ml-dsa-avx512' || matrix.suite == 'ml-dsa-gate-a' || matrix.suite == 'ml-dsa-gate-b'
+        if: startsWith(matrix.suite, 'ml-dsa-release-') || matrix.suite == 'ml-dsa-avx512' || matrix.suite == 'ml-dsa-gate-a' || matrix.suite == 'ml-dsa-gate-b'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-mldsa
@@ -125,7 +127,7 @@ jobs:
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
               (cd ml-dsa/proofs/lean-extracted && lake exe cache get) || true
               ;;
-            ml-dsa-avx512|ml-dsa-release-avx2-*|ml-dsa-gate-a|ml-dsa-gate-b)
+            ml-dsa-avx512|ml-dsa-release-*|ml-dsa-gate-a|ml-dsa-gate-b)
               sh ml-dsa/proofs/scripts/setup-aeneas-lean.sh
               python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir ml-dsa/proofs --cache-dir ~/.cache/charon-aeneas-mldsa
               case "${{ matrix.suite }}" in

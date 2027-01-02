@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `a1789708b2045c6a0b6ebbbd82fe441ae347afd5badec9fb83f4e86fd604e496`.
+[suites.json](suites.json) SHA-256: `7b2485526e2dd87e676cbc305faa37bddd3be0b266bc912af54da15f29d24d75`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Both signing harnesses select software Keccak; ML also selects scalar NTT. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -63,6 +63,8 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2/extract.sh --check | 2b6c1780ec10e766 |
 | [ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2-dispatch/extract.sh --check | 5b5178312b3db7ad |
 | [slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-keygen/extract.sh --check | 549cfe23546adacb |
+| [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify/extract.sh --check | b8e3977f7707d700 |
+| [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify65/extract.sh --check | 27a92be0eb649f6f |
 
 ## Open assumptions by claim
 
@@ -321,3 +323,19 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 ### C64
 
 `SlhKeygenRelease.t_many_refines` ([slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json)) — Unfiltered release MIR (portable dispatch); 8-leaf WOTS+ compression.
+
+### C65
+
+`MlRelease.verify_of_samples` ([ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json)) — Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling.
+
+### C66
+
+`MlRelease.verify_accepts` ([ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json)) — Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs.
+
+### C67
+
+`MlRelease65.verify65_of_samples` ([ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json)) — Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling.
+
+### C68
+
+`MlRelease65.verify65_accepts` ([ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json)) — Unfiltered release MIR (scalar backend); completeness on all FIPS 204 valid inputs.
