@@ -57,15 +57,15 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | janus | Embedded ELF replay only; no source rebuild | d500f60f7f28196a |
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | vcvio-slhdsa | — | 58e09764ba9c6318 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | vcvio-slhdsa | — | d0b865a7b0372e1a |
-| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | a14c53f9db4e2bab |
+| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | 2391d219d83da921 |
 | [acvp-kat](../proofs/acvp-kat/statements.json) | — | — | e568c380f66687d2 |
 | [x86-oracle](../ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json) | janus, x86-64 Linux with AVX-512F/BW/VL/DQ, pinned fixture compiler and gcc | bash ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/build_fixture.sh | 1f8ad3053cbaa050 |
 | [ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2/extract.sh --check | 2b6c1780ec10e766 |
 | [ml-dsa-release-avx2-dispatch](../ml-dsa/proofs/lean-release-avx2-dispatch/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2-dispatch/extract.sh --check | 5b5178312b3db7ad |
 | [slh-dsa-release-keygen](../slh-dsa/proofs/lean-release-keygen/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-keygen/extract.sh --check | 549cfe23546adacb |
-| [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify/extract.sh --check | b8e3977f7707d700 |
-| [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify65/extract.sh --check | 27a92be0eb649f6f |
-| [ml-dsa-release-verify87](../ml-dsa/proofs/lean-release-verify87/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify87/extract.sh --check | c8d1e718eb085599 |
+| [ml-dsa-release-verify](../ml-dsa/proofs/lean-release-verify/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify/extract.sh --check | 472aab5731931188 |
+| [ml-dsa-release-verify65](../ml-dsa/proofs/lean-release-verify65/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify65/extract.sh --check | 2851f3d03559e329 |
+| [ml-dsa-release-verify87](../ml-dsa/proofs/lean-release-verify87/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-verify87/extract.sh --check | 831b165992dffdd5 |
 | [ml-dsa-release-keygen](../ml-dsa/proofs/lean-release-keygen/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-keygen/extract.sh --check | a064e88a67684c59 |
 | [ml-dsa-release-keygen65](../ml-dsa/proofs/lean-release-keygen65/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-keygen65/extract.sh --check | 2940e5e161426f78 |
 | [ml-dsa-release-keygen87](../ml-dsa/proofs/lean-release-keygen87/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-keygen87/extract.sh --check | 68c1cf9b046f6d63 |
