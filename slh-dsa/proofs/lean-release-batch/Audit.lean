@@ -10,6 +10,7 @@ import Release
 #print axioms SlhRelease.f_many_refines
 #print axioms SlhRelease.h_many_refines
 #print axioms SlhRelease.Lanes.keccak_lanes_refines_fips205
+#print axioms SlhRelease.backend_refines
 
 -- Include every theorem declared by a module of this package, also when
 -- a helper is added outside the main namespace.

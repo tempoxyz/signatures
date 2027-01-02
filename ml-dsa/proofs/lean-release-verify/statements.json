@@ -11,10 +11,12 @@
   ],
   "theorems": {
     "MlRelease.verify_of_samples": "\u2200 (key : Array U8 1312#usize) (msg ctx : Slice U8) (sig : Array U8 2420#usize)\n    (samples : SamplesComplete (wire key) (wire sig)),\n    verify44 key msg ctx sig = ok (verify mlDsa44 (wire key) (bytes msg) (bytes ctx) (wire sig))",
-    "MlRelease.verify_accepts": "\u2200 (key : Array U8 1312#usize) (msg ctx : Slice U8) (sig : Array U8 2420#usize)\n    (h : verify mlDsa44 (wire key) (bytes msg) (bytes ctx) (wire sig) = true),\n    verify44 key msg ctx sig = ok true"
+    "MlRelease.verify_accepts": "\u2200 (key : Array U8 1312#usize) (msg ctx : Slice U8) (sig : Array U8 2420#usize)\n    (h : verify mlDsa44 (wire key) (bytes msg) (bytes ctx) (wire sig) = true),\n    verify44 key msg ctx sig = ok true",
+    "MlRelease.scalar_backend_refines": "ml_dsa.ntt.kernel.has_avx2 = ok false \u2227 ml_dsa.ntt.kernel.has_avx512 = ok false \u2227 (\u2200 (a : module_lattice.algebra.Polynomial) (dest : module_lattice.algebra.NttPolynomial), MlRelease.DecodeStrict.canonicalPoly a \u2192 \u2203 out, ml_dsa.algebra.BaseField.Insts.Module_latticeNttNttFieldUInt_24UInt_25UInt_26UInt_21UInt_22UInt_23UInt_20UInt_9UInt_10UTermB1B0B0B0B0B0B0B0B0.forward_into a dest = ok out \u2227 MlRelease.DecodeStrict.canonicalPoly out \u2227 residues out = Spec.Ntt.ntt (residues a)) \u2227 (\u2200 (a b : MlRelease.Wide.Row) (c d : module_lattice.algebra.NttPolynomial) (dest : module_lattice.algebra.Polynomial), a.val.length = mlDsa44.l \u2192 b.val.length = mlDsa44.l \u2192 (\u2200 x \u2208 a.val, MlRelease.DecodeStrict.canonicalPoly x) \u2192 (\u2200 y \u2208 b.val, MlRelease.DecodeStrict.canonicalPoly y) \u2192 MlRelease.DecodeStrict.canonicalPoly c \u2192 MlRelease.DecodeStrict.canonicalPoly d \u2192 \u2203 out, ml_dsa.ntt.kernel.dot_minus_ntt_inverse a b (some (c, d)) dest = ok out \u2227 MlRelease.DecodeStrict.canonicalPoly out \u2227 residues out = Spec.Ntt.invNtt (Spec.Ntt.polySub (MlRelease.Wide.dot a b mlDsa44.l) (Spec.Ntt.multiplyNTTs (residues c) (residues d)))) \u2227 (\u2200 (a : Array U64 25#usize), keccak.backends.soft.keccak_p a = ok (MlRelease.words (Spec.Keccak.keccakF1600 (MlRelease.state a))))"
   },
   "cone_hashes": {
     "MlRelease.verify_of_samples": "0ac921f2e5a9213f86312dc2c093fd1b2bd63b96aeb35ad281e39f47e5f6ea8e",
-    "MlRelease.verify_accepts": "9581f90ae7499ede2bb052771f0dc8f7758e0fe68bc81d811a0e03ad92032546"
+    "MlRelease.verify_accepts": "9581f90ae7499ede2bb052771f0dc8f7758e0fe68bc81d811a0e03ad92032546",
+    "MlRelease.scalar_backend_refines": "97c6517718c3f5f95c7f8a6a0814279d703b52b16d3a88bfbc9ca677c919fcd2"
   }
 }

@@ -55,4 +55,34 @@ theorem batch_length_mismatch (xs : Slice Batch.Item) (init : Slice Bool)
   simp only [ne,↓reduceIte,core.fmt.Arguments.from_str,Mono.assert_failed,bind_fail]
   erw [bind_ok,bind_fail]
 
+/-- Portable Keccak backend dispatch and permutation refinement for SLH-DSA
+SHAKE-128s release MIR: initialization selects the portable backend, single-lane
+`keccak_p` refines `Spec.Keccak.keccakF1600`, and lane-batched `first_block_6`
+refines FIPS 205 `F` and `H`. -/
+theorem backend_refines :
+    keccak.Keccak.new = ok ⟨⟨(), ()⟩⟩ ∧
+    (∀ (a : Array U64 25#usize),
+      keccak.backends.soft.keccak_p a = ok (words (Spec.Keccak.keccakF1600 (state a)))) ∧
+    (∀ (seed addr msg dst : Slice U8) (a : Adrs),
+      seed.val.length = 16 → Wire.bytes addr = a.bytes →
+      msg.val.length = 16 ∨ msg.val.length = 32 → dst.val.length = 16 →
+      ∃ ws wa wm t perm out,
+        slh_dsa.hashes.shake.load seed Lanes.zeroSeed = ok ws ∧
+        ws.val = (seedWords (Wire.bytes seed)).val ∧
+        slh_dsa.hashes.shake.load addr Lanes.zeroSeed = ok wa ∧
+        slh_dsa.hashes.shake.load msg (if msg.val.length = 16 then Lanes.zeroNode else Lanes.zeroSeed) = ok wm ∧
+        slh_dsa.hashes.shake.template (seedWords (Wire.bytes seed)) 2#usize
+          (if msg.val.length = 16 then 2#usize else 4#usize) = ok t ∧
+        keccak.backends.soft.keccak_p
+          (words (Lanes.rateWords (Lanes.rateWords (lanes t, 2) wa 4) wm (msg.val.length / 8)).1) = ok perm ∧
+        (∀ scratch : Array (Array U64 1#usize) 2#usize,
+          slh_dsa.hashes.shake.first_block_6
+            (rateColumns (Lanes.rateWords (Lanes.rateWords (lanes t, 2) wa 4) wm (msg.val.length / 8)).1) scratch =
+            ok (firstColumns (state perm))) ∧
+        slh_dsa.hashes.shake.store (Lanes.firstTwo (state perm)) dst = ok out ∧
+        Wire.bytes out = if msg.val.length = 16
+          then Spec.Fips205.F shake_128s (Wire.bytes seed) a (Wire.bytes msg)
+          else Spec.Fips205.H shake_128s (Wire.bytes seed) a (Wire.bytes msg)) :=
+  ⟨new_portable, keccak_soft_refines, Lanes.keccak_lanes_refines_fips205⟩
+
 end SlhRelease
