@@ -184,7 +184,7 @@ def shake.UpdateShake136.update.closure :=
   Array Std.U64 25#usize × sponge_cursor.SpongeCursor × Slice Std.U8
 
 /-- [keccak::Keccak]
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 67:0-67:17
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 82:0-82:17
     Name pattern: [keccak::Keccak]
     Visibility: public -/
 @[reducible, rust_type "keccak::Keccak"]
@@ -201,7 +201,7 @@ structure shake.Shake where
   keccak : keccak.Keccak
 
 /-- [keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, 24usize>]
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 259:8-259:62
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 289:8-289:62
     Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>] -/
 @[reducible, rust_type
   "keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>"
@@ -228,7 +228,7 @@ structure shake.ShakeReader where
   keccak : keccak.Keccak
 
 /-- [keccak::{keccak::Keccak}::with_p1600::Closure#1::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, 24usize>]
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 259:8-259:62
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 289:8-289:62
     Name pattern: [keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>] -/
 @[reducible, rust_type
   "keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>"

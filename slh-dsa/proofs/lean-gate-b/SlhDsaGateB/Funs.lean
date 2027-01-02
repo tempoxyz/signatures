@@ -164,7 +164,7 @@ def
   ok ((a1, sc, s), (a, sc1, s))
 
 /-- [keccak::backends::soft::{impl keccak::backends::Backend for keccak::backends::soft::Backend}::get_p1600::<24usize>]:
-    Source: '<cargo-git>/keccak/src/backends/soft.rs', lines 185:4-185:49
+    Source: '<cargo-git>/keccak/src/backends/soft.rs', lines 169:4-169:49
     Name pattern: [keccak::backends::soft::{keccak::backends::Backend<keccak::backends::soft::Backend>}::get_p1600<24>]
     Visibility: public -/
 @[rust_fun
@@ -174,7 +174,7 @@ def keccak.backends.soft.Backend.Insts.KeccakBackendsBackend.get_p1600
   ok (calls.keccak_p)
 
 /-- [keccak::{keccak::Keccak}::with_p1600::{impl keccak::backends::BackendClosure for keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, 24usize><'_, '_, '_>}::call_once::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, keccak::backends::soft::Backend, 24usize>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 263:12-263:42
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 293:12-293:42
     Name pattern: [keccak::{keccak::Keccak}::with_p1600::{keccak::backends::BackendClosure<keccak::{keccak::Keccak}::with_p1600::Closure<'_, '_, '_, shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>>}::call_once<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, keccak::backends::soft::Backend, 24>]
     Visibility: public -/
 @[rust_fun
@@ -194,7 +194,7 @@ def
   ok ((a1, sc, s), (a, sc1, s))
 
 /-- [keccak::{keccak::Keccak}::with_backend#1::<keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, 24usize>>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 122:4-122:54
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 134:4-134:54
     Name pattern: [keccak::{keccak::Keccak}::with_backend#1<keccak::{keccak::Keccak}::with_p1600::Closure<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>>]
     Visibility: public -/
 @[rust_fun
@@ -212,7 +212,7 @@ def keccak.Keccak.with_backend_1
   ok ((a1, sc, s), (a, sc1, s))
 
 /-- [keccak::{keccak::Keccak}::with_p1600::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>, 24usize>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 258:4-258:73
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 288:4-288:73
     Name pattern: [keccak::{keccak::Keccak}::with_p1600<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>, 24>]
     Visibility: public -/
 @[rust_fun
@@ -229,7 +229,7 @@ def keccak.Keccak.with_p1600
   ok ((a1, sc, s), (a, sc1, s))
 
 /-- [keccak::{keccak::Keccak}::with_f1600::<shake::{impl digest::Update for shake::Shake::<136usize>}::update::{closure}::<136usize><'_, '_, '_>>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 222:4-222:52
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 252:4-252:52
     Name pattern: [keccak::{keccak::Keccak}::with_f1600<shake::{digest::Update<shake::Shake<136>>}::update::closure<'_, '_, '_, 136>>]
     Visibility: public -/
 @[rust_fun
@@ -287,7 +287,7 @@ def
   ok ((a1, sc, s), (a, sc1, s), (a, sc, s1))
 
 /-- [keccak::{keccak::Keccak}::with_p1600::{impl keccak::backends::BackendClosure for keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, 24usize><'_, '_, '_>}::call_once#1::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, keccak::backends::soft::Backend, 24usize>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 263:12-263:42
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 293:12-293:42
     Name pattern: [keccak::{keccak::Keccak}::with_p1600::{keccak::backends::BackendClosure<keccak::{keccak::Keccak}::with_p1600::Closure#1<'_, '_, '_, shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>>}::call_once#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, keccak::backends::soft::Backend, 24>]
     Visibility: public -/
 @[rust_fun
@@ -309,7 +309,7 @@ def
   ok ((a1, sc, s), (a, sc1, s), (a, sc, s1))
 
 /-- [keccak::{keccak::Keccak}::with_backend#2::<keccak::{keccak::Keccak}::with_p1600::Closure::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, 24usize>>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 122:4-122:54
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 134:4-134:54
     Name pattern: [keccak::{keccak::Keccak}::with_backend#2<keccak::{keccak::Keccak}::with_p1600::Closure#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>>]
     Visibility: public -/
 @[rust_fun
@@ -329,7 +329,7 @@ def keccak.Keccak.with_backend_2
   ok ((a1, sc, s), (a, sc1, s), (a, sc, s1))
 
 /-- [keccak::{keccak::Keccak}::with_p1600#1::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>, 24usize>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 258:4-258:73
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 288:4-288:73
     Name pattern: [keccak::{keccak::Keccak}::with_p1600#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>, 24>]
     Visibility: public -/
 @[rust_fun
@@ -348,7 +348,7 @@ def keccak.Keccak.with_p1600_1
   ok ((a1, sc, s), (a, sc1, s), (a, sc, s1))
 
 /-- [keccak::{keccak::Keccak}::with_f1600#1::<shake::{impl digest::XofReader for shake::ShakeReader::<136usize>}::read::{closure}::<136usize><'_, '_, '_>>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 222:4-222:52
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 252:4-252:52
     Name pattern: [keccak::{keccak::Keccak}::with_f1600#1<shake::{digest::XofReader<shake::ShakeReader<136>>}::read::closure<'_, '_, '_, 136>>]
     Visibility: public -/
 @[rust_fun
@@ -462,7 +462,7 @@ def digest.ExtendableOutput.finalize_xof_into.default
   ok out1
 
 /-- [keccak::{impl core::default::Default for keccak::Keccak}::default]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 86:4-86:24
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 101:4-101:24
     Name pattern: [keccak::{core::default::Default<keccak::Keccak>}::default]
     Visibility: public -/
 @[rust_fun "keccak::{core::default::Default<keccak::Keccak>}::default"]
@@ -470,7 +470,7 @@ def keccak.Keccak.Insts.CoreDefaultDefault.default : Result keccak.Keccak := do
   ok ()
 
 /-- [keccak::{keccak::Keccak}::new]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 114:4-114:24
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 126:4-126:24
     Name pattern: [keccak::{keccak::Keccak}::new]
     Visibility: public -/
 @[rust_fun "keccak::{keccak::Keccak}::new"]
@@ -500,7 +500,7 @@ def
     1#usize))
 
 /-- [keccak::{keccak::Keccak}::with_backend::<slh_dsa::hashes::shake::{impl slh_dsa::hashes::HashSuite for slh_dsa::hashes::shake::Shake<N, M>}::batch_fors_subtrees::IsParallel::<'_>>]:
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 122:4-122:54
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 134:4-134:54
     Name pattern: [keccak::{keccak::Keccak}::with_backend]
     Visibility: public -/
 @[rust_fun "keccak::{keccak::Keccak}::with_backend"]
