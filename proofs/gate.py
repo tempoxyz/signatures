@@ -25,7 +25,7 @@ MANIFEST_PATH = pathlib.Path(__file__).resolve().parent / "suites.json"
 VERIFY_STATEMENTS = REPO_ROOT / "ml-dsa" / "proofs" / "scripts" / "verify_statements.py"
 
 FORBIDDEN_RE = re.compile(
-    r"\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|skipKernelTC|trustCompiler|implemented_by|extern)\b"
+    r"\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|ofReduceNat|skipKernelTC|addDeclWithoutChecking|addDeclCore|trustCompiler|implemented_by|extern)\b"
     r"|^\s*(private\s+|protected\s+|noncomputable\s+)*(axiom|opaque)\s",
     re.M,
 )

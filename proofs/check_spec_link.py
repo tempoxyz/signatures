@@ -45,7 +45,7 @@ REQUIRED_MODULES = [
 ]
 
 FORBIDDEN_RE = re.compile(
-    r"\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|skipKernelTC|trustCompiler)\b"
+    r"\b(sorry|sorryAx|admit|native_decide|bv_decide|ofReduceBool|ofReduceNat|skipKernelTC|addDeclWithoutChecking|addDeclCore|trustCompiler)\b"
     r"|@\[[^\]]*\b(implemented_by|extern|export|csimp)\b[^\]]*\]"
     r"|\b(implemented_by|extern)\b"
     r"|^\s*(?:private\s+|protected\s+|noncomputable\s+)*(?:axiom|opaque|unsafe|partial|builtin_initialize|initialize)\b",
