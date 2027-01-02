@@ -1,0 +1,21 @@
+{
+  "module": "Release",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "Spec.Fips204",
+    "MlRelease.Seeds",
+    "MlRelease.DecodeStrict",
+    "MlRelease87"
+  ],
+  "theorems": {
+    "MlRelease87.keygen87_of_samples": "\u2200 (xi : Seed) (h : SamplesComplete xi),\n    \u2203 pk sk, keygen87 xi = ok (pk,sk) \u2227\n      keyGenInternal mlDsa87 (wire xi) = some (wire pk,wire sk)",
+    "MlRelease87.keygen87_refines_fips204": "\u2200 (xi : Seed) (pk sk : Bytes)\n    (h : keyGenInternal mlDsa87 (wire xi) = some (pk,sk)),\n    \u2203 p s, keygen87 xi = ok (p,s) \u2227 wire p = pk \u2227 wire s = sk"
+  },
+  "cone_hashes": {
+    "MlRelease87.keygen87_of_samples": "3c121db8ddfbe1f93df72b8fd9811c6508683fe0502dccf184486606a1a4f215",
+    "MlRelease87.keygen87_refines_fips204": "43d11e36ccd0d10cf643013e8a8cd9ee1c9d90eb47aab011c84c83396eb818ff"
+  }
+}

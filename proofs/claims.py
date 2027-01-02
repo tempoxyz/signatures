@@ -232,6 +232,18 @@ CLAIMS = {
         ("MlRelease.keygen_refines_fips204", "ML-DSA-44 release: keygen44 refines FIPS 204",
          "keyGenInternal mlDsa44", "Unfiltered release MIR (scalar backend); full keyGenInternal refinement on all FIPS 204 valid inputs."),
     ],
+    "ml-dsa-release-keygen65": [
+        ("MlRelease65.keygen65_of_samples", "ML-DSA-65 release: keygen65 (scalar)",
+         "keyGenInternal mlDsa65", "Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling."),
+        ("MlRelease65.keygen65_refines_fips204", "ML-DSA-65 release: keygen65 refines FIPS 204",
+         "keyGenInternal mlDsa65", "Unfiltered release MIR (scalar backend); full keyGenInternal refinement on all FIPS 204 valid inputs."),
+    ],
+    "ml-dsa-release-keygen87": [
+        ("MlRelease87.keygen87_of_samples", "ML-DSA-87 release: keygen87 (scalar)",
+         "keyGenInternal mlDsa87", "Unfiltered release MIR (scalar backend); requires SamplesComplete termination witness for rejection sampling."),
+        ("MlRelease87.keygen87_refines_fips204", "ML-DSA-87 release: keygen87 refines FIPS 204",
+         "keyGenInternal mlDsa87", "Unfiltered release MIR (scalar backend); full keyGenInternal refinement on all FIPS 204 valid inputs."),
+    ],
     "slh-dsa-release-parallel-sign": [
         ("SlhSignRelease.sign_refines_fips205", "SHAKE-128s release: sign",
          "Spec.Fips205.sign", "Unfiltered release MIR (portable dispatch); typed key and message/context slices."),

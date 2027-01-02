@@ -621,6 +621,46 @@
       ]
     },
     {
+      "id": "ml-dsa-release-keygen65",
+      "project": "ml-dsa/proofs/lean-release-keygen65",
+      "statements": "ml-dsa/proofs/lean-release-keygen65/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-keygen65"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-keygen65/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-keygen87",
+      "project": "ml-dsa/proofs/lean-release-keygen87",
+      "statements": "ml-dsa/proofs/lean-release-keygen87/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-keygen87"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-keygen87/extract.sh",
+        "--check"
+      ]
+    },
+    {
       "id": "slh-dsa-release-parallel-sign",
       "project": "slh-dsa/proofs/lean-release-parallel-sign",
       "statements": "slh-dsa/proofs/lean-release-parallel-sign/statements.json",

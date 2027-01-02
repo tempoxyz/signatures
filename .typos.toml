@@ -55,6 +55,7 @@ extend-glob = ["*.lean"]
 [type.lean.extend-identifiers]
 HTE = "HTE"
 hSPadd = "hSPadd"
+ect = "ect"
 fnd = "fnd"
 fo = "fo"
 haa = "haa"
