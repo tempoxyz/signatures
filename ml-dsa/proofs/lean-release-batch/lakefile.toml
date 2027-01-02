@@ -1,0 +1,16 @@
+name = "mldsa_release_batch"
+version = "0.1.0"
+defaultTargets = ["Release"]
+packagesDir = "../.tools/aeneas/backends/lean/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "../../../proofs/Spec"
+
+[[lean_lib]]
+name = "Release"
+leanOptions = { linter.concreteInstances = false, linter.style.nameCheck = false }

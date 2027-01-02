@@ -27,7 +27,7 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `0b6496593a3f788026dfdeb2dce60ff924e3a44d549b1df50702625f210e6ba6`.
+[suites.json](suites.json) SHA-256: `feac81f82e73ff82040fc0cc838856756f2ea9eeb6250cc5bd78d1af769f9dd4`.
 
 The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Both signing harnesses select software Keccak; ML also selects scalar NTT. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
@@ -72,6 +72,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-release-sign](../ml-dsa/proofs/lean-release-sign/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-sign/extract.sh --check | 355acc9d8aaabbdc |
 | [ml-dsa-release-sign65](../ml-dsa/proofs/lean-release-sign65/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-sign65/extract.sh --check | a909cfddf377f8d7 |
 | [ml-dsa-release-sign87](../ml-dsa/proofs/lean-release-sign87/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-sign87/extract.sh --check | 3c7492548231ba2b |
+| [ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-batch/extract.sh --check | 27fa1f343fbce007 |
 | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-parallel-sign/extract.sh --check | 5146558d63e04de1 |
 
 ## Open assumptions by claim
@@ -406,12 +407,24 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 
 ### C83
 
-`SlhSignRelease.sign_refines_fips205` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); typed key and message/context slices.
+`MlRelease.batch_refines_fips204` ([ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json)) — Unfiltered release MIR (scalar backend); matching output slice length and Batch.Complete.
 
 ### C84
 
-`SlhParallel.parallel_sign_refines_fips205` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); Rayon job execution modeled sequentially.
+`MlRelease.batch_eq_single` ([ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json)) — Unfiltered release MIR (scalar backend); matching output slice length and Batch.Complete.
 
 ### C85
+
+`MlRelease.batch_accepts` ([ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json)) — Unfiltered release MIR (scalar backend); matching output slice length and all items valid.
+
+### C86
+
+`SlhSignRelease.sign_refines_fips205` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); typed key and message/context slices.
+
+### C87
+
+`SlhParallel.parallel_sign_refines_fips205` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); Rayon job execution modeled sequentially.
+
+### C88
 
 `SlhParallel.parallel_sign_eq_sign` ([slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json)) — Unfiltered release MIR (portable dispatch); bit-for-bit equality to scalar sign.

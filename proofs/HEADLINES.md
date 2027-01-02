@@ -2,7 +2,7 @@
 
 Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**744 pinned theorems across 36 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**747 pinned theorems across 37 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -41,8 +41,9 @@ Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. E
 | [ml-dsa-release-sign](../ml-dsa/proofs/lean-release-sign/statements.json) | 2 | 2 | 0 | 0 |
 | [ml-dsa-release-sign65](../ml-dsa/proofs/lean-release-sign65/statements.json) | 2 | 2 | 0 | 0 |
 | [ml-dsa-release-sign87](../ml-dsa/proofs/lean-release-sign87/statements.json) | 2 | 2 | 0 | 0 |
+| [ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json) | 3 | 3 | 0 | 0 |
 | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | 5 | 5 | 0 | 0 |
-| **Total** | 744 | 136 | 183 | 425 |
+| **Total** | 747 | 139 | 183 | 425 |
 
 Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 
@@ -134,6 +135,9 @@ Follow each ID for open assumptions. Targets use the actual Lean names, not inve
 | [C80](TRUST.md#c80) | Shipping-linked | `ML-DSA-65 release: sign65 refines FIPS 204` | `sign mlDsa65` | `MlRelease65.Signing.sign_refines_fips204` | [ml-dsa-release-sign65](../ml-dsa/proofs/lean-release-sign65/statements.json) | not yet run |
 | [C81](TRUST.md#c81) | Shipping-linked | `ML-DSA-87 release: sign87 internal (scalar)` | `signInternal mlDsa87` | `MlRelease87.Signing.sign_of_samples` | [ml-dsa-release-sign87](../ml-dsa/proofs/lean-release-sign87/statements.json) | not yet run |
 | [C82](TRUST.md#c82) | Shipping-linked | `ML-DSA-87 release: sign87 refines FIPS 204` | `sign mlDsa87` | `MlRelease87.Signing.sign_refines_fips204` | [ml-dsa-release-sign87](../ml-dsa/proofs/lean-release-sign87/statements.json) | not yet run |
-| [C83](TRUST.md#c83) | Shipping-linked | `SHAKE-128s release: sign` | `Spec.Fips205.sign` | `SlhSignRelease.sign_refines_fips205` | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | not yet run |
-| [C84](TRUST.md#c84) | Shipping-linked | `SHAKE-128s release: parallel_sign` | `Spec.Fips205.sign` | `SlhParallel.parallel_sign_refines_fips205` | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | not yet run |
-| [C85](TRUST.md#c85) | Shipping-linked | `SHAKE-128s release: parallel_sign = sign` | `slh_dsa_gate_b.sign` | `SlhParallel.parallel_sign_eq_sign` | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | not yet run |
+| [C83](TRUST.md#c83) | Shipping-linked | `ML-DSA-44 release: batch verify refines FIPS 204 (scalar)` | `Batch.fips` | `MlRelease.batch_refines_fips204` | [ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json) | not yet run |
+| [C84](TRUST.md#c84) | Shipping-linked | `ML-DSA-44 release: batch verify = map single (scalar)` | `Batch.single` | `MlRelease.batch_eq_single` | [ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json) | not yet run |
+| [C85](TRUST.md#c85) | Shipping-linked | `ML-DSA-44 release: batch verify accepts valid batches (scalar)` | `Batch.fips` | `MlRelease.batch_accepts` | [ml-dsa-release-batch](../ml-dsa/proofs/lean-release-batch/statements.json) | not yet run |
+| [C86](TRUST.md#c86) | Shipping-linked | `SHAKE-128s release: sign` | `Spec.Fips205.sign` | `SlhSignRelease.sign_refines_fips205` | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | not yet run |
+| [C87](TRUST.md#c87) | Shipping-linked | `SHAKE-128s release: parallel_sign` | `Spec.Fips205.sign` | `SlhParallel.parallel_sign_refines_fips205` | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | not yet run |
+| [C88](TRUST.md#c88) | Shipping-linked | `SHAKE-128s release: parallel_sign = sign` | `slh_dsa_gate_b.sign` | `SlhParallel.parallel_sign_eq_sign` | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | not yet run |
