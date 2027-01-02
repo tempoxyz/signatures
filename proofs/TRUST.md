@@ -1,6 +1,6 @@
 # Trust boundaries
 
-Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
+Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
 [Claim map](HEADLINES.md) · con-ron in CI: **not yet run** for every claim. This column does not track local second-kernel replays. These are summaries; the linked statements give the full quantifiers, preconditions and conclusions.
 
@@ -8,7 +8,7 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 
 Allowed axioms from [suites.json](suites.json): `Classical.choice`, `Quot.sound`, `propext`. The generator checks inventory consistency, not proof terms, extraction fidelity or machine behavior.
 
-The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifest. R = `1e0eecf48bff899a6f6a30de8a15abd6e15c902c` (current TCB.md SHA-256 `619381a904cf4d262ceb99933d937792b6a3ceb54d93f0b914deeaee3de47f77`). See its [ten patch hunks](TCB.md#patch-0035-ten-hunks-nine-files), [opacity inventory](TCB.md#opacity-inventory), [Janus patch](TCB.md#janus-and-vcvio) and [external models](TCB.md#external-model-inventory).
+The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifest. R = `1e0eecf48bff899a6f6a30de8a15abd6e15c902c` (current TCB.md SHA-256 `8c32828387e9e77685e000d694d07962c5d18053b26c1dbc32e0f60f1b9ffa7f`). See its [ten patch hunks](TCB.md#patch-0035-ten-hunks-nine-files), [opacity inventory](TCB.md#opacity-inventory), [Janus patch](TCB.md#janus-and-vcvio) and [external models](TCB.md#external-model-inventory).
 
 | Dependency | Audited pin | Trusted behavior | If wrong |
 | --- | --- | --- | --- |
@@ -27,11 +27,11 @@ The historical audit in [TCB.md](TCB.md) covers source R, not the freeze manifes
 
 ## Replay inputs
 
-[suites.json](suites.json) SHA-256: `c427e162612e7d8c2749387a81621f7c4fe8c9db98731a5acaa169b733057043`.
+[suites.json](suites.json) SHA-256: `aa0c7fcca629174cc4ac2f6ef22a00bbda665eb4f97f3cc2af2d0b4e3f7be142`.
 
-The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
+The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with [numbered ML patches](../ml-dsa/proofs/aeneas-patches) or [SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). Both signing harnesses select software Keccak; ML also selects scalar NTT. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and [SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not all callees. The open component assumptions do not establish end-to-end Rust signing correctness. See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.
 
-A dash means no manifest extraction step, not a proof of source correspondence. The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. This is not a regeneration result or a statement about the manifest at R.
+A dash means no manifest extraction step, not a proof of source correspondence. The SLH and ML verification snapshot suites replay committed Lean without a manifest regeneration step. The ML suite needs 0/10 patch 0035 hunks for that replay because it invokes no translator. This is not a regeneration result or a statement about the manifest at R.
 
 For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes. It does not rebuild either fixture. For C25–C26 only, run [slhdsa-rustcrypto/check.py](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/check.py) separately to rebuild the current RustCrypto source and compare the bytes.
 
@@ -58,6 +58,8 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | vcvio-slhdsa | — | 58e09764ba9c6318 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | vcvio-slhdsa | — | d0b865a7b0372e1a |
 | [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | afdce275554f3055 |
+| [acvp-kat](../proofs/acvp-kat/statements.json) | — | — | e568c380f66687d2 |
+| [x86-oracle](../ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json) | janus, x86-64 Linux with AVX-512F/BW/VL/DQ, pinned fixture compiler and gcc | bash ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/build_fixture.sh | 1f8ad3053cbaa050 |
 
 ## Open assumptions by claim
 
@@ -135,11 +137,11 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 
 ### C19
 
-`SlhDsaExtracted.VerifySpec.shake128s_verify_pure_wire_refines_vcvio` ([slh-dsa-extracted](../slh-dsa/proofs/lean-extracted/statements.json)) — Scalar cfg(aeneas), soft Keccak, Charon/Aeneas, cursor and ADRS models, approved primitives and wire codec. Not production lane slicing.
+`SlhDsaExtracted.VerifySpec.shake128s_verify_pure_wire_refines_vcvio` ([slh-dsa-extracted](../slh-dsa/proofs/lean-extracted/statements.json)) — Historical scalar translation, soft Keccak, Charon/Aeneas, cursor and ADRS models, approved primitives and wire codec. Not production lane slicing.
 
 ### C20
 
-`SlhDsaExtracted.VerifySpec.shake128s_verify_internal_wire_refines_vcvio` ([slh-dsa-extracted](../slh-dsa/proofs/lean-extracted/statements.json)) — Scalar cfg(aeneas), soft Keccak, Charon/Aeneas, cursor and ADRS models, approved primitives and wire codec. Not production lane slicing.
+`SlhDsaExtracted.VerifySpec.shake128s_verify_internal_wire_refines_vcvio` ([slh-dsa-extracted](../slh-dsa/proofs/lean-extracted/statements.json)) — Historical scalar translation, soft Keccak, Charon/Aeneas, cursor and ADRS models, approved primitives and wire codec. Not production lane slicing.
 
 ### C21
 

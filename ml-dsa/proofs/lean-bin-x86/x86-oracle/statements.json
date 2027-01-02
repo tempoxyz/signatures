@@ -1,0 +1,8 @@
+{
+  "theorems": {
+    "X86Oracle.butterfly_rodata_layout": "X86Oracle.roBase \u2264 X86Oracle.roNegQAddr \u2227 X86Oracle.roNegQAddr + X86Oracle.roNegQBytes.size \u2264 X86Oracle.roMaskAddr \u2227 X86Oracle.roMaskAddr + X86Oracle.roMaskBytes.size \u2264 X86Oracle.roBase + X86Oracle.roLen"
+  },
+  "cone_hashes": {
+    "X86Oracle.butterfly_rodata_layout": "765f3325e9a3de3573886dc827090014d132877a22d3feafc547e7c2d552b894"
+  }
+}

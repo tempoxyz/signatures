@@ -21,9 +21,12 @@ STATUS = "not yet run"
 # An entry is (theorem, subject, exact target token, remaining conditions).
 ROW = ("AVX-512F, len(a) ≤ len(b), verifyRowBounds (L ≤ 7; a in [0,q); "
        "b,c,d in (−9q,9q), covering cached, encoded-key and batch verify callers), supplied masks, mode and concrete tables. No caller or byte stores.")
-WIRE = ("Scalar cfg(aeneas), soft Keccak, Charon/Aeneas, cursor and ADRS models, "
+WIRE = ("Historical scalar translation, soft Keccak, Charon/Aeneas, cursor and ADRS models, "
         "approved primitives and wire codec. Not production lane slicing.")
 CLAIMS = {
+    # Executable checks have support pins, not algorithm-level headline claims.
+    "acvp-kat": [],
+    "x86-oracle": [],
     "ml-dsa-avx512": [
         ("MlDsaAvx512.avx512_fused_verify_row_fips204", "fused_verify_row",
          "MlDsaAvx512.fipsUseHint", ROW),
@@ -295,7 +298,7 @@ def render():
             assumptions.append(f"### {key}\n\n`{name}` ({link}) — {conditions}")
     count = sum(total.values())
     summaries.append(["**Total**", count, total[SHIPPING], total[SNAPSHOT], total[MODEL]])
-    note = "Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file."
+    note = "Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file."
     headlines_md = [
         "# Proof headlines", note,
         f"**{count} pinned theorems across {len(suites)} suites.** Counts are entries in "
@@ -344,13 +347,13 @@ def render():
         "The Gate A and B checks use Aeneas `2e3d4488280bb8a95411db81019a7854a784861f` with "
         "[numbered ML patches](../ml-dsa/proofs/aeneas-patches) or "
         "[SLH patches 0001–0034](../slh-dsa/proofs/aeneas-patches). "
-        "Neither signing harness sets `cfg(aeneas)`. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and "
+        "Both signing harnesses select software Keccak; ML also selects scalar NTT. The [ML](../ml-dsa/proofs/lean-gate-b/TRUSTED.md) and "
         "[SLH](../slh-dsa/proofs/lean-gate-b/TRUSTED.md) signing checks regenerate selected callers, not "
         "all callees. The open component assumptions do not establish end-to-end Rust signing correctness. "
         "See the [Gate A/B theorem audit and release probes](REFINEMENT_AUDIT.md) for the separate run without ML patch 0035.",
         "A dash means no manifest extraction step, not a proof of source correspondence. "
-        "The SLH scalar check regenerates a selected configuration. On this freeze branch, `ml-dsa-extracted-snapshot` "
-        "only replays committed Lean: 0/10 patch 0035 hunks are needed for that replay because it invokes no translator. "
+        "The SLH and ML verification snapshot suites replay committed Lean without a manifest regeneration step. The ML suite "
+        "needs 0/10 patch 0035 hunks for that replay because it invokes no translator. "
         "This is not a regeneration result or a statement about the manifest at R.",
         "For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes. It does not rebuild either fixture. "
         "For C25–C26 only, run [slhdsa-rustcrypto/check.py](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/check.py) "

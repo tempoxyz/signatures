@@ -16,7 +16,7 @@ This ledger classifies every SLH-DSA verification claim in `slh-dsa/proofs/` and
 
 | Component / Claim | Status | Location | Scope & Limitations |
 |---|---|---|---|
-| Extracted Rust MIR refinement (SLH-DSA SHAKE-128s verification, decode, chains, FORS/WOTS+, XMSS/HT, key equality and serialization) | **proved** (committed translation) | `slh-dsa/proofs/lean-extracted/` | The committed Lean files use portable Keccak and the scalar `HashSuite.f_chains` loop. Current extraction selects `cfg(aeneas)` branches, not the production parallel implementation. A pre-0035 control reproduced both committed files after normalization; see the [audit](../../proofs/TCB.md) for the exact control and limits. Trusts Charon/Aeneas and the [external models](lean-extracted/TRUSTED.md). |
+| Extracted Rust MIR refinement (SLH-DSA SHAKE-128s verification, decode, chains, FORS/WOTS+, XMSS/HT, key equality and serialization) | **proved** (committed translation) | `slh-dsa/proofs/lean-extracted/` | The committed Lean files use portable Keccak and the scalar `HashSuite.f_chains` loop. These are historical scalar paths, not the production parallel implementation. A pre-0035 control reproduced both committed files after normalization; see the [audit](../../proofs/TCB.md) for the exact control and limits. Trusts Charon/Aeneas and the [external models](lean-extracted/TRUSTED.md). |
 | Stack optimization & safety proofs (B1/B2 `ParLanesSize1600` & `first_block_iter`, D1–D4 group-by-PK batch verify / 7-key sibling / `HypertreeCache` bottom-up construction, wire-byte identity & corruption safety / `rayon` schedule invariance, multi-backend CPUID dispatch + mismatch witness, expressive `CtInstr` static taint checker + `ct_eq` + non-vacuity witnesses) | **modeled** | `slh-dsa/proofs/lean-extracted/SlhDsaExtracted/StackEquiv.lean` (26 audited theorems) | Proved in Lean over explicit hand-written functional and trace models (with no assumed `hbatch`/`hcache` hypotheses and explicit non-vacuity witnesses), not yet connected to live extracted `pq/main` MIR. |
 | Live `slh-dsa` x86-64 ELF + binary CT trace (`SigningKey::<Shake128s>::ct_eq`) | **proved** | `slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/` (8 headline theorems) | 278 B, 82 insns ELF compiled from `tempoxyz/signatures/slh-dsa`, verified via Janus x86-64 semantics + reproducible double-build + 3,029 differential tests + 4 negative controls. |
 | AWS-LC vs Rust x86-64 ELF ADRS fixture kernel equivalence & live cross-ELF `sign`/`verify` | **proved** (ADRS fixture kernels) / **tested** (live `sign`/`verify`) | `slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/` | 2 Janus ELF-to-ELF equivalence theorems (`adrs_wots`, `adrs_fors`, axioms `{propext, Quot.sound}`) compare standalone C/Rust fixture kernels (`fixture_c/`, `fixture_rs/`), **not** live `slh-dsa/src/address.rs`; full `sign`/`verify` in `sign_verify_equiv/` differentially tests live compiled `slh-dsa` against AWS-LC `libcrypto.a`. |
@@ -30,10 +30,9 @@ This ledger classifies every SLH-DSA verification claim in `slh-dsa/proofs/` and
 
 See the [itemized TCB audit](../../proofs/TCB.md) for the SLH `ctutils` and `sponge_cursor` boundaries,
 each hand-written declaration, the common VCVio fork, and the distinct Janus pins.
-Only `ml-dsa-extracted-snapshot` is the **pre-C12 snapshot (historical, NOT a claim about shipping code)** suite.
-`slh-dsa-extracted` retains its live `scripts/extract.sh --check`; it uses the SLH
-patch series through `0032`, not ML patch `0035`. A build with `--cfg aeneas`
-and soft Keccak does not verify production parallel implementations.
+Both verification snapshot suites replay committed Lean. The current manifest does not run
+`slh-dsa/proofs/scripts/extract.sh --check`; the SLH scalar replay does not verify production
+parallel implementations.
 
 1. Lean 4 kernel (`v4.36.0` for `lean-extracted/`, `lean/`, `security/`, `quantum/`; `v4.34.1` for `lean-bin-x86/`).
 2. Charon + Aeneas Rust-to-Lean extractor (with local patches in `aeneas-patches/`) and transparent external models in [TRUSTED.md](lean-extracted/TRUSTED.md).

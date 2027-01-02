@@ -423,6 +423,53 @@
         "slh-dsa/proofs/lean-release-batch/extract.sh",
         "--check"
       ]
+    },
+    {
+      "id": "acvp-kat",
+      "project": "proofs/acvp-kat",
+      "statements": "proofs/acvp-kat/statements.json",
+      "module": "Main",
+      "lake_targets": [
+        "fips-acvp-kat"
+      ],
+      "scan_paths": [
+        "proofs/acvp-kat"
+      ],
+      "needs": [],
+      "scope": "ACVP vector checks for ML-DSA and SLH-DSA sigVer; the theorem pins odd-length hex rejection.",
+      "evidence_check": [
+        "sh",
+        "proofs/acvp-kat/check.sh"
+      ]
+    },
+    {
+      "id": "x86-oracle",
+      "project": "ml-dsa/proofs/lean-bin-x86/x86-oracle",
+      "statements": "ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json",
+      "module": "Main",
+      "lake_targets": [
+        "+Main"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/x86-oracle"
+      ],
+      "needs": [
+        "janus",
+        "x86-64 Linux with AVX-512F/BW/VL/DQ",
+        "pinned fixture compiler and gcc"
+      ],
+      "scope": "Read-only constant layout and a finite hardware differential check; not a proof of hardware equivalence.",
+      "check_janus": true,
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/build_fixture.sh"
+      ],
+      "evidence_check": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-bin-x86/x86-oracle/check.py"
+      ]
     }
   ]
 }

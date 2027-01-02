@@ -1,8 +1,8 @@
 # Proof headlines
 
-Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
+Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**710 pinned theorems across 21 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**712 pinned theorems across 23 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -27,7 +27,9 @@ Generated for this freeze branch (`pq/freeze-phase-a-b`) by `python3 -I -B proof
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | 3 | 0 | 0 | 3 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | 2 | 0 | 0 | 2 |
 | [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | 6 | 5 | 0 | 1 |
-| **Total** | 710 | 104 | 183 | 423 |
+| [acvp-kat](../proofs/acvp-kat/statements.json) | 1 | 0 | 0 | 1 |
+| [x86-oracle](../ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json) | 1 | 0 | 0 | 1 |
+| **Total** | 712 | 104 | 183 | 425 |
 
 Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 

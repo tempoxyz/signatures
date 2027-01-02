@@ -26,7 +26,7 @@ Read each row as a conditional statement about the named program, not about all 
 | [`mldsa_elem_decompose_44`](../ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/fixture/src/main.rs) via `elem_decompose_44` | `MldsaX86.elemDecompose44Spec` | `MldsaX86.mldsa_elem_decompose_44_correct` | `ml-dsa-ntt-x86` | Janus, fixture ELF, x < q, entry registers and stack |
 | [`SigningKey::<Shake128s>::ct_eq`](../slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/fixture/src/main.rs) via `slhdsa_rustcrypto_sk_ct_eq` | `SlhDsaRustCrypto.Spec.skBytesEq` | `SlhDsaRustCrypto.sk_ct_eq_correct` | `slh-dsa-rustcrypto` | Janus, embedded fixture bytes (current-source rebuild separate), `Setup`, entry registers and allowed return address |
 | **Historical ML-DSA-65 snapshot only**, pre-C12 `ml_dsa_65_verify_internal_bytes` | `MLDSA.Concrete.pureShake.verifyInternalBytes` | `MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_refines_vcvio` | `ml-dsa-extracted-snapshot` | Archived translation, AVX2 implies AVX, `expandAWithin4096` and `sampleInBallWithin4096` on decoded inputs |
-| **Scalar SLH-DSA SHAKE-128s snapshot only**, `try_verify_with_context` | `SLHDSA.External.verifyPureWire` | `SlhDsaExtracted.VerifySpec.shake128s_verify_pure_wire_refines_vcvio` | `slh-dsa-extracted` | `cfg(aeneas)`, soft Keccak, scalar chains, cursor and address models; regeneration checks this configuration only |
+| **Scalar SLH-DSA SHAKE-128s snapshot only**, `try_verify_with_context` | `SLHDSA.External.verifyPureWire` | `SlhDsaExtracted.VerifySpec.shake128s_verify_pure_wire_refines_vcvio` | `slh-dsa-extracted` | Soft Keccak, scalar chains, cursor and address models; the gate replays the committed translation without regeneration |
 
 The standalone SLH address comparison ([C24](../proofs/TRUST.md#c24)) requires both return slots to be zero: `readLE SP_aws 8 = 0` and `readLE SP_rc 8 = 0`. It compares final memory, not verifier decisions.
 
@@ -58,7 +58,7 @@ For q = 8380417 the row requires L = len(a) ≤ 7, L ≤ len(b), a in [0, q), an
 
 | Separate extraction harness | Build and translation boundary |
 |---|---|
-| [ml-dsa/proofs/extract-avx512](../ml-dsa/proofs/extract-avx512/extract.sh) | `proof-harness`, `default-features = false`; Keccak `809bf3eb` (Cargo.lock:72); Charon `--preset=aeneas`; soft Keccak only, no `cfg(aeneas)`, no `--opaque` flags, no `FunsExternal` module |
+| [ml-dsa/proofs/extract-avx512](../ml-dsa/proofs/extract-avx512/extract.sh) | `proof-harness`, `default-features = false`; Keccak `1804aac5` (Cargo.lock); Charon `--preset=aeneas`; only software Keccak is forced; no `--opaque` flags, no `FunsExternal` module |
 
 ## 6. The bug between two helpers
 

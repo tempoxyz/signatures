@@ -45,6 +45,19 @@ def hexDecodeGo : List Char → Bytes → Option Bytes
     | some hi, some lo => hexDecodeGo rest (UInt8.ofNat (16 * hi + lo) :: acc)
     | _, _ => none
 
+/-- An odd number of hex digits cannot encode whole bytes. -/
+theorem hexDecodeGo_odd : ∀ (cs : List Char) (acc : Bytes),
+    cs.length % 2 = 1 → hexDecodeGo cs acc = none
+  | [], _, h => by simp at h
+  | [_], _, _ => rfl
+  | a :: b :: cs, acc, h => by
+    simp only [hexDecodeGo]
+    split
+    · apply hexDecodeGo_odd
+      simp only [List.length_cons] at h
+      omega
+    · rfl
+
 def hexDecode (s : String) : Option Bytes := hexDecodeGo s.toList []
 
 /-! ## JSON field access (fail-closed) -/

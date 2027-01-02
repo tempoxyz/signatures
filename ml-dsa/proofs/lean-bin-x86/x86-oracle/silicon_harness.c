@@ -8,14 +8,14 @@
 
 /* Expected virtual addresses and sizes in mldsa-avx512-fixture ELF */
 #define ELF_RODATA_VADDR 0x200180ULL
-#define ELF_RODATA_LEN   11136U
+#define ELF_RODATA_LEN   11264U
 #define ELF_NEGQ_VADDR   0x2001bcULL
-#define ELF_MASK_VADDR   0x200470ULL
-#define ELF_TEXT_VADDR   0x204dd0ULL
+#define ELF_MASK_VADDR   0x2004f0ULL
+#define ELF_TEXT_VADDR   0x204e80ULL
 #define ELF_TEXT_LEN     111U
 #define MAP_BASE_VADDR   0x200000ULL
-#define MAP_RO_SIZE      16384U  /* 4 pages: 0x200000..0x204000 (.rodata 0x200180..0x202d00) */
-#define MAP_EXEC_SIZE    8192U   /* 2 pages: 0x204000..0x206000 (.text at 0x204dd0) */
+#define MAP_RO_SIZE      16384U  /* 4 pages: 0x200000..0x204000 (.rodata 0x200180..0x202d80) */
+#define MAP_EXEC_SIZE    8192U   /* 2 pages: 0x204000..0x206000 (.text at 0x204e80) */
 #define MAP_SIZE         (MAP_RO_SIZE + MAP_EXEC_SIZE)
 
 static const uint8_t EXPECTED_CODE[ELF_TEXT_LEN] = {
@@ -27,9 +27,9 @@ static const uint8_t EXPECTED_CODE[ELF_TEXT_LEN] = {
     0x62, 0xf1, 0xd5, 0x48, 0x73, 0xd1, 0x20,
     0x62, 0xf2, 0xd5, 0x48, 0x28, 0xdb,
     0x62, 0xf1, 0xdd, 0x48, 0x73, 0xd4, 0x20,
-    0x62, 0xf3, 0xe5, 0x58, 0x25, 0x25, 0x63, 0xb6, 0xff, 0xff, 0xf8,
+    0x62, 0xf3, 0xe5, 0x58, 0x25, 0x25, 0x33, 0xb6, 0xff, 0xff, 0xf8,
     0x62, 0xf2, 0x6d, 0x48, 0x40, 0xc9,
-    0x62, 0xf2, 0x5d, 0x58, 0x40, 0x15, 0x9f, 0xb3, 0xff, 0xff,
+    0x62, 0xf2, 0x5d, 0x58, 0x40, 0x15, 0xef, 0xb2, 0xff, 0xff,
     0x62, 0xf1, 0x6d, 0x48, 0xfe, 0xc9,
     0x62, 0xf1, 0x75, 0x48, 0xfe, 0xd0,
     0x62, 0xf1, 0x7d, 0x48, 0xfa, 0xc1,
@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
 
     if (memcmp(rodata + (ELF_NEGQ_VADDR - ELF_RODATA_VADDR), EXPECTED_RODATA_NEGQ, sizeof(EXPECTED_RODATA_NEGQ)) != 0 ||
         memcmp(rodata + (ELF_MASK_VADDR - ELF_RODATA_VADDR), EXPECTED_RODATA_MASK, sizeof(EXPECTED_RODATA_MASK)) != 0) {
-        fprintf(stderr, "ELF .rodata constants mismatch at 0x2001bc / 0x200470\n");
+        fprintf(stderr, "ELF .rodata constants mismatch at 0x2001bc / 0x2004f0\n");
         return 1;
     }
     if (memcmp(code, EXPECTED_CODE, ELF_TEXT_LEN) != 0) {
@@ -188,7 +188,7 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    /* 3. Map 6 pages preserving exact RIP-relative distance between .rodata (0x200180) and .text (0x204dd0) */
+    /* 3. Map 6 pages preserving exact RIP-relative distance between .rodata (0x200180) and .text (0x204e80) */
     uint8_t *region = (uint8_t *)mmap(NULL, MAP_SIZE, PROT_READ | PROT_WRITE,
                                       MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (region == MAP_FAILED) {

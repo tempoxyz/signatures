@@ -4,12 +4,12 @@
     python3 -I -B check.py
 
 1. Verifies host CPU exposes AVX-512F/BW/VL/DQ (AMD EPYC 9554 Zen 4);
-2. Verifies the compiled ELF `mldsa_shoup_butterfly_avx512` (111 bytes at 0x204dd0) and
-   .rodata section (11136 bytes at 0x200180) match `../mldsa-avx512-x86/MldsaAvx512X86/Code.lean`;
+2. Verifies the compiled ELF `mldsa_shoup_butterfly_avx512` (111 bytes at 0x204e80) and
+   .rodata section (11264 bytes at 0x200180) match `../mldsa-avx512-x86/MldsaAvx512X86/Code.lean`;
 3. Compiles and runs `silicon_harness.c` on real Zen 4 silicon to execute the exact
    compiled ELF machine code across 1,500 edge-case + randomized 512-bit vectors (plus
    128 standalone `vpbroadcastq` and `vpternlogd 0xF8` EVEX probe vectors);
-4. Builds and runs the Lean 4 Janus `ExecEVEX` differential checker (`lake build x86_oracle`)
+4. Runs the Lean 4 Janus `ExecEVEX` differential checker
    and asserts 100% bit-for-bit 512-bit equality on all 16 lanes of both r1 and r2.
 """
 import os
@@ -17,6 +17,7 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ELF_PATH = os.path.normpath(
@@ -84,7 +85,7 @@ def extract_elf_bytes(elf_data, vaddr, length):
     raise ValueError(f"vaddr {hex(vaddr)} not found in PT_LOAD segments")
 
 
-def main():
+def main(tmp):
     # 1. Verify Zen 4 AVX-512 silicon flags
     cpuinfo = open("/proc/cpuinfo", "r", encoding="utf-8").read()
     model_m = re.search(r"^model name\s*:\s*(.+)$", cpuinfo, re.M)
@@ -94,6 +95,9 @@ def main():
     req_flags = {"avx512f", "avx512bw", "avx512vl", "avx512dq"}
     missing = sorted(req_flags - flags)
     step("host AVX-512 silicon", not missing, f"{model}; required={sorted(req_flags)}" if not missing else f"missing {missing}")
+
+    if failures:
+        sys.exit(1)
 
     # 2. Verify ELF matches Code.lean byte-for-byte
     if not os.path.exists(ELF_PATH) or not os.path.exists(CODE_LEAN):
@@ -115,16 +119,19 @@ def main():
         f"text={len(elf_code)}B@{hex(code_base)} rodata={len(elf_ro)}B@{hex(ro_base)} exact match",
     )
 
+    if failures:
+        sys.exit(1)
+
     # 3. Build C silicon harness
-    harness_bin = os.path.join(HERE, "silicon_harness")
+    harness_bin = os.path.join(tmp, "silicon_harness")
     r = run(["gcc", "-O2", "-Wall", "-Wextra", "-o", harness_bin, "silicon_harness.c"])
     step("build silicon_harness", r.returncode == 0, r.stderr.strip() if r.returncode else "gcc -O2 ok")
     if r.returncode != 0:
         sys.exit(1)
 
     # 4. Run silicon harness on real Zen 4 CPU
-    bf_vec = os.path.join(HERE, "butterfly_vectors.txt")
-    pr_vec = os.path.join(HERE, "probe_vectors.txt")
+    bf_vec = os.path.join(tmp, "butterfly_vectors.txt")
+    pr_vec = os.path.join(tmp, "probe_vectors.txt")
     r = run([harness_bin, ELF_PATH, bf_vec, pr_vec])
     step("run silicon_harness", r.returncode == 0, (r.stdout.strip() or r.stderr.strip()))
     if r.returncode != 0:
@@ -139,4 +146,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory() as tmp:
+        main(tmp)

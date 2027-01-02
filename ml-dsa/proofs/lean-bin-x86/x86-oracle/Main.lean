@@ -5,7 +5,7 @@ open Janus.Amd64
 namespace X86Oracle
 
 /-- Virtual address of `mldsa_shoup_butterfly_avx512`. -/
-def base : Nat := 0x204dd0
+def base : Nat := 0x204e80
 
 /-- Exact 111-byte machine code of `mldsa_shoup_butterfly_avx512` from the compiled ELF. -/
 def code : List Nat := [
@@ -17,9 +17,9 @@ def code : List Nat := [
   0x62, 0xf1, 0xd5, 0x48, 0x73, 0xd1, 0x20,
   0x62, 0xf2, 0xd5, 0x48, 0x28, 0xdb,
   0x62, 0xf1, 0xdd, 0x48, 0x73, 0xd4, 0x20,
-  0x62, 0xf3, 0xe5, 0x58, 0x25, 0x25, 0x63, 0xb6, 0xff, 0xff, 0xf8,
+  0x62, 0xf3, 0xe5, 0x58, 0x25, 0x25, 0x33, 0xb6, 0xff, 0xff, 0xf8,
   0x62, 0xf2, 0x6d, 0x48, 0x40, 0xc9,
-  0x62, 0xf2, 0x5d, 0x58, 0x40, 0x15, 0x9f, 0xb3, 0xff, 0xff,
+  0x62, 0xf2, 0x5d, 0x58, 0x40, 0x15, 0xef, 0xb2, 0xff, 0xff,
   0x62, 0xf1, 0x6d, 0x48, 0xfe, 0xc9,
   0x62, 0xf1, 0x75, 0x48, 0xfe, 0xd0,
   0x62, 0xf1, 0x7d, 0x48, 0xfa, 0xc1,
@@ -30,16 +30,21 @@ def code : List Nat := [
 ]
 
 def roBase : Nat := 0x200180
-def roLen : Nat := 11136
+def roLen : Nat := 11264
 
 /-- RIP-relative `.rodata` constants referenced by `mldsa_shoup_butterfly_avx512`:
 - `0x2001bc` (4B): `-Q = -8380417` (`0xff801fff` LE)
-- `0x200470` (8B): odd-lane mask (`0xffffffff00000000` LE) -/
+- `0x2004f0` (8B): odd-lane mask (`0xffffffff00000000` LE) -/
 def roNegQAddr : Nat := 0x2001bc
 def roNegQBytes : ByteArray := ByteArray.mk #[0xff, 0x1f, 0x80, 0xff]
 
-def roMaskAddr : Nat := 0x200470
+def roMaskAddr : Nat := 0x2004f0
 def roMaskBytes : ByteArray := ByteArray.mk #[0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff]
+
+/-- The two constant byte ranges are disjoint and fit inside the read-only mapping. -/
+theorem butterfly_rodata_layout :
+    roBase ≤ roNegQAddr ∧ roNegQAddr + roNegQBytes.size ≤ roMaskAddr ∧
+    roMaskAddr + roMaskBytes.size ≤ roBase + roLen := by decide
 
 def butterflyProgram : Program := {
   segments := [{ name := "mldsa_shoup_butterfly_avx512", base := base, bytes := code }]
@@ -232,7 +237,7 @@ def checkProbeLine (idx : Nat) (line : String) : IO Bool := do
           IO.eprintln s!"[probe BCASTQ #{idx}] lane {j} mismatch: silicon={exp[j]!} janus={got}"
           return false
       return true
-    | other =>
+    | _ =>
       IO.eprintln s!"[probe BCASTQ #{idx}] Janus error"
       return false
   else if toks[0]! == "TERNLOGD" then

@@ -206,15 +206,8 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build proofs/acvp-kat
-        working-directory: proofs/acvp-kat
-        run: lake build
-      - name: Run ML-DSA ACVP vectors (180/180) and SLH-DSA sigVer (45/45)
-        run: |
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-keygen
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-siggen
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only ml-dsa-sigver
-          proofs/acvp-kat/.lake/build/bin/fips-acvp-kat --root . --only slh-dsa-sigver
+      - name: Run ACVP vector and decoder checks
+        run: python3 -I -B proofs/gate.py --suite acvp-kat
 
   second-kernel-check:
     name: "Independent kernel check (leanchecker --fresh)"
