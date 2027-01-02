@@ -2,7 +2,7 @@
 
 Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. Edit the inputs, not this file.
 
-**753 pinned theorems across 39 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
+**756 pinned theorems across 39 suites.** Counts are entries in the statement files listed in [suites.json](suites.json), not independent guarantees, functions or fresh build results.
 
 | Suite → statements | Pins | Shipping-linked | Snapshot | Modeled / support |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. E
 | [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | 3 | 0 | 0 | 3 |
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | 3 | 0 | 0 | 3 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | 2 | 0 | 0 | 2 |
-| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | 6 | 5 | 0 | 1 |
+| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | 9 | 8 | 0 | 1 |
 | [acvp-kat](../proofs/acvp-kat/statements.json) | 1 | 0 | 0 | 1 |
 | [x86-oracle](../ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json) | 1 | 0 | 0 | 1 |
 | [ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json) | 3 | 3 | 0 | 0 |
@@ -45,7 +45,7 @@ Generated from the current proof manifest by `python3 -I -B proofs/claims.py`. E
 | [ml-dsa-release-batch65](../ml-dsa/proofs/lean-release-batch65/statements.json) | 3 | 3 | 0 | 0 |
 | [ml-dsa-release-batch87](../ml-dsa/proofs/lean-release-batch87/statements.json) | 3 | 3 | 0 | 0 |
 | [slh-dsa-release-parallel-sign](../slh-dsa/proofs/lean-release-parallel-sign/statements.json) | 5 | 5 | 0 | 0 |
-| **Total** | 753 | 145 | 183 | 425 |
+| **Total** | 756 | 148 | 183 | 425 |
 
 Shipping-linked means a selected decoder or kernel, its thin harness export, or its specific ELF fixture (including trace and witness pins), not an application binary. See `subject` in [claims.py](claims.py) and the two [ML](../ml-dsa/proofs/SOUNDNESS.md) and [SLH](../slh-dsa/proofs/SOUNDNESS.md) ledgers. Snapshot includes historical ML, the scalar SLH verifier translation, and the portable SHAKE-128s signing translation with explicit component parameters. Modeled / support includes bridge lemmas, harness-only transforms, standalone fixtures, games, shared Spec KATs, Gate A verifier and dispatch models, mathematical wire lemmas, Gate B specification proofs and open ML signing compositions, and the SLH StackEquiv model.
 

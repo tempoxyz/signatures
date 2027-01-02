@@ -57,7 +57,7 @@ For C24–C26, `proofs/gate.py --all` replays proofs over embedded SLH ELF bytes
 | [ml-dsa-awslc-equiv](../ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json) | janus | Embedded ELF replay only; no source rebuild | d500f60f7f28196a |
 | [slh-dsa-security](../slh-dsa/proofs/security/statements.json) | vcvio-slhdsa | — | 58e09764ba9c6318 |
 | [slh-dsa-quantum](../slh-dsa/proofs/quantum/statements.json) | vcvio-slhdsa | — | d0b865a7b0372e1a |
-| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | afdce275554f3055 |
+| [slh-dsa-release-batch](../slh-dsa/proofs/lean-release-batch/statements.json) | aeneas-slhdsa | bash slh-dsa/proofs/lean-release-batch/extract.sh --check | a14c53f9db4e2bab |
 | [acvp-kat](../proofs/acvp-kat/statements.json) | — | — | e568c380f66687d2 |
 | [x86-oracle](../ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json) | janus, x86-64 Linux with AVX-512F/BW/VL/DQ, pinned fixture compiler and gcc | bash ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/build_fixture.sh | 1f8ad3053cbaa050 |
 | [ml-dsa-release-avx2-kernels](../ml-dsa/proofs/lean-release-avx2/statements.json) | aeneas-mldsa | bash ml-dsa/proofs/lean-release-avx2/extract.sh --check | 2b6c1780ec10e766 |
