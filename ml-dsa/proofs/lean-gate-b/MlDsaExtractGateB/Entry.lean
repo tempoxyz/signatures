@@ -22,10 +22,10 @@ set_option maxRecDepth 2048
 /- You can remove the following line by using the CLI option `-all-computable`: -/
 noncomputable section
 
--- Full normalized Types.lean SHA-256: 7bb7db7e33c3a70df7b18ef334e6c6b627c139c53bf5402f85da5189198b752e
--- Full normalized Funs.lean SHA-256: 1cbc4400d60e62677d1821bb53f710fbfd4e3adb3579d69abc2d97b6dfe1ab5c
+-- Full normalized Types.lean SHA-256: d0f4d20b5be9b7904bf76f770f9a9d1b90af17c19c0714b4f5e6b948c5b8ec5c
+-- Full normalized Funs.lean SHA-256: 1a825eab41dae8100bd27b5b14b031715d87e0cb14f700447c106e00dc971fc3
 -- Full normalized TypesExternal_Template.lean SHA-256: ac2d645bcb02583b401b93cc956383644827f9b7503953fa5e00c4dae9709fbd
--- Full normalized FunsExternal_Template.lean SHA-256: 54a3ee94d0f7633af91df2d398b7285ed66ccda587e404635d6a92376dc59993
+-- Full normalized FunsExternal_Template.lean SHA-256: 74b3fe1db493dafddcd35696b3249ed3024bcd844ad3e18072a7e7ac444f0b3d
 -- ml-dsa/src/sampling/parallel.rs SHA-256: 0a0f79c7442643828100babf7c3a8ac315f7b257fbc981e71778cd2279aff69d
 
 namespace ml_dsa_gate_b_entry
@@ -410,7 +410,7 @@ instance : Aeneas.Std.Mono.MonoDefault module_lattice.maybe_box.MaybeBox_8 where
     ok { inner := __f0 }
 
 /-- [keccak::Keccak]
-    Source: '<cargo-git>/keccak/src/lib.rs', lines 67:0-67:17
+    Source: '<cargo-git>/keccak/src/lib.rs', lines 82:0-82:17
     Name pattern: [keccak::Keccak]
     Visibility: public -/
 @[reducible, rust_type "keccak::Keccak"]
