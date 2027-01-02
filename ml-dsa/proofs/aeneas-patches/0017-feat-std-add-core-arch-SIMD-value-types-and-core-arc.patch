@@ -1,0 +1,761 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 18:58:18 +0000
+Subject: [PATCH] feat(std): add core::arch SIMD value types and -core-arch
+ flag
+
+---
+ .../lean/Aeneas/Std/CoreArch/Raw/Simd.lean    | 206 ++++++++++
+ backends/lean/Aeneas/Std/CoreArch/Simd.lean   | 389 ++++++++++++++++++
+ src/Config.ml                                 |   4 +
+ src/Main.ml                                   |   4 +
+ src/extract/ExtractBuiltin.ml                 |  32 +-
+ src/extract/ExtractBuiltinLean.ml             |  27 ++
+ 6 files changed, 659 insertions(+), 3 deletions(-)
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/Raw/Simd.lean
+ create mode 100644 backends/lean/Aeneas/Std/CoreArch/Simd.lean
+
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/Simd.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/Simd.lean
+new file mode 100644
+index 00000000..31621a3e
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/Simd.lean
+@@ -0,0 +1,206 @@
++module
++
++@[expose] public section
++
++/-! # Pure BitVec SIMD Value Types and Little-Endian Lane Helpers
++
++Zero-Mathlib core definitions shared by both:
++- `Aeneas.Std.CoreArch` (Aeneas Rust-to-Lean builtin stdlib with `Result`/`@[step]`), and
++- `tools/arch-cosim` (native executable Lean 4 differential cosimulation oracle).
++
++Canonical representation: little-endian bit packing inside `BitVec W`.
++Lane `i` of width `w` lives in bits `[i * w .. (i + 1) * w)` (`extractLsb' (i * w) w`).
++-/
++
++namespace Aeneas.Std.CoreArch.Raw
++
++/-- Extract `w`-bit lane `i` (0-indexed from LSB) from a `BitVec n`. -/
++@[inline] def getLane {n : Nat} (v : BitVec n) (w i : Nat) : BitVec w :=
++  v.extractLsb' (i * w) w
++
++/-- Replace `w`-bit lane `i` (0-indexed from LSB) inside a `BitVec n`. -/
++@[inline] def setLane {n w : Nat} (v : BitVec n) (i : Nat) (lane : BitVec w) : BitVec n :=
++  let shift := i * w
++  let mask : BitVec n := ((BitVec.allOnes w).zeroExtend n) <<< shift
++  let placed : BitVec n := (lane.zeroExtend n) <<< shift
++  (v &&& ~~~mask) ||| placed
++
++/-- Recursive helper for `packLanes`: packs lanes `0 .. count - 1` into `BitVec n`. -/
++def packLanesGo (n w : Nat) (f : Nat → BitVec w) : Nat → BitVec n
++  | 0 => 0
++  | k + 1 => packLanesGo n w f k ||| (((f k).zeroExtend n) <<< (k * w))
++
++/-- Pack `count` little-endian `w`-bit lanes computed by `f : Nat → BitVec w` into `BitVec n`. -/
++@[inline] def packLanes (n w count : Nat) (f : Nat → BitVec w) : BitVec n :=
++  packLanesGo n w f count
++
++/-- Pack 2 little-endian 32-bit lanes. -/
++@[inline] def ofU32x2 (w0 w1 : BitVec 32) : BitVec 64 :=
++  w1 ++ w0
++
++/-- Pack 4 little-endian 32-bit lanes. -/
++@[inline] def ofU32x4 (w0 w1 w2 w3 : BitVec 32) : BitVec 128 :=
++  w3 ++ w2 ++ w1 ++ w0
++
++/-- Pack 2 little-endian 64-bit lanes. -/
++@[inline] def ofU64x2 (w0 w1 : BitVec 64) : BitVec 128 :=
++  w1 ++ w0
++
++/-- Pack 8 little-endian 32-bit lanes. -/
++@[inline] def ofU32x8 (w0 w1 w2 w3 w4 w5 w6 w7 : BitVec 32) : BitVec 256 :=
++  w7 ++ w6 ++ w5 ++ w4 ++ w3 ++ w2 ++ w1 ++ w0
++
++/-- Pack 4 little-endian 64-bit lanes. -/
++@[inline] def ofU64x4 (w0 w1 w2 w3 : BitVec 64) : BitVec 256 :=
++  w3 ++ w2 ++ w1 ++ w0
++
++/-- Pack 16 little-endian 32-bit lanes. -/
++@[inline] def ofU32x16
++    (w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 : BitVec 32) : BitVec 512 :=
++  (ofU32x8 w8 w9 w10 w11 w12 w13 w14 w15) ++ (ofU32x8 w0 w1 w2 w3 w4 w5 w6 w7)
++
++/-- Pack 8 little-endian 64-bit lanes. -/
++@[inline] def ofU64x8 (w0 w1 w2 w3 w4 w5 w6 w7 : BitVec 64) : BitVec 512 :=
++  (ofU64x4 w4 w5 w6 w7) ++ (ofU64x4 w0 w1 w2 w3)
++
++/-- Convert a `BitVec (8 * k)` to its little-endian list of `k` bytes. -/
++def toLeBytes {k : Nat} (v : BitVec (8 * k)) : List (BitVec 8) :=
++  List.ofFn (n := k) fun i => v.extractLsb' (i.val * 8) 8
++
++/-- Convert a little-endian list of bytes into `BitVec n`. -/
++def ofLeBytes (n : Nat) (bs : List (BitVec 8)) : BitVec n :=
++  let rec go (i : Nat) (acc : BitVec n) : List (BitVec 8) → BitVec n
++    | [] => acc
++    | b :: rest => go (i + 1) (acc ||| ((b.zeroExtend n) <<< (i * 8))) rest
++  go 0 0 bs
++
++/-- Rotate a 32-bit word right by `r` bits. -/
++@[inline] def rotr32 (x : BitVec 32) (r : Nat) : BitVec 32 :=
++  BitVec.rotateRight x (r % 32)
++
++/-- Rotate a 32-bit word left by `r` bits. -/
++@[inline] def rotl32 (x : BitVec 32) (r : Nat) : BitVec 32 :=
++  BitVec.rotateLeft x (r % 32)
++
++/-- Rotate a 64-bit word right by `r` bits. -/
++@[inline] def rotr64 (x : BitVec 64) (r : Nat) : BitVec 64 :=
++  BitVec.rotateRight x (r % 64)
++
++/-- Rotate a 64-bit word left by `r` bits. -/
++@[inline] def rotl64 (x : BitVec 64) (r : Nat) : BitVec 64 :=
++  BitVec.rotateLeft x (r % 64)
++
++/-- Little-endian byte-level SIMD register wrapper (64-bit). -/
++structure Vec64 where
++  bits : BitVec 64
++deriving Repr, BEq, DecidableEq, Inhabited
++
++/-- Little-endian byte-level SIMD register wrapper (128-bit). -/
++structure Vec128 where
++  bits : BitVec 128
++deriving Repr, BEq, DecidableEq, Inhabited
++
++/-- Little-endian byte-level SIMD register wrapper (256-bit). -/
++structure Vec256 where
++  bits : BitVec 256
++deriving Repr, BEq, DecidableEq, Inhabited
++
++/-- Little-endian byte-level SIMD register wrapper (512-bit). -/
++structure Vec512 where
++  bits : BitVec 512
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[simp] theorem getLane_ofU32x4_0 (w0 w1 w2 w3 : BitVec 32) :
++    getLane (ofU32x4 w0 w1 w2 w3) 32 0 = w0 := by
++  apply BitVec.eq_of_getLsbD_eq; intro i hi
++  simp only [getLane, ofU32x4, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
++  have h1 : i < 32 := hi
++  simp [h1]
++
++@[simp] theorem getLane_ofU32x4_1 (w0 w1 w2 w3 : BitVec 32) :
++    getLane (ofU32x4 w0 w1 w2 w3) 32 1 = w1 := by
++  apply BitVec.eq_of_getLsbD_eq; intro i hi
++  simp only [getLane, ofU32x4, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
++  have h1 : ¬ (32 + i < 32) := by omega
++  simp [hi, h1]
++
++@[simp] theorem getLane_ofU32x4_2 (w0 w1 w2 w3 : BitVec 32) :
++    getLane (ofU32x4 w0 w1 w2 w3) 32 2 = w2 := by
++  apply BitVec.eq_of_getLsbD_eq; intro i hi
++  simp only [getLane, ofU32x4, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
++  have h1 : ¬ (64 + i < 32) := by omega
++  have h2 : ¬ (64 + i - 32 < 32) := by omega
++  have h4 : 64 + i - 32 - 32 = i := by omega
++  simp [hi, h1, h2, h4]
++
++@[simp] theorem getLane_ofU32x4_3 (w0 w1 w2 w3 : BitVec 32) :
++    getLane (ofU32x4 w0 w1 w2 w3) 32 3 = w3 := by
++  apply BitVec.eq_of_getLsbD_eq; intro i hi
++  simp only [getLane, ofU32x4, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
++  have h1 : ¬ (96 + i < 32) := by omega
++  have h2 : ¬ (96 + i - 32 < 32) := by omega
++  have h3 : ¬ (96 + i - 32 - 32 < 32) := by omega
++  have h4 : 96 + i - 32 - 32 - 32 = i := by omega
++  simp [hi, h1, h2, h3, h4]
++
++@[simp] theorem getLane_ofU64x2_0 (w0 w1 : BitVec 64) :
++    getLane (ofU64x2 w0 w1) 64 0 = w0 := by
++  apply BitVec.eq_of_getLsbD_eq; intro i hi
++  simp only [getLane, ofU64x2, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
++  simp [hi]
++
++@[simp] theorem getLane_ofU64x2_1 (w0 w1 : BitVec 64) :
++    getLane (ofU64x2 w0 w1) 64 1 = w1 := by
++  apply BitVec.eq_of_getLsbD_eq; intro i hi
++  simp only [getLane, ofU64x2, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append]
++  have h1 : ¬ (64 + i < 64) := by omega
++  simp [hi, h1]
++
++theorem getLsbD_packLanesGo (n w : Nat) (f : Nat → BitVec w) (hw : 0 < w) :
++    ∀ (count b : Nat),
++      (packLanesGo n w f count).getLsbD b =
++        (decide (b < n ∧ b < count * w) && (f (b / w)).getLsbD (b % w))
++  | 0, b => by simp [packLanesGo]
++  | k + 1, b => by
++    have ih := getLsbD_packLanesGo n w f hw k b
++    simp only [packLanesGo, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft,
++               BitVec.zeroExtend, BitVec.getLsbD_setWidth, ih]
++    have hmul : (k + 1) * w = k * w + w := by rw [Nat.add_mul, Nat.one_mul]
++    by_cases hbn : b < n
++    · by_cases hbk : b < k * w
++      · have h1 : b < (k + 1) * w := by rw [hmul]; omega
++        simp [hbn, hbk, h1]
++      · by_cases hbk1 : b < (k + 1) * w
++        · have hdiv : b / w = k := by
++            have hk1 : b < (k + 1) * w := hbk1
++            have hlt : b - k * w < w := by rw [hmul] at hk1; omega
++            have heq : b = (b - k * w) + k * w := by omega
++            rw [heq, Nat.add_mul_div_right _ _ hw, Nat.div_eq_of_lt hlt, Nat.zero_add]
++          have hmod : b - k * w = b % w := by
++            have := Nat.div_add_mod b w
++            rw [hdiv, Nat.mul_comm] at this; omega
++          have hmodn : b % w < n := by omega
++          simp [hbn, hbk, hbk1, hdiv, hmod, hmodn]
++        · have hge : w ≤ b - k * w := by rw [hmul] at hbk1; omega
++          have hfalse : (f k).getLsbD (b - k * w) = false := BitVec.getLsbD_of_ge _ _ hge
++          simp [hbn, hbk, hbk1, hfalse]
++    · simp [hbn]
++
++theorem getLane_packLanes {n w count : Nat} (f : Nat → BitVec w) (i : Nat)
++    (hi : i < count) (hbound : (i + 1) * w ≤ n) :
++    getLane (packLanes n w count f) w i = f i := by
++  apply BitVec.eq_of_getLsbD_eq; intro j hj
++  have hw : 0 < w := by omega
++  simp only [getLane, packLanes, BitVec.getLsbD_extractLsb', getLsbD_packLanesGo n w f hw]
++  have hmul : (i + 1) * w = i * w + w := by rw [Nat.add_mul, Nat.one_mul]
++  have h1 : i * w + j < n := by omega
++  have hle : i + 1 ≤ count := hi
++  have hmul2 : (i + 1) * w ≤ count * w := Nat.mul_le_mul_right w hle
++  have h2 : i * w + j < count * w := by omega
++  have hdiv : (i * w + j) / w = i := by
++    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hw, Nat.div_eq_of_lt hj]; omega
++  have hmod : (i * w + j) % w = j := by
++    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj]
++  simp [hj, h1, h2, hdiv, hmod]
++
++end Aeneas.Std.CoreArch.Raw
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Simd.lean b/backends/lean/Aeneas/Std/CoreArch/Simd.lean
+new file mode 100644
+index 00000000..62eef0e9
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/CoreArch/Simd.lean
+@@ -0,0 +1,389 @@
++module
++public import Aeneas.Std.Core.Core
++public import Aeneas.Std.Scalar
++public import Aeneas.Std.Array.Array
++public import Aeneas.Std.CoreArch.Raw.Simd
++
++set_option linter.style.nameCheck false
++
++@[expose] public section
++
++/-! # SIMD Value Types and Restricted Bitcast Transmute for `core::arch`
++
++Provides canonical little-endian `BitVec`-backed `structure` wrappers for the
++9 `#[repr(simd)]` register types used by `rust-pq`:
++- AArch64 (6): `uint8x8_t`, `uint64x1_t`, `uint8x16_t`, `uint16x8_t`, `uint32x4_t`, `uint64x2_t`
++- x86-64 (3): `__m128i`, `__m256i`, `__m512i`
++
++Also defines `SimdBitcast`, used by Aeneas's restricted `CastTransmute` lowering
++for equal-byte-width `Copy` conversions between SIMD registers and fixed-size
++little-endian integer arrays.
++-/
++
++namespace Aeneas.Std
++
++open Result
++open Aeneas.Std.CoreArch.Raw
++
++namespace CoreArch
++
++/-! ## AArch64 NEON SIMD Types -/
++
++@[rust_type "core::core_arch::arm_shared::neon::uint8x8_t" (body := .opaque)]
++structure core.core_arch.arm_shared.neon.uint8x8_t where
++  bits : BitVec 64
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::arm_shared::neon::uint64x1_t" (body := .opaque)]
++structure core.core_arch.arm_shared.neon.uint64x1_t where
++  bits : BitVec 64
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::arm_shared::neon::uint8x16_t" (body := .opaque)]
++structure core.core_arch.arm_shared.neon.uint8x16_t where
++  bits : BitVec 128
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::arm_shared::neon::uint16x8_t" (body := .opaque)]
++structure core.core_arch.arm_shared.neon.uint16x8_t where
++  bits : BitVec 128
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::arm_shared::neon::uint32x4_t" (body := .opaque)]
++structure core.core_arch.arm_shared.neon.uint32x4_t where
++  bits : BitVec 128
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::arm_shared::neon::uint64x2_t" (body := .opaque)]
++structure core.core_arch.arm_shared.neon.uint64x2_t where
++  bits : BitVec 128
++deriving Repr, BEq, DecidableEq, Inhabited
++
++/-! ## x86 / x86-64 SIMD Types -/
++
++@[rust_type "core::core_arch::x86::__m128i" (body := .opaque)]
++structure core.core_arch.x86.__m128i where
++  bits : BitVec 128
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::x86::__m256i" (body := .opaque)]
++structure core.core_arch.x86.__m256i where
++  bits : BitVec 256
++deriving Repr, BEq, DecidableEq, Inhabited
++
++@[rust_type "core::core_arch::x86::__m512i" (body := .opaque)]
++structure core.core_arch.x86.__m512i where
++  bits : BitVec 512
++deriving Repr, BEq, DecidableEq, Inhabited
++
++/-! ## `Clone` and `Copy` Trait Implementations -/
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint8x8_t>"]
++def core.core_arch.arm_shared.neon.uint8x8_t.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.arm_shared.neon.uint8x8_t := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint8x8_t>"]
++def core.core_arch.arm_shared.neon.uint8x8_t.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.arm_shared.neon.uint8x8_t := {
++  cloneInst := core.core_arch.arm_shared.neon.uint8x8_t.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint64x1_t>"]
++def core.core_arch.arm_shared.neon.uint64x1_t.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.arm_shared.neon.uint64x1_t := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint64x1_t>"]
++def core.core_arch.arm_shared.neon.uint64x1_t.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.arm_shared.neon.uint64x1_t := {
++  cloneInst := core.core_arch.arm_shared.neon.uint64x1_t.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint8x16_t>"]
++def core.core_arch.arm_shared.neon.uint8x16_t.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.arm_shared.neon.uint8x16_t := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint8x16_t>"]
++def core.core_arch.arm_shared.neon.uint8x16_t.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.arm_shared.neon.uint8x16_t := {
++  cloneInst := core.core_arch.arm_shared.neon.uint8x16_t.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint16x8_t>"]
++def core.core_arch.arm_shared.neon.uint16x8_t.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.arm_shared.neon.uint16x8_t := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint16x8_t>"]
++def core.core_arch.arm_shared.neon.uint16x8_t.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.arm_shared.neon.uint16x8_t := {
++  cloneInst := core.core_arch.arm_shared.neon.uint16x8_t.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint32x4_t>"]
++def core.core_arch.arm_shared.neon.uint32x4_t.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.arm_shared.neon.uint32x4_t := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint32x4_t>"]
++def core.core_arch.arm_shared.neon.uint32x4_t.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.arm_shared.neon.uint32x4_t := {
++  cloneInst := core.core_arch.arm_shared.neon.uint32x4_t.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint64x2_t>"]
++def core.core_arch.arm_shared.neon.uint64x2_t.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.arm_shared.neon.uint64x2_t := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint64x2_t>"]
++def core.core_arch.arm_shared.neon.uint64x2_t.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.arm_shared.neon.uint64x2_t := {
++  cloneInst := core.core_arch.arm_shared.neon.uint64x2_t.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::x86::__m128i>"]
++def core.core_arch.x86.__m128i.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.x86.__m128i := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::x86::__m128i>"]
++def core.core_arch.x86.__m128i.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.x86.__m128i := {
++  cloneInst := core.core_arch.x86.__m128i.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::x86::__m256i>"]
++def core.core_arch.x86.__m256i.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.x86.__m256i := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::x86::__m256i>"]
++def core.core_arch.x86.__m256i.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.x86.__m256i := {
++  cloneInst := core.core_arch.x86.__m256i.Insts.CoreCloneClone
++}
++
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::x86::__m512i>"]
++def core.core_arch.x86.__m512i.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.x86.__m512i := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::x86::__m512i>"]
++def core.core_arch.x86.__m512i.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.x86.__m512i := {
++  cloneInst := core.core_arch.x86.__m512i.Insts.CoreCloneClone
++}
++
++/-! ## Restricted Equal-Width Little-Endian Bitcast (`CastTransmute`) -/
++
++/-- Types with a canonical `width`-bit little-endian bit representation for
++equal-width `CastTransmute` / `core::mem::transmute` lowering. -/
++class BitRepr (α : Type) (width : outParam Nat) where
++  toBits : α → BitVec width
++  ofBits : BitVec width → α
++  of_to  : ∀ x, ofBits (toBits x) = x
++  to_of  : ∀ b, toBits (ofBits b) = b
++
++/-- Equal-byte-width bit-preserving cast between `BitRepr` types. -/
++def bitcast {α β : Type} {w : Nat} [BitRepr α w] [BitRepr β w] (x : α) : Result β :=
++  ok (BitRepr.ofBits (BitRepr.toBits x))
++
++@[simp]
++theorem bitcast_ok {α β : Type} {w : Nat} [BitRepr α w] [BitRepr β w] (x : α) :
++    (bitcast x : Result β) = ok (BitRepr.ofBits (BitRepr.toBits x)) := rfl
++
++@[step]
++theorem bitcast_spec {α β : Type} {w : Nat} [BitRepr α w] [BitRepr β w] (x : α) :
++    (bitcast x : Result β) ⦃ r => BitRepr.toBits r = BitRepr.toBits x ⦄ := by
++  simp [bitcast, BitRepr.to_of]
++
++theorem bitcast_roundtrip {α β : Type} {w : Nat} [BitRepr α w] [BitRepr β w] (x : α) :
++    BitRepr.ofBits (BitRepr.toBits (BitRepr.ofBits (BitRepr.toBits x) : β)) = x := by
++  rw [BitRepr.to_of, BitRepr.of_to]
++
++instance : BitRepr core.core_arch.arm_shared.neon.uint8x8_t 64 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.arm_shared.neon.uint64x1_t 64 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.arm_shared.neon.uint8x16_t 128 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.arm_shared.neon.uint16x8_t 128 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.arm_shared.neon.uint32x4_t 128 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.arm_shared.neon.uint64x2_t 128 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.x86.__m128i 128 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.x86.__m256i 256 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr core.core_arch.x86.__m512i 512 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr U8 8 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr U16 16 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr U32 32 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr U64 64 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr I8 8 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr I16 16 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr I32 32 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++instance : BitRepr I64 64 where
++  toBits x := x.bv
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
++/-- Pack a fixed-size Aeneas array into a little-endian `BitVec (N.val * w)`. -/
++def arrayToBits {α : Type} {w : Nat} [BitRepr α w] {N : Usize} (a : Std.Array α N) :
++    BitVec (N.val * w) :=
++  packLanes (N.val * w) w N.val fun i =>
++    if h : i < a.val.length then BitRepr.toBits (a.val[i]'h) else 0
++
++/-- Unpack a `BitVec (N.val * w)` into a little-endian Aeneas array. -/
++def bitsToArray {α : Type} {w : Nat} [BitRepr α w] {N : Usize} (b : BitVec (N.val * w)) :
++    Std.Array α N :=
++  Std.Array.from (List.ofFn (n := N.val) fun i => BitRepr.ofBits (getLane b w i.val)) (by simp)
++
++theorem bitsToArray_arrayToBits {α : Type} {w : Nat} [BitRepr α w] {N : Usize}
++    (a : Std.Array α N) :
++    bitsToArray (arrayToBits a) = a := by
++  apply Std.Array.ext
++  simp only [bitsToArray, Std.Array.from_val]
++  apply List.ext_getElem
++  · simp [a.property]
++  · intro i hi1 hi2
++    simp only [List.getElem_ofFn]
++    by_cases hw : w = 0
++    · subst hw
++      have h0 : getLane (arrayToBits a) 0 i = BitRepr.toBits (a.val[i]'hi2) := by
++        apply BitVec.eq_of_getLsbD_eq; intro b hb; exact absurd hb (Nat.not_lt_zero b)
++      rw [h0, BitRepr.of_to]
++    · have hlt : i < N.val := by simpa [a.property] using hi2
++      have hbound : (i + 1) * w ≤ N.val * w := Nat.mul_le_mul_right w hlt
++      unfold arrayToBits
++      rw [getLane_packLanes _ i hlt hbound]
++      simp only [hi2, ↓reduceDIte, BitRepr.of_to]
++
++theorem arrayToBits_bitsToArray {α : Type} {w : Nat} [BitRepr α w] {N : Usize}
++    (b : BitVec (N.val * w)) :
++    arrayToBits (bitsToArray b : Std.Array α N) = b := by
++  apply BitVec.eq_of_getLsbD_eq; intro bit hbit
++  have hw : 0 < w := by
++    cases w with
++    | zero => simp at hbit
++    | succ k => exact Nat.succ_pos k
++  have hdiv : bit / w < N.val := Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm])
++  have hmod : bit % w < w := Nat.mod_lt bit hw
++  simp only [arrayToBits, packLanes, getLsbD_packLanesGo (N.val * w) w _ hw, hbit,
++             and_self, decide_true, Bool.true_and]
++  have hlen : bit / w < (bitsToArray (α := α) (w := w) (N := N) b).val.length := by
++    simpa [bitsToArray] using hdiv
++  simp only [hlen, ↓reduceDIte]
++  simp only [bitsToArray, Std.Array.from_val, List.getElem_ofFn, BitRepr.to_of,
++             getLane, BitVec.getLsbD_extractLsb', hmod, decide_true, Bool.true_and]
++  have heq : bit / w * w + bit % w = bit := by
++    have := Nat.div_add_mod bit w
++    rw [Nat.mul_comm] at this
++    exact this
++  rw [heq]
++
++instance {α : Type} {w : Nat} [BitRepr α w] {N : Usize} :
++    BitRepr (Std.Array α N) (N.val * w) where
++  toBits := arrayToBits
++  ofBits := bitsToArray
++  of_to := bitsToArray_arrayToBits
++  to_of := arrayToBits_bitsToArray
++
++/-- Pack a fixed-size Aeneas array of `U8` into a little-endian `BitVec (8 * N.val)`. -/
++def u8ArrayToBits {N : Usize} (a : Std.Array U8 N) : BitVec (8 * N.val) :=
++  ofLeBytes (8 * N.val) (a.val.map UScalar.bv)
++
++/-- Unpack a `BitVec (8 * N.val)` into a little-endian Aeneas array of `U8`. -/
++def bitsToU8Array {N : Usize} (b : BitVec (8 * N.val)) : Std.Array U8 N :=
++  Std.Array.from ((toLeBytes (k := N.val) b).map (fun x => (⟨x⟩ : U8))) (by simp [toLeBytes])
++
++end CoreArch
++
++end Aeneas.Std
+diff --git a/src/Config.ml b/src/Config.ml
+index 87e3469c..d0db0692 100644
+--- a/src/Config.ml
++++ b/src/Config.ml
+@@ -362,6 +362,10 @@ let intro_massert = ref true
+     feature is available before calling the function. *)
+ let feature_gates = ref false
+ 
++(** Enable builtin [core::arch] SIMD value types, restricted equal-width bitcast
++    transmutes, and intrinsic bindings for the Lean backend. *)
++let core_arch = ref false
++
+ (** Simplify the forward/backward functions, in case we merge them (i.e., the
+     forward functions return the backward functions).
+ 
+diff --git a/src/Main.ml b/src/Main.ml
+index 3ec9bc92..8abe3ba3 100644
+--- a/src/Main.ml
++++ b/src/Main.ml
+@@ -230,6 +230,10 @@ let () =
+       ( "-loops-to-rec",
+         Arg.Set loops_to_recursive_functions,
+         " Always extract loops to recursive functions." );
++      ( "-core-arch",
++        Arg.Set core_arch,
++        " For Lean: enable builtin core::arch SIMD value types, restricted \
++         equal-width bitcast transmutes, and hardware intrinsic specifications." );
+       ( "-feature-gates",
+         Arg.Set feature_gates,
+         " For Lean: introduce an assertion at the beginning of the functions \
+diff --git a/src/extract/ExtractBuiltin.ml b/src/extract/ExtractBuiltin.ml
+index 145ebfc9..60915a9c 100644
+--- a/src/extract/ExtractBuiltin.ml
++++ b/src/extract/ExtractBuiltin.ml
+@@ -11,6 +11,32 @@ include ExtractName (* TODO: only open? *)
+ 
+ let log = Logging.builtin_log
+ 
++let pattern_mentions_core_arch (pat : pattern) : bool =
++  let s = pattern_to_string { tgt = TkPattern } pat in
++  let needle = "core_arch" in
++  let nlen = String.length needle in
++  let slen = String.length s in
++  let rec loop i =
++    if i + nlen > slen then false
++    else if String.sub s i nlen = needle then true
++    else loop (i + 1)
++  in
++  loop 0
++
++let filter_core_arch_types (xs : Pure.builtin_type_info list) :
++    Pure.builtin_type_info list =
++  if !Config.core_arch then xs
++  else
++    List.filter
++      (fun (info : Pure.builtin_type_info) ->
++        not (pattern_mentions_core_arch info.rust_name))
++      xs
++
++let filter_core_arch_pairs (xs : (pattern * 'a) list) : (pattern * 'a) list =
++  if !Config.core_arch then xs
++  else List.filter (fun (pat, _) -> not (pattern_mentions_core_arch pat)) xs
++
++
+ let builtin_globals () : Pure.builtin_global_info list =
+   let mk_int_global (ty : string) (name : string) : Pure.builtin_global_info =
+     let rust_name = "core::num::{" ^ ty ^ "}::" ^ name in
+@@ -170,7 +196,7 @@ let builtin_types () : Pure.builtin_type_info list =
+                   ]);
+          };
+        ])
+-  @ mk_lean_only lean_builtin_types
++  @ mk_lean_only (filter_core_arch_types lean_builtin_types)
+ 
+ let mk_builtin_types_map () =
+   NameMatcherMap.of_list
+@@ -408,7 +434,7 @@ let builtin_trait_impls_info () : (pattern * Pure.builtin_trait_impl_info) list
+       fmt "core::clone::Clone<bool>"
+         ~extract_name:(Some "core::clone::CloneBool") ();
+     ]
+-  @ mk_lean_only lean_builtin_trait_impls
++  @ mk_lean_only (filter_core_arch_pairs lean_builtin_trait_impls)
+   (* From<INT, bool> *)
+   @ List.map
+       (fun ty ->
+@@ -878,7 +904,7 @@ let mk_builtin_funs () : (pattern * Pure.builtin_fun_info) list =
+                    (false, "rotate_right");
+                  ])
+              all_int_names)
+-      @ lean_builtin_funs)
++      @ filter_core_arch_pairs lean_builtin_funs)
+ 
+ let builtin_funs : unit -> (pattern * Pure.builtin_fun_info) list =
+   (* We need to take into account the default trait methods *)
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 70a94c8a..9cbcb3ba 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -207,6 +207,15 @@ let lean_builtin_types =
+     mk_type "core::slice::iter::ChunksMut" "core.slice.iter.ChunksMut" ~mut_regions:[ 0 ];
+     (* file: "Aeneas/Std/SliceIter.lean", line: 728 *)
+     mk_type "core::slice::iter::ChunksExactMut" "core.slice.iter.ChunksExactMut" ~mut_regions:[ 0 ];
++    mk_type "core::core_arch::arm_shared::neon::uint16x8_t" "CoreArch.core.core_arch.arm_shared.neon.uint16x8_t";
++    mk_type "core::core_arch::arm_shared::neon::uint32x4_t" "CoreArch.core.core_arch.arm_shared.neon.uint32x4_t";
++    mk_type "core::core_arch::arm_shared::neon::uint64x1_t" "CoreArch.core.core_arch.arm_shared.neon.uint64x1_t";
++    mk_type "core::core_arch::arm_shared::neon::uint64x2_t" "CoreArch.core.core_arch.arm_shared.neon.uint64x2_t";
++    mk_type "core::core_arch::arm_shared::neon::uint8x16_t" "CoreArch.core.core_arch.arm_shared.neon.uint8x16_t";
++    mk_type "core::core_arch::arm_shared::neon::uint8x8_t" "CoreArch.core.core_arch.arm_shared.neon.uint8x8_t";
++    mk_type "core::core_arch::x86::__m128i" "CoreArch.core.core_arch.x86.__m128i";
++    mk_type "core::core_arch::x86::__m256i" "CoreArch.core.core_arch.x86.__m256i";
++    mk_type "core::core_arch::x86::__m512i" "CoreArch.core.core_arch.x86.__m512i";
+   ]
+ 
+ let lean_builtin_consts = []
+@@ -2168,4 +2177,22 @@ let lean_builtin_trait_impls =
+     (* file: "Aeneas/Std/Ctutils.lean" *)
+     mk_trait_impl "ctutils::traits::ct_eq::CtEq<u8, u8>" "U8.Insts.CtutilsTraitsCt_eqCtEqU8";
+     mk_trait_impl "ctutils::traits::ct_eq::CtEqSlice<u8>" "U8.Insts.CtutilsTraitsCt_eqCtEqSlice";
++    mk_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint16x8_t>" "CoreArch.core.core_arch.arm_shared.neon.uint16x8_t.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint32x4_t>" "CoreArch.core.core_arch.arm_shared.neon.uint32x4_t.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint64x1_t>" "CoreArch.core.core_arch.arm_shared.neon.uint64x1_t.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint64x2_t>" "CoreArch.core.core_arch.arm_shared.neon.uint64x2_t.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint8x16_t>" "CoreArch.core.core_arch.arm_shared.neon.uint8x16_t.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint8x8_t>" "CoreArch.core.core_arch.arm_shared.neon.uint8x8_t.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m128i>" "CoreArch.core.core_arch.x86.__m128i.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m256i>" "CoreArch.core.core_arch.x86.__m256i.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m512i>" "CoreArch.core.core_arch.x86.__m512i.Insts.CoreCloneClone";
++    mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint16x8_t>" "CoreArch.core.core_arch.arm_shared.neon.uint16x8_t.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint32x4_t>" "CoreArch.core.core_arch.arm_shared.neon.uint32x4_t.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint64x1_t>" "CoreArch.core.core_arch.arm_shared.neon.uint64x1_t.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint64x2_t>" "CoreArch.core.core_arch.arm_shared.neon.uint64x2_t.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint8x16_t>" "CoreArch.core.core_arch.arm_shared.neon.uint8x16_t.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint8x8_t>" "CoreArch.core.core_arch.arm_shared.neon.uint8x8_t.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m128i>" "CoreArch.core.core_arch.x86.__m128i.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m256i>" "CoreArch.core.core_arch.x86.__m256i.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m512i>" "CoreArch.core.core_arch.x86.__m512i.Insts.CoreMarkerCopy";
+   ]

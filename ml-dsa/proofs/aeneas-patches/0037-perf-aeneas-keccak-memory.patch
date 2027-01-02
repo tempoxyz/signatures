@@ -1,0 +1,720 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Thu, 31 Dec 2026 16:04:02 +0000
+Subject: [PATCH] perf: bound symbolic environments and batch let binder
+ traversals
+
+Keep unreferenced bottom locals out of straight-line evaluation batches.
+Restore their original positions at batch boundaries, and retain overwritten
+values only when they can carry loans or borrows. Avoid unnecessary type
+traversals during greedy expansion.
+
+Close generated let binders together and avoid repeatedly opening and
+closing whole suffixes in the loop passes. Accumulate variable uses up a
+let chain, refreshing them when a loop can rewrite the continuation.
+---
+ src/interp/InterpExpansion.ml             |  16 ++-
+ src/interp/InterpStatements.ml            | 139 +++++++++++++++++-----
+ src/pure/PureMicroPassesLoops.ml          | 118 +++++++++---------
+ src/pure/PureUtils.ml                     |   6 +-
+ src/symbolic/SymbolicToPure.ml            |   4 +-
+ src/symbolic/SymbolicToPureExpressions.ml |  39 +++---
+ 6 files changed, 199 insertions(+), 123 deletions(-)
+
+diff --git a/src/interp/InterpExpansion.ml b/src/interp/InterpExpansion.ml
+index bf9f304c..f8366604 100644
+--- a/src/interp/InterpExpansion.ml
++++ b/src/interp/InterpExpansion.ml
+@@ -686,12 +686,18 @@ let greedy_expand_symbolics_with_borrows (span : Meta.span) : cm_fun =
+     object
+       inherit [_] iter_eval_ctx
+ 
++      (* Types cannot contain VSymbolic nodes. Avoid traversing them and
++         running borrow analysis for non-expandable values at every step. *)
++      method! visit_ty _ _ = ()
++
+       method! visit_VSymbolic _ sv =
+-        if
+-          ValuesUtils.symbolic_value_is_greedily_expandable (Some span)
+-            ctx.type_ctx.type_decls ctx.type_ctx.type_infos sv
+-        then raise (FoundSymbolicValue sv)
+-        else ()
++        match sv.sv_ty with
++        | TScalar _ | TArray _ | TSlice _ -> ()
++        | _ ->
++            if
++              ValuesUtils.symbolic_value_is_greedily_expandable (Some span)
++                ctx.type_ctx.type_decls ctx.type_ctx.type_infos sv
++            then raise (FoundSymbolicValue sv)
+     end
+   in
+ 
+diff --git a/src/interp/InterpStatements.ml b/src/interp/InterpStatements.ml
+index ccbec4a0..153d4688 100644
+--- a/src/interp/InterpStatements.ml
++++ b/src/interp/InterpStatements.ml
+@@ -18,6 +18,18 @@ module S = SynthesizeSymbolic
+ (** The local logger *)
+ let log = L.statements_log
+ 
++(** An overwritten place is no longer reachable by name. Only keep a dummy
++    for its contents if we still have to track permissions. In particular,
++    assigning to an uninitialized temporary should not grow the environment.
++    Check for borrows in symbolic values as well as concrete borrows. *)
++let save_overwritten_value span ctx (v : tvalue) =
++  match v.value with
++  | VBottom | VLiteral _ -> ctx
++  | _ ->
++      if concrete_loans_in_value v || tvalue_has_borrows (Some span) ctx v then
++        ctx_push_fresh_dummy_var ctx v
++      else ctx
++
+ (** Drop a value at a given place - TODO: factorize this with [assign_to_place]
+ *)
+ let drop_value (config : config) (span : Meta.span) (p : place) : cm_fun =
+@@ -38,8 +50,7 @@ let drop_value (config : config) (span : Meta.span) (p : place) : cm_fun =
+     (* Move the value at destination (that we will overwrite) to a dummy variable
+      * to preserve the borrows it may contain *)
+     let _, mv, path = eval_place span access p ctx in
+-    let dummy_id = ctx.fresh_dummy_var_id () in
+-    let ctx = ctx_push_dummy_var ctx dummy_id mv in
++    let ctx = save_overwritten_value span ctx mv in
+     (* Update the destination to ⊥ *)
+     let nv = { v with value = VBottom } in
+     let ctx = write_path span path nv ctx in
+@@ -102,8 +113,7 @@ let assign_to_place (config : config) (span : Meta.span) (rv : tvalue)
+   (* Move the value at destination (that we will overwrite) to a dummy variable
+      to preserve the borrows *)
+   let _, mv, path = eval_place span Write p ctx in
+-  let dest_vid = ctx.fresh_dummy_var_id () in
+-  let ctx = ctx_push_dummy_var ctx dest_vid mv in
++  let ctx = save_overwritten_value span ctx mv in
+   (* Write to the destination *)
+   (* Checks - maybe the bookkeeping updated the rvalue and introduced bottoms *)
+   [%cassert] span
+@@ -638,38 +648,15 @@ let eval_global_as_fresh_symbolic_value (span : Meta.span)
+       in
+       (ctx, mk_tvalue_from_symbolic_value sval, ty, cc)
+ 
+-(** Evaluate a statement. *)
+-let rec eval_statement (config : config) (st : statement) : stl_cm_fun =
+- fun ctx ->
+-  (* Debugging *)
+-  [%ltrace
+-    "\n**About to evaluate statement** ("
+-    ^ Errors.raw_span_to_string st.span
+-    ^ "): [\n"
+-    ^ statement_to_string_with_tab ctx st
+-    ^ "\n]\n\n**Context**:\n"
+-    ^ eval_ctx_to_string ~span:(Some st.span) ctx
+-    ^ "\n"];
+-
+-  (* Take a snapshot of the current context for the purpose of generating pretty names *)
+-  let cc = S.save_snapshot ctx in
+-  (* Expand the symbolic values if necessary - we need to do that before
+-     checking the invariants *)
+-  let ctx, cc = comp cc (greedy_expand_symbolic_values st.span ctx) in
+-  (* Sanity check *)
+-  Invariants.check_invariants st.span ctx;
+-
+-  (* Evaluate the statement *)
+-  comp cc (eval_statement_raw config st ctx)
+-
+-and eval_statement_list (config : config) span (stmts : statement list) :
++(** Sequence statements or groups of statements, propagating early exits. *)
++let rec eval_sequence span (eval : 'a -> stl_cm_fun) (stmts : 'a list) :
+     stl_cm_fun =
+  fun ctx ->
+   match stmts with
+   | [] -> ([ (ctx, Unit) ], cf_singleton __FILE__ __LINE__ span)
+   | hd :: tl ->
+       (* Evaluate the first statement *)
+-      let ctx_resl, cf_st1 = eval_statement config hd ctx in
++      let ctx_resl, cf_st1 = eval hd ctx in
+       (* Evaluate the sequence (evaluate the following statements if the first
+          statement successfully evaluated, otherwise transmit the control-flow
+          break) *)
+@@ -678,7 +665,7 @@ and eval_statement_list (config : config) span (stmts : statement list) :
+           (fun (ctx, res) ->
+             match res with
+             (* Evaluation successful: evaluate the second statement *)
+-            | Unit -> eval_statement_list config span tl ctx
++            | Unit -> eval_sequence span eval tl ctx
+             (* Control-flow break: transmit. We enumerate the cases on purpose *)
+             | Panic | Break _ | Continue _ | Return ->
+                 ([ (ctx, res) ], cf_singleton __FILE__ __LINE__ span))
+@@ -692,6 +679,75 @@ and eval_statement_list (config : config) span (stmts : statement list) :
+       let ctx_resl, cf_st2 = comp_seqs __FILE__ __LINE__ span ctx_res_cfl in
+       (ctx_resl, cc_comp cf_st1 cf_st2)
+ 
++(** The interpreter allocates all locals up front. For a straight-line run,
++    a bottom local not mentioned in the run cannot be observed or modified:
++    it contains no values, borrows or loans. Keep such bindings out of the
++    environment traversed by the interpreter and retained by snapshots.
++
++    Save each run of omitted bindings in reverse order against the following
++    real binder. Real binders are stable even when dummy bindings and
++    abstractions are added or removed. Restore them on every exit so joins
++    and loop fixed points still see the full frame in its original order. *)
++let compact_locals stmts (ctx : eval_ctx) =
++  let used = ref LocalId.Set.empty in
++  let visitor =
++    object
++      inherit [_] iter_statement
++      (* Switches and loops are handled outside this helper. The remaining
++         nested blocks are unwind handlers, which we do not interpret. *)
++      method! visit_block () _ = ()
++      method! visit_local_id () id = used := LocalId.Set.add id !used
++    end
++  in
++  List.iter (visitor#visit_statement ()) stmts;
++  let hidden = ref LocalId.Map.empty in
++  let rec compact acc = function
++    | (EBinding (BVar b, { value = VBottom; _ }) as e)
++      :: (EBinding (BVar _, _) :: _ as tl)
++      when not (LocalId.Set.mem b.index !used) ->
++        compact (e :: acc) tl
++    | (EBinding (BVar b, _) as e) :: tl ->
++        if acc <> [] then hidden := LocalId.Map.add b.index acc !hidden;
++        e :: compact [] tl
++    | (EFrame :: _ | []) as tl -> tl
++    | e :: tl -> e :: compact [] tl
++  in
++  let env = compact [] ctx.env in
++  let rec restore = function
++    | (EBinding (BVar b, _) as e) :: tl -> (
++        let env = e :: restore tl in
++        match LocalId.Map.find_opt b.index !hidden with
++        | Some rev -> List.rev_append rev env
++        | None -> env)
++    | (EFrame :: _ | []) as tl -> tl
++    | e :: tl -> e :: restore tl
++  in
++  ({ ctx with env }, fun (ctx : eval_ctx) -> { ctx with env = restore ctx.env })
++
++(** Evaluate a statement. *)
++let rec eval_statement (config : config) (st : statement) : stl_cm_fun =
++ fun ctx ->
++  (* Debugging *)
++  [%ltrace
++    "\n**About to evaluate statement** ("
++    ^ Errors.raw_span_to_string st.span
++    ^ "): [\n"
++    ^ statement_to_string_with_tab ctx st
++    ^ "\n]\n\n**Context**:\n"
++    ^ eval_ctx_to_string ~span:(Some st.span) ctx
++    ^ "\n"];
++
++  (* Take a snapshot of the current context for the purpose of generating pretty names *)
++  let cc = S.save_snapshot ctx in
++  (* Expand the symbolic values if necessary - we need to do that before
++     checking the invariants *)
++  let ctx, cc = comp cc (greedy_expand_symbolic_values st.span ctx) in
++  (* Sanity check *)
++  Invariants.check_invariants st.span ctx;
++
++  (* Evaluate the statement *)
++  comp cc (eval_statement_raw config st ctx)
++
+ and eval_block (config : config) (b : block) : stl_cm_fun =
+  fun ctx ->
+   [%ltrace
+@@ -700,7 +756,26 @@ and eval_block (config : config) (b : block) : stl_cm_fun =
+     ^ "):\n"
+     ^ block_to_string_with_tab ctx b
+     ^ "\n"];
+-  eval_statement_list config b.span b.statements ctx
++  let eval = eval_sequence b.span (eval_statement config) in
++  (* Amortize the scan of the full frame over a batch of statements. Keep
++     the normal path for short blocks and across control-flow boundaries. *)
++  let batch_size = 64 in
++  if config.mode = ConcreteMode
++     || List.compare_length_with b.statements batch_size <= 0
++  then eval b.statements ctx
++  else
++    let branches (st : statement) =
++      match st.kind with Loop _ | Switch _ -> true | _ -> false
++    in
++    let eval_batch stmts ctx =
++      if List.exists branches stmts then eval stmts ctx
++      else
++        let ctx, restore = compact_locals stmts ctx in
++        let results, cf = eval stmts ctx in
++        (List.map (fun (ctx, res) -> (restore ctx, res)) results, cf)
++    in
++    eval_sequence b.span eval_batch
++      (Collections.List.chunks batch_size b.statements) ctx
+ 
+ and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
+  fun ctx ->
+diff --git a/src/pure/PureMicroPassesLoops.ml b/src/pure/PureMicroPassesLoops.ml
+index 5c5fdc8c..08705894 100644
+--- a/src/pure/PureMicroPassesLoops.ml
++++ b/src/pure/PureMicroPassesLoops.ml
+@@ -449,7 +449,7 @@ let simplify_loop_output_conts (ctx : ctx) (def : fun_decl) =
+       let outputs = List.map mk_texpr_from_fvar fvars in
+       let output = mk_simpl_tuple_texpr span outputs in
+       let bound : texpr = { e = Loop loop; ty = mk_result_ty output.ty } in
+-      mk_closed_let span true pat bound (mk_break_texpr span continue_ty output)
++      mk_opened_let true pat bound (mk_break_texpr span continue_ty output)
+     in
+ 
+     let rec update (e : texpr) : texpr =
+@@ -467,7 +467,7 @@ let simplify_loop_output_conts (ctx : ctx) (def : fun_decl) =
+           begin
+             match
+               opt_destruct_loop_result_decompose_outputs ctx span
+-                ~intro_let:true ~opened_vars:false e
++                ~intro_let:true ~opened_vars:true e
+             with
+             | None -> e
+             | Some ({ variant_id; args = outputs; _ }, rebind) ->
+@@ -534,9 +534,8 @@ let simplify_loop_output_conts (ctx : ctx) (def : fun_decl) =
+           end
+       | Let (monadic, pat, bound, next) ->
+           (* No need to update the bound expression *)
+-          let _, pat, next = open_binder ctx span pat next in
+           let next = update next in
+-          mk_closed_let span monadic pat bound next
++          mk_opened_let monadic pat bound next
+       | Switch (scrut, switch) ->
+           (* No need to update the scrutinee *)
+           let switch =
+@@ -546,9 +545,7 @@ let simplify_loop_output_conts (ctx : ctx) (def : fun_decl) =
+                 let branches =
+                   List.map
+                     (fun ({ pat; branch } : match_branch) ->
+-                      let _, pat, branch = open_binder ctx span pat branch in
+                       let branch = update branch in
+-                      let pat, branch = close_binder span pat branch in
+                       { pat; branch })
+                     branches
+                 in
+@@ -558,7 +555,11 @@ let simplify_loop_output_conts (ctx : ctx) (def : fun_decl) =
+       | Meta (m, e) -> mk_emeta m (update e)
+     in
+ 
+-    let body = { body with loop_body = update body.loop_body } in
++    (* Substitution at a break requires open variables. Open and close the
++       body once rather than traversing every let suffix twice. *)
++    let loop_body = open_all_texpr ctx span body.loop_body in
++    let loop_body = close_all_texpr span (update loop_body) in
++    let body = { body with loop_body } in
+     close_loop_body span body
+   in
+ 
+@@ -1088,25 +1089,13 @@ let decompose_loop_outputs (ctx : ctx) (def : fun_decl) =
+ (** Helper to filter the useless loop inputs/outputs: update the continue/breaks
+     in a loop body by filtering the useless arguments.
+ 
+-    [opened_vars]: if [true], all the bound variables should have been opened,
+-    otherwise we open/close them on the fly. *)
++    [opened_vars]: whether to leave newly introduced bindings open. *)
+ let filter_loop_useless_inputs_outputs_update_continue_break (span : Meta.span)
+     (ctx : ctx) ~(opened_vars : bool) (keep_outputs : bool list)
+     (keep_inputs : bool list) (continue_ty : ty) (break_ty : ty)
+     (body : loop_body) : loop_body =
+-  let opt_open_binder pat next =
+-    if opened_vars then (pat, next)
+-    else
+-      let _, pat, next = open_binder ctx span pat next in
+-      (pat, next)
+-  in
+-  let opt_close_binder pat next =
+-    if opened_vars then (pat, next) else close_binder span pat next
+-  in
+-  let mk_let monadic pat bound next =
+-    if opened_vars then mk_opened_let monadic pat bound next
+-    else mk_closed_let span monadic pat bound next
+-  in
++  (* Only the result expressions change. The surrounding scopes and
++     patterns stay in place, whether open or closed. *)
+   let rec update (e : texpr) : texpr =
+     match e.e with
+     | FVar _ | BVar _ | CVar _ | Const _ | Lambda _ | StructUpdate _ | Loop _ ->
+@@ -1150,9 +1139,8 @@ let filter_loop_useless_inputs_outputs_update_continue_break (span : Meta.span)
+         end
+     | Let (monadic, pat, bound, next) ->
+         (* No need to update the bound expression *)
+-        let pat, next = opt_open_binder pat next in
+         let next = update next in
+-        mk_let monadic pat bound next
++        mk_opened_let monadic pat bound next
+     | Switch (scrut, switch) ->
+         (* No need to update the scrutinee *)
+         let switch =
+@@ -1162,9 +1150,7 @@ let filter_loop_useless_inputs_outputs_update_continue_break (span : Meta.span)
+               let branches =
+                 List.map
+                   (fun ({ pat; branch } : match_branch) ->
+-                    let pat, branch = opt_open_binder pat branch in
+                     let branch = update branch in
+-                    let pat, branch = opt_close_binder pat branch in
+                     { pat; branch })
+                   branches
+               in
+@@ -1630,9 +1616,7 @@ let filter_loop_useless_inputs_outputs (ctx : ctx)
+   let span = def.item_meta.span in
+ 
+   (* Small helper: filter the variables which appear in [pat] and not in [next] *)
+-  let filter_useless (next : texpr) (pat : tpat) : tpat =
+-    let fvars = texpr_get_fvars next in
+-
++  let filter_useless fvars (pat : tpat) : tpat =
+     let visitor =
+       object
+         inherit [_] map_tpat
+@@ -1646,7 +1630,12 @@ let filter_loop_useless_inputs_outputs (ctx : ctx)
+     visitor#visit_tpat () pat
+   in
+ 
+-  let rec update (e : texpr) : texpr =
++  (* Accumulate the uses of the already updated suffix. An ordinary let
++     adds only the variables in its bound expression. A loop can rewrite
++     the suffix, so refresh the set after transforming one. *)
++  let with_uses e = (e, texpr_get_fvars e) in
++  let rec update e = fst (update_with_uses e)
++  and update_with_uses (e : texpr) : texpr * FVarId.Set.t =
+     match e.e with
+     | FVar _
+     | BVar _
+@@ -1656,29 +1645,30 @@ let filter_loop_useless_inputs_outputs (ctx : ctx)
+     | App _
+     | Qualif _
+     | StructUpdate _
+-    | EError _ -> e
++    | EError _ -> with_uses e
+     | Loop _ ->
+         (* A loop should always be bound by a let *)
+         [%internal_error] span
+-    | Meta (m, e) -> mk_emeta m (update e)
++    | Meta (m, e) -> with_uses (mk_emeta m (update e))
+     | Let (monadic, pat, bound, next) -> (
+-        let _, pat, next = open_binder ctx span pat next in
+-
+         (* Update the next expression first - there may be loops in there *)
+-        let next = update next in
++        let next, used = update_with_uses next in
+ 
+         (* Filter the useless variables which appear in [pat] (some currently
+            used variables may have been eliminated by simplifying the loops in
+            next) *)
+-        let pat = filter_useless next pat in
++        let pat = filter_useless used pat in
+ 
+         (* Check if the bound expression is a loop *)
+         match bound.e with
+         | Loop loop ->
+-            let _, body = open_loop_body ctx span loop.loop_body in
++            let body = loop.loop_body in
+ 
+-            (* First explore the loop body: we want to simplify the inner loops *)
+-            let body = { body with loop_body = update body.loop_body } in
++            (* Simplify nested loops first. Analysis distinguishes outer
++               variables from locally bound variables, so close the inner
++               binders but leave the loop inputs open. *)
++            let loop_body = close_all_texpr span (update body.loop_body) in
++            let body = { body with loop_body } in
+             let loop = { loop with loop_body = body } in
+ 
+             let update_loop =
+@@ -1711,10 +1701,11 @@ let filter_loop_useless_inputs_outputs (ctx : ctx)
+             in
+ 
+             (* Bind the loop *)
+-            mk_closed_let span monadic pat loop next
++            with_uses (mk_opened_let monadic pat loop next)
+         | _ ->
+             (* No need to update the bound expression *)
+-            mk_closed_let span monadic pat bound next)
++            ( mk_opened_let monadic pat bound next,
++              FVarId.Set.union (texpr_get_fvars bound) used ))
+     | Switch (scrut, switch) ->
+         (* No need to update the scrutinee *)
+         let switch =
+@@ -1724,24 +1715,33 @@ let filter_loop_useless_inputs_outputs (ctx : ctx)
+               Match
+                 (List.map
+                    (fun ({ pat; branch } : match_branch) ->
+-                     let _, pat, branch = open_binder ctx span pat branch in
+                      let branch = update branch in
+-                     let pat, branch = close_binder span pat branch in
+                      { pat; branch })
+                    bl)
+         in
+-        [%add_loc] mk_switch span scrut switch
++        with_uses ([%add_loc] mk_switch span scrut switch)
+   in
+   let body =
+     Option.map
+       (fun body ->
+-        let _, body = open_fun_body ctx span body in
++        let _, body = open_all_fun_body ctx span body in
+         let body = { body with body = update body.body } in
+-        close_fun_body span body)
++        close_all_fun_body span body)
+       def.body
+   in
+   { def with body }
+ 
++let has_loop (e : texpr) =
++  let found = ref false in
++  let visitor =
++    object
++      inherit [_] iter_expr
++      method! visit_Loop _ _ = found := true
++    end
++  in
++  visitor#visit_texpr () e;
++  !found
++
+ (** Reorder the outputs of loops, in particular to trigger simplifications with
+     [loops_to_recursive].
+ 
+@@ -2212,12 +2212,13 @@ let reorder_loop_outputs (ctx : ctx) (def : fun_decl) =
+                     [%ldebug "let-expression:\n" ^ texpr_to_string ctx e];
+                     e
+                 | None ->
+-                    (* Do not reorder the output but recursively explore the loop body *)
++                    (* A loop-free body needs no reordering. Avoid opening
++                       and closing every let in it just to discover this. *)
++                    let loop_body = loop.loop_body in
+                     let loop_body =
+-                      {
+-                        loop.loop_body with
+-                        loop_body = explore loop.loop_body.loop_body;
+-                      }
++                      if has_loop loop_body.loop_body then
++                        { loop_body with loop_body = explore loop_body.loop_body }
++                      else loop_body
+                     in
+                     let loop =
+                       { loop with loop_body = close_loop_body span loop_body }
+@@ -3653,20 +3654,7 @@ let decompose_loop_body (ctx : ctx) (def : fun_decl) :
+       (* Open the function body to work with free variables *)
+       let fvars, body = open_all_fun_body ctx span body in
+ 
+-      (* Check if the body contains a Loop node *)
+-      let has_loop =
+-        let found = ref false in
+-        let visitor =
+-          object
+-            inherit [_] iter_expr
+-            method! visit_Loop _ _ = found := true
+-          end
+-        in
+-        visitor#visit_texpr () body.body;
+-        !found
+-      in
+-
+-      if not has_loop then
++      if not (has_loop body.body) then
+         (* No loop node (likely recursive): close back and return unchanged *)
+         let body = close_all_fun_body span body in
+         ({ def with body = Some body }, None)
+diff --git a/src/pure/PureUtils.ml b/src/pure/PureUtils.ml
+index c7834d41..c8f9046c 100644
+--- a/src/pure/PureUtils.ml
++++ b/src/pure/PureUtils.ml
+@@ -1932,7 +1932,11 @@ let mk_opened_heterogeneous_lets (lets : (bool * tpat * texpr) list)
+ (** This helper does not close the binder *)
+ let mk_opened_checked_let file line span (monadic : bool) (lv : tpat)
+     (re : texpr) (next_e : texpr) : texpr =
+-  let re_ty = if monadic then unwrap_result_ty span re.ty else re.ty in
++  let re_ty =
++    if monadic then
++      unwrap_result_or_loop_result_ty_with_loc file line span re.ty
++    else re.ty
++  in
+   if !Config.type_check_pure_code then
+     Errors.sanity_check file line span (lv.ty = re_ty);
+   mk_opened_let monadic lv re next_e
+diff --git a/src/symbolic/SymbolicToPure.ml b/src/symbolic/SymbolicToPure.ml
+index 2c1adfa8..ec5443b8 100644
+--- a/src/symbolic/SymbolicToPure.ml
++++ b/src/symbolic/SymbolicToPure.ml
+@@ -47,7 +47,9 @@ let translate_fun_decl_body (ctx : bs_ctx) (signature : fun_sig) (body : S.expr)
+     mk_output output
+   in
+   let ctx = { ctx with mk_return = Some mk_return; mk_panic = Some mk_panic } in
+-  let body = translate_expr body ctx in
++  (* Close the let-bindings together: closing each let during translation
++     would traverse and rebuild its entire continuation. *)
++  let body = close_all_texpr ctx.span (translate_expr body ctx) in
+   (* Sanity check *)
+   type_check_texpr ctx body;
+   (* Group the inputs together *)
+diff --git a/src/symbolic/SymbolicToPureExpressions.ml b/src/symbolic/SymbolicToPureExpressions.ml
+index 148ac3ad..2935e99e 100644
+--- a/src/symbolic/SymbolicToPureExpressions.ml
++++ b/src/symbolic/SymbolicToPureExpressions.ml
+@@ -100,7 +100,6 @@ let eval_ctx_to_symbolic_assignments_info (ctx : bs_ctx) (ectx : C.eval_ctx) :
+     (fvar * string) list =
+   let info : (fvar * string) list ref = ref [] in
+   let push_info fv name = info := (fv, name) :: !info in
+-  let shared_loans = (fst (compute_ctx_ids ectx)).shared_loans_to_values in
+   let visitor =
+     object (self)
+       inherit [_] C.iter_eval_ctx
+@@ -115,7 +114,9 @@ let eval_ctx_to_symbolic_assignments_info (ctx : bs_ctx) (ectx : C.eval_ctx) :
+         match v with
+         | VLiteral _ | VBottom -> ()
+         | VBorrow (VSharedBorrow (bid, _)) ->
+-            let v = V.BorrowId.Map.find bid shared_loans in
++            let v =
++              InterpBorrowsCore.ctx_lookup_shared_value ctx.span ectx bid
++            in
+             self#visit_tvalue name v
+         | VBorrow (VMutBorrow (_, v)) | VLoan (VSharedLoan (_, v)) ->
+             self#visit_tvalue name v
+@@ -406,7 +407,7 @@ and translate_function_call (call : S.call) (e : S.expr) (ctx : bs_ctx) : texpr
+       let ctx, dest = fresh_var_for_symbolic_value call.dest ctx in
+       let dest = mk_tpat_from_fvar dest_mplace dest in
+       let next_e = translate_expr e ctx in
+-      [%add_loc] mk_closed_checked_let ctx false dest arg next_e
++      [%add_loc] mk_opened_checked_let ctx.span false dest arg next_e
+   | _ -> translate_function_call_aux call e ctx
+ 
+ (** Handle the function call cases which are not unsized casts *)
+@@ -865,7 +866,7 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
+   (* Translate the next expression *)
+   let next_e = translate_expr e ctx in
+   (* Put together *)
+-  [%add_loc] mk_closed_checked_let ctx effect_info.can_fail dest_v call_e next_e
++  [%add_loc] mk_opened_checked_let ctx.span effect_info.can_fail dest_v call_e next_e
+ 
+ and translate_cast_unsize (call : S.call) (e : S.expr) (ty0 : T.ty) (ty1 : T.ty)
+     (ctx : bs_ctx) : texpr =
+@@ -951,7 +952,7 @@ and translate_cast_unsize (call : S.call) (e : S.expr) (ty0 : T.ty) (ty1 : T.ty)
+   (* Create the let-binding *)
+   let next_e = translate_expr e ctx in
+   let monadic = false in
+-  [%add_loc] mk_closed_checked_let ctx monadic dest cast_expr next_e
++  [%add_loc] mk_opened_checked_let ctx.span monadic dest cast_expr next_e
+ 
+ and translate_end_abs (ectx : C.eval_ctx) (abs : V.abs)
+     (abs_level : V.abs_level) (e : S.expr) (ctx : bs_ctx) : texpr =
+@@ -1220,7 +1221,7 @@ and translate_end_abstraction_fun_call (ectx : C.eval_ctx) (abs : V.abs)
+         (* Introduce a match if necessary *)
+         let ctx, (output, call) = decompose_let_match ctx output call in
+         (* Translate the next expression and construct the let *)
+-        [%add_loc] mk_closed_checked_let ctx info.can_fail output call
++        [%add_loc] mk_opened_checked_let ctx.span info.can_fail output call
+           (next_e ctx)
+ 
+ and translate_end_abs_identity (ectx : C.eval_ctx) (abs : V.abs)
+@@ -1395,7 +1396,7 @@ and translate_end_abstraction_join_or_loop (ectx : C.eval_ctx) (abs : V.abs)
+         "About to reconstruct let-bindings:" ^ "\n- output: "
+         ^ tpat_to_string ctx output ^ "\n- call: " ^ texpr_to_string ctx call
+         ^ "\n- next:\n" ^ texpr_to_string ctx next_e];
+-      [%add_loc] mk_closed_checked_let ctx can_fail output call next_e
++      [%add_loc] mk_opened_checked_let ctx.span can_fail output call next_e
+ 
+ and translate_end_abstraction_with_cont (ectx : C.eval_ctx) (abs : V.abs)
+     (abs_level : abs_level) (e : S.expr) (ctx : bs_ctx) : texpr =
+@@ -1411,7 +1412,7 @@ and translate_end_abstraction_with_cont (ectx : C.eval_ctx) (abs : V.abs)
+   (* Translate the next expression *)
+   let next_e = translate_expr e ctx in
+   (* Put everything together *)
+-  [%add_loc] mk_closed_checked_let ctx can_fail output abs_e next_e
++  [%add_loc] mk_opened_checked_let ctx.span can_fail output abs_e next_e
+ 
+ and translate_global_eval (gid : A.GlobalDeclId.id) (generics : T.generic_args)
+     (sval : V.symbolic_value) (e : S.expr) (ctx : bs_ctx) : texpr =
+@@ -1429,7 +1430,7 @@ and translate_global_eval (gid : A.GlobalDeclId.id) (generics : T.generic_args)
+   let ty = decl.ty in
+   let gval = { e = Qualif global_expr; ty } in
+   let e = translate_expr e ctx in
+-  [%add_loc] mk_closed_checked_let ctx decl.can_fail
++  [%add_loc] mk_opened_checked_let ctx.span decl.can_fail
+     (mk_tpat_from_fvar None var)
+     gval e
+ 
+@@ -1446,7 +1447,7 @@ and translate_assertion (ectx : C.eval_ctx) (expected : bool) (v : V.tvalue)
+   let func_ty = mk_arrow (TLiteral TBool) (mk_result_ty mk_unit_ty) in
+   let func = { e = Qualif func; ty = func_ty } in
+   let assertion = [%add_loc] mk_apps ctx.span func args in
+-  [%add_loc] mk_closed_checked_let ctx monadic
++  [%add_loc] mk_opened_checked_let ctx.span monadic
+     (mk_ignored_pat mk_unit_ty)
+     assertion next_e
+ 
+@@ -1470,7 +1471,7 @@ and translate_expansion (p : S.mplace option) (sv : V.symbolic_value)
+           let ctx, var = fresh_var_for_symbolic_value nsv ctx in
+           let next_e = translate_expr e ctx in
+           let monadic = false in
+-          [%add_loc] mk_closed_checked_let ctx monadic
++          [%add_loc] mk_opened_checked_let ctx.span monadic
+             (mk_tpat_from_fvar None var)
+             (mk_opt_mplace_texpr scrutinee_mplace scrutinee)
+             next_e
+@@ -1597,13 +1598,13 @@ and translate_ExpandAdt_one_branch (sv : V.symbolic_value) (scrutinee : texpr)
+       let lvars = List.map (fun v -> mk_tpat_from_fvar None v) vars in
+       let lv = mk_adt_pat scrutinee.ty variant_id lvars in
+       let monadic = false in
+-      [%add_loc] mk_closed_checked_let ctx monadic lv
++      [%add_loc] mk_opened_checked_let ctx.span monadic lv
+         (mk_opt_mplace_texpr scrutinee_mplace scrutinee)
+         branch
+   | Some TTuple ->
+       let vars = List.map (fun x -> mk_tpat_from_fvar None x) vars in
+       let monadic = false in
+-      [%add_loc] mk_closed_checked_let ctx monadic (mk_simpl_tuple_pat vars)
++      [%add_loc] mk_opened_checked_let ctx.span monadic (mk_simpl_tuple_pat vars)
+         (mk_opt_mplace_texpr scrutinee_mplace scrutinee)
+         branch
+   | Some TBox ->
+@@ -1616,7 +1617,7 @@ and translate_ExpandAdt_one_branch (sv : V.symbolic_value) (scrutinee : texpr)
+       (* We simply introduce an assignment - the box type is the
+        * identity when extracted ([box a = a]) *)
+       let monadic = false in
+-      [%add_loc] mk_closed_checked_let ctx monadic
++      [%add_loc] mk_opened_checked_let ctx.span monadic
+         (mk_tpat_from_fvar None var)
+         (mk_opt_mplace_texpr scrutinee_mplace scrutinee)
+         branch
+@@ -1722,7 +1723,7 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
+ 
+   (* Make the let-binding *)
+   let var = mk_tpat_from_fvar mplace var in
+-  [%add_loc] mk_closed_checked_let ctx monadic var v next_e
++  [%add_loc] mk_opened_checked_let ctx.span monadic var v next_e
+ 
+ and translate_forward_end (return_value : (C.eval_ctx * V.tvalue) option)
+     (_ectx : C.eval_ctx) (fwd_e : S.expr)
+@@ -1921,7 +1922,7 @@ and translate_forward_end (return_value : (C.eval_ctx * V.tvalue) option)
+   let e =
+     List.fold_right
+       (fun (var, evaluate, back_e) e ->
+-        [%add_loc] mk_closed_checked_let ctx evaluate
++        [%add_loc] mk_opened_checked_let ctx.span evaluate
+           (mk_tpat_from_fvar None var)
+           back_e e)
+       back_vars_els ret
+@@ -1930,7 +1931,7 @@ and translate_forward_end (return_value : (C.eval_ctx * V.tvalue) option)
+ 
+   (* Bind the expression for the forward output *)
+   let pat = mk_tpat_from_fvar None pure_fwd_var in
+-  [%add_loc] mk_closed_checked_let ctx fwd_effect_info.can_fail pat fwd_e e
++  [%add_loc] mk_opened_checked_let ctx.span fwd_effect_info.can_fail pat fwd_e e
+ 
+ and translate_loop (loop : S.loop) (ctx0 : bs_ctx) : texpr =
+   [%ldebug symbolic_loop_to_string ctx0 loop];
+@@ -2109,7 +2110,7 @@ and translate_loop (loop : S.loop) (ctx0 : bs_ctx) : texpr =
+   let next_e = translate_expr loop.next_expr ctx in
+ 
+   (* Create the let-binding *)
+-  [%add_loc] mk_closed_checked_let ctx true output loop_e next_e
++  [%add_loc] mk_opened_checked_let ctx.span true output loop_e next_e
+ 
+ and translate_continue_break (ctx : bs_ctx) ~(continue : bool)
+     (ectx : C.eval_ctx) (_loop_id : V.loop_id) (input_values : V.tvalue list)
+@@ -2224,7 +2225,7 @@ and translate_let (ctx0 : bs_ctx) (lete : S.let_expr) : texpr =
+   let next_e = translate_expr lete.next_expr ctx in
+ 
+   (* Create the let-binding *)
+-  [%add_loc] mk_closed_checked_let ctx true output bound_e next_e
++  [%add_loc] mk_opened_checked_let ctx.span true output bound_e next_e
+ 
+ and translate_join (ctx : bs_ctx) (ectx : C.eval_ctx)
+     (input_values : V.tvalue list) (input_abs : V.abs list) : texpr =

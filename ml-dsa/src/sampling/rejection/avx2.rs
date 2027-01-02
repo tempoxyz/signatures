@@ -119,14 +119,11 @@ pub(super) fn rej_bounded_coeffs(
     let low_4_bits = _mm256_set1_epi32(0xf);
     let q = _mm256_set1_epi32(BaseField::Q.cast_signed());
 
-    let mut offset = 0;
     let (words, _) = bytes.as_chunks::<4>();
-    for word in words {
-        if n + 8 > coeffs.len() {
-            break;
-        }
+    let mut i = 0;
+    while i < words.len() && n + 8 <= coeffs.len() {
         // One half byte to each 32-bit lane.
-        let word = _mm256_set1_epi32(i32::from_le_bytes(*word));
+        let word = _mm256_set1_epi32(i32::from_le_bytes(words[i]));
         let mut b = _mm256_and_si256(_mm256_srlv_epi32(word, shifts), low_4_bits);
         let accepted = _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpgt_epi32(bound, b)));
         let accepted = usize::from(accepted as u8);
@@ -146,14 +143,14 @@ pub(super) fn rej_bounded_coeffs(
         let mut out = [0u32; 8];
         // SAFETY: `out` holds eight 32-bit lanes.
         unsafe { _mm256_storeu_si256(out.as_mut_ptr().cast(), front) };
-        for (slot, val) in coeffs[n..n + 8].iter_mut().zip(out) {
-            *slot = Elem::new(val);
+        for lane in 0..8 {
+            coeffs[n + lane] = Elem::new(out[lane]);
         }
         n += accepted.count_ones() as usize;
-        offset += 4;
+        i += 1;
     }
 
-    (n, offset)
+    (n, i * 4)
 }
 
 /// Processes a full 168-byte SHAKE128 block stored in a 176-byte buffer (with 8 trailing readable
@@ -204,12 +201,9 @@ pub(crate) fn rej_ntt_block_168(coeffs: &mut [Elem; 256], mut n: usize, buf: &[u
         offset += 24;
     }
 
-    let mut chunks = buf[offset..168].as_chunks::<3>().0.iter();
-    while n < coeffs.len() {
-        let Some(&chunk) = chunks.next() else {
-            return n;
-        };
-        let z = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], 0]) & 0x7f_ffff;
+    while n < coeffs.len() && offset < 168 {
+        let z = u32::from_le_bytes([buf[offset], buf[offset + 1], buf[offset + 2], 0]) & 0x7f_ffff;
+        offset += 3;
         coeffs[n] = Elem::new(z);
         n += usize::from(z < BaseField::Q);
     }

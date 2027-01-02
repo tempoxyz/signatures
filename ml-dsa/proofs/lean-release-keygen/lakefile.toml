@@ -1,0 +1,29 @@
+name = "mldsa_release_keygen"
+version = "0.1.0"
+defaultTargets = ["Release"]
+packagesDir = "../.tools/aeneas/backends/lean/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[require]]
+name = "Spec"
+path = "../../../proofs/Spec"
+
+[[lean_lib]]
+name = "Release"
+leanOptions = { weak.linter.concreteInstances = false, weak.linter.style.nameCheck = false }
+
+# Reuse the pure byte-encoding lemmas and the kernel-checked witness evaluator.
+[[lean_lib]]
+name = "MlDsaGateB"
+srcDir = "../lean-gate-b"
+globs = [
+  "MlDsaGateB.WitnessFastKeccak",
+  "MlDsaGateB.WitnessFastDefs",
+  "MlDsaGateB.WitnessFastSponge",
+  "MlDsaGateB.WitnessFastSample",
+  "MlDsaGateB.WitnessFastPoly",
+  "MlDsaGateB.WitnessFastScheme",
+]

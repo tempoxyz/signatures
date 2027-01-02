@@ -1,0 +1,179 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 1 Jan 2027 16:47:58 +0000
+Subject: [PATCH] fix(interp): reborrow projected loans inside shared values
+
+Switch and loop preparation gives a frozen shared payload a fresh
+symbol. The outer shared loan alone cannot supply the loan projectors
+on the new symbol. Branching before passing a &[&[u8]] to another
+function, for example, leaves a projected element borrow without a
+matching loan and fails -checks.
+
+Use the existing symbolic reborrow operation for shared-only payloads
+as well as locals. Each live region gets a borrow projector on the
+source and a loan projector on the fresh symbol. Keep the fresh outer
+loan, concrete shared borrow IDs and synthesis bindings.
+---
+ src/interp/InterpJoin.ml | 98 +++++++++++++++++++++++-----------------
+ 1 file changed, 57 insertions(+), 41 deletions(-)
+
+diff --git a/src/interp/InterpJoin.ml b/src/interp/InterpJoin.ml
+index d41978c4..65a0abfb 100644
+--- a/src/interp/InterpJoin.ml
++++ b/src/interp/InterpJoin.ml
+@@ -16,7 +16,7 @@ let log = Logging.join_log
+
+ (** Auxiliary helper for [reborrow_ashared_loans_symbolic_borrows] *)
+ let reborrow_ashared_loans (span : Meta.span) (loop_id : LoopId.id option)
+-    ~(with_abs_conts : bool) : cm_fun =
++    ~(with_abs_conts : bool) ~reborrow_symbolic : cm_fun =
+  fun ctx0 ->
+   let ctx = ctx0 in
+   [%ldebug "ctx0:\n" ^ eval_ctx_to_string ctx];
+@@ -31,15 +31,16 @@ let reborrow_ashared_loans (span : Meta.span) (loop_id : LoopId.id option)
+         | EAbs abs -> Some abs)
+       ctx.env
+   in
+-  let _, absl_id_maps = compute_absl_ids absl in
+
+   (* Map from the fresh sids to the original symbolic values *)
+   let sid_subst = ref [] in
++  let fresh_absl = ref [] in
+
+   (* Return the same value but where:
+      - the shared loans have been removed
+      - the symbolic values have been replaced with fresh symbolic values
+-     - the region ids found in the value and belonging to the set [rids] have
++     - symbols with shared borrows reborrow each live region; elsewhere,
++       region ids belonging to the set [rids] have
+        been substituted with [nrid]
+      - the shared borrows have been given fresh shared borrow ids: as we are
+        duplicating the shared value inside a new shared loan, the shared borrows
+@@ -51,25 +52,38 @@ let reborrow_ashared_loans (span : Meta.span) (loop_id : LoopId.id option)
+       (nrid : RegionId.id) (v : tvalue) : tvalue =
+     (* Remove the shared loans *)
+     let v = value_remove_shared_loans v in
+-    (* Substitute the symbolic values and the region *)
+-    Substitute.tvalue_subst_ids
+-      {
+-        (Substitute.no_abs_id_subst span) with
+-        r_subst =
+-          (fun r -> if RegionSet.mem (RVar (Free r)) rids then nrid else r);
+-        ssubst =
+-          (fun id ->
+-            let nid = ctx.fresh_symbolic_value_id () in
+-            let sv = SymbolicValueId.Map.find id absl_id_maps.sids_to_values in
+-            sid_subst := (nid, sv) :: !sid_subst;
+-            nid);
+-        sbsubst = (fun _ -> ctx.fresh_shared_borrow_id ());
+-      }
+-      v
++    let visitor =
++      object
++        inherit [_] map_tvalue as super
++
++        method! visit_region_id _ r =
++          if RegionSet.mem (RVar (Free r)) rids then nrid else r
++
++        method! visit_shared_borrow_id _ _ = ctx.fresh_shared_borrow_id ()
++
++        method! visit_symbolic_value env sv =
++          (* A fresh symbol for a shared payload containing references needs
++             its own loan projectors. Reborrow its live regions just as for a
++             symbolic value in a local: the outer shared loan alone does not
++             supply the element loans. *)
++          let nsv =
++            let infos = ctx.type_ctx.type_infos in
++            if
++              ty_has_borrows (Some span) infos sv.sv_ty
++              && not (ty_has_mut_borrows infos sv.sv_ty)
++            then
++              reborrow_symbolic fresh_absl sv
++            else
++              let sv = super#visit_symbolic_value env sv in
++              { sv with sv_id = ctx.fresh_symbolic_value_id () }
++          in
++          sid_subst := (nsv.sv_id, sv) :: !sid_subst;
++          nsv
++      end
++    in
++    visitor#visit_tvalue () v
+   in
+
+-  let fresh_absl = ref [] in
+-
+   (* Auxiliary function to create a new abstraction for a shared value.
+
+      Example:
+@@ -247,8 +261,8 @@ let reborrow_ashared_loans (span : Meta.span) (loop_id : LoopId.id option)
+   [%ldebug "resulting ctx:\n" ^ eval_ctx_to_string ctx];
+   (ctx, cf)
+
+-(** Auxiliary helper for [reborrow_ashared_loans_symbolic_borrows] *)
+-let reborrow_symbolic_borrows (span : Meta.span) (loop_id : LoopId.id option)
++let reborrow_ashared_loans_symbolic_borrows (span : Meta.span)
++    (loop_id : LoopId.id option)
+     ~(with_abs_conts : bool) : cm_fun =
+  fun ctx0 ->
+   let ctx = ctx0 in
+@@ -280,14 +294,9 @@ let reborrow_symbolic_borrows (span : Meta.span) (loop_id : LoopId.id option)
+   in
+   List.iter (fun abs -> visitor#visit_abs abs abs) absl;
+
+-  (* Introduce the reborrows *)
+-  (* The fresh abstractions we introduce for the reborrows *)
+-  let fresh_absl = ref [] in
+-  (* The substitution from old symbolic values to fresh symbolic values *)
+-  let sid_subst = ref [] in
+-
+-  (* Auxiliary function to create new abstractions for a symbolic borrow *)
+-  let push_abs_for_symbolic_borrow (sv : symbolic_value) : value =
++  (* Both local symbols and symbols inside reborrowed shared values need a
++     matching pair of projectors for each live region. *)
++  let reborrow_symbolic fresh_absl (sv : symbolic_value) : symbolic_value =
+     (* Create a fresh symbolic value *)
+     let nsid = ctx.fresh_symbolic_value_id () in
+
+@@ -398,7 +407,23 @@ let reborrow_symbolic_borrows (span : Meta.span) (loop_id : LoopId.id option)
+         ty
+     then push_abs RStatic;
+
+-    let nsv : symbolic_value = { sv_id = nsid; sv_ty = ty } in
++    { sv_id = nsid; sv_ty = ty }
++  in
++
++  (* Reborrow frozen shared loans first. This adds only endable abstractions,
++     so the set of frozen loans computed above still applies. *)
++  let ctx, cc =
++    reborrow_ashared_loans span loop_id ~with_abs_conts ~reborrow_symbolic ctx
++  in
++
++  (* Introduce the reborrows *)
++  (* The fresh abstractions we introduce for the reborrows *)
++  let fresh_absl = ref [] in
++  (* The substitution from old symbolic values to fresh symbolic values *)
++  let sid_subst = ref [] in
++
++  let push_abs_for_symbolic_borrow (sv : symbolic_value) : value =
++    let nsv = reborrow_symbolic fresh_absl sv in
+     sid_subst := (sv, nsv) :: !sid_subst;
+     VSymbolic nsv
+   in
+@@ -439,16 +464,7 @@ let reborrow_symbolic_borrows (span : Meta.span) (loop_id : LoopId.id option)
+   in
+   Invariants.check_invariants span ctx;
+   [%ldebug "resulting ctx:\n" ^ eval_ctx_to_string ctx];
+-  (ctx, cf)
+-
+-let reborrow_ashared_loans_symbolic_borrows (span : Meta.span)
+-    (loop_id : LoopId.id option) ~(with_abs_conts : bool) : cm_fun =
+- fun ctx0 ->
+-  let ctx = ctx0 in
+-  [%ldebug "ctx0:\n" ^ eval_ctx_to_string ctx];
+-  let ctx, cc = reborrow_ashared_loans span loop_id ~with_abs_conts ctx in
+-
+-  comp cc (reborrow_symbolic_borrows span loop_id ~with_abs_conts ctx)
++  (ctx, cc_comp cc cf)
+
+ let reborrow_ashared_loans_symbolic_borrows_no_synth (span : Meta.span)
+     (loop_id : LoopId.id) ~(with_abs_conts : bool) (ctx : eval_ctx) : eval_ctx =

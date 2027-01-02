@@ -2,7 +2,7 @@ use core::fmt::Debug;
 
 use crate::address::{Address, WotsHash};
 use crate::fors::ForsParams;
-use crate::hashes::{HInput, HashSuite};
+use crate::hashes::HashSuite;
 use crate::hypertree::HypertreeParams;
 use crate::wots::WotsParams;
 use crate::xmss::XmssParams;
@@ -19,22 +19,12 @@ use typenum::{U, Unsigned};
 use const_oid::db::fips205;
 
 /// SHAKE256 rate in 64-bit words.
-const RATE: usize = 17;
+pub(crate) const RATE: usize = 17;
 
-/// Reads little-endian words from `bytes`, whose length is a multiple of eight.
+/// Read complete little-endian words without retaining a borrowed chunk iterator.
 #[inline(always)]
 #[allow(clippy::inline_always)]
-fn load_lanes(bytes: &[u8], words: &mut [u64]) {
-    for (word, chunk) in words.iter_mut().zip(bytes.as_chunks::<8>().0) {
-        *word = u64::from_le_bytes(*chunk);
-    }
-}
-
-/// Initialize the public seed using full little-endian words. The repeated
-/// address and message loads use the chunked helper above.
-#[inline(always)]
-#[allow(clippy::inline_always)]
-fn load(bytes: &[u8], words: &mut [u64]) {
+pub(crate) fn load(bytes: &[u8], words: &mut [u64]) {
     let n = words.len().min(bytes.len() / 8);
     #[allow(clippy::needless_range_loop)]
     for i in 0..n {
@@ -55,9 +45,12 @@ fn load(bytes: &[u8], words: &mut [u64]) {
 /// Writes `words` to `bytes` in little-endian order.
 #[inline(always)]
 #[allow(clippy::inline_always)]
-fn store(words: &[u64], bytes: &mut [u8]) {
-    for (chunk, word) in bytes.as_chunks_mut::<8>().0.iter_mut().zip(words) {
-        chunk.copy_from_slice(&word.to_le_bytes());
+pub(crate) fn store(words: &[u64], bytes: &mut [u8]) {
+    let n = words.len().min(bytes.len() / 8);
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..n {
+        let o = i * 8;
+        bytes[o..o + 8].copy_from_slice(&words[i].to_le_bytes());
     }
 }
 
@@ -70,16 +63,45 @@ fn template(pk_seed: &[u64; 4], n: usize, msg: usize) -> State1600 {
     let mut state = State1600::default();
     state[..n].copy_from_slice(&pk_seed[..n]);
     state[n + ADRS + msg] = 0x1f;
-    state[RATE - 1] ^= 0x80 << 56;
+    state[RATE - 1] ^= 0x80 << 56u32;
     state
 }
 
 /// Length of an address in words.
-const ADRS: usize = 4;
+pub(crate) const ADRS: usize = 4;
 
 /// The first blocks of the parallel states, lane-sliced: word i of every state side by side,
 /// which is the layout the SIMD backends permute in.
-type Block<B> = [Array<u64, <B as Backend>::ParLanesSize1600>; RATE];
+pub(crate) type Block<B> = [Array<u64, <B as Backend>::ParLanesSize1600>; RATE];
+
+// Keep backend selection at the permutation boundary. No function pointer
+// needs to be carried through the lane scheduling or absorption loops.
+#[inline]
+pub(crate) fn first_block<B: Backend, const W: usize>(
+    block: &Block<B>,
+    digest: &mut [Array<u64, B::ParLanesSize1600>; W],
+) {
+    B::get_par_f1600_first_block::<RATE, W>()(block, digest);
+}
+
+#[inline]
+pub(crate) fn permute_lanes<B: Backend>(lanes: &mut keccak::ParLanes1600<B>) {
+    B::get_par_f1600_lanes()(lanes);
+}
+
+/// Advance all active lanes to the next refill. The low byte of the big-endian
+/// hash address is the high byte of the little-endian counter word.
+#[inline]
+pub(crate) fn advance_chains<B: Backend, const W: usize, const AT: usize, const CTR: usize>(
+    block: &mut Block<B>,
+    steps: u32,
+) {
+    B::get_par_f1600_first_block_iter::<RATE, W, AT, CTR>()(
+        block,
+        1u64 << 56,
+        usize::try_from(steps).expect("WOTS+ chains have at most 15 steps"),
+    );
+}
 
 /// A block with every state set to the rate words of `template`.
 fn splat<B: Backend>(template: &State1600) -> Block<B> {
@@ -88,45 +110,53 @@ fn splat<B: Backend>(template: &State1600) -> Block<B> {
 
 /// Independent single-block hashes, as many at a time as the backend supports.
 /// Each input is loaded before its output slot is overwritten.
-struct Many<'a, N: ArraySize, F> {
+struct Many<'a, N: ArraySize, A, F> {
+    adrs: A,
     pk_seed: &'a [u64; 4],
     pairs: bool,
     fill_one: F,
     out: &'a mut [Array<u8, N>],
 }
 
-impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> Many<'_, N, F> {
+impl<N: ArraySize, A, F: Fn(&mut A, usize, &Array<u8, N>, &mut [u64])> Many<'_, N, A, F> {
     /// The batch on backend `B`, for values of `W` words.
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn run<B: Backend, const W: usize>(mut self) {
-        let first_block = B::get_par_f1600_first_block::<RATE, W>();
         let msg = if self.pairs { 2 * W } else { W };
         let mut block = splat::<B>(&template(self.pk_seed, W, msg));
         let mut digest: [Array<u64, B::ParLanesSize1600>; W] =
             core::array::from_fn(|_| Array::default());
         let mut first = 0;
 
-        for group in self.out.chunks_mut(B::ParLanesSize1600::USIZE) {
-            for (l, slot) in group.iter().enumerate() {
+        while first < self.out.len() {
+            let count = (self.out.len() - first).min(B::ParLanesSize1600::USIZE);
+            for l in 0..count {
                 // The address and the message: at most two values of four words.
                 let mut words = [0u64; ADRS + 8];
-                (self.fill_one)(first + l, slot, &mut words[..ADRS + msg]);
-                for (lane, word) in block[W..].iter_mut().zip(&words[..ADRS + msg]) {
-                    lane[l] = *word;
+                (self.fill_one)(
+                    &mut self.adrs,
+                    first + l,
+                    &self.out[first + l],
+                    &mut words[..ADRS + msg],
+                );
+                for i in 0..ADRS + msg {
+                    block[W + i][l] = words[i];
                 }
             }
-            first_block(&block, &mut digest);
-            for (l, slot) in group.iter_mut().enumerate() {
+            first_block::<B, W>(&block, &mut digest);
+            for l in 0..count {
                 let value: [u64; W] = core::array::from_fn(|k| digest[k][l]);
-                store(&value, slot);
+                store(&value, &mut self.out[first + l]);
             }
-            first += group.len();
+            first += count;
         }
     }
 }
 
-impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> BackendClosure for Many<'_, N, F> {
+impl<N: ArraySize, A, F: Fn(&mut A, usize, &Array<u8, N>, &mut [u64])> BackendClosure
+    for Many<'_, N, A, F>
+{
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn call_once<B: Backend>(self) {
@@ -140,18 +170,16 @@ impl<N: ArraySize, F: FnMut(usize, &Array<u8, N>, &mut [u64])> BackendClosure fo
 }
 
 /// A WOTS+ chain being advanced in one of the parallel Keccak states.
+#[derive(Default)]
 struct Lane {
     chain: usize,
-    hash: u32,
     left: u32,
 }
 
 /// Advances WOTS+ chains, as many at a time as the backend supports.
 ///
-/// Each state advances one chain by one step per permutation. Only the first block of every
-/// state is kept, lane-sliced, and of it only the hash address and the value change between
-/// steps: the backend returns the new value alone. A state whose chain is finished picks up the
-/// next pending chain, so chains of different lengths keep the states full.
+/// The backend advances all lanes until the next chain finishes, keeping
+/// intermediate hashes in the block. Refill only the finished lanes.
 struct Chains<'a, N: ArraySize, S> {
     pk_seed: &'a [u64; 4],
     adrs: &'a WotsHash,
@@ -165,13 +193,9 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
     /// The chains on backend `B`, for values of `W` words.
     #[inline(always)]
     #[allow(clippy::inline_always)]
-    fn run<B: Backend, const W: usize>(self) {
-        let first_block = B::get_par_f1600_first_block::<RATE, W>();
-        let msg = W + ADRS;
+    fn run<B: Backend, const W: usize, const AT: usize, const CTR: usize>(self) {
         let mut block = splat::<B>(&template(self.pk_seed, W, W));
-        let mut digest: [Array<u64, B::ParLanesSize1600>; W] =
-            core::array::from_fn(|_| Array::default());
-        let mut lanes = Array::<Option<Lane>, B::ParLanesSize1600>::default();
+        let mut lanes = Array::<Lane, B::ParLanesSize1600>::default();
         // Chains are handed out longest first, so the states finish close together instead of
         // one long chain running alone at the end. `want` is the length being handed out and
         // `next` scans for the next chain of that length.
@@ -179,9 +203,9 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
         let mut next = 0;
 
         loop {
-            let mut busy = false;
-            for (l, lane) in lanes.iter_mut().enumerate() {
-                if lane.is_none() {
+            let mut min_left = u32::MAX;
+            for l in 0..B::ParLanesSize1600::USIZE {
+                if lanes[l].left == 0 {
                     while want > 0 {
                         while next < self.vals.len() && self.steps[next] != want {
                             next += 1;
@@ -195,44 +219,38 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> Chains<'_, N, S> {
                     if want > 0 {
                         let mut adrs = self.adrs.clone();
                         (self.at)(&mut adrs, next);
+                        // FIPS 205 uses w = 16: incrementing the final byte
+                        // cannot carry into another byte of the hash address.
+                        debug_assert!(self.start[next] + want <= 15);
+                        adrs.hash_adrs.set(self.start[next]);
                         let mut words = [0u64; ADRS + 4];
-                        load_lanes(adrs.as_ref(), &mut words[..ADRS]);
-                        load_lanes(&self.vals[next], &mut words[ADRS..ADRS + W]);
-                        for (state, word) in block[W..].iter_mut().zip(&words[..ADRS + W]) {
-                            state[l] = *word;
+                        load(adrs.as_ref(), &mut words[..ADRS]);
+                        load(&self.vals[next], &mut words[ADRS..ADRS + W]);
+                        for i in 0..ADRS + W {
+                            block[W + i][l] = words[i];
                         }
-                        *lane = Some(Lane {
+                        lanes[l] = Lane {
                             chain: next,
-                            hash: self.start[next],
-                            left: self.steps[next],
-                        });
+                            left: want,
+                        };
                         next += 1;
                     }
                 }
-                if let Some(lane) = lane {
-                    // The hash address is the last four bytes of the address, big-endian.
-                    let word = &mut block[msg - 1][l];
-                    *word = (*word & 0xffff_ffff)
-                        | (u64::from(u32::from_le_bytes(lane.hash.to_be_bytes())) << 32);
-                    busy = true;
+                if lanes[l].left != 0 {
+                    min_left = min_left.min(lanes[l].left);
                 }
             }
-            if !busy {
+            if min_left == u32::MAX {
                 break;
             }
 
-            first_block(&block, &mut digest);
-
-            // The output becomes the message of the next step.
-            block[msg..msg + W].clone_from_slice(&digest);
-            for (l, slot) in lanes.iter_mut().enumerate() {
-                if let Some(lane) = slot {
-                    lane.hash += 1;
-                    lane.left -= 1;
-                    if lane.left == 0 {
-                        let value: [u64; W] = core::array::from_fn(|k| digest[k][l]);
-                        store(&value, &mut self.vals[lane.chain]);
-                        *slot = None;
+            advance_chains::<B, W, AT, CTR>(&mut block, min_left);
+            for l in 0..B::ParLanesSize1600::USIZE {
+                if lanes[l].left != 0 {
+                    lanes[l].left -= min_left;
+                    if lanes[l].left == 0 {
+                        let value: [u64; W] = core::array::from_fn(|k| block[AT + k][l]);
+                        store(&value, &mut self.vals[lanes[l].chain]);
                     }
                 }
             }
@@ -244,10 +262,11 @@ impl<N: ArraySize, S: Fn(&mut WotsHash, usize)> BackendClosure for Chains<'_, N,
     #[inline(always)]
     #[allow(clippy::inline_always)]
     fn call_once<B: Backend>(self) {
+        // Message starts at W + ADRS, immediately after the counter word.
         match N::USIZE {
-            16 => self.run::<B, 2>(),
-            24 => self.run::<B, 3>(),
-            32 => self.run::<B, 4>(),
+            16 => self.run::<B, 2, 6, 5>(),
+            24 => self.run::<B, 3, 7, 6>(),
+            32 => self.run::<B, 4, 8, 7>(),
             _ => unreachable!("the security parameter is 16, 24 or 32 bytes"),
         }
     }
@@ -414,12 +433,12 @@ where
         self.keccak.with_f1600(|f1600| {
             let mut state = self.template_f;
             let mut aw = [0u64; ADRS];
-            load_lanes(adrs.as_ref(), &mut aw);
+            load(adrs.as_ref(), &mut aw);
             for (i, &w) in aw.iter().enumerate() {
                 state[n + i] ^= w;
             }
             let mut mw = [0u64; 4];
-            load_lanes(sk_seed.as_ref(), &mut mw[..n]);
+            load(sk_seed.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[n + ADRS + i] ^= w;
             }
@@ -451,16 +470,16 @@ where
         self.keccak.with_f1600(|f1600| {
             let mut state = self.template_h;
             let mut aw = [0u64; ADRS];
-            load_lanes(adrs.as_ref(), &mut aw);
+            load(adrs.as_ref(), &mut aw);
             for (i, &w) in aw.iter().enumerate() {
                 state[n + i] ^= w;
             }
             let mut mw = [0u64; 4];
-            load_lanes(m1.as_ref(), &mut mw[..n]);
+            load(m1.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[n + ADRS + i] ^= w;
             }
-            load_lanes(m2.as_ref(), &mut mw[..n]);
+            load(m2.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[2 * n + ADRS + i] ^= w;
             }
@@ -476,12 +495,12 @@ where
         self.keccak.with_f1600(|f1600| {
             let mut state = self.template_f;
             let mut aw = [0u64; ADRS];
-            load_lanes(adrs.as_ref(), &mut aw);
+            load(adrs.as_ref(), &mut aw);
             for (i, &w) in aw.iter().enumerate() {
                 state[n + i] ^= w;
             }
             let mut mw = [0u64; 4];
-            load_lanes(m.as_ref(), &mut mw[..n]);
+            load(m.as_ref(), &mut mw[..n]);
             for (i, &w) in mw[..n].iter().enumerate() {
                 state[n + ADRS + i] ^= w;
             }
@@ -518,14 +537,14 @@ where
         out: &mut [Array<u8, Self::N>],
     ) {
         let n = N::USIZE / 8;
-        let mut adrs = adrs.clone();
         self.keccak.with_backend(Many {
+            adrs: adrs.clone(),
             pk_seed: &self.pk_seed,
             pairs: false,
-            fill_one: |i, _: &Array<u8, N>, words: &mut [u64]| {
-                at(&mut adrs, i);
-                load_lanes(adrs.as_ref(), &mut words[..ADRS]);
-                load_lanes(sk_seed.as_ref(), &mut words[ADRS..ADRS + n]);
+            fill_one: |adrs: &mut A, i, _: &Array<u8, N>, words: &mut [u64]| {
+                at(adrs, i);
+                load(adrs.as_ref(), &mut words[..ADRS]);
+                load(sk_seed.as_ref(), &mut words[ADRS..ADRS + n]);
             },
             out,
         });
@@ -538,35 +557,35 @@ where
         vals: &mut [Array<u8, Self::N>],
     ) {
         let n = N::USIZE / 8;
-        let mut adrs = adrs.clone();
         self.keccak.with_backend(Many {
+            adrs: adrs.clone(),
             pk_seed: &self.pk_seed,
             pairs: false,
-            fill_one: |i, node: &Array<u8, N>, words: &mut [u64]| {
-                at(&mut adrs, i);
-                load_lanes(adrs.as_ref(), &mut words[..ADRS]);
-                load_lanes(node, &mut words[ADRS..ADRS + n]);
+            fill_one: |adrs: &mut A, i, node: &Array<u8, N>, words: &mut [u64]| {
+                at(adrs, i);
+                load(adrs.as_ref(), &mut words[..ADRS]);
+                load(node, &mut words[ADRS..ADRS + n]);
             },
             out: vals,
         });
     }
 
-    fn h_many<'a, A: Address + Clone>(
+    fn h_many<A: Address + Clone>(
         &self,
         adrs: &A,
-        at: impl Fn(&mut A, usize) -> HInput<'a, Self::N>,
+        at: impl Fn(&mut A, usize, &Array<u8, Self::N>) -> (Array<u8, Self::N>, Array<u8, Self::N>),
         out: &mut [Array<u8, Self::N>],
     ) {
         let n = N::USIZE / 8;
-        let mut adrs = adrs.clone();
         self.keccak.with_backend(Many {
+            adrs: adrs.clone(),
             pk_seed: &self.pk_seed,
             pairs: true,
-            fill_one: |i, node: &Array<u8, N>, words: &mut [u64]| {
-                let (left, right) = at(&mut adrs, i).children(node);
-                load_lanes(adrs.as_ref(), &mut words[..ADRS]);
-                load_lanes(left, &mut words[ADRS..ADRS + n]);
-                load_lanes(right, &mut words[ADRS + n..ADRS + 2 * n]);
+            fill_one: |adrs: &mut A, i, node: &Array<u8, N>, words: &mut [u64]| {
+                let (left, right) = at(adrs, i, node);
+                load(adrs.as_ref(), &mut words[..ADRS]);
+                load(&left, &mut words[ADRS..ADRS + n]);
+                load(&right, &mut words[ADRS + n..ADRS + 2 * n]);
             },
             out,
         });
@@ -590,29 +609,27 @@ where
         impl<N: ArraySize, L: ArraySize, A: Address + Clone, F: Fn(&mut A, usize)> TMany<'_, N, L, A, F> {
             fn run<B: Backend, const W: usize>(self) {
                 let lanes_w = B::ParLanesSize1600::USIZE;
-                let permute = B::get_par_f1600_lanes();
                 let count = self.out.len().min(self.m.len());
                 let mut base = 0;
                 while base < count {
                     let n = (count - base).min(lanes_w);
                     let mut lanes: keccak::ParLanes1600<B> =
                         core::array::from_fn(|_| Array::default());
-                    let mut pos = 0usize;
-
                     // PK.seed (W words)
-                    for &w in &self.pk_seed[..W] {
+                    for k in 0..W {
                         for l in 0..n {
-                            lanes[pos][l] ^= w;
+                            lanes[k][l] = self.pk_seed[k];
                         }
-                        pos += 1;
                     }
+                    let mut pos = W;
 
                     // ADRS (4 words)
                     let mut adrs_words = [[0u64; ADRS]; 8];
                     let mut a = self.adrs.clone();
-                    for (l, dst) in adrs_words.iter_mut().enumerate().take(n) {
+                    #[allow(clippy::needless_range_loop)]
+                    for l in 0..n {
                         (self.at)(&mut a, base + l);
-                        load_lanes(a.as_ref(), dst);
+                        load(a.as_ref(), &mut adrs_words[l]);
                     }
                     #[allow(clippy::needless_range_loop)]
                     for k in 0..ADRS {
@@ -625,8 +642,9 @@ where
                     // Message chunks (L * W words)
                     for c in 0..L::USIZE {
                         let mut mw = [[0u64; 4]; 8];
-                        for (l, dst) in mw.iter_mut().enumerate().take(n) {
-                            load_lanes(&self.m[base + l][c], &mut dst[..W]);
+                        #[allow(clippy::needless_range_loop)]
+                        for l in 0..n {
+                            load(&self.m[base + l][c], &mut mw[l][..W]);
                         }
                         #[allow(clippy::needless_range_loop)]
                         for k in 0..W {
@@ -635,7 +653,7 @@ where
                             }
                             pos += 1;
                             if pos == RATE {
-                                permute(&mut lanes);
+                                permute_lanes::<B>(&mut lanes);
                                 pos = 0;
                             }
                         }
@@ -646,7 +664,7 @@ where
                         lanes[pos][l] ^= 0x1f;
                         lanes[RATE - 1][l] ^= 0x80u64 << 56;
                     }
-                    permute(&mut lanes);
+                    permute_lanes::<B>(&mut lanes);
 
                     for l in 0..n {
                         let mut w = [0u64; 4];
@@ -867,6 +885,37 @@ mod tests {
         let result = H::prf_msg(&sk_prf, &opt_rand, &[&[msg]]);
 
         assert_eq!(result.as_slice(), expected);
+    }
+
+    fn check_chains<H: HashSuite>() {
+        let ht = H::new_from_pk_seed(&PkSeed(Array::default()));
+        let adrs = WotsHash::default();
+        let at = |a: &mut WotsHash, i: usize| a.chain_adrs.set(u32::try_from(i).unwrap());
+        // Mixed lengths, repeated refills, zero steps, and a partial last group.
+        let steps = [
+            0, 15, 3, 4, 7, 1, 2, 12, 3, 15, 14, 7, 8, 4, 1, 11, 5, 0, 10,
+        ];
+        let start = steps.map(|n| (15 - n) / 2);
+        let mut vals: [Array<u8, H::N>; 19] =
+            core::array::from_fn(|i| Array::from_fn(|_| u8::try_from(i).unwrap()));
+        let mut expected = vals.clone();
+        for i in 0..steps.len() {
+            let mut addr = adrs.clone();
+            at(&mut addr, i);
+            for j in start[i]..start[i] + steps[i] {
+                addr.hash_adrs.set(j);
+                expected[i] = ht.f(&addr, &expected[i]);
+            }
+        }
+        ht.f_chains(&adrs, at, &mut vals, &start, &steps);
+        assert_eq!(vals, expected);
+    }
+
+    #[test]
+    fn chains_match_individual_steps() {
+        check_chains::<Shake128s>();
+        check_chains::<Shake192s>();
+        check_chains::<Shake256s>();
     }
 
     #[test]

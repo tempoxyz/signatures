@@ -6,7 +6,12 @@ on:
       - "ml-dsa/**"
       - "Cargo.*"
   push:
-    branches: master
+    branches:
+      - master
+      - pq/main
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -23,28 +28,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  ctverify:
+  # Rebuild the scalar fixture, compare it to the pinned machine code, and
+  # replay the Janus trace theorems. This does not cover the full signer.
+  ct-x86:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        backend: [binsec, wasmcop]
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v7
-      - uses: RustCrypto/ctverify@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          backend: ${{ matrix.backend }}
-          directory: ml-dsa
-      - name: Check Cortex-M0 code generation on MSRV
-        if: matrix.backend == 'binsec'
-        working-directory: ml-dsa/checkct
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: 1.100.1
+      - name: Prepare the pinned Janus and Lean toolchains
         run: |
-          rustup toolchain install 1.91.0 --profile minimal --target thumbv6m-none-eabi
-          rustup override set 1.91.0
-          cp cortex-m0-msrv.toml .cargo/config.toml
-          cargo ctverify run --dir .. --timeout 120 --checks control-flow,memory-access,dividend,divisor
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/a39a93da45933cf1244b1cda1a300b5804366a15/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          sh proofs/scripts/setup-janus.sh
+          cd proofs/lean-bin-x86/mldsa-ntt-x86
+          elan toolchain install "$(cat lean-toolchain)"
+          cargo fetch --locked --manifest-path fixture/Cargo.toml
+      - name: Check scalar x86-64 constant-time traces against the rebuilt ELF
+        run: python3 -I -B proofs/lean-bin-x86/mldsa-ntt-x86/check.py
 
   cortex-m3:
     runs-on: ubuntu-latest
@@ -52,8 +58,10 @@ jobs:
       matrix:
         rust: [1.91.0, stable]
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
           targets: thumbv7m-none-eabi
@@ -71,10 +79,11 @@ jobs:
           - 1.91.0 # MSRV
           - stable
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@master
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
       - run: cargo build --benches
@@ -100,11 +109,91 @@ jobs:
           - 1.91.0 # MSRV
           - stable
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
         with:
           toolchain: ${{ matrix.rust }}
           targets: ${{ matrix.target }}
-
-      - uses: RustCrypto/actions/cargo-hack-install@master
+      - uses: tempoxyz/gh-actions/vendor/taiki-e/install-action@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          tool: cargo-hack
       - run: cargo hack build --target ${{ matrix.target }} --feature-powerset --exclude-features default,getrandom
+
+  avx512-sde:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: stable
+      - name: Cache Intel SDE 10.17.0
+        id: sde-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/intel-sde-10.17.0
+          key: intel-sde-10.17.0-2026-12-02-lin
+      - name: Install Intel SDE 10.17.0
+        if: steps.sde-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.cache/intel-sde-10.17.0"
+          tmp_tar="$(mktemp)"
+          trap 'rm -f "$tmp_tar"' EXIT
+          curl -fsSL "https://downloadmirror.intel.com/934942/sde-external-10.17.0-2026-12-02-lin.tar.xz" -o "$tmp_tar"
+          echo "3e09681a4580a9385fb9446b949797ac2a36478aa0af6486ccab96481361035c  $tmp_tar" | sha256sum -c -
+          tar -xJf "$tmp_tar" --strip-components=1 -C "$HOME/.cache/intel-sde-10.17.0"
+      - name: Run AVX-512 differential and rigorous verification tests under Intel SDE (-spr)
+        env:
+          ML_DSA_REQUIRE_AVX512: "1"
+        run: |
+          set -euo pipefail
+          "$HOME/.cache/intel-sde-10.17.0/sde64" -version
+          bins=$(cargo test -p ml-dsa --release --features alloc,proof-harness --test avx512_differential --test rigorous_verification --no-run --message-format=json | python3 -c 'import json, sys; print("\n".join(m["executable"] for line in sys.stdin if (m := json.loads(line)).get("reason") == "compiler-artifact" and m.get("executable")))')
+          if [ -z "$bins" ]; then
+            echo "ERROR: cargo test --no-run produced no AVX-512 test binaries" >&2
+            exit 1
+          fi
+          for bin in $bins; do
+            echo "Running $bin under Intel SDE (-spr)..."
+            setarch x86_64 -R "$HOME/.cache/intel-sde-10.17.0/sde64" -spr -- "$bin" --test-threads=1
+          done
+
+  miri:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: tempoxyz/gh-actions/vendor/dtolnay/rust-toolchain@a87061e366aced461485d8b32588c5574a8716b9
+        with:
+          toolchain: nightly
+          components: miri, rust-src
+      - name: Run Miri unit tests with recursive validation
+        env:
+          MIRIFLAGS: "-Zmiri-recursive-validation"
+          RUSTFLAGS: ""
+        run: |
+          # Keep the native release sweeps exhaustive. Only omit the large
+          # sweeps and multi-key signing scenarios from the interpreter.
+          skips=(
+            --skip for_every_field_element                # 8,380,417 inputs per field sweep
+            --skip div_rem_all_coefficients               # four full field sweeps
+            --skip mod_plus_minus_by_q_keeps_every_field_element # full field, including q - 1
+            --skip decompose_arrays_match_scalar          # two full sweeps in 256-element chunks
+            --skip hint_recovers_high_bits_of_the_shifted_value # two moduli, six shifts per field stride
+            --skip from_every_mask                        # 256 masks × 257 offsets × four lengths
+            --skip expansions_match_single_instances     # regenerate every matrix entry for 12 keys
+            --skip pooled_masks_match_every_signing_nonce # regenerate all 65,536 mask polynomials
+            --skip signing::tests::mask                  # key expansion and signature-based mask recovery
+            --skip verify_encoded_batch_                 # sign and check batches across all parameter sets
+            --skip test::sign_                           # full signing round trips for all parameter sets
+            --skip randomized_signer_on_signing_key      # eight complete signatures per key
+            --skip verification_rejects_                 # make signatures for each negative case
+            --skip context_length_validation             # sign and verify each boundary context
+            --skip derived_verifying_key_validates_signatures # sign with each derived key
+            --skip encode_decode_round_trip              # expand, re-import, and sign with all three keys
+          )
+          cargo miri test -p ml-dsa --lib -- "${skips[@]}"

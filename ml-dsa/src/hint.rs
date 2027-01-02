@@ -1,9 +1,7 @@
 #[cfg(test)]
-use crate::algebra::Elem;
-#[cfg(test)]
 use crate::algebra::{AlgebraExt, Decompose, high_bits_array};
 use crate::{
-    algebra::{BaseField, Polynomial, Vector},
+    algebra::{BaseField, Elem, Polynomial, Vector},
     param::{EncodedHint, SignatureParams},
 };
 #[cfg(test)]
@@ -148,7 +146,7 @@ pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
     const TWO_GAMMA2_44: u32 = 190_464;
     let is_44 = TwoGamma2::U32 == TWO_GAMMA2_44;
     let gamma2 = TwoGamma2::U32 >> 1;
-    let mut w1 = [0u32; 256];
+    let mut w1 = [Elem::new(0); 256];
     let m = (BaseField::Q - 1) / TwoGamma2::U32;
     for j in 0..256 {
         let x = r.0[j].0;
@@ -167,29 +165,16 @@ pub(crate) fn use_hint_encode_w1_inline<TwoGamma2: Unsigned>(
         let up = u32::from(r0.wrapping_sub(1) < gamma2);
         if is_44 {
             let moved = r1 + hinted * (up + (1 - up) * 43);
-            w1[j] = moved - 44 * u32::from(moved >= 44);
+            w1[j] = Elem::new(moved - 44 * u32::from(moved >= 44));
         } else {
             let delta = (up << 1).wrapping_sub(1); // +1 if up else -1
-            w1[j] = r1.wrapping_add(hinted.wrapping_mul(delta)) & (m - 1);
+            w1[j] = Elem::new(r1.wrapping_add(hinted.wrapping_mul(delta)) & (m - 1));
         }
     }
     if is_44 {
-        for (dst, quad) in out
-            .as_chunks_mut::<3>()
-            .0
-            .iter_mut()
-            .zip(w1.as_chunks::<4>().0)
-        {
-            let packed = quad[0] | (quad[1] << 6) | (quad[2] << 12) | (quad[3] << 18);
-            let b = packed.to_le_bytes();
-            dst[0] = b[0];
-            dst[1] = b[1];
-            dst[2] = b[2];
-        }
+        crate::encode::encode_w1_6bit_inline(&w1, out);
     } else {
-        for (dst, pair) in out.iter_mut().zip(w1.as_chunks::<2>().0) {
-            *dst = pair[0].to_le_bytes()[0] | (pair[1].to_le_bytes()[0] << 4);
-        }
+        crate::encode::encode_w1_4bit_inline(&w1, out);
     }
 }
 
@@ -459,7 +444,7 @@ mod test {
     fn hint_new_matches_make_hint() {
         fn check<P: SignatureParams>(seed: u64) {
             let mut rng = TestRng(seed);
-            for _ in 0..16 {
+            for _ in 0..if cfg!(miri) { 1 } else { 16 } {
                 let (r, z) = (rng.near_boundaries::<P>(), rng.small::<P>());
                 let hint = Hint::<P>::new(&z, &r);
                 for i in 0..P::K::USIZE {
@@ -483,7 +468,7 @@ mod test {
     fn use_hint_matches_scalar() {
         fn check<P: SignatureParams>(seed: u64) {
             let mut rng = TestRng(seed);
-            for _ in 0..16 {
+            for _ in 0..if cfg!(miri) { 1 } else { 16 } {
                 let r = rng.near_boundaries::<P>();
                 let mut hint = Hint::<P>::default();
                 for row in hint.0.iter_mut() {
@@ -531,16 +516,14 @@ mod test {
             }
         }
 
-        // h=true with negative r0: decrement r1
-        for test_r in (BaseField::Q - TwoGamma2::U32)..BaseField::Q {
-            let r = Elem::new(test_r);
-            let (r1, r0) = r.decompose::<TwoGamma2>();
-            if r0.0 >= BaseField::Q - gamma2 {
-                let result = use_hint::<TwoGamma2>(true, r);
-                assert_eq!(result, Elem::new((r1.0 + m - 1) % m));
-                break;
-            }
-        }
+        // Use the first negative low part directly instead of scanning half a modulus.
+        let r = Elem::new(BaseField::Q - gamma2);
+        let (r1, r0) = r.decompose::<TwoGamma2>();
+        assert_eq!(r0, r);
+        assert_eq!(
+            use_hint::<TwoGamma2>(true, r),
+            Elem::new((r1.0 + m - 1) % m)
+        );
 
         // Test modular wrapping at m-1
         let r_at_max = Elem::new(TwoGamma2::U32 * (m - 1) + 1);

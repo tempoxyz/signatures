@@ -1,0 +1,25 @@
+{
+  "module": "Release",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "Spec.Fips205",
+    "SlhSignRelease",
+    "SlhParallel"
+  ],
+  "theorems": {
+    "SlhSignRelease.sign_refines_fips205": "\u2200 (k : SlhSignRelease.Key) (m ctx : Slice U8) (opt : Option SlhSignRelease.Direct.Node), (do let v \u2190 slh_dsa_gate_b.sign k m ctx (Option.map Aeneas.Std.Array.to_slice opt); ok (SlhSignRelease.observed v)) = ok (Spec.Fips205.sign Spec.Fips205.shake_128s (Spec.Fips205.encodeSk (SlhSignRelease.secret k)) (SlhSignRelease.bytes m) (SlhSignRelease.bytes ctx) (SlhSignRelease.Split.bytes (opt.getD k.verifying_key.pk_seed)))",
+    "SlhParallel.parallel_sign_refines_signInternal": "\u2200 (k : SlhSignRelease.Key) (m ctx : Slice U8) (opt : Option SlhSignRelease.Direct.Node), ctx.val.length \u2264 255 \u2192 \u2203 sig, slh_dsa_gate_b.parallel_sign k m ctx (Option.map Aeneas.Std.Array.to_slice opt) = ok (core.result.Result.Ok sig) \u2227 SlhSignRelease.signatureBytes sig = Spec.Fips205.signInternal Spec.Fips205.shake_128s (Spec.Fips205.encodeSk (SlhSignRelease.secret k)) (SlhSignRelease.framedMessage m ctx) (SlhSignRelease.Split.bytes (opt.getD k.verifying_key.pk_seed))",
+    "SlhParallel.parallel_sign_refines_fips205": "\u2200 (k : SlhSignRelease.Key) (m ctx : Slice U8) (opt : Option SlhSignRelease.Direct.Node), (do let v \u2190 slh_dsa_gate_b.parallel_sign k m ctx (Option.map Aeneas.Std.Array.to_slice opt); ok (SlhSignRelease.observed v)) = ok (Spec.Fips205.sign Spec.Fips205.shake_128s (Spec.Fips205.encodeSk (SlhSignRelease.secret k)) (SlhSignRelease.bytes m) (SlhSignRelease.bytes ctx) (SlhSignRelease.Split.bytes (opt.getD k.verifying_key.pk_seed)))",
+    "SlhParallel.parallel_sign_eq_sign": "\u2200 (k : SlhSignRelease.Key) (m ctx : Slice U8) (random : Option (Slice U8)), slh_dsa_gate_b.parallel_sign k m ctx random = slh_dsa_gate_b.sign k m ctx random",
+    "SlhParallel.parallel_signature_bytes": "\u2200 (k : SlhSignRelease.Key) (m ctx : Slice U8) (random : Option (Slice U8)) (p q : SlhSignRelease.Sig), slh_dsa_gate_b.parallel_sign k m ctx random = ok (core.result.Result.Ok p) \u2192 slh_dsa_gate_b.sign k m ctx random = ok (core.result.Result.Ok q) \u2192 SlhSignRelease.signatureBytes p = SlhSignRelease.signatureBytes q \u2227 List.length (SlhSignRelease.signatureBytes p) = 7856"
+  },
+  "cone_hashes": {
+    "SlhSignRelease.sign_refines_fips205": "38047f33ad564918e516c62ae0a4facd3264b789b16916764502be7f6e3a7ede",
+    "SlhParallel.parallel_sign_refines_signInternal": "42894cfb827a072bb1e01a257195884ab10cc58d6c6c2e19d8ed0b00f26ed23f",
+    "SlhParallel.parallel_sign_refines_fips205": "68a3819b3225f372883ba2dcc22d3b90918669e8a1aaf4bccfdc20f298373172",
+    "SlhParallel.parallel_sign_eq_sign": "3a1ae33ed1f8d3746cf10182808a13c1b809188b49a0d061c1e0c9b644b85ee6",
+    "SlhParallel.parallel_signature_bytes": "2f3a121e00daed29b0b87db3caa2f46fbfa1daecec8997f881a474175ff14c8b"
+  }
+}

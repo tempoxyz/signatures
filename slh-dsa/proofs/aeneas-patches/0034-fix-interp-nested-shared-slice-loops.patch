@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Thu, 31 Dec 2026 17:23:00 +0000
+Subject: [PATCH] fix(interp): match unchanged nested shared slices at loop heads
+
+A shared reference inside a shared loan is a leaf when looking for mutable
+borrows of fixed abstractions. Continue to reject concrete mutable borrows.
+
+Matching a loop context against itself can reach the same nested slice
+through a shared reference. Allow that identity case only, keeping the
+ordinary substitution checks and rejecting changed or mutable nested
+values. This handles indexed traversal of shared message fragments.
+---
+diff --git a/src/interp/InterpBorrows.ml b/src/interp/InterpBorrows.ml
+index be9904d..5a296f7 100644
+--- a/src/interp/InterpBorrows.ml
++++ b/src/interp/InterpBorrows.ml
+@@ -2292,11 +2292,12 @@ let abs_mut_borrows_loans_in_fixed span (ctx : eval_ctx)
+     object
+       inherit [_] iter_eval_ctx as super
+ 
+-      method! visit_borrow_content _ _ =
+-        (* We can get there through shared loans: let's just ignore it for now
+-           (this function should be used to explore abstractions which don't
+-           have remaining loans - see its use below) *)
+-        [%internal_error] span
++      (* A shared loan may carry shared references. These concrete leaves
++         do not borrow mutably and cannot refer to a fixed mutable loan. *)
++      method! visit_borrow_content _ bc =
++        match bc with
++        | VSharedBorrow _ -> ()
++        | VMutBorrow _ | VReservedMutBorrow _ -> [%internal_error] span
+ 
+       method! visit_aborrow_content env lc =
+         super#visit_aborrow_content env lc;
+diff --git a/src/interp/InterpMatchCtxs.ml b/src/interp/InterpMatchCtxs.ml
+index 787d1dd..8e9a7ca 100644
+--- a/src/interp/InterpMatchCtxs.ml
++++ b/src/interp/InterpMatchCtxs.ml
+@@ -435,13 +435,23 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
+             raise (ValueMatchFailure (LoanInRight id1))
+       end
+     | VSymbolic sv0, VSymbolic sv1 ->
++        (* Looking through a shared reference at a loop head can reach the
++           very same nested shared slice on both sides. This is an identity
++           match, not a join of distinct nested borrows. Keep the ordinary
++           matcher below so it still records and checks the substitution. *)
++        let same_shared =
++          sv0.sv_id = sv1.sv_id && sv0.sv_ty = sv1.sv_ty
++          && not (TypesUtils.ty_has_mut_borrows ctx0.type_ctx.type_infos sv0.sv_ty)
++        in
+         [%cassert_recover] M.recover M.span
+-          (not
+-             (ety_has_nested_borrows (Some span) ctx0.type_ctx.type_infos v0.ty))
++          (same_shared
++          || not
++               (ety_has_nested_borrows (Some span) ctx0.type_ctx.type_infos v0.ty))
+           "Nested borrows are not supported yet.";
+         [%cassert_recover] M.recover M.span
+-          (not
+-             (ety_has_nested_borrows (Some span) ctx1.type_ctx.type_infos v1.ty))
++          (same_shared
++          || not
++               (ety_has_nested_borrows (Some span) ctx1.type_ctx.type_infos v1.ty))
+           "Nested borrows are not supported yet.";
+         (* Match *)
+         let sv = M.match_symbolic_values match_rec ctx0 ctx1 sv0 sv1 in

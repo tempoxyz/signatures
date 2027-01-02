@@ -10,7 +10,7 @@ use module_lattice::{ArraySize, Field};
 use zeroize::Zeroize;
 
 #[path = "sampling/parallel.rs"]
-mod parallel;
+pub(crate) mod parallel;
 pub(crate) use parallel::expand_a_multi_rho_rows;
 #[path = "sampling/rejection.rs"]
 mod rejection;
@@ -109,14 +109,14 @@ fn rej_ntt_poly(rho: &[u8], r: u8, s: u8) -> NttPolynomial {
 /// May write a rejected candidate to the slot at the returned count.
 fn rej_bounded_coeffs(coeffs: &mut [Elem; 256], n: usize, bytes: &[u8], eta: Eta) -> usize {
     let (mut n, consumed) = rejection::rej_bounded_coeffs_simd(coeffs, n, bytes, eta);
-    let mut bytes = bytes[consumed..].iter();
+    let bytes = &bytes[consumed..];
+    let mut i = 0;
 
     // While two slots are free, each candidate is stored and the count advances only if it is
     // accepted, so the loop has no branch on a candidate.
-    while n + 1 < coeffs.len() {
-        let Some(&byte) = bytes.next() else {
-            return n;
-        };
+    while n + 1 < coeffs.len() && i < bytes.len() {
+        let byte = bytes[i];
+        i += 1;
         let (z0, is_z0_accepted) = coeff_from_half_byte(byte & 0x0F, eta);
         let (z1, is_z1_accepted) = coeff_from_half_byte(byte >> 4, eta);
 
@@ -126,10 +126,10 @@ fn rej_bounded_coeffs(coeffs: &mut [Elem; 256], n: usize, bytes: &[u8], eta: Eta
         n += usize::from(is_z1_accepted);
     }
 
-    for &byte in bytes {
-        if n == coeffs.len() {
-            break;
-        }
+    // For the final slot the low nibble takes precedence if both are accepted.
+    while n != coeffs.len() && i < bytes.len() {
+        let byte = bytes[i];
+        i += 1;
         let (z0, is_z0_accepted) = coeff_from_half_byte(byte & 0x0F, eta);
         let (z1, is_z1_accepted) = coeff_from_half_byte(byte >> 4, eta);
 
@@ -182,13 +182,7 @@ pub(crate) fn expand_a_and_hash_tr<K: ArraySize, L: ArraySize>(
     enc: &[u8],
 ) -> (NttMatrix<K, L>, crate::B64) {
     let mut matrix = NttMatrix::<K, L>::from_fn(|_| NttVector::default());
-    let tr = {
-        let entries = matrix.0.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-            let indexed = row.0.iter_mut().zip(0u8..);
-            indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-        });
-        parallel::expand_a_and_hash_tr(rho, enc, entries)
-    };
+    let tr = parallel::expand_a_and_hash_tr(rho, enc, &mut matrix);
     (matrix, tr.into())
 }
 
@@ -199,11 +193,7 @@ pub(crate) fn expand_a_and_hash_tr_into<K: ArraySize, L: ArraySize>(
     enc: &[u8],
     rows: &mut Array<NttVector<L>, K>,
 ) -> crate::B64 {
-    let entries = rows.iter_mut().zip(0u8..).flat_map(|(row, r)| {
-        let indexed = row.0.iter_mut().zip(0u8..);
-        indexed.map(move |(entry, s)| (entry.0.as_mut(), [s, r]))
-    });
-    parallel::expand_a_and_hash_tr(rho, enc, entries).into()
+    parallel::expand_a_and_hash_tr(rho, enc, rows).into()
 }
 
 /// Algorithm 33 ExpandS for both `s1` (`0..L`) and `s2` (`L..L+K`) in a single multi-lane batch.
@@ -232,11 +222,9 @@ pub(crate) fn expand_s<K: ArraySize>(rho: &[u8], eta: Eta, base: usize) -> Vecto
     use module_lattice::Truncate;
     let mut vector = Vector::<K>::default();
     let base: u16 = Truncate::truncate(base);
-    let entries = vector.0.iter_mut().zip(base..);
-    let entries = entries.map(|(entry, r)| (entry.0.as_mut(), r.to_le_bytes()));
     match eta {
-        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, entries),
-        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, entries),
+        Eta::Two => parallel::sample::<parallel::RejBoundedTwo>(rho, &mut vector.0, None, base),
+        Eta::Four => parallel::sample::<parallel::RejBoundedFour>(rho, &mut vector.0, None, base),
     }
     vector
 }
@@ -346,11 +334,11 @@ mod test {
     //   a. All coefficients are from {-1, 0, 1}
     //   b. Hamming weight is exactly tau
     //
-    // We test 256 samples for each value of
+    // The interpreter checks one seed at each weight; native tests cover all 255.
     #[test]
     fn test_sample_in_ball() {
         for tau in 1..65 {
-            for seed in 0_usize..255 {
+            for seed in 0_usize..if cfg!(miri) { 1 } else { 255 } {
                 let rho = ((tau as u16) << 8) + (seed as u16);
                 let p = sample_in_ball(&rho.to_be_bytes(), tau);
                 assert_eq!(hamming_weight(&p), tau);
@@ -454,7 +442,7 @@ mod test {
                 [0xff; 136],
                 [0; 136],
             ] {
-                for start in 0..=256 {
+                for start in (0..=256).step_by(if cfg!(miri) { 64 } else { 1 }) {
                     let mut expected = [Elem::new(0); 256];
                     let expected_n =
                         rej_bounded_coeffs_reference(&mut expected, start, &bytes, eta);
@@ -474,7 +462,7 @@ mod test {
     #[allow(clippy::integer_division_remainder_used, reason = "tests")]
     fn rej_bounded_coeffs_for_every_acceptance_mask() {
         for (eta, bound) in [(Eta::Two, 15u8), (Eta::Four, 9u8)] {
-            for mask in 0..=255u8 {
+            for mask in (0..=255u8).step_by(if cfg!(miri) { 17 } else { 1 }) {
                 // Eight half bytes, accepted where the mask has a bit, between two groups
                 // which are accepted and rejected in turn.
                 let half_byte = |i: usize| {

@@ -1,0 +1,23 @@
+{
+  "module": "Release",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "Spec.Fips204",
+    "MlRelease",
+    "MlRelease.Wire",
+    "MlRelease87"
+  ],
+  "theorems": {
+    "MlRelease87.verify87_of_samples": "\u2200 (key : Array U8 2592#usize) (msg ctx : Slice U8) (sig : Array U8 4627#usize)\n    (samples : SamplesComplete (wire key) (wire sig)),\n    verify87 key msg ctx sig = ok (verify mlDsa87 (wire key) (bytes msg) (bytes ctx) (wire sig))",
+    "MlRelease87.verify87_accepts": "\u2200 (key : Array U8 2592#usize) (msg ctx : Slice U8) (sig : Array U8 4627#usize)\n    (h : verify mlDsa87 (wire key) (bytes msg) (bytes ctx) (wire sig) = true),\n    verify87 key msg ctx sig = ok true",
+    "MlRelease.scalar_backend_refines": "ml_dsa.ntt.kernel.has_avx2 = ok false \u2227 ml_dsa.ntt.kernel.has_avx512 = ok false \u2227 (\u2200 (a : module_lattice.algebra.Polynomial) (dest : module_lattice.algebra.NttPolynomial), MlRelease.DecodeStrict.canonicalPoly a \u2192 \u2203 out, ml_dsa.algebra.BaseField.Insts.Module_latticeNttNttFieldUInt_26UInt_27UInt_28UInt_23UInt_24UInt_25UInt_22UInt_10UInt_11UTermB1B0B0B0B0B0B0B0B0.forward_into a dest = ok out \u2227 MlRelease.DecodeStrict.canonicalPoly out \u2227 residues out = Spec.Ntt.ntt (residues a)) \u2227 (\u2200 (a b : MlRelease.Wide.Row) (c d : module_lattice.algebra.NttPolynomial) (dest : module_lattice.algebra.Polynomial), a.val.length = mlDsa87.l \u2192 b.val.length = mlDsa87.l \u2192 (\u2200 x \u2208 a.val, MlRelease.DecodeStrict.canonicalPoly x) \u2192 (\u2200 y \u2208 b.val, MlRelease.DecodeStrict.canonicalPoly y) \u2192 MlRelease.DecodeStrict.canonicalPoly c \u2192 MlRelease.DecodeStrict.canonicalPoly d \u2192 \u2203 out, ml_dsa.ntt.kernel.dot_minus_ntt_inverse a b (some (c, d)) dest = ok out \u2227 MlRelease.DecodeStrict.canonicalPoly out \u2227 residues out = Spec.Ntt.invNtt (Spec.Ntt.polySub (MlRelease.Wide.dot a b mlDsa87.l) (Spec.Ntt.multiplyNTTs (residues c) (residues d)))) \u2227 (\u2200 (a : Array U64 25#usize), keccak.backends.soft.keccak_p a = ok (MlRelease.words (Spec.Keccak.keccakF1600 (MlRelease.state a))))"
+  },
+  "cone_hashes": {
+    "MlRelease87.verify87_of_samples": "9bfec7ae8f6fab40ee9e1e0ecfcc370fdf3a78282eba9acaa31978aadc6feb8b",
+    "MlRelease87.verify87_accepts": "905e8e0714e7a47f7cf4de7040ea8475f30f50db3b6f3aff139dd047ee3d1c4d",
+    "MlRelease.scalar_backend_refines": "1863ae69b08c4bc3128492672dde377bceff3a553494f9fcecd8f980f39ef5a7"
+  }
+}

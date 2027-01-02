@@ -1,8 +1,8 @@
-//! Rigorous verification, property-based, negative, and AVX2 boundary tests for `ml-dsa`.
+//! Rigorous verification, property-based, adversarial forgery, and AVX2 boundary tests for `ml-dsa`.
 //!
 //! Covers all three FIPS 204 parameter sets (`MlDsa44`, `MlDsa65`, `MlDsa87`) across:
 //! - Deterministic and randomized keygen/sign/verify round-trips over boundary message & context sizes
-//! - Exhaustive single-bit modification tests in `c_tilde`, `z`, and `h`, plus wrong key/msg/context/length
+//! - Exhaustive single-bit forgery tests in `c_tilde`, `z`, and `h`, plus wrong key/msg/context/length
 //! - Non-canonical hint encoding rejection (FIPS 204 Algorithm 27)
 //! - Explicit boundary & edge-case tests exercising the AVX2-optimized verifier paths
 //!   (`UseHint` wraparound, `decompose`/`high_bits` boundaries, `unpack_z`, `t1_shift`, `ExpandA`).
@@ -22,7 +22,7 @@ use ml_dsa::{
 #[cfg(feature = "rand_core")]
 use ml_dsa::Generate;
 
-/// Parameter metadata used to construct exact byte-level malformed signatures and keys.
+/// Parameter metadata used to construct exact byte-level adversarial signatures and keys.
 struct Layout {
     lambda: usize,
     k: usize,
@@ -138,7 +138,7 @@ fn make_uniform_z_bytes(layout: &Layout, val: u32) -> Vec<u8> {
 }
 
 /// Find a valid signature for `sk` that has at least `min_hints` set hint bits, so hint-bit
-/// bit-flip tests exercise real active hint entries as well as padding and cut bytes.
+/// forgery tests exercise real active hint entries as well as padding and cut bytes.
 fn find_signature_with_hints<P: MlDsaParams>(
     sk: &SigningKey<P>,
     layout: &Layout,
@@ -290,7 +290,7 @@ rigorous_proptests!(proptest_mldsa65, MlDsa65);
 rigorous_proptests!(proptest_mldsa87, MlDsa87);
 
 // ============================================================================
-// Section B: Exhaustive negative tests
+// Section B: Exhaustive negative & adversarial forgery tests
 // ============================================================================
 
 fn test_single_bit_flips_all_regions<P: MlDsaParams>(layout: &Layout, seed_byte: u8) {
@@ -304,13 +304,13 @@ fn test_single_bit_flips_all_regions<P: MlDsaParams>(layout: &Layout, seed_byte:
     assert_eq!(base.len(), layout.sig_len);
     assert!(vk.verify_with_context(&msg, b"ctx", &sig));
 
-    let check_corrupted = |byte_idx: usize, bit: u8| {
+    let check_tampered = |byte_idx: usize, bit: u8| {
         let mut mutated = enc.clone();
         mutated.as_mut_slice()[byte_idx] ^= 1u8 << bit;
         if let Some(decoded) = Signature::<P>::decode(&mutated) {
             assert!(
                 !vk.verify_with_context(&msg, b"ctx", &decoded),
-                "modified signature accepted after flipping byte {byte_idx} bit {bit}"
+                "forgery accepted after flipping byte {byte_idx} bit {bit}"
             );
         }
     };
@@ -318,7 +318,7 @@ fn test_single_bit_flips_all_regions<P: MlDsaParams>(layout: &Layout, seed_byte:
     // 1. Exhaustive single-bit flips across EVERY bit of c_tilde.
     for byte_idx in 0..layout.lambda {
         for bit in 0..8u8 {
-            check_corrupted(byte_idx, bit);
+            check_tampered(byte_idx, bit);
         }
     }
 
@@ -334,34 +334,34 @@ fn test_single_bit_flips_all_regions<P: MlDsaParams>(layout: &Layout, seed_byte:
             || byte_idx >= z_end - 32;
         if full_byte {
             for bit in 0..8u8 {
-                check_corrupted(byte_idx, bit);
+                check_tampered(byte_idx, bit);
             }
         } else {
-            check_corrupted(byte_idx, 0);
-            check_corrupted(byte_idx, 7);
+            check_tampered(byte_idx, 0);
+            check_tampered(byte_idx, 7);
         }
     }
 
     // 3. Exhaustive single-bit flips across EVERY bit of h (indices + cuts).
     for byte_idx in z_end..layout.sig_len {
         for bit in 0..8u8 {
-            check_corrupted(byte_idx, bit);
+            check_tampered(byte_idx, bit);
         }
     }
 }
 
 #[test]
-fn negative_single_bit_flips_mldsa44() {
+fn adversarial_single_bit_flips_mldsa44() {
     test_single_bit_flips_all_regions::<MlDsa44>(&LAYOUT_44, 0x44);
 }
 
 #[test]
-fn negative_single_bit_flips_mldsa65() {
+fn adversarial_single_bit_flips_mldsa65() {
     test_single_bit_flips_all_regions::<MlDsa65>(&LAYOUT_65, 0x65);
 }
 
 #[test]
-fn negative_single_bit_flips_mldsa87() {
+fn adversarial_single_bit_flips_mldsa87() {
     test_single_bit_flips_all_regions::<MlDsa87>(&LAYOUT_87, 0x87);
 }
 
@@ -371,7 +371,7 @@ fn test_wrong_key_msg_ctx_and_oversized_ctx<P: MlDsaParams>(layout: &Layout) {
     let vk1 = sk1.verifying_key();
     let vk2 = sk2.verifying_key();
 
-    let msg = b"rigorous ML-DSA negative test message";
+    let msg = b"rigorous ML-DSA adversarial test message";
     let ctx = b"domain-context";
     let sig = sk1.expanded_key().sign_deterministic(msg, ctx).unwrap();
     assert!(vk1.verify_with_context(msg, ctx, &sig));
@@ -404,7 +404,7 @@ fn test_wrong_key_msg_ctx_and_oversized_ctx<P: MlDsaParams>(layout: &Layout) {
     // Wrong context variants.
     assert!(!vk1.verify_with_context(msg, b"", &sig));
     assert!(!vk1.verify_with_context(msg, b"domain-contexu", &sig));
-    assert!(!vk1.verify_with_context(msg, b"domain-context\0", &sig));
+    assert!(!vk1.verify_with_context(msg, b"domain-context ", &sig));
 
     // Exact 255-byte context succeeds.
     let ctx_255 = [0xABu8; 255];
@@ -447,7 +447,7 @@ fn test_wrong_key_msg_ctx_and_oversized_ctx<P: MlDsaParams>(layout: &Layout) {
 }
 
 #[test]
-fn negative_wrong_key_msg_ctx_all_param_sets() {
+fn adversarial_wrong_key_msg_ctx_all_param_sets() {
     test_wrong_key_msg_ctx_and_oversized_ctx::<MlDsa44>(&LAYOUT_44);
     test_wrong_key_msg_ctx_and_oversized_ctx::<MlDsa65>(&LAYOUT_65);
     test_wrong_key_msg_ctx_and_oversized_ctx::<MlDsa87>(&LAYOUT_87);
@@ -505,7 +505,7 @@ fn test_truncated_and_extended_lengths<P: MlDsaParams>(layout: &Layout) {
 }
 
 #[test]
-fn negative_truncated_and_extended_lengths_all_param_sets() {
+fn adversarial_truncated_and_extended_lengths_all_param_sets() {
     test_truncated_and_extended_lengths::<MlDsa44>(&LAYOUT_44);
     test_truncated_and_extended_lengths::<MlDsa65>(&LAYOUT_65);
     test_truncated_and_extended_lengths::<MlDsa87>(&LAYOUT_87);
@@ -601,7 +601,7 @@ fn test_non_canonical_hint_encodings<P: MlDsaParams>(layout: &Layout) {
 }
 
 #[test]
-fn negative_non_canonical_hints_all_param_sets() {
+fn adversarial_non_canonical_hints_all_param_sets() {
     test_non_canonical_hint_encodings::<MlDsa44>(&LAYOUT_44);
     test_non_canonical_hint_encodings::<MlDsa65>(&LAYOUT_65);
     test_non_canonical_hint_encodings::<MlDsa87>(&LAYOUT_87);
@@ -659,7 +659,7 @@ fn test_unpack_z_boundaries<P: MlDsaParams>(layout: &Layout) {
             });
             // Re-encoding must be lossless.
             assert_eq!(sig.encode(), enc);
-            // Real AVX2 verifier must execute cleanly and reject modified signature.
+            // Real AVX2 verifier must execute cleanly and reject forged signature.
             assert!(vk.verify(msg, &sig).is_err());
         }
 

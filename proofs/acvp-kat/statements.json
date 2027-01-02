@@ -1,0 +1,8 @@
+{
+  "theorems": {
+    "AcvpKat.hexDecodeGo_odd": "\u2200 (cs : List Char) (acc : AcvpKat.Bytes), cs.length % 2 = 1 \u2192 AcvpKat.hexDecodeGo cs acc = none"
+  },
+  "cone_hashes": {
+    "AcvpKat.hexDecodeGo_odd": "b187acbb73361d6855cb0ea9c6b2bd0ad765d176c457145232381d9683717c35"
+  }
+}

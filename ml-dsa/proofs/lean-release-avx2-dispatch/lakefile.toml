@@ -1,0 +1,36 @@
+name = "mldsa_avx2_dispatch"
+version = "0.1.0"
+defaultTargets = ["Avx2Dispatch"]
+packagesDir = ".lake/aeneas/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = ".lake/aeneas"
+
+[[lean_lib]]
+name = "Spec"
+srcDir = "../../../proofs/Spec"
+globs = ["Spec.Fips204", "Spec.Ntt", "Spec.Keccak", "Spec.Rounding"]
+
+[[lean_lib]]
+name = "Release"
+roots = ["Release.TypesExternal", "Release.Types", "Release.FunsExternal", "Release.Funs"]
+leanOptions = { linter.concreteInstances = false, linter.style.nameCheck = false }
+
+[[lean_lib]]
+name = "Avx2Dispatch"
+
+# Re-elaborate these source files against *this* extraction, not the scalar .oleans.
+[[lean_lib]]
+name = "VectorProofs"
+srcDir = "../lean-release-avx2"
+roots = ["MlReleaseAvx2.Lanes", "MlReleaseAvx2.Keccak", "MlReleaseAvx2.Steps",
+  "MlReleaseAvx2.Round", "MlReleaseAvx2.Permutation", "MlReleaseAvx2.KeccakLoad",
+  "MlReleaseAvx2.Shuffle"]
+
+[[lean_lib]]
+name = "SharedProofs"
+srcDir = "../lean-release-verify"
+roots = ["Release.Arithmetic", "Release.ByteView", "Release.HintFacts", "Release.HintRow",
+  "Release.HintRows", "Release.Keccak", "Release.Parallel", "Release.Wire"]
+leanOptions = { linter.concreteInstances = false, linter.style.nameCheck = false }

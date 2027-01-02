@@ -1,0 +1,29 @@
+From bcb9ab2d5387a594551d66b385798920ed305a49 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Tue, 15 Dec 2026 14:41:00 +0000
+Subject: [PATCH 23/27] feat(interp): allow shared borrows in shared loans
+ during collapse
+
+---
+ src/interp/InterpReduceCollapse.ml | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/interp/InterpReduceCollapse.ml b/src/interp/InterpReduceCollapse.ml
+index ae81fd2a..3943fdb0 100644
+--- a/src/interp/InterpReduceCollapse.ml
++++ b/src/interp/InterpReduceCollapse.ml
+@@ -1336,7 +1336,10 @@ let ctx_has_borrows_in_shared_loans_of_non_frozen_abs (ctx : eval_ctx) : bool =
+   let has_borrows =
+     object
+       inherit [_] iter_tvalue
+-      method! visit_borrow_content _ _ = raise Found
++      method! visit_borrow_content _ bc =
++        match bc with
++        | VMutBorrow _ | VReservedMutBorrow _ -> raise Found
++        | VSharedBorrow _ -> ()
+     end
+   in
+   let visitor =
+-- 
+2.53.0
+

@@ -1,0 +1,9 @@
+name = "slhdsa_spec"
+defaultTargets = ["Spec"]
+
+[[lean_lib]]
+name = "Spec"
+
+[[lean_exe]]
+name = "spectest"
+root = "SpecTest"

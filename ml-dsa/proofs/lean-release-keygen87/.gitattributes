@@ -1,0 +1,2 @@
+# Keep the generator's spaces before line breaks byte-for-byte for extract.sh --check.
+Release/Funs.lean whitespace=-blank-at-eol

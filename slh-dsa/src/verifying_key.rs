@@ -150,18 +150,24 @@ impl<P: ParameterSet + VerifyingKeyLen> VerifyingKey<P> {
             return;
         }
         if !P::supports_shake_batch_verify() || items.len() == 1 {
-            for (&(vk, msg, sig), slot) in items.iter().zip(ok.iter_mut()) {
-                *slot = vk.try_verify_with_context(msg, &[], sig).is_ok();
+            for i in 0..items.len() {
+                let (vk, msg, sig) = items[i];
+                ok[i] = vk.try_verify_with_context(msg, &[], sig).is_ok();
             }
             return;
         }
-        let mut buf: [crate::batch_verify::BatchVerifyItem<'_, P>; 16] =
-            [(items[0].0, items[0].1, &[], items[0].2); 16];
-        for (chunk, out) in items.chunks(16).zip(ok.chunks_mut(16)) {
-            for (slot, &(vk, msg, sig)) in buf[..chunk.len()].iter_mut().zip(chunk) {
-                *slot = (vk, msg, &[], sig);
-            }
-            crate::batch_verify::verify_shake_batch_each(&buf[..chunk.len()], out);
+        let mut start = 0;
+        while start < items.len() {
+            let count = (items.len() - start).min(16);
+            // Pad the final group with its last item. Only the active prefix is verified.
+            let buf: [crate::batch_verify::BatchVerifyItem<'_, P>; 16] =
+                core::array::from_fn(|i| {
+                    let (vk, msg, sig) = items[start + i.min(count - 1)];
+                    (vk, msg, &[][..], sig)
+                });
+            let end = start + count;
+            crate::batch_verify::verify_shake_batch_each(&buf[..count], &mut ok[start..end]);
+            start = end;
         }
     }
 
@@ -181,8 +187,9 @@ impl<P: ParameterSet + VerifyingKeyLen> VerifyingKey<P> {
             return;
         }
         if !P::supports_shake_batch_verify() || items.len() == 1 {
-            for (&(vk, msg, ctx, sig), slot) in items.iter().zip(ok.iter_mut()) {
-                *slot = vk.try_verify_with_context(msg, ctx, sig).is_ok();
+            for i in 0..items.len() {
+                let (vk, msg, ctx, sig) = items[i];
+                ok[i] = vk.try_verify_with_context(msg, ctx, sig).is_ok();
             }
             return;
         }
@@ -418,6 +425,19 @@ mod tests {
         // Valid mixed-key batch
         let batch: Vec<_> = (0..4).map(|i| (&vks[i], msgs[i], &sigs[i])).collect();
         assert!(VerifyingKey::<P>::verify_batch(&batch).is_ok());
+
+        // Exercise full groups and both one- and two-item tails with empty contexts.
+        let mut repeated: Vec<_> = batch.iter().copied().cycle().take(34).collect();
+        for i in [0, 15, 16, 31, 32] {
+            repeated[i].1 = b"other";
+        }
+        for n in [0, 1, 15, 16, 17, 32, 33, 34] {
+            let mut ok = [false; 34];
+            VerifyingKey::<P>::verify_batch_each(&repeated[..n], &mut ok[..n]);
+            for (i, &(vk, msg, sig)) in repeated[..n].iter().enumerate() {
+                assert_eq!(ok[i], vk.verify(msg, sig).is_ok(), "n={n}, i={i}");
+            }
+        }
 
         // Wrong message in one slot must fail
         let mut bad_msg = batch.clone();

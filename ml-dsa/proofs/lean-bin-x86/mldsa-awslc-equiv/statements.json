@@ -1,0 +1,20 @@
+{
+  "modules": [
+    "AwslcMldsaX86"
+  ],
+  "theorems": {
+    "AwslcMldsaX86.elf_equiv_mldsa_butterfly": "\u2200 (s_aws s_rc : State) (u v zeta : BitVec 32) (P_aws SP_aws P_rc SP_rc : Nat)\n    (hrip_aws : s_aws.rip = BitVec.ofNat 64 base_butterfly)\n    (hu_aws : (s_aws.regs 7).truncate 32 = u)\n    (hv_aws : (s_aws.regs 6).truncate 32 = v)\n    (hz_aws : (s_aws.regs 2).truncate 32 = zeta)\n    (hP_aws : s_aws.regs 1 = BitVec.ofNat 64 P_aws)\n    (hSP_aws : s_aws.regs 4 = BitVec.ofNat 64 SP_aws)\n    (hPacc_aws : s_aws.mem.accessible P_aws 8 true = true)\n    (hSPacc_aws : s_aws.mem.accessible SP_aws 8 false = true)\n    (hdisj_aws : P_aws + 8 \u2264 SP_aws \u2228 SP_aws + 8 \u2264 P_aws)\n    (hra_aws : s_aws.mem.readLE SP_aws 8 = 0)\n    (hrip_rc : s_rc.rip = BitVec.ofNat 64 MldsaX86.base_butterfly)\n    (hu_rc : (s_rc.regs 7).truncate 32 = u)\n    (hv_rc : (s_rc.regs 6).truncate 32 = v)\n    (hz_rc : (s_rc.regs 2).truncate 32 = zeta)\n    (hP_rc : s_rc.regs 1 = BitVec.ofNat 64 P_rc)\n    (hSP_rc : s_rc.regs 4 = BitVec.ofNat 64 SP_rc)\n    (hPacc_rc : s_rc.mem.accessible P_rc 8 true = true)\n    (hSPacc_rc : s_rc.mem.accessible SP_rc 8 false = true)\n    (hdisj_rc : P_rc + 8 \u2264 SP_rc \u2228 SP_rc + 8 \u2264 P_rc)\n    (hra_rc : s_rc.mem.readLE SP_rc 8 = 0),\n    \u2203 s1_aws s1_rc,\n      AwslcMldsaX86.program.run 18 s_aws = .ok (.returned s1_aws) \u2227\n      MldsaX86.program.run 20 s_rc = .ok (.returned s1_rc) \u2227\n      (s1_aws.regs 0).truncate 32 = (s1_rc.regs 0).truncate 32 \u2227\n      BitVec.ofNat 32 (s1_aws.mem.readLE P_aws 4) = BitVec.ofNat 32 (s1_rc.mem.readLE P_rc 4) \u2227\n      BitVec.ofNat 32 (s1_aws.mem.readLE (P_aws + 4) 4) = BitVec.ofNat 32 (s1_rc.mem.readLE (P_rc + 4) 4)",
+    "AwslcMldsaX86.elf_equiv_mldsa_high_bits_44": "\u2200 (s_aws s_rc : State) (x : BitVec 32) (SP_aws SP_rc : Nat)\n    (hrip_aws : s_aws.rip = BitVec.ofNat 64 base_highBits44)\n    (hx_aws : (s_aws.regs 7).truncate 32 = x)\n    (hSP_aws : s_aws.regs 4 = BitVec.ofNat 64 SP_aws)\n    (hSPacc_aws : s_aws.mem.accessible SP_aws 8 false = true)\n    (hra_aws : s_aws.mem.readLE SP_aws 8 = 0)\n    (hrip_rc : s_rc.rip = BitVec.ofNat 64 MldsaX86.base_highBits44)\n    (hx_rc : (s_rc.regs 7).truncate 32 = x)\n    (hSP_rc : s_rc.regs 4 = BitVec.ofNat 64 SP_rc)\n    (hSPacc_rc : s_rc.mem.accessible SP_rc 8 false = true)\n    (hra_rc : s_rc.mem.readLE SP_rc 8 = 0),\n    \u2203 s1_aws s1_rc,\n      AwslcMldsaX86.program.run 12 s_aws = .ok (.returned s1_aws) \u2227\n      MldsaX86.program.run 11 s_rc = .ok (.returned s1_rc) \u2227\n      (s1_aws.regs 0).truncate 32 = (s1_rc.regs 0).truncate 32",
+    "AwslcMldsaX86.elf_equiv_mldsa_high_bits_6587": "\u2200 (s_aws s_rc : State) (x : BitVec 32) (SP_aws SP_rc : Nat)\n    (hrip_aws : s_aws.rip = BitVec.ofNat 64 base_highBits6587)\n    (hx_aws : (s_aws.regs 7).truncate 32 = x)\n    (hSP_aws : s_aws.regs 4 = BitVec.ofNat 64 SP_aws)\n    (hSPacc_aws : s_aws.mem.accessible SP_aws 8 false = true)\n    (hra_aws : s_aws.mem.readLE SP_aws 8 = 0)\n    (hrip_rc : s_rc.rip = BitVec.ofNat 64 MldsaX86.base_highBits6587)\n    (hx_rc : (s_rc.regs 7).truncate 32 = x)\n    (hSP_rc : s_rc.regs 4 = BitVec.ofNat 64 SP_rc)\n    (hSPacc_rc : s_rc.mem.accessible SP_rc 8 false = true)\n    (hra_rc : s_rc.mem.readLE SP_rc 8 = 0),\n    \u2203 s1_aws s1_rc,\n      AwslcMldsaX86.program.run 9 s_aws = .ok (.returned s1_aws) \u2227\n      MldsaX86.program.run 10 s_rc = .ok (.returned s1_rc) \u2227\n      (s1_aws.regs 0).truncate 32 = (s1_rc.regs 0).truncate 32"
+  },
+  "opens": [
+    "AwslcMldsaX86",
+    "Janus.Amd64",
+    "Janus.Arm64.Memory"
+  ],
+  "cone_hashes": {
+    "AwslcMldsaX86.elf_equiv_mldsa_butterfly": "af36f62c8fdc4cae795e6105343b7d6aea34226a3a4d817ffc064a64fe83b4e5",
+    "AwslcMldsaX86.elf_equiv_mldsa_high_bits_44": "061dc287149ec089da3cbd12f9237497633accabccced30047fe5607d804e710",
+    "AwslcMldsaX86.elf_equiv_mldsa_high_bits_6587": "d26246fd8c9c1b59eaf0972529029593031785afa814e4997b69120412c77ea6"
+  }
+}

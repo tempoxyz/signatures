@@ -29,6 +29,10 @@ use module_lattice::montgomery::Zetas;
 mod avx2;
 
 #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+#[allow(
+    unreachable_pub,
+    reason = "selected kernels have optional public re-exports"
+)]
 #[path = "avx512.rs"]
 pub(crate) mod avx512;
 
@@ -192,42 +196,54 @@ pub(crate) fn dot_minus_ntt_inverse(
 ) {
     assert_row_bound(a, b);
 
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    if has_avx512() {
-        #[allow(unsafe_code)]
-        // SAFETY: AVX-512F support was detected above.
-        unsafe {
-            avx512::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
-        }
-        return;
-    }
-    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
-    if has_avx2() {
-        #[allow(unsafe_code)]
-        // SAFETY: AVX2 support was detected above.
-        unsafe {
-            avx2::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
-        }
-        return;
+    // Choose between the plain row sum and the row with an extra product
+    // once, before dispatch. Each backend then receives a known option tag.
+    macro_rules! inverse_row {
+        ($term:expr) => {{
+            let minus = $term;
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            if has_avx512() {
+                #[allow(unsafe_code)]
+                // SAFETY: AVX-512F support was detected above.
+                unsafe {
+                    avx512::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+                }
+                return;
+            }
+            #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+            if has_avx2() {
+                #[allow(unsafe_code)]
+                // SAFETY: AVX2 support was detected above.
+                unsafe {
+                    avx2::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+                }
+                return;
+            }
+
+            #[cfg(all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "neon"
+            ))]
+            neon::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
+
+            #[cfg(not(all(
+                target_arch = "aarch64",
+                target_endian = "little",
+                target_feature = "neon"
+            )))]
+            {
+                *out = Polynomial::new(montgomery::ntt_inverse(
+                    &dot_minus_portable(a, b, minus).0,
+                    &ZETAS,
+                ));
+            }
+        }};
     }
 
-    #[cfg(all(
-        target_arch = "aarch64",
-        target_endian = "little",
-        target_feature = "neon"
-    ))]
-    neon::dot_minus_ntt_inverse(a, b, minus, &mut out.0);
-
-    #[cfg(not(all(
-        target_arch = "aarch64",
-        target_endian = "little",
-        target_feature = "neon"
-    )))]
-    {
-        *out = Polynomial::new(montgomery::ntt_inverse(
-            &dot_minus_portable(a, b, minus).0,
-            &ZETAS,
-        ));
+    match minus {
+        None => inverse_row!(None),
+        Some((c, d)) => inverse_row!(Some((c, d))),
     }
 }
 
@@ -269,7 +285,7 @@ impl module_lattice::ntt::NttField for BaseField {
             #[allow(unsafe_code)]
             // SAFETY: AVX-512F support was detected above.
             unsafe {
-                avx512::ntt(&f.0, &mut out.0);
+                avx512::ntt::<true>(&f.0, &mut out.0);
             }
             return;
         }
@@ -381,8 +397,10 @@ mod test {
                 }
             }))
         });
-        for start in 0..8 {
-            for len in 0..8 {
+        // Keep the empty and maximum length rows, with and without subtraction.
+        let step = if cfg!(miri) { 7 } else { 1 };
+        for start in (0..8).step_by(step) {
+            for len in (0..8).step_by(step) {
                 let (a, b) = (&f[start..start + len], &f[start + 1..start + 1 + len]);
                 for minus in [None, Some((&f[start + 7], &f[start + 8]))] {
                     assert_eq!(dot_minus(a, b, minus), dot_minus_portable(a, b, minus));
@@ -434,7 +452,7 @@ mod test {
             }
         });
         let extremes: [NttPolynomial; 17] = core::array::from_fn(|_| largest.clone());
-        for len in 0..=17 {
+        for len in (0..=17).step_by(if cfg!(miri) { 17 } else { 1 }) {
             let rows = [
                 (&extremes[..len], &extremes[..len]),
                 (&f[2..2 + len], &f[3..3 + len]),
@@ -480,9 +498,10 @@ mod test {
             Array::from_fn(|_| Elem::new(0)),
             Array::from_fn(|_| Elem::new(BaseField::Q - 1)),
         ];
+        let samples = if cfg!(miri) { 1 } else { 64 };
         let inputs = extremes
             .into_iter()
-            .chain((0..64).map(|_| Array::from_fn(|_| random())));
+            .chain((0..samples).map(|_| Array::from_fn(|_| random())));
         for input in inputs {
             assert_eq!(
                 Polynomial::new(input).ntt().0,

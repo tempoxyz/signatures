@@ -1,0 +1,83 @@
+From 62e8e265eb709cb3348c641260b597d5d4199a87 Mon Sep 17 00:00:00 2001
+From: alpharush <87383155+0xalpharush@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 16:53:54 +0000
+Subject: [PATCH] fix(std): require avx2/xsave target-feature gates in Mono and
+ _xgetbv
+
+---
+ backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean | 12 ++++++++----
+ backends/lean/Aeneas/Std/Mono.lean               | 16 ++++++++++------
+ 2 files changed, 18 insertions(+), 10 deletions(-)
+
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean
+index 638c5921..69a31b66 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Cpuid.lean
+@@ -68,10 +68,14 @@ namespace core.core_arch.x86.xsave
+ def _XCR_XFEATURE_ENABLED_MASK : Std.U32 := 0#u32
+ 
+ @[rust_fun "core::core_arch::x86::xsave::_xgetbv"]
+-noncomputable def _xgetbv (_xcr : Std.U32) : Result Std.U64 :=
+-  let avxBits : BitVec 64 := if target_feature_enabled "avx" then 0x6#64 else 0#64
+-  let avx512Bits : BitVec 64 := if target_feature_enabled "avx512f" then 0xe6#64 else 0#64
+-  ok ⟨avxBits ||| avx512Bits⟩
++noncomputable def _xgetbv (xcr : Std.U32) : Result Std.U64 := do
++  TargetFeature.require ["xsave"]
++  if xcr.bv == 0#32 then
++    let avxBits : BitVec 64 := if target_feature_enabled "avx" then 0x6#64 else 0#64
++    let avx512Bits : BitVec 64 := if target_feature_enabled "avx512f" then 0xe6#64 else 0#64
++    ok ⟨avxBits ||| avx512Bits⟩
++  else
++    fail .undef
+ 
+ end core.core_arch.x86.xsave
+ 
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index 3f571a30..f8b98616 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -8,6 +8,7 @@ public import Aeneas.Std.Ctutils
+ public import Aeneas.Std.Scalar
+ public import Aeneas.Std.Core
+ public import Aeneas.Std.CoreArch.Simd
++public import Aeneas.Std.TargetFeature
+ 
+ set_option linter.internalConstructors false
+ @[expose] public section
+@@ -421,24 +422,27 @@ def pack32 (l0 l1 l2 l3 l4 l5 l6 l7 : BitVec 32) : BitVec 256 :=
+ def pack64 (l0 l1 l2 l3 : BitVec 64) : BitVec 256 :=
+   (((l3 ++ l2) ++ l1) ++ l0)
+ 
+-def mm256_slli_epi32_23 (a : CoreArch.core.core_arch.x86.__m256i) :
+-    Result CoreArch.core.core_arch.x86.__m256i :=
++noncomputable def mm256_slli_epi32_23 (a : CoreArch.core.core_arch.x86.__m256i) :
++    Result CoreArch.core.core_arch.x86.__m256i := do
++  TargetFeature.require ["avx2"]
+   ok ⟨pack32
+     (lane32 a.bits 0 <<< 23) (lane32 a.bits 1 <<< 23)
+     (lane32 a.bits 2 <<< 23) (lane32 a.bits 3 <<< 23)
+     (lane32 a.bits 4 <<< 23) (lane32 a.bits 5 <<< 23)
+     (lane32 a.bits 6 <<< 23) (lane32 a.bits 7 <<< 23)⟩
+ 
+-def mm256_slli_epi32_13 (a : CoreArch.core.core_arch.x86.__m256i) :
+-    Result CoreArch.core.core_arch.x86.__m256i :=
++noncomputable def mm256_slli_epi32_13 (a : CoreArch.core.core_arch.x86.__m256i) :
++    Result CoreArch.core.core_arch.x86.__m256i := do
++  TargetFeature.require ["avx2"]
+   ok ⟨pack32
+     (lane32 a.bits 0 <<< 13) (lane32 a.bits 1 <<< 13)
+     (lane32 a.bits 2 <<< 13) (lane32 a.bits 3 <<< 13)
+     (lane32 a.bits 4 <<< 13) (lane32 a.bits 5 <<< 13)
+     (lane32 a.bits 6 <<< 13) (lane32 a.bits 7 <<< 13)⟩
+ 
+-def mm256_srli_epi64_32 (a : CoreArch.core.core_arch.x86.__m256i) :
+-    Result CoreArch.core.core_arch.x86.__m256i :=
++noncomputable def mm256_srli_epi64_32 (a : CoreArch.core.core_arch.x86.__m256i) :
++    Result CoreArch.core.core_arch.x86.__m256i := do
++  TargetFeature.require ["avx2"]
+   ok ⟨pack64
+     (lane64 a.bits 0 >>> 32) (lane64 a.bits 1 >>> 32)
+     (lane64 a.bits 2 >>> 32) (lane64 a.bits 3 >>> 32)⟩
+-- 
+2.53.0
+

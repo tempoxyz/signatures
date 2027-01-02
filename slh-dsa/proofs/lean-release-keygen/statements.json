@@ -1,0 +1,11 @@
+{
+  "module": "Release",
+  "theorems": {
+    "SlhKeygenRelease.keygen_refines_fips205": "\u2200 (sk prf pk : SlhKeygenRelease.Direct.Node), (do let k \u2190 slh_dsa_gate_b.keygen sk prf pk; Aeneas.Std.Result.ok (SlhKeygenRelease.keyBytes k)) = Aeneas.Std.Result.ok (Spec.Fips205.keyGenInternal Spec.Fips205.shake_128s (SlhKeygenRelease.bytes sk) (SlhKeygenRelease.bytes prf) (SlhKeygenRelease.bytes pk))",
+    "SlhKeygenRelease.t_many_refines": "\u2200 (s : SlhKeygenRelease.Direct.Suite) (pk : Spec.Fips205.Bytes), SlhKeygenRelease.Prepared s pk \u2192 SlhKeygenRelease.Wots.Compression s pk"
+  },
+  "cone_hashes": {
+    "SlhKeygenRelease.keygen_refines_fips205": "9d9a179ae262a21620418a7b9236819714bedff2407e4604fa28149298845d71",
+    "SlhKeygenRelease.t_many_refines": "5c4a7b6b68e65bd7716cf7b4aa2ac1e29aa16c8f0d52a11dd4b4c249955921b4"
+  }
+}

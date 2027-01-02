@@ -1,0 +1,60 @@
+From: Gate A <gate-a@localhost>
+Subject: [PATCH] lean: allow split function modules to take a calls dictionary
+
+With -lean-call-class, the optional FunsExternal module may supply a
+class named Calls. Introduce its instance as a section variable in the
+function module only. Lean generalizes precisely the declarations that
+use it. No function body, declaration order or default output changes.
+
+---
+diff --git a/src/Config.ml b/src/Config.ml
+--- a/src/Config.ml
++++ b/src/Config.ml
+@@ -219,6 +219,9 @@
+ (** Controls whether we split the generated definitions between different files
+     for the types, clauses and functions, or if we group them in one file. *)
+ let split_files = ref false
++
++(** Supply external Lean functions through a section-scoped Calls instance. *)
++let lean_call_class = ref false
+
+ (** Only for Lean: generate the library entry point, if the crate is split
+     between different files. The entry point is simply a file with the name of
+diff --git a/src/Main.ml b/src/Main.ml
+--- a/src/Main.ml
++++ b/src/Main.ml
+@@ -130,6 +130,9 @@
+         Arg.Set split_files,
+         " Split the definitions between different files for types, functions, \
+          etc." );
++      ( "-lean-call-class",
++        Arg.Set lean_call_class,
++        " In split Lean output, bind a Calls instance from FunsExternal." );
+       ( "-checks",
+         Arg.Set sanity_checks,
+         " Activate extensive sanity checks (warning: causes a ~100 times slow \
+@@ -474,6 +477,10 @@
+     "-split-files";
+   check_arg_not !generate_lib_entry_point "-gen-lib-entry"
+     (Option.is_some !subdir) "-subdir";
++  check_arg_implies !lean_call_class "-lean-call-class" !split_files
++    "-split-files";
++  if !lean_call_class && backend () <> Lean then
++    fail_with_error "-lean-call-class is valid only for the Lean backend";
+   if !lean_gen_lakefile && not (backend () = Lean) then
+     fail_with_error
+       "The -lean-default-lakefile option is valid only for the Lean backend";
+diff --git a/src/Translate.ml b/src/Translate.ml
+--- a/src/Translate.ml
++++ b/src/Translate.ml
+@@ -1416,6 +1416,10 @@
+            noncomputable section\n";
+       (* If we are inside the namespace: declare it *)
+       if fi.in_namespace then Printf.fprintf out "\nnamespace %s\n" fi.namespace;
++      if !Config.lean_call_class && fi.in_namespace && config.extract_fun_decls
++      then
++        Printf.fprintf out
++          "\nset_option linter.concreteInstances false\nvariable [calls : Calls]\n";
+       (* We might need to open the namespace *)
+       if fi.open_namespace then Printf.fprintf out "open %s\n" fi.namespace
+   | HOL4 ->

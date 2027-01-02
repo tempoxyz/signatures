@@ -7,7 +7,7 @@ use crate::{
     algebra::{AlgebraExt, NttMatrix, NttVector, Vector, add_assign, decompose, norm_reaches},
     crypto::H,
     hint::Hint,
-    ntt::Ntt,
+    ntt::{Ntt, ntt_vector},
     param::SamplingSize,
     sampling::{MaskPool, expand_a, expand_mask, expand_s_pair, sample_in_ball},
 };
@@ -70,7 +70,7 @@ impl<P: MlDsaParams> SigningKey<P> {
         let (s1, s2) = expand_s_pair::<P::L, P::K>(&rhop, P::Eta::ETA);
 
         // Compute derived values
-        let s1_hat = s1.ntt();
+        let s1_hat = ntt_vector(&s1);
         let mut t = A_hat.mul_ntt_inverse(&s1_hat);
         add_assign(&mut t, &s2);
 
@@ -84,8 +84,8 @@ impl<P: MlDsaParams> SigningKey<P> {
         let verifying_key = VerifyingKey::new(rho.clone(), t1, A_hat.clone(), tr.clone());
 
         let expanded_key = ExpandedSigningKey {
-            s2_hat: s2.ntt(),
-            t0_hat: t0.ntt(),
+            s2_hat: ntt_vector(&s2),
+            t0_hat: ntt_vector(&t0),
             rho,
             K,
             tr,
@@ -316,9 +316,9 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
         t0: Vector<P::K>,
         A_hat: NttMatrix<P::K, P::L>,
     ) -> Self {
-        let s1_hat = s1.ntt();
-        let s2_hat = s2.ntt();
-        let t0_hat = t0.ntt();
+        let s1_hat = ntt_vector(&s1);
+        let s2_hat = ntt_vector(&s2);
+        let t0_hat = ntt_vector(&t0);
 
         Self {
             rho,
@@ -404,7 +404,7 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
                 Some(pool) => pool.next_vector::<P::L>(&rhopp, kappa),
                 None => expand_mask::<P::L, P::Gamma1>(&rhopp, kappa),
             };
-            let w = self.A_hat.mul_ntt_inverse(&y.ntt());
+            let w = self.A_hat.mul_ntt_inverse(&ntt_vector(&y));
             let mut w0 = w;
             decompose::<P::K, P::TwoGamma2>(&mut w1, &mut w0);
 
@@ -594,7 +594,7 @@ impl<P: MlDsaParams> ExpandedSigningKey<P> {
         }
 
         let A_hat = expand_a::<P::K, P::L>(rho);
-        let s1_hat = s1.ntt();
+        let s1_hat = ntt_vector(&s1);
         let mut t = A_hat.mul_ntt_inverse(&s1_hat);
         add_assign(&mut t, &s2);
         let (t1, t0_calc) = t.power2round();

@@ -269,6 +269,177 @@ impl ParameterSet for MlDsa87 {
     const TAU: usize = 60;
 }
 
+/// Thin adapters for the scalar and SIMD kernels.
+#[doc(hidden)]
+#[cfg(feature = "proof-harness")]
+#[allow(missing_docs)]
+pub mod proof_harness {
+    use crate::algebra::{AlgebraExt, Decompose, Elem};
+    use crate::sampling::parallel;
+    use crate::{MlDsa44, MlDsa65, ParameterSet};
+
+    fn unpack((high, low): (Elem, Elem)) -> (u32, u32) {
+        (high.0, low.0)
+    }
+
+    #[must_use]
+    pub fn elem_infinity_norm(x: u32) -> u32 {
+        Elem::new(x).coefficient_norm()
+    }
+
+    #[must_use]
+    pub fn elem_power2round(x: u32) -> (u32, u32) {
+        unpack(Elem::new(x).power2round())
+    }
+
+    #[must_use]
+    pub fn elem_decompose_44(x: u32) -> (u32, u32) {
+        unpack(Elem::new(x).decompose::<<MlDsa44 as ParameterSet>::TwoGamma2>())
+    }
+
+    #[must_use]
+    pub fn elem_high_bits_44(x: u32) -> u32 {
+        elem_decompose_44(x).0
+    }
+
+    #[must_use]
+    pub fn elem_low_bits_44(x: u32) -> u32 {
+        elem_decompose_44(x).1
+    }
+
+    #[must_use]
+    pub fn elem_decompose_65_87(x: u32) -> (u32, u32) {
+        unpack(Elem::new(x).decompose::<<MlDsa65 as ParameterSet>::TwoGamma2>())
+    }
+
+    #[must_use]
+    pub fn elem_high_bits_65_87(x: u32) -> u32 {
+        elem_decompose_65_87(x).0
+    }
+
+    #[must_use]
+    pub fn elem_low_bits_65_87(x: u32) -> u32 {
+        elem_decompose_65_87(x).1
+    }
+
+    #[must_use]
+    pub fn parallel_shake128_init_8_lanes(rho: &[u8; 32], nonces: &[[u8; 2]; 8]) -> [[u64; 8]; 25] {
+        parallel::init_lanes::<168, false, [u64; 8]>(rho, |i| nonces[i])
+    }
+
+    #[must_use]
+    pub fn parallel_shake128_init_1_serial(rho: &[u8; 32], nonce: [u8; 2]) -> [u64; 25] {
+        parallel::init_lanes::<168, false, [u64; 1]>(rho, |_| nonce).map(|word| word[0])
+    }
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    pub use x86::*;
+
+    #[cfg(all(target_arch = "x86_64", target_feature = "sse2"))]
+    mod x86 {
+        use super::{Elem, parallel};
+        use crate::ntt::avx512_ntt;
+        pub use crate::ntt::avx512_ntt::{
+            butterfly_splat as avx512_butterfly_splat, canonical as avx512_canonical,
+            canonical_centered as avx512_canonical_centered,
+            fused_verify_row as avx512_fused_verify_row,
+            fwd_short_pair_with as avx512_fwd_short_pair_with,
+            inv_butterfly_splat as avx512_inv_butterfly_splat,
+            inv_short_pair_with as avx512_inv_short_pair_with,
+            montgomery_reduce as avx512_montgomery_reduce, mul_splat as avx512_mul_splat,
+            ntt_inverse_256_regs as avx512_ntt_inverse_256_regs,
+            pack_montgomery_halves as avx512_pack_montgomery_halves, reduce as avx512_reduce,
+        };
+        use core::arch::x86_64::{__m512i, _mm512_loadu_si512, _mm512_storeu_si512};
+
+        #[target_feature(enable = "avx512f")]
+        #[allow(clippy::too_many_arguments)]
+        #[must_use]
+        pub fn avx512_ntt_256_regs(
+            v: [__m512i; 16],
+            z_long: &[i32; 16],
+            zb_long: &[i32; 16],
+            z4: &[__m512i; 8],
+            z4q: &[__m512i; 8],
+            z5: &[__m512i; 8],
+            z5q: &[__m512i; 8],
+            z6: &[__m512i; 8],
+            z6q: &[__m512i; 8],
+            z7: &[__m512i; 8],
+            z7q: &[__m512i; 8],
+        ) -> [__m512i; 16] {
+            avx512_ntt::ntt_256_regs::<true, _>(
+                v,
+                |v, i| v[i],
+                |v, i| v[i],
+                |mut v, i, x| {
+                    v[i] = x;
+                    v
+                },
+                z_long,
+                zb_long,
+                |a, b, k| {
+                    avx512_ntt::fwd_short_pair_with(
+                        a, b, z4[k], z4q[k], z5[k], z5q[k], z6[k], z6q[k], z7[k], z7q[k],
+                    )
+                },
+            )
+        }
+
+        #[target_feature(enable = "avx512f")]
+        #[must_use]
+        pub fn avx512_transpose_8x8_regs(rows: [__m512i; 8]) -> [__m512i; 8] {
+            parallel::transpose_8x8_regs(rows)
+        }
+
+        /// # Safety
+        /// The input and output must span 64 readable and writable words, respectively.
+        #[allow(unsafe_code, reason = "unaligned SIMD buffer adapter")]
+        #[target_feature(enable = "avx512f")]
+        pub unsafe fn avx512_transpose_8x8(input: *const u64, out: *mut u64) {
+            // SAFETY: the input and output each span eight vectors, with no SIMD alignment required.
+            unsafe {
+                out.cast::<[__m512i; 8]>()
+                    .write_unaligned(parallel::transpose_8x8_regs(
+                        input.cast::<[__m512i; 8]>().read_unaligned(),
+                    ));
+            }
+        }
+
+        /// # Safety
+        /// The buffers must allow 256 coefficient reads and writes and be disjoint or identical.
+        #[allow(unsafe_code, reason = "raw coefficient buffers")]
+        #[target_feature(enable = "avx512f")]
+        pub unsafe fn avx512_ntt(input: *const i32, out: *mut i32) {
+            // SAFETY: each coefficient occupies a single 32-bit word.
+            unsafe { avx512_ntt::ntt_raw_ptr::<true>(input.cast(), out.cast()) }
+        }
+
+        /// # Safety
+        /// The buffers must allow 256 coefficient reads and writes and be disjoint or identical.
+        #[allow(unsafe_code, reason = "raw coefficient buffers")]
+        #[target_feature(enable = "avx512f")]
+        pub unsafe fn avx512_ntt_raw_unreduced_ptr(input: *const Elem, out: *mut Elem) {
+            // SAFETY: the caller upholds the raw kernel's buffer contract.
+            unsafe { avx512_ntt::ntt_raw_ptr::<false>(input, out) }
+        }
+
+        /// # Safety
+        /// The buffers must allow 256 aligned coefficient reads and writes and be disjoint or identical.
+        #[allow(unsafe_code, reason = "raw coefficient buffers")]
+        #[target_feature(enable = "avx512f")]
+        pub unsafe fn avx512_ntt_inverse(input: *const i32, out: *mut i32) {
+            // SAFETY: the kernel reads all 16 blocks of 16 words before writing.
+            unsafe {
+                avx512_ntt::ntt_inverse_blocks(
+                    |i| _mm512_loadu_si512(input.add(16 * i).cast()),
+                    |i, block| _mm512_storeu_si512(out.add(16 * i).cast(), block),
+                );
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -676,12 +847,13 @@ mod hint_decode_regression {
     }
 
     fn base_sig<P: MlDsaParams>() -> EncodedSignature<P> {
-        let ssk = SigningKey::<P>::from_seed(&Array::default());
-        let sig = ssk
-            .expanded_key()
-            .sign_deterministic(b"hint regression", &[])
-            .expect("sign");
-        sig.encode()
+        // Only the encoding is under test. A zero response is within the norm bound.
+        Signature::<P> {
+            c_tilde: Array::default(),
+            z: MaybeBox::new(Vector::default()),
+            h: Hint::default(),
+        }
+        .encode()
     }
 
     // Overwrite the hint region: `indices` (zero-padded to omega) then the k cuts.

@@ -1,0 +1,804 @@
+{
+  "schema_version": 1,
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "janus_pin": {
+    "dir": "ml-dsa/proofs/.tools/Janus",
+    "rev": "119fcccaf1e89c5599a0507948c2ff8a45bd4e47",
+    "patch": "ml-dsa/proofs/scripts/janus-evex-v4.36.0.patch",
+    "patch_sha256": "a49362af3568b3921ae02f4962e21904e9b87299d98e1bef57bca532aea61be3"
+  },
+  "suites": [
+    {
+      "id": "ml-dsa-lean",
+      "project": "ml-dsa/proofs/lean",
+      "statements": "ml-dsa/proofs/lean/statements.json",
+      "lake_targets": [
+        "Spec",
+        "MlDsa",
+        "Ct"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean"
+      ],
+      "needs": [
+        "vcvio-mldsa"
+      ],
+      "runner": [
+        "sh",
+        "ml-dsa/proofs/scripts/check-ml-dsa-lean.sh"
+      ]
+    },
+    {
+      "id": "ml-dsa-extracted-snapshot",
+      "project": "ml-dsa/proofs/lean-extracted",
+      "statements": "ml-dsa/proofs/lean-extracted/statements.json",
+      "lake_targets": [
+        "MlDsaExtracted"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-extracted/MlDsaExtracted",
+        "ml-dsa/proofs/lean-extracted/MlDsaExtracted.lean",
+        "ml-dsa/proofs/lean-extracted/Audit.lean"
+      ],
+      "needs": [
+        "vcvio-mldsa",
+        "aeneas-mldsa"
+      ],
+      "scope": "pre-C12 snapshot (historical, NOT a claim about shipping code)"
+    },
+    {
+      "id": "ml-dsa-avx512",
+      "project": "ml-dsa/proofs/lean-avx512",
+      "statements": "ml-dsa/proofs/lean-avx512/statements.json",
+      "module": "MlDsaAvx512",
+      "lake_targets": [
+        "MlDsaAvx512"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-avx512/MlDsaAvx512",
+        "ml-dsa/proofs/lean-avx512/MlDsaExtractAvx512",
+        "ml-dsa/proofs/lean-avx512/MlDsaAvx512.lean",
+        "ml-dsa/proofs/lean-avx512/MlDsaExtractAvx512.lean"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-avx512/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-avx512/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-avx512-x86",
+      "project": "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86",
+      "statements": "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/statements.json",
+      "module": "MldsaAvx512X86",
+      "lake_targets": [
+        "MldsaAvx512X86"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/MldsaAvx512X86",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/MldsaAvx512X86.lean"
+      ],
+      "check_janus": true,
+      "needs": [
+        "aeneas-mldsa-lean",
+        "janus",
+        "fixture-avx512"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-ntt-x86",
+      "project": "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86",
+      "statements": "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/statements.json",
+      "module": "MldsaX86",
+      "lake_targets": [
+        "MldsaX86"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/MldsaX86",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/MldsaX86.lean"
+      ],
+      "check_janus": true,
+      "needs": [
+        "janus",
+        "fixture-ntt"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-ntt-x86/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-sail-x86",
+      "project": "ml-dsa/proofs/sail-x86-crosscheck",
+      "statements": "ml-dsa/proofs/sail-x86-crosscheck/statements.json",
+      "module": "SailX86Crosscheck",
+      "lake_targets": [
+        "SailX86Crosscheck"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/sail-x86-crosscheck/SailX86Crosscheck",
+        "ml-dsa/proofs/sail-x86-crosscheck/SailX86Crosscheck.lean"
+      ],
+      "check_janus": true,
+      "needs": [
+        "janus",
+        "sail-x86"
+      ],
+      "runner": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/sail-x86-crosscheck/check_coverage.py"
+      ]
+    },
+    {
+      "id": "slh-dsa-lean",
+      "project": "slh-dsa/proofs/lean",
+      "statements": "slh-dsa/proofs/lean/statements.json",
+      "lake_targets": [
+        "Spec",
+        "Spec.Compat128"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean"
+      ],
+      "needs": [
+        "vcvio-slhdsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-extracted",
+      "project": "slh-dsa/proofs/lean-extracted",
+      "statements": "slh-dsa/proofs/lean-extracted/statements.json",
+      "lake_targets": [
+        "SlhDsaExtracted"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-extracted/SlhDsaExtracted",
+        "slh-dsa/proofs/lean-extracted/SlhDsaExtracted.lean",
+        "slh-dsa/proofs/lean-extracted/Audit.lean"
+      ],
+      "needs": [
+        "vcvio-slhdsa",
+        "aeneas-slhdsa"
+      ],
+      "scope": "pre-release-MIR snapshot (historical, NOT a claim about shipping code)"
+    },
+    {
+      "id": "ml-dsa-security",
+      "project": "ml-dsa/proofs/security",
+      "statements": "ml-dsa/proofs/security/statements.json",
+      "lake_targets": [
+        "Link",
+        "Reduction",
+        "E2E"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/security"
+      ],
+      "needs": [
+        "vcvio-mldsa"
+      ]
+    },
+    {
+      "id": "ml-dsa-quantum",
+      "project": "ml-dsa/proofs/quantum",
+      "statements": "ml-dsa/proofs/quantum/statements.json",
+      "lake_targets": [
+        "PQ"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/quantum"
+      ],
+      "needs": [
+        "vcvio-mldsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-awslc-equiv",
+      "project": "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv",
+      "statements": "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/statements.json",
+      "module": "AwslcSlhDsaX86",
+      "lake_targets": [
+        "AwslcSlhDsaX86"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/AwslcSlhDsaX86",
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-awslc-equiv/AwslcSlhDsaX86.lean"
+      ],
+      "needs": [
+        "janus-slhdsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-rustcrypto",
+      "project": "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto",
+      "statements": "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/statements.json",
+      "module": "SlhDsaRustCrypto",
+      "lake_targets": [
+        "SlhDsaRustCrypto"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/SlhDsaRustCrypto",
+        "slh-dsa/proofs/lean-bin-x86/slhdsa-rustcrypto/SlhDsaRustCrypto.lean"
+      ],
+      "needs": [
+        "janus-slhdsa"
+      ]
+    },
+    {
+      "id": "spec",
+      "project": "proofs/Spec",
+      "statements": "proofs/Spec/statements.json",
+      "module": "Spec",
+      "lake_targets": [
+        "Spec"
+      ],
+      "scan_paths": [
+        "proofs/Spec"
+      ],
+      "needs": []
+    },
+    {
+      "id": "ml-dsa-gate-a",
+      "project": "ml-dsa/proofs/lean-gate-a",
+      "statements": "ml-dsa/proofs/lean-gate-a/statements.json",
+      "module": "MlDsaGateA",
+      "lake_targets": [
+        "MlDsaGateA"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-gate-a"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/extract.sh",
+        "--check"
+      ],
+      "evidence_check": [
+        "python3",
+        "-I",
+        "-B",
+        "proofs/check_decode_evidence.py",
+        "ml-dsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-gate-a",
+      "project": "slh-dsa/proofs/lean-gate-a",
+      "statements": "slh-dsa/proofs/lean-gate-a/statements.json",
+      "module": "SlhDsaGateA",
+      "lake_targets": [
+        "SlhDsaGateA"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-gate-a"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/extract-gate-a/extract.sh",
+        "--check"
+      ],
+      "evidence_check": [
+        "python3",
+        "-I",
+        "-B",
+        "proofs/check_decode_evidence.py",
+        "slh-dsa"
+      ]
+    },
+    {
+      "id": "ml-dsa-gate-b",
+      "project": "ml-dsa/proofs/lean-gate-b",
+      "statements": "ml-dsa/proofs/lean-gate-b/statements.json",
+      "module": "MlDsaGateB",
+      "lake_targets": [
+        "MlDsaGateB"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-gate-b"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-b/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ]
+    },
+    {
+      "id": "slh-dsa-gate-b",
+      "project": "slh-dsa/proofs/lean-gate-b",
+      "statements": "slh-dsa/proofs/lean-gate-b/statements.json",
+      "module": "SlhDsaGateB",
+      "lake_targets": [
+        "SlhDsaGateB"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-gate-b"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/extract-gate-b/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ]
+    },
+    {
+      "id": "ml-dsa-awslc-equiv",
+      "project": "ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv",
+      "statements": "ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv/statements.json",
+      "module": "AwslcMldsaX86",
+      "lake_targets": [
+        "AwslcMldsaX86"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/mldsa-awslc-equiv"
+      ],
+      "needs": [
+        "janus"
+      ],
+      "scope": "Janus replay of embedded butterfly and HighBits kernels only; no source rebuild.",
+      "check_janus": true
+    },
+    {
+      "id": "slh-dsa-security",
+      "project": "slh-dsa/proofs/security",
+      "statements": "slh-dsa/proofs/security/statements.json",
+      "module": "MLink.Basic",
+      "lake_targets": [
+        "MLink.Basic"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/security",
+        "slh-dsa/proofs/lean"
+      ],
+      "needs": [
+        "vcvio-slhdsa"
+      ],
+      "scope": "MLink.Basic: SHA-2 parameters and encoded lengths only."
+    },
+    {
+      "id": "slh-dsa-quantum",
+      "project": "slh-dsa/proofs/quantum",
+      "statements": "slh-dsa/proofs/quantum/statements.json",
+      "module": "PQ.QROM.Average",
+      "lake_targets": [
+        "PQ.QROM.Average"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/quantum"
+      ],
+      "needs": [
+        "vcvio-slhdsa"
+      ],
+      "scope": "PQ.QROM.Average: probability and weighted search bounds in the abstract hybrid model only."
+    },
+    {
+      "id": "slh-dsa-release-batch",
+      "project": "slh-dsa/proofs/lean-release-batch",
+      "statements": "slh-dsa/proofs/lean-release-batch/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-release-batch"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/lean-release-batch/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "acvp-kat",
+      "project": "proofs/acvp-kat",
+      "statements": "proofs/acvp-kat/statements.json",
+      "module": "Main",
+      "lake_targets": [
+        "fips-acvp-kat"
+      ],
+      "scan_paths": [
+        "proofs/acvp-kat"
+      ],
+      "needs": [],
+      "scope": "ACVP vector checks for ML-DSA and SLH-DSA sigVer; the theorem pins odd-length hex rejection.",
+      "evidence_check": [
+        "sh",
+        "proofs/acvp-kat/check.sh"
+      ]
+    },
+    {
+      "id": "x86-oracle",
+      "project": "ml-dsa/proofs/lean-bin-x86/x86-oracle",
+      "statements": "ml-dsa/proofs/lean-bin-x86/x86-oracle/statements.json",
+      "module": "Main",
+      "lake_targets": [
+        "+Main"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-bin-x86/x86-oracle"
+      ],
+      "needs": [
+        "janus",
+        "x86-64 Linux with AVX-512F/BW/VL/DQ",
+        "pinned fixture compiler and gcc"
+      ],
+      "scope": "Read-only constant layout and a finite hardware differential check; not a proof of hardware equivalence.",
+      "check_janus": true,
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-bin-x86/mldsa-avx512-x86/build_fixture.sh"
+      ],
+      "evidence_check": [
+        "python3",
+        "-I",
+        "-B",
+        "ml-dsa/proofs/lean-bin-x86/x86-oracle/check.py"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-avx2-kernels",
+      "project": "ml-dsa/proofs/lean-release-avx2",
+      "statements": "ml-dsa/proofs/lean-release-avx2/statements.json",
+      "module": "MlReleaseAvx2",
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-avx2",
+        "ml-dsa/proofs/lean-release-verify/Release"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-avx2/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/check-verify44.sh",
+        "lean-release-avx2"
+      ],
+      "scope": "Direct AVX2 calls from scalar-dispatch verify44 release MIR; not a verifier theorem."
+    },
+    {
+      "id": "ml-dsa-release-avx2-dispatch",
+      "project": "ml-dsa/proofs/lean-release-avx2-dispatch",
+      "statements": "ml-dsa/proofs/lean-release-avx2-dispatch/statements.json",
+      "module": "Avx2Dispatch",
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-avx2-dispatch",
+        "ml-dsa/proofs/lean-release-verify/Release",
+        "ml-dsa/proofs/lean-release-avx2/MlReleaseAvx2"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-avx2-dispatch/extract.sh",
+        "--check"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "runner": [
+        "bash",
+        "ml-dsa/proofs/extract-gate-a/check-verify44.sh",
+        "lean-release-avx2-dispatch"
+      ],
+      "scope": "AVX2-target verify44: dispatch, selected operations and the four-state permutation; no general verification equivalence."
+    },
+    {
+      "id": "slh-dsa-release-keygen",
+      "project": "slh-dsa/proofs/lean-release-keygen",
+      "statements": "slh-dsa/proofs/lean-release-keygen/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-release-keygen"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/lean-release-keygen/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-verify",
+      "project": "ml-dsa/proofs/lean-release-verify",
+      "statements": "ml-dsa/proofs/lean-release-verify/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-verify"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-verify/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-verify65",
+      "project": "ml-dsa/proofs/lean-release-verify65",
+      "statements": "ml-dsa/proofs/lean-release-verify65/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-verify65"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-verify65/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-verify87",
+      "project": "ml-dsa/proofs/lean-release-verify87",
+      "statements": "ml-dsa/proofs/lean-release-verify87/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-verify87"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-verify87/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-keygen",
+      "project": "ml-dsa/proofs/lean-release-keygen",
+      "statements": "ml-dsa/proofs/lean-release-keygen/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-keygen"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-keygen/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-keygen65",
+      "project": "ml-dsa/proofs/lean-release-keygen65",
+      "statements": "ml-dsa/proofs/lean-release-keygen65/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-keygen65"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-keygen65/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-keygen87",
+      "project": "ml-dsa/proofs/lean-release-keygen87",
+      "statements": "ml-dsa/proofs/lean-release-keygen87/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-keygen87"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-keygen87/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-sign",
+      "project": "ml-dsa/proofs/lean-release-sign",
+      "statements": "ml-dsa/proofs/lean-release-sign/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-sign"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-sign/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-sign65",
+      "project": "ml-dsa/proofs/lean-release-sign65",
+      "statements": "ml-dsa/proofs/lean-release-sign65/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-sign65"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-sign65/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-sign87",
+      "project": "ml-dsa/proofs/lean-release-sign87",
+      "statements": "ml-dsa/proofs/lean-release-sign87/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-sign87"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-sign87/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-batch",
+      "project": "ml-dsa/proofs/lean-release-batch",
+      "statements": "ml-dsa/proofs/lean-release-batch/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-batch"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-batch/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-batch65",
+      "project": "ml-dsa/proofs/lean-release-batch65",
+      "statements": "ml-dsa/proofs/lean-release-batch65/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-batch65"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-batch65/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "ml-dsa-release-batch87",
+      "project": "ml-dsa/proofs/lean-release-batch87",
+      "statements": "ml-dsa/proofs/lean-release-batch87/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "ml-dsa/proofs/lean-release-batch87"
+      ],
+      "needs": [
+        "aeneas-mldsa"
+      ],
+      "extract_check": [
+        "bash",
+        "ml-dsa/proofs/lean-release-batch87/extract.sh",
+        "--check"
+      ]
+    },
+    {
+      "id": "slh-dsa-release-parallel-sign",
+      "project": "slh-dsa/proofs/lean-release-parallel-sign",
+      "statements": "slh-dsa/proofs/lean-release-parallel-sign/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-release-parallel-sign"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/lean-release-parallel-sign/extract.sh",
+        "--check"
+      ]
+    }
+  ]
+}

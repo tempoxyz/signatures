@@ -1,0 +1,23 @@
+{
+  "module": "MlReleaseAvx2",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "module_lattice.simd.avx2",
+    "MlReleaseAvx2",
+    "ml_dsa.ntt.kernel.avx2",
+    "Spec.Ntt"
+  ],
+  "theorems": {
+    "MlReleaseAvx2.interleave_64_refines": "\u2200 (h : Features) (a b : Reg), \u2203 lo hi, interleave_64 a b = ok (lo,hi) \u2227 Interleaves 2 a b lo hi",
+    "MlReleaseAvx2.swap_halves_refines": "\u2200 (h : Features) (a b : Reg), \u2203 lo hi, swap_halves a b = ok (lo,hi) \u2227 Interleaves 4 a b lo hi",
+    "MlReleaseAvx2.row_scaling_refines": "\u2203 last scale, SCALING_R = ok (last,scale) \u2227 Encoded ((q-zetas[1]!) * (nInv * 2^32) % q) last \u2227 Encoded (nInv * 2^32) scale"
+  },
+  "cone_hashes": {
+    "MlReleaseAvx2.interleave_64_refines": "be0f1194b34598620fad25ec305793448b35e772da44806c906348fcc2df5cfb",
+    "MlReleaseAvx2.swap_halves_refines": "f067046ec0d1db27ef42915a2484fa817c52b26939f832a47cbcf604672ad895",
+    "MlReleaseAvx2.row_scaling_refines": "dc84c558d5b13a423aad9a64e9dd2965805e20e6870736456f94e571ef8ba0b0"
+  }
+}

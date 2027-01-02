@@ -1,0 +1,16 @@
+{
+  "modules": [
+    "PQ.QROM.Average"
+  ],
+  "theorems": {
+    "PQ.QROM.HybridModel.prob_le_one": "\u2200 {X Y Leaf : Type} [Fintype X] [DecidableEq Y] {q : \u2115} [Nonempty X] (M : PQ.QROM.HybridModel X Y Leaf q) (H : X \u2192 Y) (E : Leaf \u2192 Prop), M.prob H E \u2264 1",
+    "PQ.QROM.Hidden.search_le": "\u2200 {\u03a9 V X : Type} [Fintype \u03a9] [Fintype X] [DecidableEq X] {w : \u03a9 \u2192 \u211d\u22650\u221e} {view : \u03a9 \u2192 V} {S : \u03a9 \u2192 Finset X} {\u03b5 : \u211d\u22650\u221e} {Y Leaf : Type} [DecidableEq Y] {q : \u2115}, PQ.QROM.Hidden w view S \u03b5 \u2192 (\u2211 \u03c9, w \u03c9) \u2264 1 \u2192 \u2200 (M : V \u2192 PQ.QROM.HybridModel X Y Leaf q) (Hreal : \u03a9 \u2192 X \u2192 Y) (Ghyb : V \u2192 X \u2192 Y), (\u2200 \u03c9 k, Hreal \u03c9 k \u2260 Ghyb (view \u03c9) k \u2192 k \u2208 S \u03c9) \u2192 \u2200 out : V \u2192 Leaf \u2192 X, (\u2211 \u03c9, w \u03c9 * (M (view \u03c9)).prob (Hreal \u03c9) (fun p \u21a6 out (view \u03c9) p \u2208 S \u03c9)) \u2264 (2 * (q : \u211d\u22650\u221e) + 1) ^ 2 * \u03b5"
+  },
+  "opens": [
+    "ENNReal"
+  ],
+  "cone_hashes": {
+    "PQ.QROM.HybridModel.prob_le_one": "3a194012d12f4a215e37a62548faad5e56ffba49e795dc20e7c19d699a6d5da2",
+    "PQ.QROM.Hidden.search_le": "5a7d5581765a92018651979bb2ae884e158e37ec53e52dda1105a55cd1b15e6a"
+  }
+}

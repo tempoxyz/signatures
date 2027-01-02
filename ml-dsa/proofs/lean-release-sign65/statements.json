@@ -1,0 +1,22 @@
+{
+  "module": "Release",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "Spec.Fips204",
+    "ml_dsa_gate_a.ml_dsa.signing",
+    "MlRelease65.Wire",
+    "MlRelease65.DecodeStrict",
+    "MlRelease65.Signing"
+  ],
+  "theorems": {
+    "MlRelease65.Signing.sign_of_samples": "\u2200 (sk : ExpandedSigningKey) (raw : Bytes) (m : Slice U8)\n    (rnd : Seed) (fuel : Nat) (sig : Bytes)\n    (hk : KeyMatches sk raw) (valid : ValidKey sk) (hf : fuel \u2264 13107)\n    (samples : SamplesComplete sk m rnd fuel)\n    (hs : signInternal mlDsa65 raw (bytes m) (wire rnd) fuel = some sig),\n    \u2203 out, sign65 sk m rnd = ok out \u2227 wire out = sig",
+    "MlRelease65.Signing.sign_refines_fips204": "\u2200 (sk : ExpandedSigningKey) (raw msg ctx : Bytes)\n    (m : Slice U8) (rnd : Seed) (fuel : Nat) (sig : Bytes)\n    (frame : bytes m = [0,UInt8.ofNat ctx.length] ++ ctx ++ msg)\n    (hk : KeyMatches sk raw) (valid : ValidKey sk) (hf : fuel \u2264 13107)\n    (samples : SamplesComplete sk m rnd fuel)\n    (hs : sign mlDsa65 raw msg ctx (wire rnd) fuel = some sig),\n    \u2203 out, sign65 sk m rnd = ok out \u2227 wire out = sig"
+  },
+  "cone_hashes": {
+    "MlRelease65.Signing.sign_of_samples": "1358edfe922bde1f6cfa04491961c0e9a803af1e24c89aba8507f28b4f547f51",
+    "MlRelease65.Signing.sign_refines_fips204": "0625785a5c690803a2af1a99d6eeed16e382146a21b5ba60b89bfb746e60c40a"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "elf_sha256": "5c3f92a36f845121fc32339eea5e35d946f402e06190f554726b7a2cdf9f43fd",
+  "load_sha256": "1fb06129a6ed0080d13dabb5245d77a91337f53fe251ef6ed32ace7ec4c68a6c",
+  "symbols": {
+    "mldsa_butterfly": {
+      "symbol_addr": "0x201310",
+      "code_bytes": 73,
+      "code_sha256": "5aa75b2cd93cf92cb8b206a7bbdc9b1bef57a08208fe5b0ce4c70778cd6f8c6f"
+    },
+    "mldsa_high_bits_44": {
+      "symbol_addr": "0x201650",
+      "code_bytes": 35,
+      "code_sha256": "ac83725e7e3271cdf653c3798e3078910ba3dbdd8382b698c3e1542254f8d48a"
+    },
+    "mldsa_high_bits_6587": {
+      "symbol_addr": "0x201680",
+      "code_bytes": 25,
+      "code_sha256": "faf420c1473c59c0ed3c87f171ee94358b3c3c40ae594d0b5081ec86919c0c47"
+    },
+    "mldsa_use_hint_44": {
+      "symbol_addr": "0x201860",
+      "code_bytes": 90,
+      "code_sha256": "d42d78c152ea90d254fea49863e5b43e5701d334ec49d20667659db4c8d20b74"
+    },
+    "mldsa_use_hint_6587": {
+      "symbol_addr": "0x2018c0",
+      "code_bytes": 82,
+      "code_sha256": "3d8d2b3b9cf04bdcdbda767c04eedd23a969d9fdf3aa86208f3005add2c85536"
+    },
+    "mldsa_mod_plus_minus": {
+      "symbol_addr": "0x2016a0",
+      "code_bytes": 95,
+      "code_sha256": "276306a4afb480a4706b7c3b754e6d391fa52860a5db6fa77c87cd2828334338"
+    },
+    "mldsa_power2round": {
+      "symbol_addr": "0x2017e0",
+      "code_bytes": 122,
+      "code_sha256": "5e733a2c3b0e5ae06509d8711d3148e1a54cd6e144af45c19793a76dba02c5af"
+    },
+    "mldsa_norm_reaches": {
+      "symbol_addr": "0x201700",
+      "code_bytes": 17,
+      "code_sha256": "dcd26b64a499fc705682a34be1b4d0a0973065bb38cbdfc1845cf156d3636dfc"
+    },
+    "mldsa_elem_infinity_norm": {
+      "symbol_addr": "0x201620",
+      "code_bytes": 34,
+      "code_sha256": "b6eeba69b5b87ed4af48ff3661b9b9c2fd70cf7c4e44209789171606818fa635"
+    },
+    "mldsa_elem_decompose_44": {
+      "symbol_addr": "0x201360",
+      "code_bytes": 346,
+      "code_sha256": "9acf7569f67480c108685e06ff7c4692ded9e8a8ec9ecf6b5c300fe98bdaaa87"
+    },
+    "mldsa_elem_decompose_65_87": {
+      "symbol_addr": "0x2014c0",
+      "code_bytes": 340,
+      "code_sha256": "1b9ed99fe68915a27059b0c7d48fdcc88c635c684fa3c751f300614a031c9cff"
+    }
+  }
+}

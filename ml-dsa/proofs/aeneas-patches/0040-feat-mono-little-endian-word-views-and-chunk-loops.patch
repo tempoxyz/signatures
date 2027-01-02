@@ -1,0 +1,666 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Fri, 01 Jan 2027 15:00:00 +0000
+Subject: [PATCH] mono: lower little-endian word views and exact chunk loops
+
+Recognize a closed array-to-slice/as_ptr/cast/reborrow chain only for
+whole-word byte prefixes on a single little-endian target. Use a normal
+borrow with an explicit inverse on the modified prefix.
+
+Desugar two nonescaping slice/ChunksExact zip layouts into counted
+loops and an exhausted mutable-chunk iterator into successive splits.
+Keep the element operations, assertion conditions, and callbacks. Match
+an already-ended byte-slice head only with an identical ended head.
+Unmatched patterns continue through the ordinary interpreter.
+
+diff --git a/backends/lean/Aeneas/Std/Mono.lean b/backends/lean/Aeneas/Std/Mono.lean
+index f8b98616..b9d2cd15 100644
+--- a/backends/lean/Aeneas/Std/Mono.lean
++++ b/backends/lean/Aeneas/Std/Mono.lean
+@@ -447,4 +447,58 @@ noncomputable def mm256_srli_epi64_32 (a : CoreArch.core.core_arch.x86.__m256i)
+     (lane64 a.bits 0 >>> 32) (lane64 a.bits 1 >>> 32)
+     (lane64 a.bits 2 >>> 32) (lane64 a.bits 3 >>> 32)⟩
+
++/-- Little-endian byte view of the first whole words of an array. -/
++def le_word_bytes {n : Usize} (rate : Usize) (s : Array U64 n) :
++    Result (Array U8 rate) :=
++  if h : rate.val % 8 = 0 ∧ rate.val ≤ 8 * n.val then
++    ok (.from (List.ofFn fun i : Fin rate.val =>
++      let w := s.val[i.val / 8]'(by rw [Array.property]; omega)
++      (core.num.U64.to_le_bytes w).val[i.val % 8]'(by simp; omega)) (by simp))
++  else fail assertionFailure
++
++/-- Reassemble only the borrowed prefix, preserving all capacity words. -/
++def le_word_bytes_mut {n : Usize} (rate : Usize) (s : Array U64 n) :
++    Result (Array U8 rate × (Array U8 rate → Array U64 n)) := do
++  let bytes ← le_word_bytes rate s
++  ok (bytes, fun b =>
++    .from (List.ofFn fun i : Fin n.val =>
++      if h : i.val < rate.val / 8 then
++        core.num.U64.from_le_bytes (.from (List.ofFn fun j : Fin 8 =>
++          b.val[8 * i.val + j.val]'(by rw [Array.property]; omega)) (by simp))
++      else s.val[i.val]'(by rw [Array.property]; exact i.isLt)) (by simp))
++
++/-- Checked range of the i-th consecutive eight-byte chunk. -/
++def byte_chunk8_range (i : Usize) : Result (core.ops.range.Range Usize) := do
++  let start ← i * 8#usize
++  let stop ← start + 8#usize
++  ok ⟨start, stop⟩
++
++def byte_chunk8 {n : Usize} (a : Array U8 n) (i : Usize) : Result (Slice U8) := do
++  let r ← byte_chunk8_range i
++  array_index_range a r
++
++def byte_chunk8_mut {n : Usize} (a : Array U8 n) (i : Usize) :
++    Result (Slice U8 × (Slice U8 → Array U8 n)) := do
++  let r ← byte_chunk8_range i
++  array_index_mut_range a r
++
++/-- Fix the error type that erasure otherwise leaves ambiguous. -/
++def try_into_word_bytes (s : Slice U8) :
++    Result (core.result.Result (Array U8 8#usize) core.array.TryFromSliceError) :=
++  try_into s
++
++def try_into_mut_bytes {n : Usize} (s : Slice U8) :
++    Result (core.result.Result (Array U8 n) core.array.TryFromSliceError ×
++      (core.result.Result (Array U8 n) core.array.TryFromSliceError → Slice U8)) :=
++  core.array.TryFromMutArraySlice.try_from n s
++
++/-- A successful expect on a mutable array returns the modified borrow in Ok. -/
++def result_expect_mut_bytes {n : Usize}
++    (r : core.result.Result (Array U8 n) core.array.TryFromSliceError) (_msg : Str) :
++    Result (Array U8 n × (Array U8 n →
++      core.result.Result (Array U8 n) core.array.TryFromSliceError)) :=
++  match r with
++  | .Ok b => ok (b, fun b' => .Ok b')
++  | .Err _ => fail .panic
++
+ end Aeneas.Std.Mono
+diff --git a/src/PrePasses.ml b/src/PrePasses.ml
+index a8fa877a..cc056635 100644
+--- a/src/PrePasses.ml
++++ b/src/PrePasses.ml
+@@ -2715,8 +2715,35 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+       [ TRef (r0, slice_t0, RMut); mk_usize_ty ]
+       (TRef (r0, t0, RMut))
+   in
++  (* Reify a prefix view as a normal lifetime-parametric borrow, never as
++     a raw pointer value. Its backward function owns the original array. *)
++  let word = TScalar (TInteger (Unsigned U64)) in
++  let byte = TScalar (TInteger (Unsigned U8)) in
++  let n1 : constant_expr =
++    { kind = CVar (Free (ConstGenericVarId.of_int 1)); ty = mk_usize_ty }
++  in
++  let gp_view =
++    { empty_generic_params with
++      regions = [ mk_region_param 0 ];
++      const_generics = [ mk_cg_param 0 "N"; mk_cg_param 1 "RATE" ] }
++  in
++  let view name k =
++    mk_synth_fun name gp_view [ TRef (r0, TArray (word, n0, None), k) ]
++      (TRef (r0, TArray (byte, n1, None), k))
++  in
++  let view_mut = view "le_word_bytes_mut" RMut in
++  let view_shared = view "le_word_bytes" RShared in
++  let chunk name k =
++    let gp = { gp_view with const_generics = [mk_cg_param 0 "N"] } in
++    mk_synth_fun name gp
++      [TRef (r0, TArray (byte, n0, None), k); mk_usize_ty]
++      (TRef (r0, TSlice (byte, None), k))
++  in
++  let chunk_mut = chunk "byte_chunk8_mut" RMut in
++  let chunk_shared = chunk "byte_chunk8" RShared in
+   let synth_funs =
+     [
++      view_shared; view_mut; chunk_shared; chunk_mut;
+       f_array_repeat;
+       f_array_to_slice;
+       f_array_to_slice_mut;
+@@ -2728,6 +2755,121 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+   in
+   let used_synth = ref FunDeclId.TreeSet.empty in
+   let mark_used id = used_synth := FunDeclId.TreeSet.add id !used_synth in
++  let le_target =
++    match crate.target_information with
++    | [ (_, t) ] -> t.is_little_endian
++    | _ -> false
++  in
++  let valid_lengths (n : constant_expr) (rate : constant_expr) =
++    match (n.kind, rate.kind) with
++    | CInteger (UnsignedInteger (Usize, n)), CInteger (UnsignedInteger (Usize, r)) ->
++        Z.sign n >= 0 && Z.sign r >= 0 && Z.divisible r (Z.of_int 8)
++        && Z.leq (Z.div r (Z.of_int 8)) n
++    | _ -> false
++  in
++  let core_path id =
++    let d = FunDeclId.Map.find id crate.fun_decls in
++    if d.item_meta.is_local || d.body <> OpaqueBody then []
++    else List.filter_map (function PeIdent (s, _) -> Some s | _ -> None)
++           d.item_meta.name
++  in
++  let builtin span fn regions const_generics args dest =
++    mark_used fn.def_id;
++    let generics = { empty_generic_args with regions; const_generics } in
++    let func = FnOpRegular { kind = Fun fn.def_id; generics } in
++    Call ({ func; args; safety = Inherit }, dest,
++          { span; block_id = BlockId.zero; statements = [] })
++  in
++  (* Only fold the compiler's adjacent literal assignment and branch for
++     counting uses: e.g. cfg!(target_endian) leaves the other arm in LLBC.
++     Do not edit either arm. *)
++  let occurrences block =
++    let counts = Hashtbl.create 16 in
++    let counter =
++      object
++        inherit [_] iter_statement as super
++        method! visit_place env p =
++          (match p.kind with
++          | PlaceLocal i ->
++              Hashtbl.replace counts i (1 + Option.value ~default:0
++                                             (Hashtbl.find_opt counts i))
++          | _ -> ());
++          super#visit_place env p
++        method! visit_block env b =
++          let rec scan = function
++            | ({ kind = Assign ({kind = PlaceLocal i; _},
++                   Use (Constant {kind = CBool true; _}, _)); _ } as s)
++              :: {kind = Switch ({scrutinee = SwitchValue (Move
++                      ({kind = PlaceLocal j; _} as test));
++                    branches = [({kind = CBool false; _}, no)];
++                    fallback = Some yes}, [t; _]); _} :: tl
++              when i = j && BranchId.to_int yes = 0 && BranchId.to_int no = 1 ->
++                super#visit_statement env s;
++                super#visit_place env test;
++                super#visit_block env t;
++                scan tl
++            | s :: tl -> super#visit_statement env s; scan tl
++            | [] -> ()
++          in scan b.statements
++      end
++    in
++    counter#visit_block () block;
++    fun i -> Option.value ~default:0 (Hashtbl.find_opt counts i)
++  in
++  let lower_views (body : block) nargs =
++    let uses = lazy (occurrences body) in
++    let rec scan (xs : statement list) =
++      match xs with
++      | ({kind = Assign
++            (({kind = PlaceLocal a; ty = TRef (_, TArray (w, n, _), k)} as arr),
++             RvRef ({kind = PlaceProjection ({kind = PlaceLocal src; _}, Deref); _},
++                    bk, Constant _)); _} as reborrow)
++        :: ({kind = Assign ({kind = PlaceLocal b; ty = TRef (_, TSlice (w', _), k')},
++               UnaryOp (Cast (CastUnsize (_, MetaLength _, _)),
++                        Move {kind = PlaceLocal a'; _})); _} as unsize)
++        :: {kind = StorageDead a_dead; _}
++        :: {kind = Call ({func = FnOpRegular {kind = Fun ptr; _};
++                          args = [Move {kind = PlaceLocal b'; _}]; _},
++                         {kind = PlaceLocal c; ty = TRawPtr (w'', k'')}, _); _}
++        :: {kind = StorageDead b_dead; _}
++        :: {kind = Call ({func = FnOpRegular {kind = Fun cast; _};
++                          args = [Move {kind = PlaceLocal c'; _}]; _},
++                         {kind = PlaceLocal d; ty = TRawPtr
++                           (TArray (u, r, _), kd)}, _); _}
++        :: {kind = StorageDead c_dead; _}
++        :: {kind = Assign (({kind = PlaceLocal _; ty = TRef (_, TArray (u', r', _), ko)} as dest),
++               RvRef ({kind = PlaceProjection ({kind = PlaceLocal d'; _}, Deref); _},
++                      out_bk, Constant _)); _} :: tl
++        when le_target && w = word && w' = word && w'' = word
++             && u = byte && u' = byte && k = k' && k = k'' && k = kd && k = ko
++             && r = r' && valid_lengths n r
++             && LocalId.to_int src > 0 && LocalId.to_int src <= nargs
++             && a = a' && b = b' && c = c' && d = d'
++             && a = a_dead && b = b_dead && c = c_dead
++             && List.for_all (fun i -> Lazy.force uses i = 2) [a;b;c;d]
++             && Lazy.force uses src = 1
++             && (match k with
++                | RMut -> bk = BTwoPhaseMut && out_bk = BMut
++                    && (FunDeclId.Map.find cast crate.fun_decls).item_meta.diagnostic_item = Some "ptr_cast"
++                    && core_path ptr = ["core"; "slice"; "as_mut_ptr"]
++                    && core_path cast = ["core"; "ptr"; "mut_ptr"; "cast"]
++                | RShared -> bk = BShared && out_bk = BShared
++                    && (FunDeclId.Map.find cast crate.fun_decls).item_meta.diagnostic_item = Some "const_ptr_cast"
++                    && core_path ptr = ["core"; "slice"; "as_ptr"]
++                    && core_path cast = ["core"; "ptr"; "const_ptr"; "cast"]) ->
++          let fn = if k = RMut then view_mut else view_shared in
++          let kind = builtin unsize.span fn [RErased] [n;r] [Move arr] dest in
++          reborrow :: {unsize with kind} :: scan tl
++      | s :: tl -> s :: scan tl
++      | [] -> []
++    in
++    let v = object
++      inherit [_] map_statement_base as super
++      method! visit_block env b =
++        super#visit_block env {b with statements = scan b.statements}
++    end in
++    v#visit_block () body
++  in
+   let has_proj_index_place (p : place) : bool =
+     let found = ref false in
+     let v =
+@@ -2782,6 +2924,343 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+         let empty_unwind span : block =
+           { span; block_id = BlockId.zero; statements = [] }
+         in
++        (* Lower a nonescaping slice iterator zipped with whole eight-byte
++           chunks to a counted loop. We keep the element operations and
++           remainder assertions as LLBC, including any panics. Match the
++           complete iterator dataflow, not a function name or source span.
++           Local numbers below describe the two specific compiler layouts;
++           a different layout simply does not match. *)
++        let lower_zip block =
++          let exception Unsupported in
++          let require b = if not b then raise Unsupported in
++          let local (p : place) =
++            match p.kind with
++            | PlaceLocal i -> LocalId.to_int i
++            | _ -> raise Unsupported
++          in
++          let moved = function Move p -> local p | _ -> raise Unsupported in
++          let data (b : block) =
++            List.filter (fun (s : statement) ->
++              match s.kind with
++              | StorageLive _ | StorageDead _ | Borrowck _ -> false
++              | _ -> true) b.statements
++          in
++          let next stmts =
++            match !stmts with
++            | s :: tl -> stmts := tl; s
++            | [] -> raise Unsupported
++          in
++          let assign stmts d =
++            match (next stmts : statement).kind with
++            | Assign (p, r) when local p = d -> (p, r)
++            | _ -> raise Unsupported
++          in
++          let borrow stmts d b deref src =
++            let p,r = assign stmts d in
++            match r with
++            | RvRef (q, k, _) when b = k ->
++                let base = match q.kind, deref with
++                  | PlaceProjection (base, Deref), true -> base
++                  | PlaceLocal _, false -> q
++                  | _ -> raise Unsupported
++                in require (local base = src); p
++            | _ -> raise Unsupported
++          in
++          let unsize stmts dst src =
++            match snd (assign stmts dst) with
++            | UnaryOp (Cast (CastUnsize (_, MetaLength _, _)), op)
++                when moved op = src -> ()
++            | _ -> raise Unsupported
++          in
++          let transfer stmts dst src =
++            match snd (assign stmts dst) with
++            | Use (op, _) when moved op = src -> ()
++            | _ -> raise Unsupported
++          in
++          let call stmts d path args =
++            match (next stmts : statement).kind with
++            | Call ({func = FnOpRegular {kind = Fun id; _}; args = ops;
++                     safety = (Inherit | Safe)}, p, _)
++              when local p = d && core_path id = "core" :: path
++                   && List.map moved ops = args -> id
++            | _ -> raise Unsupported
++          in
++          let frame stmts d path args = ignore (call stmts d path args) in
++          let unpack stmts from d field mut =
++            let p,r = assign stmts d in
++            let q = match r,mut with
++              | Use (Move q, _), true | Use (Copy (q,_), _), false -> q
++              | _ -> raise Unsupported
++            in
++            match q.kind with
++            | PlaceProjection ({kind = PlaceProjection (v, Field (Some tag, f)); _},
++                               Field (None,g))
++              when local v = from && VariantId.to_int tag = 1
++                   && FieldId.to_int f = 0 && FieldId.to_int g = field -> p
++            | _ -> raise Unsupported
++          in
++          (* The by-reference ChunksExactMut iterator lends a mutable
++             reference through another mutable reference. Where the iterator
++             is exhausted and consumed only by into_remainder, express this
++             as repeated split_at_mut on a moving suffix. *)
++          let lower_chunks () =
++            let rec find acc = function
++              | ({kind=Call ({func=FnOpRegular {kind=Fun id;_};
++                       args=[Move ({ty=TRef (_,TSlice (u,_),RMut);_} as buf);
++                             (Constant {kind=CInteger (UnsignedInteger (Usize,n));_} as size)];
++                       safety=(Inherit|Safe)},dst,_);_} as s) :: tail
++                when u = byte && Z.sign n > 0 && local dst = 39
++                     && core_path id = ["core";"slice";"chunks_exact_mut"] ->
++                  List.rev acc,s,buf,size,tail
++              | s :: tail -> find (s::acc) tail
++              | [] -> raise Unsupported
++            in
++            let prefix,start,buf,size,tail = find [] block.statements in
++            require (local buf = 40 && occurrences block (LocalId.of_int 40) = 2);
++            let x = ref (data {block with statements=tail}) in
++            ignore (borrow x 42 BMut false 39);
++            frame x 41 ["iter";"traits";"collect";"into_iter"] [42];
++            transfer x 43 41;
++            let lp = next x in
++            let loop = match lp.kind with Loop b -> b | _ -> raise Unsupported in
++            transfer x 61 39;
++            let tail_stmt = match !x with s::_ -> s | [] -> raise Unsupported in
++            frame x 60 ["slice";"iter";"into_remainder"] [61];
++            let dst = match tail_stmt.kind with Call (_,d,_) -> d | _ -> raise Unsupported in
++            let y = ref (data loop) in
++            ignore (borrow y 46 BMut false 43);
++            ignore (borrow y 45 BTwoPhaseMut true 46);
++            frame y 44 ["iter";"traits";"iterator";"next"] [45];
++            let stop,go = match (next y).kind with
++              | Switch ({scrutinee = SwitchDiscriminant p;
++                         branches = [({kind=CDiscriminant (_,v0);_},b0);
++                                     ({kind=CDiscriminant (_,v1);_},b1)];
++                         fallback = None}, [stop;go])
++                when local p = 44 && VariantId.to_int v0 = 0 && VariantId.to_int v1 = 1
++                     && BranchId.to_int b0 = 0 && BranchId.to_int b1 = 1
++                     && List.map (fun (s:statement) -> s.kind) (data stop) = [Break 0]
++                     && data go = [] -> stop,go
++              | _ -> raise Unsupported
++            in
++            let head = match assign y 47 with
++              | p, Use (Move {kind=PlaceProjection (o,Field (Some tag,j));_},_)
++                when local o = 44 && VariantId.to_int tag = 1 && FieldId.to_int j = 0 -> p
++              | _ -> raise Unsupported
++            in
++            let rec suffix_after marker = function
++              | [] -> raise Unsupported
++              | s :: tl when s == marker -> tl
++              | _ :: tl -> suffix_after marker tl
++            in
++            let payload = match !y with
++              | h::_ -> h :: suffix_after h loop.statements
++              | [] -> raise Unsupported in
++            let suffix = suffix_after tail_stmt tail in
++            let check = object
++              inherit [_] iter_statement as super
++              method! visit_place env p =
++                (match p.kind with
++                 | PlaceLocal i ->
++                     let i = LocalId.to_int i in
++                     require ((i < 39 || i = 40 || i > 46) && i <> 61)
++                 | _ -> ());
++                super#visit_place env p
++            end in
++            List.iter (check#visit_statement ()) (prefix @ payload @ suffix);
++            (match List.rev !y with
++             | {kind=Continue 0;_} :: tl ->
++                List.iter (fun (s:statement) -> match s.kind with
++                  | Assign _ | Call _ -> () | _ -> raise Unsupported) tl
++             | _ -> raise Unsupported);
++            let slice = TSlice (byte,None) in
++            let mut = TRef (RErased,slice,RMut) in
++            let shared = TRef (RErased,slice,RShared) in
++            let pair_ty = mk_tuple_ty [mut;mut] in
++            let lookup name args result =
++              match List.find_opt (fun (d:fun_decl) ->
++                  core_path d.def_id = ["core";"slice";name]
++                  && List.map ty_erase_regions d.signature.inputs = args
++                  && ty_erase_regions d.signature.output = result
++                  && List.length d.generics.regions = 1)
++                  (FunDeclId.Map.values crate.fun_decls) with
++              | Some d -> d.def_id
++              | None -> raise Unsupported
++            in
++            let len = lookup "len" [shared] mk_usize_ty in
++            let split = lookup "split_at_mut" [mut;mk_usize_ty] pair_ty in
++            let rest = fresh_local mut and ro = fresh_local shared in
++            let pair = fresh_local pair_ty and length = fresh_local mk_usize_ty in
++            let test = fresh_local (TScalar TBool) in
++            let stmt = mk_stmt lp.span in
++            let invoke id args p =
++              let generics = {empty_generic_args with regions=[RErased]} in
++              let func = FnOpRegular {kind=Fun id;generics} in
++              stmt (Call ({func;args;safety=Inherit},p,empty_unwind lp.span))
++            in
++            let take p i = stmt (Assign (p, Use (Move
++              {kind=PlaceProjection (pair,Field (None,FieldId.of_int i));ty=mut},NoRetag))) in
++            let cond = {scrutinee=SwitchValue (Move test);
++                        branches=[({kind=CBool true;ty=test.ty},BranchId.zero)];
++                        fallback=Some (BranchId.of_int 1)} in
++            let statements =
++              [stmt (Assign (ro,RvRef ({kind=PlaceProjection (rest,Deref);ty=slice},
++                                     BShared, Read {kind=PlaceProjection (rest,PtrMetadata);
++                                                    ty=mk_usize_ty})));
++               invoke len [Move ro] length;
++               stmt (Assign (test,BinaryOp (Lt,Move length,size)));
++               stmt (Switch (cond,[stop;go]));
++               invoke split [Move rest;size] pair;take head 0;take rest 1] @ payload
++            in
++            {block with statements=prefix @
++              [{start with kind=Assign (rest,Use (Move buf,NoRetag))};
++               {lp with kind=Loop {loop with statements}};
++               {tail_stmt with kind=Assign (dst,Use (Move rest,NoRetag))}] @ suffix}
++          in
++          try
++            let n,rate,absorb =
++              match f.signature.inputs with
++              | [TRef (_, TArray (w,n,_), wk); TRef (_, TArray (u,r,_), uk)]
++                when w = word && u = byte && wk <> uk && valid_lengths n r
++                     && f.signature.output = mk_unit_ty -> n,r,wk = RMut
++              | _ -> raise Unsupported
++            in
++            let count =
++              match rate.kind with
++              | CInteger (UnsignedInteger (Usize,r)) -> Z.div r (Z.of_int 8)
++              | _ -> raise Unsupported
++            in
++            let x = ref (data block) in
++            let init = next x in
++            let is_unit (s : statement) =
++              match s.kind with
++              | Assign (p, Aggregate (AggregatedAdt ({builtin = Some TTuple; _},_,_), []))
++              | Assign (p, Use (Constant {kind = CAdt (None,[]); _},_)) ->
++                  local p = 0
++              | _ -> false
++            in
++            require (is_unit init);
++            let bytes = match !x with h :: _ -> h | _ -> raise Unsupported in
++            let ba = borrow x 5 (if absorb then BShared else BTwoPhaseMut) true 2 in
++            unsize x 4 5;
++            let size = call x 6 ["mem";"size_of"] [] in
++            (match List.rev (FunDeclId.Map.find size crate.fun_decls).item_meta.name with
++             | PeInstantiated b :: _ when b.binder_value.types = [word] -> ()
++             | _ -> raise Unsupported);
++            frame x 3 ["slice";if absorb then "chunks_exact" else "chunks_exact_mut"] [4;6];
++            let remainder () =
++              let cond = if absorb then 7 else 26 in
++              if absorb then ignore (borrow x 10 BShared false 3) else transfer x 29 3;
++              frame x (cond+2)
++                ["slice";"iter";if absorb then "remainder" else "into_remainder"]
++                [cond+3];
++              ignore (borrow x (cond+1) BShared true (cond+2));
++              frame x cond ["slice";"is_empty"] [cond+1];
++              let p = {kind = PlaceLocal (LocalId.of_int cond); ty = TScalar TBool} in
++              (* valid_lengths established RATE % 8 = 0; zip consumes
++                 exactly RATE / 8 entries, so both remainders are empty. *)
++              let rem = fresh_local mk_usize_ty in
++              let usize v = Constant {kind=CInteger (UnsignedInteger (Usize,v));ty=mk_usize_ty} in
++              let check =
++                [mk_stmt block.span (Assign (rem,BinaryOp (Rem OPanic, Constant rate,usize (Z.of_int 8))));
++                 mk_stmt block.span (Assign (p,BinaryOp (Eq,Move rem,usize Z.zero)))]
++              in
++              let guard =
++                match !x with
++                | ({kind = Assign (q,RvRef ({kind = PlaceGlobal _;_},BShared,_));_} as msg)
++                  :: ({kind = Assert (({cond = op; _} as a),fail,unwind);_} as s) :: tl
++                  when local q = 30 && moved op = cond ->
++                    x := tl; [msg;{s with kind = Assert ({a with cond = Read p},fail,unwind)}]
++                | ({kind = Switch ({scrutinee=SwitchValue op;_},[{statements=[];_};failure]);_} as s)
++                  :: tl when moved op = cond ->
++                    (match List.rev (data failure) with
++                     | {kind = Panic _;_} :: [{kind=Assign (_,RvRef ({kind=PlaceGlobal _;_},BShared,_));_}] -> ()
++                     | _ -> raise Unsupported);
++                    x := tl; [s]
++                | _ -> raise Unsupported
++              in check @ guard
++            in
++            let before = if absorb then remainder () else [] in
++            let words = match !x with h :: _ -> h | _ -> raise Unsupported in
++            let first = if absorb then 15 else 11 in
++            let wa = borrow x first (if absorb then BTwoPhaseMut else BShared) true 1 in
++            unsize x (first-1) first;
++            frame x (first-2) ["slice";if absorb then "iter_mut" else "iter"] [first-1];
++            if absorb then transfer x 16 3 else ignore (borrow x 12 BMut false 3);
++            frame x (first-3) ["iter";"traits";"iterator";"Iterator";"zip"]
++              [first-2;first+1];
++            frame x (first-4) ["iter";"traits";"collect";"into_iter"] [first-3];
++            transfer x (first+2) (first-4);
++            let lp = next x in
++            let loop = match lp.kind with Loop b -> b | _ -> raise Unsupported in
++            let after = if absorb then [] else remainder () in
++            let final = next x in
++            require (is_unit final);
++            let ret = next x in
++            require (ret.kind = Return && !x = []);
++            let y = ref (data loop) in
++            let opt = first+3 in
++            ignore (borrow y (opt+2) BMut false (opt-1));
++            ignore (borrow y (opt+1) BTwoPhaseMut true (opt+2));
++            frame y opt ["iter";"adapters";"zip";"next"] [opt+1];
++            let stop,go = match (next y).kind with
++              | Switch ({scrutinee = SwitchDiscriminant p;
++                         branches = [({kind=CDiscriminant (_,v0);_},b0);
++                                     ({kind=CDiscriminant (_,v1);_},b1)];
++                         fallback = None}, [stop;go])
++                when local p = opt && VariantId.to_int v0 = 0 && VariantId.to_int v1 = 1
++                     && BranchId.to_int b0 = 0 && BranchId.to_int b1 = 1
++                     && List.map (fun (s:statement) -> s.kind) (data stop) = [Break 0]
++                     && data go = [] -> stop,go
++              | _ -> raise Unsupported
++            in
++            let dst_w = unpack y opt (opt+3) 0 absorb in
++            let dst_b = unpack y opt (opt+4) 1 (not absorb) in
++            (* No escape of the iterators or direct access to the arrays.
++               Leave the entire payload (including conversion checks) intact. *)
++            let payload = match List.rev !y with
++              | {kind=Continue 0;_} :: tl -> List.rev tl
++              | _ -> raise Unsupported
++            in
++            let check = object
++              inherit [_] iter_statement as super
++              method! visit_place env p =
++                (match p.kind with
++                 | PlaceLocal i -> require (LocalId.to_int i >= opt + 3)
++                 | _ -> ());
++                super#visit_place env p
++            end in
++            List.iter (fun (s:statement) ->
++              (match s.kind with Assign _ | Call _ -> () | _ -> raise Unsupported);
++              check#visit_statement () s) payload;
++            let index = fresh_local mk_usize_ty in
++            let test = fresh_local (TScalar TBool) in
++            let usize z = Constant {kind=CInteger (UnsignedInteger (Usize,z));ty=mk_usize_ty} in
++            let stmt = mk_stmt lp.span in
++            let cond = {scrutinee = SwitchValue (Move test);
++                        branches = [({kind=CBool false; ty=test.ty},BranchId.zero)];
++                        fallback = Some (BranchId.of_int 1)} in
++            let word_fn = if absorb then f_array_index_mut else f_array_index in
++            let byte_fn = if absorb then chunk_shared else chunk_mut in
++            let at_word =
++              let generics = {empty_generic_args with regions=[RErased];
++                              types=[word]; const_generics=[n]} in
++              mark_used word_fn.def_id;
++              let func = FnOpRegular {kind=Fun word_fn.def_id;generics} in
++              Call ({func;args=[Move wa;Read index];safety=Inherit},dst_w,empty_unwind lp.span)
++            in
++            let at_byte = builtin lp.span byte_fn [RErased] [rate] [Move ba;Read index] dst_b in
++            let statements =
++              [stmt (Assign (test,BinaryOp (Lt,Read index,usize count)));
++               stmt (Switch (cond,[stop;go]));words;stmt at_word;bytes;stmt at_byte]
++              @ payload @
++              [stmt (Assign (index,BinaryOp (Add OPanic,Read index,usize Z.one)));
++               stmt (Continue 0)]
++            in
++            {block with statements = [init] @ before @
++              [stmt (Assign (index,Use (usize Z.zero,NoRetag)));
++               {lp with kind=Loop {loop with statements}}] @ after @ [final;ret]}
++          with Unsupported -> (try lower_chunks () with Unsupported -> block)
++        in
+         (* Step 1: Split [lhs := rhs] when both contain [ProjIndex]. *)
+         let split_stmt (st : statement) : statement list =
+           match st.kind with
+@@ -3007,7 +3486,9 @@ let desugar_mono_ops_and_indexing (crate : crate) : crate =
+           in
+           List.rev !pre_stmts @ [ { st with kind } ] @ !post_stmts
+         in
+-        let body_body = map_statement split_stmt body.body in
++        let body_body = lower_zip body.body in
++        let body_body = if f.signature.output = mk_unit_ty then lower_views body_body body.locals.arg_count else body_body in
++        let body_body = map_statement split_stmt body_body in
+         let body_body = map_statement desugar_stmt body_body in
+         let body =
+           StructuredBody
+@@ -4486,6 +4967,26 @@ let bind_mono_stdlib_builtins (crate : crate) : crate =
+     if f.body <> OpaqueBody then None
+     else
+       match f.item_meta.name with
++      (* Blanket TryInto for a shared byte slice and one owned word's
++         bytes. The existing MonoTryFrom instance checks the exact length. *)
++      | [ PeIdent ("core", _); PeIdent ("convert", _); PeImpl (ImplElemTrait _);
++          PeIdent ("try_into", _); PeInstantiated b ] ->
++          (match b.binder_value.types with
++           | [TRef (_, TSlice (TScalar (TInteger (Unsigned U8)), _), RShared);
++              TArray (TScalar (TInteger (Unsigned U8)),
++                      {kind=CInteger (UnsignedInteger (Usize,n));_}, _)]
++              when Z.equal n (Z.of_int 8) -> Some "try_into_word_bytes"
++           | [TRef (_, TSlice (TScalar (TInteger (Unsigned U8)), _), RMut);
++              TRef (_, TArray (TScalar (TInteger (Unsigned U8)),
++                      {kind=CInteger (UnsignedInteger (Usize,_));_}, _), RMut)] ->
++               Some "try_into_mut_bytes"
++           | _ -> None)
++      | [ PeIdent ("core", _); PeIdent ("result", _); PeImpl _;
++          PeIdent ("expect", _); PeInstantiated b ]
++        when (match b.binder_value.types with
++          | [TRef (_,TArray (TScalar (TInteger (Unsigned U8)),_,_),RMut); err] ->
++              type_decl_path err = Some ["core";"array";"TryFromSliceError"]
++          | _ -> false) -> Some "result_expect_mut_bytes"
+       (* core::slice::{[T]}::copy_from_slice *)
+       | PeIdent ("core", _)
+         :: PeIdent ("slice", _)
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 64ce7913..de9f9308 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -393,6 +393,13 @@ let lean_builtin_funs =
+     (* file: "Aeneas/Std/Array/FromFn.lean", line: 20 *)
+     mk_fun "core::array::from_fn" "core.array.from_fn";
+     (* Synthetic builtins generated by PrePasses for Charon --monomorphize *)
++    mk_fun "aeneas_mono::le_word_bytes" "Aeneas.Std.Mono.le_word_bytes";
++    mk_fun "aeneas_mono::le_word_bytes_mut" "Aeneas.Std.Mono.le_word_bytes_mut";
++    mk_fun "aeneas_mono::byte_chunk8" "Aeneas.Std.Mono.byte_chunk8";
++    mk_fun "aeneas_mono::byte_chunk8_mut" "Aeneas.Std.Mono.byte_chunk8_mut";
++    mk_fun "aeneas_mono::try_into_word_bytes" "Aeneas.Std.Mono.try_into_word_bytes";
++    mk_fun "aeneas_mono::try_into_mut_bytes" "Aeneas.Std.Mono.try_into_mut_bytes";
++    mk_fun "aeneas_mono::result_expect_mut_bytes" "Aeneas.Std.Mono.result_expect_mut_bytes";
+     mk_fun "aeneas_mono::array_repeat" "Array.repeat" ~can_fail:false
+       ~lift:false;
+     mk_fun "aeneas_mono::array_to_slice" "Array.to_slice" ~can_fail:false;
+diff --git a/src/interp/InterpMatchCtxs.ml b/src/interp/InterpMatchCtxs.ml
+index 0b19ff23..846de90d 100644
+--- a/src/interp/InterpMatchCtxs.ml
++++ b/src/interp/InterpMatchCtxs.ml
+@@ -581,6 +581,21 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
+               (not (value_has_mut_borrows sv.value));
+             M.match_ashared_loans match_rec ctx0 ctx1 v0.ty pm0 id0 sv0 av0
+               v1.ty pm1 id1 sv1 av1 ty sv av
++        | AEndedMutLoan l0, AEndedMutLoan l1
++          when v0 = v1 && ty = v0.ty
++               && (match (l0.child.value, l0.given_back.value,
++                          l0.given_back_meta.value, l0.given_back_meta.ty) with
++                   | AIgnored _, AIgnored _, VSymbolic _,
++                     TSlice (TScalar (TInteger (Unsigned U8)), _) -> true
++                   | _ -> false) ->
++            (* A split_at_mut head returned before a loop over the tail.
++               Use structural equality, not equal_tavalue (which ignores
++               metadata). No live children or nested references. Still match
++               the consumed symbol and both projections for consistency. *)
++            let given_back_meta = match_rec l0.given_back_meta l1.given_back_meta in
++            let child = match_arec l0.child l1.child in
++            let given_back = match_arec l0.given_back l1.given_back in
++            { value = ALoan (AEndedMutLoan { child; given_back; given_back_meta }); ty }
+         | AEndedSharedLoan (sv0, av0), AEndedSharedLoan (sv1, av1)
+           when sv0 = sv1 ->
+             (* An earlier split may leave an ended shared loan beside the

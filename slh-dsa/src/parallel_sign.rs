@@ -1,7 +1,7 @@
 //! Fine-grained parallel SLH-DSA signing backed by optional `rayon`.
 
 use crate::ParameterSet;
-use crate::address::{ForsTree, WotsHash};
+use crate::address::{ForsTree, HashTree, WotsHash};
 use crate::fors::{ForsMTSig, ForsSignature};
 use crate::hypertree::HypertreeSig;
 use crate::signature_encoding::Signature;
@@ -9,6 +9,7 @@ use crate::signing_key::{SigningKey, SkSeed};
 use crate::util::{base_2b, split_digest};
 use crate::xmss::XmssSig;
 use alloc::vec::Vec;
+use core::slice::Iter;
 use hybrid_array::Array;
 use rayon::prelude::*;
 use signature::Error;
@@ -171,9 +172,9 @@ fn run_job<P: ParameterSet>(
                 let lvl1_indices = [sib1_node, sib2_node << 1, (sib2_node << 1) + 1];
                 ht.h_many(
                     &tree_adrs,
-                    |a, i| {
+                    |a, i, _| {
                         a.tree_index.set(lvl1_indices[i]);
-                        crate::hashes::HInput::Pair(&leaves[1 + 2 * i], &leaves[2 + 2 * i])
+                        (leaves[1 + 2 * i].clone(), leaves[2 + 2 * i].clone())
                     },
                     &mut lvl1,
                 );
@@ -221,6 +222,145 @@ fn run_job<P: ParameterSet>(
     }
 }
 
+/// The first jobs produce one signature per FORS tree.
+fn collect_fors<P: ParameterSet>(
+    iter: &mut Iter<'_, JobOutput<P>>,
+) -> Result<ForsSignature<P>, Error> {
+    let mut fors_sig = ForsSignature::<P>::default();
+    for i in 0..P::K::USIZE {
+        let Some(JobOutput::ForsTree(mt)) = iter.next() else {
+            return Err(Error::new());
+        };
+        fors_sig.0[i] = mt.clone();
+    }
+    Ok(fors_sig)
+}
+
+/// Consume exactly one sibling's subtree jobs, in submission order.
+fn collect_subtrees<P: ParameterSet>(
+    iter: &mut Iter<'_, JobOutput<P>>,
+    num_subtrees: usize,
+) -> Result<Vec<Array<u8, P::N>>, Error> {
+    let mut level_nodes = Vec::with_capacity(num_subtrees);
+    for _ in 0..num_subtrees {
+        let Some(JobOutput::XmssSubtree(n)) = iter.next() else {
+            return Err(Error::new());
+        };
+        level_nodes.push(n.clone());
+    }
+    Ok(level_nodes)
+}
+
+/// Combine the roots from the fixed-height jobs into the upper authentication path.
+fn complete_auth_path<P: ParameterSet>(
+    ht: &P,
+    iter: &mut Iter<'_, JobOutput<P>>,
+    tree_adrs: &mut HashTree,
+    idx_leaf: u32,
+    auth: &mut Array<Array<u8, P::N>, P::HPrime>,
+) -> Result<(), Error> {
+    for auth_height in XMSS_JOB_HEIGHT..P::HPrime::U32 {
+        let sib_node = (idx_leaf >> auth_height) ^ 1;
+        let num_subtrees = 1usize << (auth_height - XMSS_JOB_HEIGHT);
+        let mut level_nodes = collect_subtrees(iter, num_subtrees)?;
+        let mut cur_height = XMSS_JOB_HEIGHT;
+        let mut cur_first = sib_node << (auth_height - XMSS_JOB_HEIGHT);
+        while level_nodes.len() > 1 {
+            cur_height += 1;
+            cur_first >>= 1;
+            let parent_count = level_nodes.len() / 2;
+            let mut parents = alloc::vec![Array::<u8, P::N>::default(); parent_count];
+            tree_adrs.tree_height.set(cur_height);
+            ht.h_many(
+                tree_adrs,
+                |a, i, _| {
+                    a.tree_index
+                        .set(cur_first + u32::try_from(i).expect("i fits in u32"));
+                    (level_nodes[2 * i].clone(), level_nodes[2 * i + 1].clone())
+                },
+                &mut parents,
+            );
+            level_nodes = parents;
+        }
+        auth[auth_height as usize] = level_nodes.pop().ok_or_else(Error::new)?;
+    }
+    Ok(())
+}
+
+/// Climb the authentication path from the precomputed WOTS+ public key.
+fn layer_root<P: ParameterSet>(
+    ht: &P,
+    mut tree_adrs: HashTree,
+    mut idx: u32,
+    mut node: Array<u8, P::N>,
+    sig: &XmssSig<P>,
+) -> Array<u8, P::N> {
+    for j in 0..P::HPrime::U32 {
+        tree_adrs.tree_height.set(j + 1);
+        let rem = idx & 1;
+        idx >>= 1;
+        tree_adrs.tree_index.set(idx);
+        if rem == 0 {
+            node = ht.h(&tree_adrs, &node, &sig.auth[j as usize]);
+        } else {
+            node = ht.h(&tree_adrs, &sig.auth[j as usize], &node);
+        }
+    }
+    node
+}
+
+type SignedLayer<P> = (XmssSig<P>, Array<u8, <P as crate::hashes::HashSuite>::N>);
+
+/// Consume one layer's jobs, leaving the WOTS+ table in the results buffer.
+fn collect_layer<P: ParameterSet>(
+    ht: &P,
+    iter: &mut Iter<'_, JobOutput<P>>,
+    tree_adrs: &mut HashTree,
+    idx_leaf: u32,
+    root: &Array<u8, P::N>,
+) -> Result<SignedLayer<P>, Error> {
+    let Some(JobOutput::XmssLowAuth(low_nodes)) = iter.next() else {
+        return Err(Error::new());
+    };
+    let mut auth = Array::<Array<u8, P::N>, P::HPrime>::default();
+    auth[..low_nodes.len()].clone_from_slice(low_nodes);
+    complete_auth_path(ht, iter, tree_adrs, idx_leaf, &mut auth)?;
+
+    let Some(JobOutput::WotsTable(table, pk)) = iter.next() else {
+        return Err(Error::new());
+    };
+    let sig = P::wots_sign_from_table(root, table);
+    Ok((XmssSig { sig, auth }, pk.clone()))
+}
+
+/// Assemble layers in order: each WOTS+ signature signs the preceding root.
+fn assemble_hypertree<P: ParameterSet>(
+    ht: &P,
+    iter: &mut Iter<'_, JobOutput<P>>,
+    layer_coords: &[(u64, u32)],
+    mut root: Array<u8, P::N>,
+) -> Result<HypertreeSig<P>, Error> {
+    let mut ht_layers = Array::<XmssSig<P>, P::D>::default();
+
+    for layer in 0..P::D::USIZE {
+        let (l_tree, l_leaf) = layer_coords[layer];
+        let mut adrs = WotsHash::default();
+        adrs.layer_adrs
+            .set(u32::try_from(layer).expect("layer fits in u32"));
+        adrs.tree_adrs_low.set(l_tree);
+        let mut tree_adrs = adrs.tree_adrs();
+
+        let (xmss_sig, wots_pk) = collect_layer(ht, iter, &mut tree_adrs, l_leaf, &root)?;
+        if layer + 1 < P::D::USIZE {
+            root = layer_root(ht, tree_adrs, l_leaf, wots_pk, &xmss_sig);
+        }
+
+        ht_layers[layer] = xmss_sig;
+    }
+
+    Ok(HypertreeSig(ht_layers))
+}
+
 impl<P: ParameterSet> SigningKey<P> {
     /// Sign `msg` using fine-grained parallelism on the active `rayon` thread pool.
     ///
@@ -238,7 +378,6 @@ impl<P: ParameterSet> SigningKey<P> {
     ///
     /// # Errors
     /// Returns an error if `ctx.len() > 255` or `opt_rand` has the wrong length.
-    #[allow(clippy::too_many_lines, clippy::missing_panics_doc)]
     pub fn try_sign_parallel_with_context(
         &self,
         msg: &[u8],
@@ -268,110 +407,18 @@ impl<P: ParameterSet> SigningKey<P> {
 
         let layer_coords = compute_layer_coords::<P>(idx_tree, idx_leaf);
         let jobs = build_jobs::<P>(md, &layer_coords);
-        let collected: Vec<JobOutput<P>> = jobs
-            .par_iter()
+        let mut collected = Vec::with_capacity(jobs.len());
+        jobs.par_iter()
             .map(|&job| run_job(&ht, sk_seed, &fors_adrs, job))
-            .collect();
+            .collect_into_vec(&mut collected);
 
-        let mut iter = collected.into_iter();
+        // Borrow the results so each WOTS+ table stays in its original slot.
+        let mut iter = collected.iter();
 
-        let mut fors_sig = ForsSignature::<P>::default();
-        for i in 0..P::K::USIZE {
-            match iter.next() {
-                Some(JobOutput::ForsTree(mt)) => fors_sig.0[i] = mt,
-                _ => return Err(Error::new()),
-            }
-        }
+        let fors_sig = collect_fors(&mut iter)?;
         let fors_pk = ht.fors_pk_from_sig(&fors_sig, md, &fors_adrs);
 
-        let h_prime = P::HPrime::U32;
-        let mut ht_layers = Array::<Option<XmssSig<P>>, P::D>::default();
-        let mut root = fors_pk;
-
-        for (layer, &(l_tree, l_leaf)) in layer_coords.iter().enumerate() {
-            let mut auth = Array::<Array<u8, P::N>, P::HPrime>::default();
-
-            match iter.next() {
-                Some(JobOutput::XmssLowAuth(low_nodes)) => {
-                    for (j, node) in low_nodes.into_iter().enumerate() {
-                        auth[j] = node;
-                    }
-                }
-                _ => return Err(Error::new()),
-            }
-
-            let mut adrs = WotsHash::default();
-            adrs.layer_adrs
-                .set(u32::try_from(layer).expect("layer fits in u32"));
-            adrs.tree_adrs_low.set(l_tree);
-            let mut tree_adrs = adrs.tree_adrs();
-
-            for auth_height in XMSS_JOB_HEIGHT..h_prime {
-                let sib_node = (l_leaf >> auth_height) ^ 1;
-                let num_subtrees = 1usize << (auth_height - XMSS_JOB_HEIGHT);
-                let mut level_nodes = Vec::with_capacity(num_subtrees);
-                for _ in 0..num_subtrees {
-                    match iter.next() {
-                        Some(JobOutput::XmssSubtree(n)) => level_nodes.push(n),
-                        _ => return Err(Error::new()),
-                    }
-                }
-                let mut cur_height = XMSS_JOB_HEIGHT;
-                let mut cur_first = sib_node << (auth_height - XMSS_JOB_HEIGHT);
-                while level_nodes.len() > 1 {
-                    cur_height += 1;
-                    cur_first >>= 1;
-                    let parent_count = level_nodes.len() / 2;
-                    let mut parents = alloc::vec![Array::<u8, P::N>::default(); parent_count];
-                    tree_adrs.tree_height.set(cur_height);
-                    ht.h_many(
-                        &tree_adrs,
-                        |a, i| {
-                            a.tree_index
-                                .set(cur_first + u32::try_from(i).expect("i fits in u32"));
-                            crate::hashes::HInput::Pair(
-                                &level_nodes[2 * i],
-                                &level_nodes[2 * i + 1],
-                            )
-                        },
-                        &mut parents,
-                    );
-                    level_nodes = parents;
-                }
-                auth[auth_height as usize] = level_nodes.pop().ok_or_else(Error::new)?;
-            }
-
-            let Some(JobOutput::WotsTable(wots_table, wots_pk)) = iter.next() else {
-                return Err(Error::new());
-            };
-
-            let wots_sig = P::wots_sign_from_table(&root, &wots_table);
-            let xmss_sig = XmssSig {
-                sig: wots_sig,
-                auth,
-            };
-
-            if layer + 1 < P::D::USIZE {
-                let mut node = wots_pk;
-                let mut idx = l_leaf;
-                for j in 0..h_prime {
-                    tree_adrs.tree_height.set(j + 1);
-                    let rem = idx & 1;
-                    idx >>= 1;
-                    tree_adrs.tree_index.set(idx);
-                    if rem == 0 {
-                        node = ht.h(&tree_adrs, &node, &xmss_sig.auth[j as usize]);
-                    } else {
-                        node = ht.h(&tree_adrs, &xmss_sig.auth[j as usize], &node);
-                    }
-                }
-                root = node;
-            }
-
-            ht_layers[layer] = Some(xmss_sig);
-        }
-
-        let ht_sig = HypertreeSig(ht_layers.into_iter().map(Option::unwrap).collect());
+        let ht_sig = assemble_hypertree(&ht, &mut iter, &layer_coords, fors_pk)?;
         Ok(Signature {
             randomizer,
             fors_sig,

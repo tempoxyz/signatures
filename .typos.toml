@@ -8,4 +8,81 @@ extend-exclude = [
 [default]
 extend-ignore-re = [
     'hex!\(\s*"[0-9A-Fa-f \n]+"\s*\)',
+    'index [0-9a-f]+\.\.[0-9a-f]+',
+    'commit [0-9a-f]{7,}',
+    '"message": "[0-9A-Fa-f]+"',
+    '\b[0-9a-f]{16,}\b',
+    '`embed`ded',
 ]
+
+[default.extend-identifiers]
+# Cryptographic / x86 / paper terminology
+BUFFing = "BUFFing"
+CMOVcc = "CMOVcc"
+Carolan = "Carolan"
+MSIS = "MSIS"
+SelfTargetMSIS = "SelfTargetMSIS"
+# Non-Lean proof script/harness/doc identifiers
+Nd = "Nd"
+Thm = "Thm"
+ba = "ba"
+byt = "byt"
+custom_axiom_thm = "custom_axiom_thm"
+hge = "hge"
+iz = "iz"
+missing_thm = "missing_thm"
+nd = "nd"
+nd_injective = "nd_injective"
+nd_length = "nd_length"
+nd_node = "nd_node"
+secHom = "secHom"
+secHom_query = "secHom_query"
+THM = "THM"
+helper_thm = "helper_thm"
+sorry_thm = "sorry_thm"
+thm = "thm"
+thmInfo = "thmInfo"
+thm_list = "thm_list"
+valid_thm = "valid_thm"
+
+[default.extend-words]
+Hom = "Hom"
+unparseable = "unparseable"
+
+[type.lean]
+extend-glob = ["*.lean"]
+
+[type.lean.extend-identifiers]
+HTE = "HTE"
+hSPadd = "hSPadd"
+ect = "ect"
+ein = "ein"
+eit = "eit"
+fnd = "fnd"
+fo = "fo"
+haa = "haa"
+hav = "hav"
+hsa = "hsa"
+htmp = "htmp"
+ot = "ot"
+pn = "pn"
+yout = "yout"
+
+[type.lean.extend-words]
+FO = "FO"
+Hom = "Hom"
+Inh = "Inh"
+ND = "ND"
+Nd = "Nd"
+ba = "ba"
+gam = "gam"
+hax = "hax"
+hed = "hed"
+henc = "henc"
+hge = "hge"
+hom = "hom"
+hpe = "hpe"
+hsi = "hsi"
+ket = "ket"
+nd = "nd"
+thm = "thm"

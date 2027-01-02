@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "ml-dsa-extract-avx512"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ml-dsa = { path = "../..", default-features = false, features = ["proof-harness"] }
+
+[patch.crates-io]
+module-lattice = { git = "https://github.com/RustCrypto/KEMs", rev = "59982ef2cedd0360e577bd4454e1d581e2c83bef" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "ff08932283cecfb1a9639ac307ca1691acea15e1" }

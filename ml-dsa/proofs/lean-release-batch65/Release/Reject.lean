@@ -1,0 +1,56 @@
+import Release.ZVector
+
+open Aeneas Aeneas.Std Result ml_dsa_gate_a Spec.Fips204
+
+namespace MlRelease
+
+/-- Equality at the public verifier for all contexts, messages and public
+keys whenever signature decoding or the verification norm check rejects. -/
+theorem verify_rejected_signature (key : Array U8 1952#usize) (msg ctx : Slice U8)
+    (sig : Array U8 3309#usize)
+    (h : (decodeSig mlDsa65 (wire sig)).filter (fun s => checkZBound mlDsa65 s.z) = none) :
+    verify65 key msg ctx sig = ok (verify mlDsa65 (wire key) (Wire.bytes msg)
+      (Wire.bytes ctx) (wire sig)) ∧ verify65 key msg ctx sig = ok false := by
+  obtain ⟨o, hd, hv⟩ := DecodeStrict.sig65_refines sig
+  have hn : o = none := by
+    have he : o.map DecodeStrict.sigView65 = none := hv.trans h
+    cases o with
+    | none => rfl
+    | some s => cases he
+  subst o
+  rw [verify_decode_none _ _ _ _ hd]
+  refine ⟨?_, rfl⟩
+  unfold verify
+  split
+  · rfl
+  · unfold verifyInternal
+    cases decodePk mlDsa65 (wire key) with
+    | none => rfl
+    | some pk =>
+      cases he : decodeSig mlDsa65 (wire sig) with
+      | none => rfl
+      | some s =>
+        rw [he] at h
+        have hb : checkZBound mlDsa65 s.z = false := by
+          cases hb : checkZBound mlDsa65 s.z with
+          | false => rfl
+          | true => simp only [Option.filter, hb, ↓reduceIte, reduceCtorEq] at h
+        simp only [hb, Bool.not_false, ↓reduceIte]
+
+/-- A 256-byte context is outside the domain of Algorithm 3. -/
+theorem reject_example :
+    let key := Array.repeat 1952#usize 0#u8
+    let msg := (Array.repeat 0#usize 0#u8).to_slice
+    let ctx := (Array.repeat 256#usize 0#u8).to_slice
+    let sig := Array.repeat 3309#usize 0#u8
+    verify65 key msg ctx sig = ok false ∧
+      verify mlDsa65 (wire key) (Wire.bytes msg) (Wire.bytes ctx) (wire sig) = false := by
+  let ctx := (Array.repeat 256#usize 0#u8).to_slice
+  have len : ctx.val.length = 256 := by rw [Array.val_to_slice,Array.property]; rfl
+  have hc : 255 < ctx.val.length := by omega
+  have hw : 255 < (Wire.bytes ctx).length := by rw [Wire.bytes,List.length_map]; exact hc
+  dsimp only
+  rw [verify_overlong _ _ ctx _ hc,verify,ite_eq_left hw]
+  exact ⟨rfl,rfl⟩
+
+end MlRelease

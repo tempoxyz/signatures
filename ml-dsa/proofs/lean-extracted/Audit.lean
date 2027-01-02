@@ -1,0 +1,110 @@
+import MlDsaExtracted.Proofs
+import MlDsaExtracted.DecodeSpec
+import MlDsaExtracted.HintDecodeSpec
+import MlDsaExtracted.SigDecodeSpec
+import MlDsaExtracted.UseHintSpec
+import MlDsaExtracted.W1EncodeSpec
+import MlDsaExtracted.ShakeSpec
+import MlDsaExtracted.SamplingSpec
+import MlDsaExtracted.NttPortableSpec
+import MlDsaExtracted.NttAvx2Spec
+import MlDsaExtracted.NttAvx2TopSpec
+import MlDsaExtracted.NttAvx2InvSpec
+import MlDsaExtracted.VcvioVerifyBridge
+import MlDsaExtracted.VerifyInternalSpec
+
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_to_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_to_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_to_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_esk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_esk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_esk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_ct_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_ct_eq_refl
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_ct_eq_symm
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_ct_eq_refl
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_ct_eq_refl
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_eq_matches_ct_eq
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_eq_matches_ct_eq
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_eq_matches_ct_eq
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_vk_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_vk_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_vk_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sig_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sig_eq_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sig_c_tilde_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_c_tilde_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sig_c_tilde_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_as_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_as_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_as_seed_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_as_seed_eq_to_seed
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_as_seed_eq_to_seed
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_as_seed_eq_to_seed
+#print axioms MlDsaExtracted.Proofs.ml_dsa_44_sk_expanded_key_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sk_expanded_key_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_87_sk_expanded_key_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_infinity_norm_exact
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_infinity_norm_le_half_q
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_high_bits_44_eq_decompose_fst
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_low_bits_44_eq_decompose_snd
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_high_bits_65_87_eq_decompose_fst
+#print axioms MlDsaExtracted.Proofs.ml_dsa_elem_low_bits_65_87_eq_decompose_snd
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_try_from_bad_len
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_decode_rejects_bad_hint
+#print axioms MlDsaExtracted.Proofs.ml_dsa_65_sig_decode_rejects_large_z_norm
+#print axioms MlDsaExtracted.DecodeSpec.simple_bit_unpack_refines_vcvio
+#print axioms MlDsaExtracted.DecodeSpec.decode_t1_refines_vcvio
+#print axioms MlDsaExtracted.DecodeSpec.ml_dsa_65_vk_try_from_bad_len
+#print axioms MlDsaExtracted.DecodeSpec.ml_dsa_65_vk_try_from_some_refines_vcvio
+#print axioms MlDsaExtracted.HintDecodeSpec.rust_hint_bit_unpack_spec
+#print axioms MlDsaExtracted.HintDecodeSpec.vcvio_hint_bit_unpack_spec
+#print axioms MlDsaExtracted.HintDecodeSpec.hint_bit_unpack_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.poly_z_unpack_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.decode_z_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.infinity_norm_chunk_spec
+#print axioms MlDsaExtracted.SigDecodeSpec.poly_infinity_norm_spec
+#print axioms MlDsaExtracted.SigDecodeSpec.vec_infinity_norm_spec
+#print axioms MlDsaExtracted.SigDecodeSpec.ml_dsa_65_sig_try_from_refines_vcvio
+#print axioms MlDsaExtracted.SigDecodeSpec.ml_dsa_65_sig_decode_vs_vcvio_divergence
+#print axioms MlDsaExtracted.UseHintSpec.high_bits_array_inline_spec
+#print axioms MlDsaExtracted.UseHintSpec.decompose_array_inline_spec
+#print axioms MlDsaExtracted.UseHintSpec.use_hint_polynomial_refines_vcvio
+#print axioms MlDsaExtracted.UseHintSpec.hint_use_hint_refines_vcvio
+#print axioms MlDsaExtracted.W1EncodeSpec.simple_bit_pack_refines_vcvio
+#print axioms MlDsaExtracted.W1EncodeSpec.encode_w1_refines_vcvio
+#print axioms MlDsaExtracted.ShakeSpec.keccak_p_inline_refines_vcvio
+#print axioms MlDsaExtracted.ShakeSpec.keccak_p_refines_vcvio
+#print axioms MlDsaExtracted.ShakeSpec.shake256_default_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_default_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_absorb_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_absorb_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_from_absorbing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_from_squeezing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_squeeze_from_absorbing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake128_squeeze_from_squeezing_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_new_64_spec
+#print axioms MlDsaExtracted.ShakeSpec.shake256_squeeze_new_48_spec
+#print axioms MlDsaExtracted.ShakeSpec.mu_builder_internal_refines_vcvio
+#print axioms MlDsaExtracted.SamplingSpec.bit_set_spec
+#print axioms MlDsaExtracted.SamplingSpec.coeff_from_three_bytes_spec
+#print axioms MlDsaExtracted.SamplingSpec.sample_in_ball_refines_vcvio
+#print axioms MlDsaExtracted.SamplingSpec.expand_a_refines_vcvio
+#print axioms MlDsaExtracted.NttPortableSpec.montgomery_ntt_spec
+#print axioms MlDsaExtracted.NttPortableSpec.montgomery_ntt_inverse_spec
+#print axioms MlDsaExtracted.NttPortableSpec.dot_minus_portable_spec
+#print axioms MlDsaExtracted.NttAvx2Spec.avx2_dot_minus_spec
+#print axioms MlDsaExtracted.NttAvx2Spec.ml_dsa_dot_minus_spec
+#print axioms MlDsaExtracted.NttAvx2TopSpec.avx2_ntt_spec
+#print axioms MlDsaExtracted.NttAvx2InvSpec.avx2_ntt_inverse_spec
+#print axioms MlDsaExtracted.NttAvx2InvSpec.ml_dsa_ntt_polynomial_spec
+#print axioms MlDsaExtracted.NttAvx2InvSpec.ml_dsa_ntt_inverse_polynomial_spec
+#print axioms MlDsaExtracted.VcvioVerifyBridge.pkEncode_pkDecode_mldsa65
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_ntt_vector_1_spec
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_ntt_vector_2_spec
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_refines_vcvio
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_panic_free
+#print axioms MlDsaExtracted.VerifyInternalSpec.ml_dsa_65_verify_internal_bytes_sound

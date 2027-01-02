@@ -1,0 +1,15 @@
+[package]
+name = "mldsa-vg-equiv"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+ml-dsa = { path = "../../../../ml-dsa", features = ["alloc"] }
+verified-garbage = { git = "https://github.com/pyca/verified-garbage.git", rev = "f1694e009055ecee724008fb2987ccd3696e1d6a" }
+
+[patch.crates-io]
+module-lattice = { git = "https://github.com/RustCrypto/KEMs", rev = "59982ef2cedd0360e577bd4454e1d581e2c83bef" }
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "ff08932283cecfb1a9639ac307ca1691acea15e1" }

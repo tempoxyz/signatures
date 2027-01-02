@@ -120,17 +120,25 @@ fn store16(out: &mut Array<Elem, U256>, i: usize, v: __m512i) {
 }
 
 /// Maps `(-q, q)` to `[0, q)`.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn canonical_centered(a: __m512i) -> __m512i {
+#[must_use]
+pub fn canonical_centered(a: __m512i) -> __m512i {
     let neg = _mm512_cmplt_epi32_mask(a, _mm512_setzero_si512());
     _mm512_mask_add_epi32(a, neg, a, _mm512_set1_epi32(Q))
 }
 
 /// Maps `(-q, 2q)` to `[0, q)`.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn canonical(a: __m512i) -> __m512i {
+#[must_use]
+pub fn canonical(a: __m512i) -> __m512i {
     let q = _mm512_set1_epi32(Q);
     let nonneg = canonical_centered(a);
     let ge_q = _mm512_cmplt_epu32_mask(_mm512_set1_epi32(Q - 1), nonneg);
@@ -138,9 +146,13 @@ pub(crate) fn canonical(a: __m512i) -> __m512i {
 }
 
 /// Signed Barrett-like reduction matching `avx2::reduce`.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn reduce(a: __m512i) -> __m512i {
+#[must_use]
+pub fn reduce(a: __m512i) -> __m512i {
     let t = _mm512_srai_epi32::<23>(_mm512_add_epi32(a, _mm512_set1_epi32(1 << 22)));
     _mm512_sub_epi32(a, _mm512_mullo_epi32(t, _mm512_set1_epi32(Q)))
 }
@@ -148,9 +160,13 @@ pub(crate) fn reduce(a: __m512i) -> __m512i {
 /// Combine the high 32 bits of each 64-bit lane in `even_diff` and `odd_diff` into 16
 /// interleaved 32-bit lanes using 1-cycle `vpsrlq` + `vpternlogd` (avoiding double-pumped
 /// `vpermt2d` on Zen 4).
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn pack_montgomery_halves(even_diff: __m512i, odd_diff: __m512i) -> __m512i {
+#[must_use]
+pub fn pack_montgomery_halves(even_diff: __m512i, odd_diff: __m512i) -> __m512i {
     let re = _mm512_srli_epi64::<32>(even_diff);
     let hi32 = _mm512_set1_epi64(0xFFFF_FFFF_0000_0000u64 as i64);
     // 0xF8 = A | (B & C): low 32 bits from `re` (whose high 32 bits are 0), high 32 bits from `odd_diff`.
@@ -158,9 +174,13 @@ pub(crate) fn pack_montgomery_halves(even_diff: __m512i, odd_diff: __m512i) -> _
 }
 
 /// Montgomery reduction of 8 even and 8 odd 64-bit signed products to 16 32-bit lanes in `(-q, q)`.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn montgomery_reduce(even: __m512i, odd: __m512i) -> __m512i {
+#[must_use]
+pub fn montgomery_reduce(even: __m512i, odd: __m512i) -> __m512i {
     let q = _mm512_set1_epi32(Q);
     let qinv = _mm512_set1_epi32(QINV);
     let me = _mm512_mullo_epi32(even, qinv);
@@ -173,9 +193,13 @@ pub(crate) fn montgomery_reduce(even: __m512i, odd: __m512i) -> __m512i {
 /// 16-wide Shoup/Barrett modular multiply `x * z mod q` where `z` is a centered broadcast
 /// twiddle and `z_bar = round(z * 2^32 / q)`. Uses 2 `vpmuldq` + 2 `vpmulld` (vs 4 `vpmuldq`
 /// + 1 `vpmulld` for Montgomery).
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn mul_splat(x: __m512i, z: i32, z_bar: i32) -> __m512i {
+#[must_use]
+pub fn mul_splat(x: __m512i, z: i32, z_bar: i32) -> __m512i {
     let zv = _mm512_set1_epi32(z);
     let zb = _mm512_set1_epi32(z_bar);
     let q = _mm512_set1_epi32(Q);
@@ -218,9 +242,14 @@ fn mul_vec(x: __m512i, zv: __m512i, zb: __m512i) -> __m512i {
     _mm512_sub_epi32(lo, hi)
 }
 
+/// Forward butterfly with one broadcast twiddle.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
+#[must_use]
+pub fn butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
     let t = mul_splat(b, z, z_bar);
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
@@ -249,14 +278,14 @@ pub(crate) fn butterfly_vec(
     (_mm512_add_epi32(a, t), _mm512_sub_epi32(a, t))
 }
 
+/// Inverse butterfly with one broadcast twiddle.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
-pub(crate) fn inv_butterfly_splat(
-    a: __m512i,
-    b: __m512i,
-    z: i32,
-    z_bar: i32,
-) -> (__m512i, __m512i) {
+#[must_use]
+pub fn inv_butterfly_splat(a: __m512i, b: __m512i, z: i32, z_bar: i32) -> (__m512i, __m512i) {
     (
         _mm512_add_epi32(a, b),
         mul_splat(_mm512_sub_epi32(a, b), z, z_bar),
@@ -294,15 +323,16 @@ fn load_const16(arr: &[i32; 16]) -> __m512i {
     unsafe { _mm512_loadu_si512(arr.as_ptr().cast()) }
 }
 
-struct ShortTables {
-    z4: [[i32; 16]; 8],
-    z4q: [[i32; 16]; 8],
-    z5: [[i32; 16]; 8],
-    z5q: [[i32; 16]; 8],
-    z6: [[i32; 16]; 8],
-    z6q: [[i32; 16]; 8],
-    z7: [[i32; 16]; 8],
-    z7q: [[i32; 16]; 8],
+#[repr(C)]
+struct ShortTables<T = [[i32; 16]; 8]> {
+    z4: T,
+    z4q: T,
+    z5: T,
+    z5q: T,
+    z6: T,
+    z6q: T,
+    z7: T,
+    z7q: T,
 }
 
 const fn build_short_tables(inv: bool) -> ShortTables {
@@ -401,14 +431,31 @@ const fn build_short_tables(inv: bool) -> ShortTables {
     }
 }
 
-static FWD_SHORT: ShortTables = build_short_tables(false);
-static INV_SHORT: ShortTables = build_short_tables(true);
+// Keep the inverse words ZMM-aligned; both paths load them as registers at the point of use.
+static FWD_SHORT_WORDS: ShortTables = build_short_tables(false);
+static INV_SHORT_WORDS: ShortTables<ShortWords> = {
+    let table = build_short_tables(true);
+    ShortTables {
+        z4: ShortWords(table.z4),
+        z4q: ShortWords(table.z4q),
+        z5: ShortWords(table.z5),
+        z5q: ShortWords(table.z5q),
+        z6: ShortWords(table.z6),
+        z6q: ShortWords(table.z6q),
+        z7: ShortWords(table.z7),
+        z7q: ShortWords(table.z7q),
+    }
+};
 
 /// Pure register-level forward short layers (len = 8, 4, 2, 1) on pair `(a, b)`.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn fwd_short_pair_with(
+#[must_use]
+pub fn fwd_short_pair_with(
     a: __m512i,
     b: __m512i,
     z4: __m512i,
@@ -466,22 +513,26 @@ fn fwd_short_pair(a: __m512i, b: __m512i, k: usize) -> (__m512i, __m512i) {
     fwd_short_pair_with(
         a,
         b,
-        load_const16(&FWD_SHORT.z4[k]),
-        load_const16(&FWD_SHORT.z4q[k]),
-        load_const16(&FWD_SHORT.z5[k]),
-        load_const16(&FWD_SHORT.z5q[k]),
-        load_const16(&FWD_SHORT.z6[k]),
-        load_const16(&FWD_SHORT.z6q[k]),
-        load_const16(&FWD_SHORT.z7[k]),
-        load_const16(&FWD_SHORT.z7q[k]),
+        load_const16(&FWD_SHORT_WORDS.z4[k]),
+        load_const16(&FWD_SHORT_WORDS.z4q[k]),
+        load_const16(&FWD_SHORT_WORDS.z5[k]),
+        load_const16(&FWD_SHORT_WORDS.z5q[k]),
+        load_const16(&FWD_SHORT_WORDS.z6[k]),
+        load_const16(&FWD_SHORT_WORDS.z6q[k]),
+        load_const16(&FWD_SHORT_WORDS.z7[k]),
+        load_const16(&FWD_SHORT_WORDS.z7q[k]),
     )
 }
 
 /// Pure register-level inverse short layers (len = 1, 2, 4, 8) on pair `(a, b)`.
+///
+/// # Safety
+/// Requires AVX-512F.
 #[inline]
 #[target_feature(enable = "avx512f")]
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn inv_short_pair_with(
+#[must_use]
+pub fn inv_short_pair_with(
     a: __m512i,
     b: __m512i,
     z4: __m512i,
@@ -530,22 +581,145 @@ pub(crate) fn inv_short_pair_with(
     )
 }
 
-/// Runs inverse short layers (len = 1, 2, 4, 8) on pair `k` (`a = [0..16]`, `b = [16..32]`).
+/// Two radix-4 passes over 16 registers. Each group is read before any of
+/// its four slots is written, so the source can also serve as scratch space.
 #[inline]
 #[target_feature(enable = "avx512f")]
-fn inv_short_pair(a: __m512i, b: __m512i, k: usize) -> (__m512i, __m512i) {
-    inv_short_pair_with(
-        a,
-        b,
-        load_const16(&INV_SHORT.z4[k]),
-        load_const16(&INV_SHORT.z4q[k]),
-        load_const16(&INV_SHORT.z5[k]),
-        load_const16(&INV_SHORT.z5q[k]),
-        load_const16(&INV_SHORT.z6[k]),
-        load_const16(&INV_SHORT.z6q[k]),
-        load_const16(&INV_SHORT.z7[k]),
-        load_const16(&INV_SHORT.z7q[k]),
-    )
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ntt_256_regs<const REDUCE: bool, T>(
+    mut v: T,
+    source: impl Fn(&T, usize) -> __m512i,
+    scratch: impl Fn(&T, usize) -> __m512i,
+    store: impl Fn(T, usize, __m512i) -> T,
+    z_long: &[i32; 16],
+    zb_long: &[i32; 16],
+    short_pair: impl Fn(__m512i, __m512i, usize) -> (__m512i, __m512i),
+) -> T {
+    // Pass 1 (radix-4): Layers 0 (len = 128) and 1 (len = 64)
+    let (z0, z0b) = (z_long[1], zb_long[1]);
+    let (z1_0, z1_0b) = (z_long[2], zb_long[2]);
+    let (z1_1, z1_1b) = (z_long[3], zb_long[3]);
+    for i in 0..4 {
+        let (s0, s1, s2, s3) = (
+            source(&v, i),
+            source(&v, i + 4),
+            source(&v, i + 8),
+            source(&v, i + 12),
+        );
+        let (v0, v2) = butterfly_splat(s0, s2, z0, z0b);
+        let (v1, v3) = butterfly_splat(s1, s3, z0, z0b);
+        let (v0, v1) = butterfly_splat(v0, v1, z1_0, z1_0b);
+        let (v2, v3) = butterfly_splat(v2, v3, z1_1, z1_1b);
+        v = store(v, i, v0);
+        v = store(v, i + 4, v1);
+        v = store(v, i + 8, v2);
+        v = store(v, i + 12, v3);
+    }
+    // Pass 2 (radix-4): Layers 2..7 + canonical(reduce(_))
+    for q in 0..4 {
+        let base = 4 * q;
+        let (a0, a1, a2, a3) = (
+            scratch(&v, base),
+            scratch(&v, base + 1),
+            scratch(&v, base + 2),
+            scratch(&v, base + 3),
+        );
+        let (z2, z2b) = (z_long[4 + q], zb_long[4 + q]);
+        let (a0, a2) = butterfly_splat(a0, a2, z2, z2b);
+        let (a1, a3) = butterfly_splat(a1, a3, z2, z2b);
+
+        let k0 = 2 * q;
+        let (a0, a1) = butterfly_splat(a0, a1, z_long[8 + k0], zb_long[8 + k0]);
+        let (a0, a1) = short_pair(a0, a1, k0);
+        let (a0, a1) = if REDUCE {
+            (canonical(reduce(a0)), canonical(reduce(a1)))
+        } else {
+            (a0, a1)
+        };
+
+        let k1 = 2 * q + 1;
+        let (a2, a3) = butterfly_splat(a2, a3, z_long[8 + k1], zb_long[8 + k1]);
+        let (a2, a3) = short_pair(a2, a3, k1);
+        let (a2, a3) = if REDUCE {
+            (canonical(reduce(a2)), canonical(reduce(a3)))
+        } else {
+            (a2, a3)
+        };
+
+        v = store(v, base, a0);
+        v = store(v, base + 1, a1);
+        v = store(v, base + 2, a2);
+        v = store(v, base + 3, a3);
+    }
+    v
+}
+
+/// Pure register-level 256-coefficient inverse AVX-512 NTT (layers 7..0 + folded scaling).
+///
+/// # Safety
+/// Requires AVX-512F.
+#[inline]
+#[target_feature(enable = "avx512f")]
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn ntt_inverse_256_regs(
+    mut v: [__m512i; 16],
+    z_long: &[i32; 16],
+    zb_long: &[i32; 16],
+    z4: &[__m512i; 8],
+    z4q: &[__m512i; 8],
+    z5: &[__m512i; 8],
+    z5q: &[__m512i; 8],
+    z6: &[__m512i; 8],
+    z6q: &[__m512i; 8],
+    z7: &[__m512i; 8],
+    z7q: &[__m512i; 8],
+    last: i32,
+    last_b: i32,
+    scale: i32,
+    scale_b: i32,
+) -> [__m512i; 16] {
+    for k in 0..8 {
+        (v[2 * k], v[2 * k + 1]) = inv_short_pair_with(
+            v[2 * k],
+            v[2 * k + 1],
+            z4[k],
+            z4q[k],
+            z5[k],
+            z5q[k],
+            z6[k],
+            z6q[k],
+            z7[k],
+            z7q[k],
+        );
+    }
+    for b in 0..8 {
+        let idx = 15 - b;
+        (v[2 * b], v[2 * b + 1]) =
+            inv_butterfly_splat(v[2 * b], v[2 * b + 1], -z_long[idx], -zb_long[idx]);
+    }
+    for b in 0..4 {
+        let idx = 7 - b;
+        let (z, zb) = (-z_long[idx], -zb_long[idx]);
+        for i in 0..2 {
+            (v[4 * b + i], v[4 * b + i + 2]) =
+                inv_butterfly_splat(v[4 * b + i], v[4 * b + i + 2], z, zb);
+        }
+    }
+    for b in 0..2 {
+        let idx = 3 - b;
+        let (z, zb) = (-z_long[idx], -zb_long[idx]);
+        for i in 0..4 {
+            (v[8 * b + i], v[8 * b + i + 4]) =
+                inv_butterfly_splat(v[8 * b + i], v[8 * b + i + 4], z, zb);
+        }
+    }
+    for i in 0..8 {
+        let (lo, hi) = inv_butterfly_splat(v[i], v[i + 8], last, last_b);
+        v[i] = canonical(mul_splat(lo, scale, scale_b));
+        v[i + 8] = canonical(hi);
+    }
+    v
 }
 
 /// Algorithm 41: single-pass 16-wide AVX-512 `NTT` from raw pointer `src` into `dst`.
@@ -568,161 +742,86 @@ pub(crate) unsafe fn ntt_raw_ptr<const REDUCE: bool>(src: *const Elem, dst: *mut
         assert!(size_of::<Elem>() == size_of::<i32>());
         assert!(align_of::<Elem>() == align_of::<i32>());
     }
-    // Pass 1 (radix-4): Layers 0 (len = 128) and 1 (len = 64), 4 ZMMs live per iteration.
-    // Each iteration `i` loads all four 16-Elem blocks (i, i+4, i+8, i+12) before writing
-    // back to the same four blocks, so `src == dst` is sound without aliasing a shared ref.
-    let (z0, z0b) = (ZETAS_STD[1], ZETAS_BAR[1]);
-    let (z1_0, z1_0b) = (ZETAS_STD[2], ZETAS_BAR[2]);
-    let (z1_1, z1_1b) = (ZETAS_STD[3], ZETAS_BAR[3]);
-    for i in 0..4 {
-        // SAFETY: caller guarantees `src` is valid for 256 initialized Elem reads.
-        let (s0, s1, s2, s3) = unsafe {
-            (
-                _mm512_loadu_si512(src.add(16 * i).cast()),
-                _mm512_loadu_si512(src.add(16 * (i + 4)).cast()),
-                _mm512_loadu_si512(src.add(16 * (i + 8)).cast()),
-                _mm512_loadu_si512(src.add(16 * (i + 12)).cast()),
-            )
-        };
-        let (v0, v2) = butterfly_splat(s0, s2, z0, z0b);
-        let (v1, v3) = butterfly_splat(s1, s3, z0, z0b);
-        let (v0, v1) = butterfly_splat(v0, v1, z1_0, z1_0b);
-        let (v2, v3) = butterfly_splat(v2, v3, z1_1, z1_1b);
-        // SAFETY: caller guarantees `dst` is valid for 256 Elem writes and either disjoint from
-        // `src` or identical to `src` with read-write provenance.
-        unsafe {
-            _mm512_storeu_si512(dst.add(16 * i).cast(), v0);
-            _mm512_storeu_si512(dst.add(16 * (i + 4)).cast(), v1);
-            _mm512_storeu_si512(dst.add(16 * (i + 8)).cast(), v2);
-            _mm512_storeu_si512(dst.add(16 * (i + 12)).cast(), v3);
-        }
-    }
-
-    // Pass 2 (radix-4): Layers 2..7 (len = 32, 16, 8, 4, 2, 1), 4 ZMMs live per quarter.
-    for q in 0..4 {
-        let base = 4 * q;
-        // SAFETY: Pass 1 initialized all 256 Elems of `dst`.
-        let (a0, a1, a2, a3) = unsafe {
-            (
-                _mm512_loadu_si512(dst.add(16 * base).cast()),
-                _mm512_loadu_si512(dst.add(16 * (base + 1)).cast()),
-                _mm512_loadu_si512(dst.add(16 * (base + 2)).cast()),
-                _mm512_loadu_si512(dst.add(16 * (base + 3)).cast()),
-            )
-        };
-        let (z2, z2b) = (ZETAS_STD[4 + q], ZETAS_BAR[4 + q]);
-        let (a0, a2) = butterfly_splat(a0, a2, z2, z2b);
-        let (a1, a3) = butterfly_splat(a1, a3, z2, z2b);
-
-        let k0 = 2 * q;
-        let (a0, a1) = butterfly_splat(a0, a1, ZETAS_STD[8 + k0], ZETAS_BAR[8 + k0]);
-        let (a0, a1) = fwd_short_pair(a0, a1, k0);
-        let (a0, a1) = if REDUCE {
-            (canonical(reduce(a0)), canonical(reduce(a1)))
-        } else {
-            (a0, a1)
-        };
-
-        let k1 = 2 * q + 1;
-        let (a2, a3) = butterfly_splat(a2, a3, ZETAS_STD[8 + k1], ZETAS_BAR[8 + k1]);
-        let (a2, a3) = fwd_short_pair(a2, a3, k1);
-        let (a2, a3) = if REDUCE {
-            (canonical(reduce(a2)), canonical(reduce(a3)))
-        } else {
-            (a2, a3)
-        };
-
-        // SAFETY: caller guarantees `dst` is valid for 256 Elem writes.
-        unsafe {
-            _mm512_storeu_si512(dst.add(16 * base).cast(), a0);
-            _mm512_storeu_si512(dst.add(16 * (base + 1)).cast(), a1);
-            _mm512_storeu_si512(dst.add(16 * (base + 2)).cast(), a2);
-            _mm512_storeu_si512(dst.add(16 * (base + 3)).cast(), a3);
-        }
-    }
+    let src = src.cast::<__m512i>();
+    let dst = dst.cast::<__m512i>();
+    ntt_256_regs::<REDUCE, _>(
+        (),
+        // SAFETY: every index is below 16, each block holds 16 coefficients,
+        // and pass 1 reads a complete group before overwriting it in-place.
+        |_, i| unsafe { _mm512_loadu_si512(src.add(i)) },
+        // SAFETY: pass 1 initialized all sixteen blocks of the destination.
+        |_, i| unsafe { _mm512_loadu_si512(dst.cast_const().add(i)) },
+        // SAFETY: the destination spans 256 writable coefficients.
+        |_, i, block| unsafe { _mm512_storeu_si512(dst.add(i), block) },
+        const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
+        const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
+        |a, b, k| fwd_short_pair(a, b, k),
+    );
 }
 
-/// Algorithm 41: single-pass 16-wide AVX-512 `NTT` writing into an uninitialized buffer.
-///
-/// When `REDUCE` is `false`, skips the final Barrett + canonical reduction (outputs lie in
-/// `(-9q, 9q)`, which is exact when feeding directly into `dot_minus_montgomery16` with `L <= 7`).
-///
-/// # Safety
-/// `out_ptr` must be valid for writes of 256 `Elem`s and must not alias `input`.
-/// For an in-place transform, use [`ntt_in_place_ptr`] instead.
+/// Algorithm 41: single-pass 16-wide AVX-512 `NTT`. Verification can skip
+/// the final reduction when the next operation is the fused row product.
 #[inline]
-#[allow(unsafe_code, reason = "valid 256-Elem pointer write")]
+#[allow(
+    unsafe_code,
+    reason = "the array references guarantee the pointer bounds"
+)]
 #[target_feature(enable = "avx512f")]
-pub(crate) unsafe fn ntt_ptr<const REDUCE: bool>(input: &Array<Elem, U256>, out_ptr: *mut Elem) {
-    // SAFETY: `input` is a valid 256-Elem array; caller guarantees `out_ptr` is valid for 256
-    // Elem writes and does not alias `input`.
-    unsafe { ntt_raw_ptr::<REDUCE>(input.as_ptr(), out_ptr) };
-}
-
-/// Algorithm 41: single-pass 16-wide AVX-512 `NTT`.
-#[inline]
-#[allow(unsafe_code, reason = "out has length 256")]
-#[target_feature(enable = "avx512f")]
-pub(crate) fn ntt(input: &Array<Elem, U256>, out: &mut Array<Elem, U256>) {
-    // SAFETY: `out` is a valid 256-element `Array<Elem, U256>`.
-    unsafe { ntt_ptr::<true>(input, out.as_mut_ptr()) };
+pub(crate) fn ntt<const REDUCE: bool>(input: &Array<Elem, U256>, out: &mut Array<Elem, U256>) {
+    // SAFETY: the two 256-element arrays are valid and disjoint.
+    unsafe { ntt_raw_ptr::<REDUCE>(input.as_ptr(), out.as_mut_ptr()) };
 }
 
 /// Apply Algorithm 42 to 16 ZMM vectors (values in `(-q, q)`) and write canonical output.
 #[inline]
 #[target_feature(enable = "avx512f")]
 fn ntt_inverse_regs(
-    mut v: [__m512i; 16],
-    scaling: ((i32, i32), (i32, i32)),
-    out: &mut Array<Elem, U256>,
+    v: [__m512i; 16],
+    ((last, last_b), (scale, scale_b)): ((i32, i32), (i32, i32)),
+    mut store: impl FnMut(usize, __m512i),
 ) {
-    // Layers 7, 6, 5, 4 (len = 1, 2, 4, 8)
-    for k in 0..8 {
-        (v[2 * k], v[2 * k + 1]) = inv_short_pair(v[2 * k], v[2 * k + 1], k);
+    let output = ntt_inverse_256_regs(
+        v,
+        const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
+        const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
+        &INV_SHORT_WORDS.z4.registers(),
+        &INV_SHORT_WORDS.z4q.registers(),
+        &INV_SHORT_WORDS.z5.registers(),
+        &INV_SHORT_WORDS.z5q.registers(),
+        &INV_SHORT_WORDS.z6.registers(),
+        &INV_SHORT_WORDS.z6q.registers(),
+        &INV_SHORT_WORDS.z7.registers(),
+        &INV_SHORT_WORDS.z7q.registers(),
+        last,
+        last_b,
+        scale,
+        scale_b,
+    );
+    // Spell out the register indices to avoid a full-array copy.
+    macro_rules! write_blocks {
+        ($($i:literal),*) => { $(store($i, output[$i]);)* };
     }
-
-    // Layer 3 (len = 16)
-    for b in 0..8 {
-        let idx = 15 - b;
-        (v[2 * b], v[2 * b + 1]) =
-            inv_butterfly_splat(v[2 * b], v[2 * b + 1], -ZETAS_STD[idx], -ZETAS_BAR[idx]);
-    }
-
-    // Layer 2 (len = 32)
-    for b in 0..4 {
-        let idx = 7 - b;
-        let (z, zb) = (-ZETAS_STD[idx], -ZETAS_BAR[idx]);
-        for i in 0..2 {
-            (v[4 * b + i], v[4 * b + i + 2]) =
-                inv_butterfly_splat(v[4 * b + i], v[4 * b + i + 2], z, zb);
-        }
-    }
-
-    // Layer 1 (len = 64)
-    for b in 0..2 {
-        let idx = 3 - b;
-        let (z, zb) = (-ZETAS_STD[idx], -ZETAS_BAR[idx]);
-        for i in 0..4 {
-            (v[8 * b + i], v[8 * b + i + 4]) =
-                inv_butterfly_splat(v[8 * b + i], v[8 * b + i + 4], z, zb);
-        }
-    }
-
-    // Layer 0 (len = 128) with folded final scaling
-    let ((last, last_b), (scale, scale_b)) = scaling;
-    for i in 0..8 {
-        let (lo, hi) = inv_butterfly_splat(v[i], v[i + 8], last, last_b);
-        store16(out, i, canonical(mul_splat(lo, scale, scale_b)));
-        store16(out, i + 8, canonical(hi));
-    }
+    write_blocks!(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
 }
 
 /// Algorithm 42: single-pass 16-wide AVX-512 `NTT^-1`.
+#[inline]
+#[target_feature(enable = "avx512f")]
+pub(crate) fn ntt_inverse_blocks(
+    load: impl Fn(usize) -> __m512i,
+    store: impl FnMut(usize, __m512i),
+) {
+    macro_rules! read_blocks {
+        ($($i:literal),*) => { [$(load($i)),*] };
+    }
+    let blocks = read_blocks!(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+    ntt_inverse_regs(blocks, SCALING, store);
+}
+
 #[target_feature(enable = "avx512f")]
 pub(super) fn ntt_inverse(input: &Array<Elem, U256>) -> Array<Elem, U256> {
-    let v: [__m512i; 16] = core::array::from_fn(|i| load16(input, i));
     let mut out = Array::default();
-    ntt_inverse_regs(v, SCALING, &mut out);
+    ntt_inverse_blocks(|i| load16(input, i), |i, v| store16(&mut out, i, v));
     out
 }
 
@@ -746,15 +845,16 @@ fn dot_minus_montgomery16(
             _mm512_mul_epi32(_mm512_srli_epi64::<32>(va), _mm512_srli_epi64::<32>(vb)),
         );
     }
-    if let Some((c, d)) = minus {
-        let vc = load16(&c.0, i);
-        let vd = load16(&d.0, i);
-        even = _mm512_sub_epi64(even, _mm512_mul_epi32(vc, vd));
-        odd = _mm512_sub_epi64(
-            odd,
-            _mm512_mul_epi32(_mm512_srli_epi64::<32>(vc), _mm512_srli_epi64::<32>(vd)),
-        );
-    }
+    let Some((c, d)) = minus else {
+        return montgomery_reduce(even, odd);
+    };
+    let vc = load16(&c.0, i);
+    let vd = load16(&d.0, i);
+    even = _mm512_sub_epi64(even, _mm512_mul_epi32(vc, vd));
+    odd = _mm512_sub_epi64(
+        odd,
+        _mm512_mul_epi32(_mm512_srli_epi64::<32>(vc), _mm512_srli_epi64::<32>(vd)),
+    );
     montgomery_reduce(even, odd)
 }
 
@@ -784,8 +884,14 @@ pub(crate) fn dot_minus_ntt_inverse(
     minus: Option<(&NttPolynomial, &NttPolynomial)>,
     out: &mut Array<Elem, U256>,
 ) {
-    let sums: [__m512i; 16] = core::array::from_fn(|i| dot_minus_montgomery16(a, b, minus, i));
-    ntt_inverse_regs(sums, SCALING_R, out);
+    // Multiplication by the challenge is a one-term row. Make its length
+    // visible to the optimizer before the loop over coefficient blocks.
+    let sums: [__m512i; 16] = if a.len() == 1 && b.len() == 1 && minus.is_none() {
+        core::array::from_fn(|i| dot_minus_montgomery16(&a[..1], &b[..1], None, i))
+    } else {
+        core::array::from_fn(|i| dot_minus_montgomery16(a, b, minus, i))
+    };
+    ntt_inverse_regs(sums, SCALING_R, |i, v| store16(out, i, v));
 }
 
 /// Read one vector from four-byte-aligned polynomial storage, low lane first.
@@ -898,11 +1004,7 @@ fn use_hint_16(x: __m512i, hint_mask: u16, is_44: bool) -> __m512i {
 #[inline]
 #[must_use]
 #[target_feature(enable = "avx512f")]
-#[allow(
-    clippy::too_many_arguments,
-    unreachable_pub,
-    reason = "explicit register inputs"
-)]
+#[allow(clippy::too_many_arguments, reason = "explicit register inputs")]
 pub fn fused_verify_row<const L: usize>(
     a: &[[[i32; 16]; 16]],
     b: &[[[i32; 16]; 16]],
@@ -989,7 +1091,7 @@ pub fn fused_verify_row<const L: usize>(
     reason = "bounds checked by caller on 256-coeff polynomial chunks"
 )]
 #[target_feature(enable = "avx512f", enable = "avx512bw", enable = "avx512vl")]
-fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [core::mem::MaybeUninit<u8>]) {
+fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [u8]) {
     if is_44 {
         let b16 = _mm512_cvtepi32_epi8(w1);
         let p12 = _mm_maddubs_epi16(b16, _mm_set1_epi16(0x4001));
@@ -998,9 +1100,10 @@ fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [core::mem::Ma
             q24,
             _mm_setr_epi8(0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14, -1, -1, -1, -1),
         );
+        let offset = 12 * chunk;
         // SAFETY: caller asserted `out.len() >= 192` and `chunk < 16`, so `12 * chunk + 12 <= out.len()`.
         unsafe {
-            let dst = out.as_mut_ptr().add(12 * chunk);
+            let dst = out.as_mut_ptr().add(offset);
             _mm_storel_epi64(dst.cast(), pack12);
             core::ptr::write_unaligned(
                 dst.add(8).cast::<u32>(),
@@ -1011,19 +1114,25 @@ fn encode_w1_16(w1: __m512i, is_44: bool, chunk: usize, out: &mut [core::mem::Ma
         let b16 = _mm512_cvtepi32_epi8(w1);
         let p8 = _mm_maddubs_epi16(b16, _mm_set1_epi16(0x1001));
         let packed = _mm_packus_epi16(p8, p8);
+        let offset = 8 * chunk;
         // SAFETY: caller asserted `out.len() >= 128` and `chunk < 16`, so `8 * chunk + 8 <= out.len()`.
         unsafe {
-            _mm_storel_epi64(out.as_mut_ptr().add(8 * chunk).cast(), packed);
+            _mm_storel_epi64(out.as_mut_ptr().add(offset).cast(), packed);
         }
     }
 }
 
-/// Each inverse twiddle vector is a compile-time bitcast of 16 signed lanes.
-/// Keeping these in static storage avoids staging 4 KiB of twiddles per row.
-#[allow(unsafe_code, reason = "all bit patterns are valid SIMD lanes")]
-const fn short_regs(table: [[i32; 16]; 8]) -> [__m512i; 8] {
-    // SAFETY: __m512i is exactly 16 consecutive i32 lanes on x86-64.
-    unsafe { core::mem::transmute(table) }
+/// Store integer lanes rather than target-specific register constants.
+#[repr(align(64))]
+struct ShortWords([[i32; 16]; 8]);
+
+impl ShortWords {
+    #[inline(always)]
+    #[allow(unsafe_code, reason = "all bit patterns are valid SIMD lanes")]
+    fn registers(&self) -> [__m512i; 8] {
+        // SAFETY: each __m512i is exactly 16 consecutive i32 lanes on x86-64.
+        unsafe { core::mem::transmute(self.0) }
+    }
 }
 
 /// Reborrow the coefficients as 16 contiguous chunks, without strengthening alignment.
@@ -1057,7 +1166,7 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
     c: &NttPolynomial,
     d: &NttPolynomial,
     h: &Array<bool, U256>,
-    out: &mut [core::mem::MaybeUninit<u8>],
+    out: &mut [u8],
 ) {
     let min_out = if TwoGamma2::U32 == 190_464 { 192 } else { 128 };
     assert!(out.len() >= min_out);
@@ -1081,14 +1190,14 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
                 is_44,
                 const { ZETAS_STD.first_chunk().expect("16 long twiddles") },
                 const { ZETAS_BAR.first_chunk().expect("16 long twiddles") },
-                &const { short_regs(INV_SHORT.z4) },
-                &const { short_regs(INV_SHORT.z4q) },
-                &const { short_regs(INV_SHORT.z5) },
-                &const { short_regs(INV_SHORT.z5q) },
-                &const { short_regs(INV_SHORT.z6) },
-                &const { short_regs(INV_SHORT.z6q) },
-                &const { short_regs(INV_SHORT.z7) },
-                &const { short_regs(INV_SHORT.z7q) },
+                &INV_SHORT_WORDS.z4.registers(),
+                &INV_SHORT_WORDS.z4q.registers(),
+                &INV_SHORT_WORDS.z5.registers(),
+                &INV_SHORT_WORDS.z5q.registers(),
+                &INV_SHORT_WORDS.z6.registers(),
+                &INV_SHORT_WORDS.z6q.registers(),
+                &INV_SHORT_WORDS.z7.registers(),
+                &INV_SHORT_WORDS.z7q.registers(),
                 last,
                 last_b,
                 scale,
@@ -1104,5 +1213,16 @@ pub(crate) fn dot_minus_ntt_inverse_use_hint_encode_w1<
     };
     for (i, &v) in w1.iter().enumerate() {
         encode_w1_16(v, is_44, i, out);
+    }
+}
+
+/// Pack a signing polynomial with the same register encoder used by the
+/// fused verification kernel.
+#[target_feature(enable = "avx512f,avx512bw,avx512vl")]
+pub(crate) fn encode_w1(w1: &Array<Elem, U256>, out: &mut [u8]) {
+    assert!(matches!(out.len(), 128 | 192));
+    let is_44 = out.len() == 192;
+    for i in 0..16 {
+        encode_w1_16(load16(w1, i), is_44, i, out);
     }
 }

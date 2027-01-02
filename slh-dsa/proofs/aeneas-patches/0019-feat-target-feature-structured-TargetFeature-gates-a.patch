@@ -1,0 +1,216 @@
+From d0d207974346512373eee36bc6850eae54acdd79 Mon Sep 17 00:00:00 2001
+From: alpharush <0xalpharush@protonmail.com>
+Date: Mon, 7 Dec 2026 18:58:18 +0000
+Subject: [PATCH 19/20] feat(target-feature): structured TargetFeature gates
+ and comma splitting
+
+---
+ backends/lean/Aeneas/Std.lean               |   1 +
+ backends/lean/Aeneas/Std/TargetFeature.lean | 167 ++++++++++++++++++++
+ src/pure/PureMicroPassesGeneral.ml          |   7 +-
+ 3 files changed, 174 insertions(+), 1 deletion(-)
+ create mode 100644 backends/lean/Aeneas/Std/TargetFeature.lean
+
+diff --git a/backends/lean/Aeneas/Std.lean b/backends/lean/Aeneas/Std.lean
+index 960191a7..c4797182 100644
+--- a/backends/lean/Aeneas/Std.lean
++++ b/backends/lean/Aeneas/Std.lean
+@@ -14,6 +14,7 @@ public import Aeneas.Std.String
+ public import Aeneas.Std.StringDef
+ public import Aeneas.Std.StringIter
+ public import Aeneas.Std.Target
++public import Aeneas.Std.TargetFeature
+ public import Aeneas.Data.Tuples
+ public import Aeneas.Std.RangeIter
+ public import Aeneas.Std.Zeroize
+diff --git a/backends/lean/Aeneas/Std/TargetFeature.lean b/backends/lean/Aeneas/Std/TargetFeature.lean
+new file mode 100644
+index 00000000..d5f5685a
+--- /dev/null
++++ b/backends/lean/Aeneas/Std/TargetFeature.lean
+@@ -0,0 +1,167 @@
++module
++public import Aeneas.Std.Target
++public import Aeneas.Std.Primitives
++
++@[expose] public section
++
++/-! # Structured Target Features, Preconditions, and Runtime Probe Soundness
++
++Extends `Aeneas.Std.Target` (`target_feature_enabled : String → Bool`) with:
++- Structured `TargetFeature.Feature` enumeration covering the AArch64 and x86-64
++  instruction set extensions used by cryptographic hardware backends.
++- `require_target_features`: checks every required `#[target_feature]` and fails
++  with `Error.undef` (matching Rust UB when executing an unsupported ISA extension).
++- `ProbeSound`: one-way runtime probe specification (`probe = ok true → target_feature_enabled_all feats = true`)
++  together with a proof that capability masking (`effective = detected && mask`,
++  as in `fuzz-dispatch`) preserves probe soundness.
++-/
++
++namespace Aeneas.Std
++
++open Result
++
++namespace TargetFeature
++
++/-- CPU target features tracked by Aeneas hardware-accelerated proofs. -/
++inductive Feature where
++  | arm_neon
++  | arm_sha2
++  | arm_sha3
++  | x86_sse2
++  | x86_ssse3
++  | x86_sse4_1
++  | x86_avx
++  | x86_avx2
++  | x86_bmi2
++  | x86_sha
++  | x86_avx512f
++  | x86_avx512bw
++  | x86_avx512vl
++deriving Repr, BEq, DecidableEq
++
++/-- Canonical Rust `#[target_feature(enable = "...")]` name. -/
++def Feature.name : Feature → String
++  | .arm_neon     => "neon"
++  | .arm_sha2     => "sha2"
++  | .arm_sha3     => "sha3"
++  | .x86_sse2     => "sse2"
++  | .x86_ssse3    => "ssse3"
++  | .x86_sse4_1   => "sse4.1"
++  | .x86_avx      => "avx"
++  | .x86_avx2     => "avx2"
++  | .x86_bmi2     => "bmi2"
++  | .x86_sha      => "sha"
++  | .x86_avx512f  => "avx512f"
++  | .x86_avx512bw => "avx512bw"
++  | .x86_avx512vl => "avx512vl"
++
++/-- Check whether a single structured `Feature` is enabled on the target CPU. -/
++noncomputable def has (f : Feature) : Bool :=
++  target_feature_enabled f.name
++
++/-- Check whether every feature name in `feats` is enabled on the target CPU. -/
++noncomputable def hasAllNames (feats : List String) : Bool :=
++  feats.all target_feature_enabled
++
++/-- Check whether every structured `Feature` in `feats` is enabled. -/
++noncomputable def hasAll (feats : List Feature) : Bool :=
++  feats.all has
++
++/-- Guard an intrinsic or `#[target_feature]` body against missing ISA support.
++Returns `ok ()` when all required features are present and `fail .undef` otherwise. -/
++noncomputable def require (feats : List String) : Result Unit :=
++  if hasAllNames feats then ok () else fail .undef
++
++@[simp]
++theorem hasAllNames_nil : hasAllNames [] = true := rfl
++
++@[simp]
++theorem hasAllNames_cons (f : String) (fs : List String) :
++    hasAllNames (f :: fs) = (target_feature_enabled f && hasAllNames fs) := rfl
++
++theorem hasAllNames_eq_true_iff (feats : List String) :
++    hasAllNames feats = true ↔ ∀ f ∈ feats, target_feature_enabled f = true := by
++  simp [hasAllNames]
++
++theorem require_ok_of_hasAll {feats : List String} (h : hasAllNames feats = true) :
++    require feats = ok () := by
++  simp [require, h]
++
++theorem require_ok_iff (feats : List String) :
++    require feats = ok () ↔ ∀ f ∈ feats, target_feature_enabled f = true := by
++  unfold require
++  cases h : hasAllNames feats with
++  | true =>
++    simp [hasAllNames_eq_true_iff] at h ⊢
++    exact h
++  | false =>
++    constructor
++    · intro heq; exact absurd heq fail_not_ok
++    · intro hall
++      have ht : hasAllNames feats = true := (hasAllNames_eq_true_iff feats).2 hall
++      rw [h] at ht
++      cases ht
++
++theorem require_undef_of_missing {feats : List String} {f : String}
++    (hmem : f ∈ feats) (hfalse : target_feature_enabled f = false) :
++    require feats = fail .undef := by
++  unfold require
++  have hall : hasAllNames feats = false := by
++    cases h : hasAllNames feats with
++    | false => rfl
++    | true =>
++      have ht := (hasAllNames_eq_true_iff feats).1 h f hmem
++      rw [hfalse] at ht
++      cases ht
++  simp [hall]
++
++@[step]
++theorem require_spec (feats : List String) (h : hasAllNames feats = true) :
++    require feats ⦃ _ => True ⦄ := by
++  rw [require_ok_of_hasAll h]
++  simp
++
++/-- One-way soundness contract for a runtime CPU capability probe
++(e.g. `cpufeatures::new!`, `is_aarch64_feature_detected!`, or `BackendCaps`).
++
++A probe may return `false` even if the CPU supports the feature (e.g. OS masked
++register state or `fuzz-dispatch` cleared the bit), but returning `true` MUST
++imply every required feature is enabled on the executing machine. -/
++def ProbeSound (probe : Result Bool) (feats : List String) : Prop :=
++  ∀ b, probe = ok b → b = true → hasAllNames feats = true
++
++/-- If a sound probe returns `ok true`, every guarded `require feats` succeeds. -/
++theorem probe_guards_require {probe : Result Bool} {feats : List String}
++    (hsound : ProbeSound probe feats) (htrue : probe = ok true) :
++    require feats = ok () :=
++  require_ok_of_hasAll (hsound true htrue rfl)
++
++/-- Intersecting a sound runtime probe with an arbitrary boolean mask
++(`effective = detected && mask`, as in `fuzz-dispatch`) preserves `ProbeSound`. -/
++theorem mask_preserves_probe_sound {probe : Result Bool} {feats : List String}
++    (mask : Bool) (hsound : ProbeSound probe feats) :
++    ProbeSound (do let b ← probe; ok (b && mask)) feats := by
++  intro r hr htrue
++  subst htrue
++  cases hp : probe with
++  | ret b =>
++    have hp' : probe = ok b := hp
++    rw [hp'] at hr
++    simp only [bind_tc_ok, Result.ok.injEq] at hr
++    cases b with
++    | true => exact hsound true hp' rfl
++    | false => cases hr
++  | vis eff k =>
++    have hvis : probe = Result.vis eff k := hp
++    rw [hvis] at hr
++    simp only [bind_tc_vis] at hr
++    exact absurd hr vis_not_ok
++  | div =>
++    have hdiv : probe = Result.div := hp
++    rw [hdiv] at hr
++    simp only [bind_tc_div] at hr
++    exact absurd hr div_not_ok
++
++end TargetFeature
++
++end Aeneas.Std
+diff --git a/src/pure/PureMicroPassesGeneral.ml b/src/pure/PureMicroPassesGeneral.ml
+index 700129e1..051ecca2 100644
+--- a/src/pure/PureMicroPassesGeneral.ml
++++ b/src/pure/PureMicroPassesGeneral.ml
+@@ -2873,7 +2873,12 @@ let intro_target_feature_asserts (ctx : ctx) (def : fun_decl) : fun_decl =
+       (fun (attr : Meta.attribute) ->
+         match attr with
+         | AttrBuiltin (RustcAttributeKindTargetFeature (features, _, _)) ->
+-            List.map fst features
++            List.concat_map
++              (fun (feat, _) ->
++                String.split_on_char ',' feat
++                |> List.map String.trim
++                |> List.filter (fun s -> s <> ""))
++              features
+         | _ -> [])
+       def.item_meta.attr_info.attributes
+   in

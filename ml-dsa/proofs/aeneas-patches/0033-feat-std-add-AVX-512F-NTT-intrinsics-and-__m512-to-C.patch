@@ -1,0 +1,273 @@
+From 792fc95b58a619108aacb9267b60077e44596f1f Mon Sep 17 00:00:00 2001
+From: alpharush <87383155+0xalpharush@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 02:39:45 +0000
+Subject: [PATCH] feat(std): add AVX-512F NTT intrinsics and __m512 to CoreArch
+
+---
+ .../lean/Aeneas/Std/CoreArch/Raw/X86.lean     | 47 +++++++++
+ backends/lean/Aeneas/Std/CoreArch/Simd.lean   | 23 +++++
+ .../lean/Aeneas/Std/CoreArch/X86/Avx512.lean  | 96 +++++++++++++++++++
+ src/extract/ExtractBuiltinLean.ml             | 15 +++
+ 4 files changed, 181 insertions(+)
+
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+index 7c0d37e3..0bc80543 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/Raw/X86.lean
+@@ -409,6 +409,53 @@ def mm512_mask_blend_epi64 (k : BitVec 8) (a b : BitVec 512) : BitVec 512 :=
+   packLanes 512 64 8 fun i =>
+     if k.getLsbD i then getLane b 64 i else getLane a 64 i
+ 
++/-- `_mm512_sub_epi32(a, b)`: 16-lane 32-bit wrapping subtraction. -/
++def mm512_sub_epi32 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i => getLane a 32 i - getLane b 32 i
++
++/-- `_mm512_sub_epi64(a, b)`: 8-lane 64-bit wrapping subtraction. -/
++def mm512_sub_epi64 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i => getLane a 64 i - getLane b 64 i
++
++/-- `_mm512_mul_epi32(a, b)`: signed 32×32 → 64 multiply on even 32-bit lanes (`VPMULDQ`). -/
++def mm512_mul_epi32 (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 64 8 fun i =>
++    (getLane a 32 (2 * i)).signExtend 64 * (getLane b 32 (2 * i)).signExtend 64
++
++/-- `_mm512_srai_epi32<IMM8>(a)`: arithmetic shift right on 16 × 32-bit lanes (`VPSRAD`). -/
++def mm512_srai_epi32 (imm : Nat) (a : BitVec 512) : BitVec 512 :=
++  let c := min imm 31
++  packLanes 512 32 16 fun i => BitVec.sshiftRight (getLane a 32 i) c
++
++/-- `_mm512_cmplt_epi32_mask(a, b)`: 16-bit mask of signed `a[i] < b[i]`. -/
++def mm512_cmplt_epi32_mask (a b : BitVec 512) : BitVec 16 :=
++  packMask16 fun i => BitVec.slt (getLane a 32 i) (getLane b 32 i)
++
++/-- `_mm512_mask_blend_epi32(k, a, b)`: blend 32-bit lanes (`k[i] ? b[i] : a[i]`). -/
++def mm512_mask_blend_epi32 (k : BitVec 16) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 32 16 fun i =>
++    if k.getLsbD i then getLane b 32 i else getLane a 32 i
++
++/-- `_mm512_shuffle_i32x4<IMM8>(a, b)` / `_mm512_shuffle_i64x2<IMM8>(a, b)`:
++    select 2 × 128-bit lanes from `a` (low 256 bits) and 2 × 128-bit lanes from `b` (high 256 bits). -/
++def mm512_shuffle_i32x4 (imm : Nat) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 128 4 fun j =>
++    let sel := (imm / (4 ^ j)) % 4
++    if j < 2 then getLane a 128 sel else getLane b 128 sel
++
++/-- `_mm512_shuffle_ps<IMM8>(a, b)`: in-lane 128-bit 32-bit shuffle (`VSHUFPS`). -/
++def mm512_shuffle_ps (imm : Nat) (a b : BitVec 512) : BitVec 512 :=
++  packLanes 512 128 4 fun l =>
++    let al := getLane a 128 l
++    let bl := getLane b 128 l
++    packLanes 128 32 4 fun j =>
++      let sel := (imm / (4 ^ j)) % 4
++      if j < 2 then getLane al 32 sel else getLane bl 32 sel
++
++/-- `_mm512_cvtepi32_epi8(a)`: truncate 16 × 32-bit lanes to 16 × 8-bit lanes (`VPMOVDB`). -/
++def mm512_cvtepi32_epi8 (a : BitVec 512) : BitVec 128 :=
++  packLanes 128 8 16 fun i => (getLane a 32 i).truncate 8
++
+ /-- `_mm_cvtsi32_si128(a)`: zero-extend 32-bit integer to 128-bit vector. -/
+ def mm_cvtsi32_si128 (a : BitVec 32) : BitVec 128 :=
+   a.zeroExtend 128
+diff --git a/backends/lean/Aeneas/Std/CoreArch/Simd.lean b/backends/lean/Aeneas/Std/CoreArch/Simd.lean
+index 5d468855..b8682b28 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/Simd.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/Simd.lean
+@@ -76,6 +76,11 @@ structure core.core_arch.x86.__m512i where
+   bits : BitVec 512
+ deriving Repr, BEq, DecidableEq, Inhabited
+ 
++@[rust_type "core::core_arch::x86::__m512" (body := .opaque)]
++structure core.core_arch.x86.__m512 where
++  bits : BitVec 512
++deriving Repr, BEq, DecidableEq, Inhabited
++
+ /-! ## `Clone` and `Copy` Trait Implementations -/
+ 
+ @[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::arm_shared::neon::uint8x8_t>"]
+@@ -186,6 +191,18 @@ def core.core_arch.x86.__m512i.Insts.CoreMarkerCopy :
+   cloneInst := core.core_arch.x86.__m512i.Insts.CoreCloneClone
+ }
+ 
++@[reducible, rust_trait_impl "core::clone::Clone<core::core_arch::x86::__m512>"]
++def core.core_arch.x86.__m512.Insts.CoreCloneClone :
++    Aeneas.Std.core.clone.Clone core.core_arch.x86.__m512 := {
++  clone := fun x => ok x
++}
++
++@[reducible, rust_trait_impl "core::marker::Copy<core::core_arch::x86::__m512>"]
++def core.core_arch.x86.__m512.Insts.CoreMarkerCopy :
++    Aeneas.Std.core.marker.Copy core.core_arch.x86.__m512 := {
++  cloneInst := core.core_arch.x86.__m512.Insts.CoreCloneClone
++}
++
+ /-! ## Restricted Equal-Width Little-Endian Bitcast (`CastTransmute`) -/
+ 
+ /-- Types with a canonical `width`-bit little-endian bit representation for
+@@ -267,6 +284,12 @@ instance : BitRepr core.core_arch.x86.__m512i 512 where
+   of_to _ := rfl
+   to_of _ := rfl
+ 
++instance : BitRepr core.core_arch.x86.__m512 512 where
++  toBits x := x.bits
++  ofBits b := ⟨b⟩
++  of_to _ := rfl
++  to_of _ := rfl
++
+ instance : BitRepr U8 8 where
+   toBits x := x.bv
+   ofBits b := ⟨b⟩
+diff --git a/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean b/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+index af535166..56b4b3c9 100644
+--- a/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
++++ b/backends/lean/Aeneas/Std/CoreArch/X86/Avx512.lean
+@@ -309,6 +309,102 @@ noncomputable def _mm512_mask_blend_epi64 (k : U8) (a b : __m512i) : Result __m5
+     _mm512_mask_blend_epi64 k a b ⦃ r => r = ⟨X86.mm512_mask_blend_epi64 k.bv a.bits b.bits⟩ ⦄ := by
+   simp [_mm512_mask_blend_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
+ 
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_sub_epi32"]
++noncomputable def _mm512_sub_epi32 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_sub_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm512_sub_epi32_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_sub_epi32 a b ⦃ r => r = ⟨X86.mm512_sub_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_sub_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_sub_epi64"]
++noncomputable def _mm512_sub_epi64 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_sub_epi64 a.bits b.bits⟩
++
++@[step] theorem _mm512_sub_epi64_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_sub_epi64 a b ⦃ r => r = ⟨X86.mm512_sub_epi64 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_sub_epi64, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mul_epi32"]
++noncomputable def _mm512_mul_epi32 (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mul_epi32 a.bits b.bits⟩
++
++@[step] theorem _mm512_mul_epi32_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mul_epi32 a b ⦃ r => r = ⟨X86.mm512_mul_epi32 a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mul_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_srai_epi32"]
++noncomputable def _mm512_srai_epi32 (IMM8 : U32) (a : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_srai_epi32 IMM8.bv.toNat a.bits⟩
++
++@[step] theorem _mm512_srai_epi32_spec (IMM8 : U32) (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_srai_epi32 IMM8 a ⦃ r => r = ⟨X86.mm512_srai_epi32 IMM8.bv.toNat a.bits⟩ ⦄ := by
++  simp [_mm512_srai_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_cmplt_epi32_mask"]
++noncomputable def _mm512_cmplt_epi32_mask (a b : __m512i) : Result U16 := do
++  need512f; ok ⟨X86.mm512_cmplt_epi32_mask a.bits b.bits⟩
++
++@[step] theorem _mm512_cmplt_epi32_mask_spec (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_cmplt_epi32_mask a b ⦃ r => r = ⟨X86.mm512_cmplt_epi32_mask a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_cmplt_epi32_mask, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_mask_blend_epi32"]
++noncomputable def _mm512_mask_blend_epi32 (k : U16) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_mask_blend_epi32 k.bv a.bits b.bits⟩
++
++@[step] theorem _mm512_mask_blend_epi32_spec (k : U16) (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_mask_blend_epi32 k a b ⦃ r => r = ⟨X86.mm512_mask_blend_epi32 k.bv a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_mask_blend_epi32, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_shuffle_i32x4"]
++noncomputable def _mm512_shuffle_i32x4 (IMM8 : I32) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_shuffle_i32x4 IMM8.bv.toNat a.bits b.bits⟩
++
++@[step] theorem _mm512_shuffle_i32x4_spec (IMM8 : I32) (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_shuffle_i32x4 IMM8 a b ⦃ r => r = ⟨X86.mm512_shuffle_i32x4 IMM8.bv.toNat a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_shuffle_i32x4, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_shuffle_i64x2"]
++noncomputable def _mm512_shuffle_i64x2 (IMM8 : I32) (a b : __m512i) : Result __m512i := do
++  need512f; ok ⟨X86.mm512_shuffle_i32x4 IMM8.bv.toNat a.bits b.bits⟩
++
++@[step] theorem _mm512_shuffle_i64x2_spec (IMM8 : I32) (a b : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_shuffle_i64x2 IMM8 a b ⦃ r => r = ⟨X86.mm512_shuffle_i32x4 IMM8.bv.toNat a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_shuffle_i64x2, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_castsi512_ps"]
++noncomputable def _mm512_castsi512_ps (a : __m512i) : Result __m512 := do
++  need512f; ok ⟨a.bits⟩
++
++@[step] theorem _mm512_castsi512_ps_spec (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_castsi512_ps a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [_mm512_castsi512_ps, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_castps_si512"]
++noncomputable def _mm512_castps_si512 (a : __m512) : Result __m512i := do
++  need512f; ok ⟨a.bits⟩
++
++@[step] theorem _mm512_castps_si512_spec (a : __m512) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_castps_si512 a ⦃ r => r = ⟨a.bits⟩ ⦄ := by
++  simp [_mm512_castps_si512, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_shuffle_ps"]
++noncomputable def _mm512_shuffle_ps (IMM8 : I32) (a b : __m512) : Result __m512 := do
++  need512f; ok ⟨X86.mm512_shuffle_ps IMM8.bv.toNat a.bits b.bits⟩
++
++@[step] theorem _mm512_shuffle_ps_spec (IMM8 : I32) (a b : __m512) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_shuffle_ps IMM8 a b ⦃ r => r = ⟨X86.mm512_shuffle_ps IMM8.bv.toNat a.bits b.bits⟩ ⦄ := by
++  simp [_mm512_shuffle_ps, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
++@[rust_fun "core::core_arch::x86::avx512f::_mm512_cvtepi32_epi8"]
++noncomputable def _mm512_cvtepi32_epi8 (a : __m512i) : Result __m128i := do
++  need512f; ok ⟨X86.mm512_cvtepi32_epi8 a.bits⟩
++
++@[step] theorem _mm512_cvtepi32_epi8_spec (a : __m512i) (h : target_feature_enabled "avx512f" = true) :
++    _mm512_cvtepi32_epi8 a ⦃ r => r = ⟨X86.mm512_cvtepi32_epi8 a.bits⟩ ⦄ := by
++  simp [_mm512_cvtepi32_epi8, need512f, TargetFeature.require, TargetFeature.hasAllNames, h]
++
+ end core.core_arch.x86.avx512f
+ 
+ namespace core.core_arch.x86.avx512bw
+diff --git a/src/extract/ExtractBuiltinLean.ml b/src/extract/ExtractBuiltinLean.ml
+index 0daa9918..da5b118c 100644
+--- a/src/extract/ExtractBuiltinLean.ml
++++ b/src/extract/ExtractBuiltinLean.ml
+@@ -225,6 +225,7 @@ let lean_builtin_types =
+     mk_type "core::core_arch::x86::__m128i" "CoreArch.core.core_arch.x86.__m128i";
+     mk_type "core::core_arch::x86::__m256i" "CoreArch.core.core_arch.x86.__m256i";
+     mk_type "core::core_arch::x86::__m512i" "CoreArch.core.core_arch.x86.__m512i";
++    mk_type "core::core_arch::x86::__m512" "CoreArch.core.core_arch.x86.__m512";
+     mk_type "core::core_arch::x86::cpuid::CpuidResult" "CoreArch.core.core_arch.x86.cpuid.CpuidResult"
+       ~kind:(KStruct [ ("eax", Some "eax"); ("ebx", Some "ebx"); ("ecx", Some "ecx"); ("edx", Some "edx") ]);
+   ]
+@@ -1950,6 +1951,18 @@ let lean_builtin_funs =
+     mk_fun "core::core_arch::x86::avx512f::_mm512_unpackhi_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_unpackhi_epi64";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_unpacklo_epi32";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_unpacklo_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_unpacklo_epi64";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_castps_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_castps_si512";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_castsi512_ps" "CoreArch.core.core_arch.x86.avx512f._mm512_castsi512_ps";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_cmplt_epi32_mask" "CoreArch.core.core_arch.x86.avx512f._mm512_cmplt_epi32_mask";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_cvtepi32_epi8" "CoreArch.core.core_arch.x86.avx512f._mm512_cvtepi32_epi8";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mask_blend_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mask_blend_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_mul_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_mul_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_shuffle_i32x4" "CoreArch.core.core_arch.x86.avx512f._mm512_shuffle_i32x4";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_shuffle_i64x2" "CoreArch.core.core_arch.x86.avx512f._mm512_shuffle_i64x2";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_shuffle_ps" "CoreArch.core.core_arch.x86.avx512f._mm512_shuffle_ps";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_srai_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_srai_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_sub_epi32" "CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi32";
++    mk_fun "core::core_arch::x86::avx512f::_mm512_sub_epi64" "CoreArch.core.core_arch.x86.avx512f._mm512_sub_epi64";
+     mk_fun "core::core_arch::x86::avx512f::_mm512_xor_si512" "CoreArch.core.core_arch.x86.avx512f._mm512_xor_si512";
+     mk_fun "core::core_arch::x86::avx::_mm256_set1_epi32" "CoreArch.core.core_arch.x86.avx._mm256_set1_epi32";
+     mk_fun "core::core_arch::x86::avx::_mm256_set_epi32" "CoreArch.core.core_arch.x86.avx._mm256_set_epi32";
+@@ -2614,6 +2627,7 @@ let lean_builtin_trait_impls =
+     mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m128i>" "CoreArch.core.core_arch.x86.__m128i.Insts.CoreCloneClone";
+     mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m256i>" "CoreArch.core.core_arch.x86.__m256i.Insts.CoreCloneClone";
+     mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m512i>" "CoreArch.core.core_arch.x86.__m512i.Insts.CoreCloneClone";
++    mk_trait_impl "core::clone::Clone<core::core_arch::x86::__m512>" "CoreArch.core.core_arch.x86.__m512.Insts.CoreCloneClone";
+     mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint16x8_t>" "CoreArch.core.core_arch.arm_shared.neon.uint16x8_t.Insts.CoreMarkerCopy";
+     mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint32x4_t>" "CoreArch.core.core_arch.arm_shared.neon.uint32x4_t.Insts.CoreMarkerCopy";
+     mk_trait_impl "core::marker::Copy<core::core_arch::arm_shared::neon::uint64x1_t>" "CoreArch.core.core_arch.arm_shared.neon.uint64x1_t.Insts.CoreMarkerCopy";
+@@ -2623,4 +2637,5 @@ let lean_builtin_trait_impls =
+     mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m128i>" "CoreArch.core.core_arch.x86.__m128i.Insts.CoreMarkerCopy";
+     mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m256i>" "CoreArch.core.core_arch.x86.__m256i.Insts.CoreMarkerCopy";
+     mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m512i>" "CoreArch.core.core_arch.x86.__m512i.Insts.CoreMarkerCopy";
++    mk_trait_impl "core::marker::Copy<core::core_arch::x86::__m512>" "CoreArch.core.core_arch.x86.__m512.Insts.CoreMarkerCopy";
+   ]
+-- 
+2.53.0
+

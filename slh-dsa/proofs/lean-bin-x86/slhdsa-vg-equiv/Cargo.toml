@@ -1,0 +1,15 @@
+[package]
+name = "slhdsa-vg-equiv"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+slh-dsa = { path = "../../../../slh-dsa" }
+signature = "3"
+verified-garbage = { git = "https://github.com/pyca/verified-garbage.git", rev = "f1694e009055ecee724008fb2987ccd3696e1d6a" }
+
+[patch.crates-io]
+keccak = { git = "https://github.com/tempoxyz/sponges.git", rev = "ff08932283cecfb1a9639ac307ca1691acea15e1" }
