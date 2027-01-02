@@ -8,7 +8,7 @@ import Spec.Fips205
 # Tier-1 Kernel-Checked KATs and Parameter Invariants
 
 All theorems in this module are verified strictly inside the Lean 4 kernel using
-`decide` (never `native_decide`), depending exclusively on standard Lean axioms.
+`decide`, depending exclusively on standard Lean axioms.
 -/
 
 namespace Spec.Kats

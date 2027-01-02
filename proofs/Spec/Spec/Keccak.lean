@@ -3,7 +3,7 @@
 
 Zero-dependency executable specification of FIPS 202 over 64-bit lanes (`BitVec 64`)
 and byte lists (`List UInt8`). Uses a flat 25-lane state structure so single-permutation
-KATs reduce directly inside the Lean 4 kernel under `decide` without `native_decide`.
+KATs reduce directly inside the Lean 4 kernel under `decide`.
 -/
 
 namespace Spec.Keccak
