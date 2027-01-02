@@ -1,0 +1,21 @@
+{
+  "module": "Release",
+  "opens": [
+    "Aeneas",
+    "Aeneas.Std",
+    "Aeneas.Std.Result",
+    "ml_dsa_gate_a",
+    "Spec.Fips204",
+    "MlRelease"
+  ],
+  "theorems": {
+    "MlRelease.batch_refines_fips204": "\u2200 (xs : Slice Batch.Item) (ctx : Slice U8) (init : Slice Bool)\n    (hlen : init.val.length = xs.val.length) (h : Batch.Complete xs.val ctx),\n    batch65 xs ctx init = ok (Slice.from (xs.val.map (Batch.fips ctx)) (by simp))",
+    "MlRelease.batch_eq_single": "\u2200 (xs : Slice Batch.Item) (ctx : Slice U8) (init : Slice Bool)\n    (hlen : init.val.length = xs.val.length) (h : Batch.Complete xs.val ctx),\n    (do let ys \u2190 batch65 xs ctx init; ok ys.val) = xs.val.mapM (Batch.single ctx)",
+    "MlRelease.batch_accepts": "\u2200 (xs : Slice Batch.Item) (ctx : Slice U8) (init : Slice Bool)\n    (hlen : init.val.length = xs.val.length) (h : \u2200 x \u2208 xs.val, Batch.fips ctx x = true),\n    batch65 xs ctx init = ok (Slice.from (List.replicate xs.val.length true) (by simp))"
+  },
+  "cone_hashes": {
+    "MlRelease.batch_refines_fips204": "161980f4a8ce9622521614b03e0fffa32586f922a275fa8602535bb78076168d",
+    "MlRelease.batch_eq_single": "4b8a93cf35bbdea0706d10d0684f2375e445caf463a62003f656f71269af5fef",
+    "MlRelease.batch_accepts": "1d6924c025db852fcd589b19c7cc8a0c2ff75aefb198172ba80d24efae9a8e0f"
+  }
+}

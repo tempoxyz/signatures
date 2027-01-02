@@ -270,6 +270,14 @@ CLAIMS = {
         ("MlRelease.batch_accepts", "ML-DSA-44 release: batch verify accepts valid batches (scalar)",
          "Batch.fips", "Unfiltered release MIR (scalar backend); matching output slice length and all items valid."),
     ],
+    "ml-dsa-release-batch65": [
+        ("MlRelease.batch_refines_fips204", "ML-DSA-65 release: batch65 verify refines FIPS 204 (scalar)",
+         "Batch.fips", "Unfiltered release MIR (scalar backend); matching output slice length and Batch.Complete."),
+        ("MlRelease.batch_eq_single", "ML-DSA-65 release: batch65 verify = map single (scalar)",
+         "Batch.single", "Unfiltered release MIR (scalar backend); matching output slice length and Batch.Complete."),
+        ("MlRelease.batch_accepts", "ML-DSA-65 release: batch65 verify accepts valid batches (scalar)",
+         "Batch.fips", "Unfiltered release MIR (scalar backend); matching output slice length and all items valid."),
+    ],
     "slh-dsa-release-parallel-sign": [
         ("SlhSignRelease.sign_refines_fips205", "SHAKE-128s release: sign",
          "Spec.Fips205.sign", "Unfiltered release MIR (portable dispatch); typed key and message/context slices."),
