@@ -83,6 +83,7 @@ jobs:
           - ml-dsa-gate-b
           - slh-dsa-gate-b
           - slh-dsa-release-batch
+          - slh-dsa-release-keygen
           - ml-dsa-awslc-equiv
           - slh-dsa-security
           - slh-dsa-quantum
@@ -106,7 +107,7 @@ jobs:
           path: ~/.cache/charon-aeneas-mldsa
           key: charon-aeneas-mldsa-${{ runner.os }}-${{ hashFiles('ml-dsa/proofs/aeneas-patches/00*.patch', 'ml-dsa/proofs/scripts/setup_charon_aeneas.py', 'ml-dsa/proofs/scripts/setup-aeneas-lean.sh') }}
       - name: Cache Charon + patched Aeneas binaries (SLH-DSA)
-        if: matrix.suite == 'slh-dsa-extracted' || matrix.suite == 'slh-dsa-gate-a' || matrix.suite == 'slh-dsa-gate-b' || matrix.suite == 'slh-dsa-release-batch'
+        if: matrix.suite == 'slh-dsa-extracted' || matrix.suite == 'slh-dsa-gate-a' || matrix.suite == 'slh-dsa-gate-b' || matrix.suite == 'slh-dsa-release-batch' || matrix.suite == 'slh-dsa-release-keygen'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/charon-aeneas-slhdsa
@@ -174,13 +175,14 @@ jobs:
             slh-dsa-awslc-equiv|slh-dsa-rustcrypto)
               sh slh-dsa/proofs/scripts/setup-janus.sh
               ;;
-            slh-dsa-gate-a|slh-dsa-gate-b|slh-dsa-release-batch)
+            slh-dsa-gate-a|slh-dsa-gate-b|slh-dsa-release-batch|slh-dsa-release-keygen)
               sh slh-dsa/proofs/scripts/setup-aeneas-lean.sh
               python3 -I -B ml-dsa/proofs/scripts/setup_charon_aeneas.py --proofs-dir slh-dsa/proofs --cache-dir ~/.cache/charon-aeneas-slhdsa
               case "${{ matrix.suite }}" in
                 slh-dsa-gate-a) (cd slh-dsa/proofs/lean-gate-a && lake exe cache get) ;;
                 slh-dsa-gate-b) (cd slh-dsa/proofs/lean-gate-b && lake exe cache get) ;;
                 slh-dsa-release-batch) (cd slh-dsa/proofs/lean-release-batch && lake exe cache get) ;;
+                slh-dsa-release-keygen) (cd slh-dsa/proofs/lean-release-keygen && lake exe cache get) ;;
               esac
               ;;
             spec)

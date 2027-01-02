@@ -202,6 +202,12 @@ CLAIMS = {
         ("SlhRelease.batch_refines_fips205", "SHAKE-128s release: batch_with_context",
          "SlhRelease.Batch.fips", "Matching input/output slice lengths; portable dispatch."),
     ],
+    "slh-dsa-release-keygen": [
+        ("SlhKeygenRelease.keygen_refines_fips205", "SHAKE-128s release: keygen",
+         "Spec.Fips205.keyGenInternal", "Unfiltered release MIR (portable dispatch); typed 16-byte seeds."),
+        ("SlhKeygenRelease.t_many_refines", "SHAKE-128s release: t_many",
+         "SlhKeygenRelease.Wots.Compression", "Unfiltered release MIR (portable dispatch); 8-leaf WOTS+ compression."),
+    ],
 }
 
 # Conservative attribution by statement subject, not by suite directory.
@@ -223,6 +229,8 @@ def subject(suite, name, statement):
     if suite == "slh-dsa-gate-a" and "slh_dsa_gate_a.slh_dsa." in statement:
         return SHIPPING
     if suite == "slh-dsa-release-batch" and "slh_dsa_gate_a." in statement:
+        return SHIPPING
+    if suite == "slh-dsa-release-keygen" and ("slh_dsa_gate_b." in statement or "t_many" in name):
         return SHIPPING
     if suite == "ml-dsa-extracted-snapshot":
         return SNAPSHOT

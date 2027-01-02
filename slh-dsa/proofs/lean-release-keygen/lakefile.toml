@@ -1,0 +1,16 @@
+name = "slhdsa_release_keygen"
+version = "0.1.0"
+defaultTargets = ["Release"]
+packagesDir = "../.tools/aeneas/backends/lean/.lake/packages"
+
+[[require]]
+name = "aeneas"
+path = "../.tools/aeneas/backends/lean"
+
+[[require]]
+name = "Spec"
+path = "../../../proofs/Spec"
+
+[[lean_lib]]
+name = "Release"
+leanOptions = { linter.concreteInstances = false }

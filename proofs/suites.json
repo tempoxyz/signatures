@@ -519,6 +519,26 @@
         "lean-release-avx2-dispatch"
       ],
       "scope": "AVX2-target verify44: dispatch, selected operations and the four-state permutation; no general verification equivalence."
+    },
+    {
+      "id": "slh-dsa-release-keygen",
+      "project": "slh-dsa/proofs/lean-release-keygen",
+      "statements": "slh-dsa/proofs/lean-release-keygen/statements.json",
+      "module": "Release",
+      "lake_targets": [
+        "Release"
+      ],
+      "scan_paths": [
+        "slh-dsa/proofs/lean-release-keygen"
+      ],
+      "needs": [
+        "aeneas-slhdsa"
+      ],
+      "extract_check": [
+        "bash",
+        "slh-dsa/proofs/lean-release-keygen/extract.sh",
+        "--check"
+      ]
     }
   ]
 }
